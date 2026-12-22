@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { refusalReasonOf } from '@/lib/httpError';
 import { useNavigate } from 'react-router';
 import {
   Input,
@@ -98,7 +99,7 @@ export function SettingsTab({
         setDeleteOpen(false);
         void navigate('/flows');
       } else {
-        pushAlert({ variant: 'error', title: t('settings.tab.settings.deleteModal.errorGeneric') });
+        pushAlert({ variant: 'error', title: t('settings.tab.settings.deleteModal.errorGeneric'), description: refusalReasonOf(e, t) });
       }
     }
   }

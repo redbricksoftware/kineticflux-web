@@ -1,5 +1,6 @@
 import { useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { refusalReasonOf } from '@/lib/httpError';
 import { SecretKindENUM } from '@kineticflux/shared-dto/enums/index';
 import { useCreateSecretRef } from '@/api/secret-refs/useSecretRefs';
 
@@ -53,8 +54,8 @@ export function SecretFileInput({ organizationId, value, onChange }: Props) {
         value: text,
       });
       onChange(created.secretRefId);
-    } catch {
-      setUploadError(t('input.secretFile.uploadError'));
+    } catch (err: unknown) {
+      setUploadError(refusalReasonOf(err, t) ?? t('input.secretFile.uploadError'));
     }
   };
 

@@ -1,11 +1,13 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { AxiosError } from 'axios';
 import { client } from '@/api/client';
+import { shownByCaller } from '@/api/shownByCaller';
 import { flowsQueryKey } from './useListFlows';
 
 export function useDeleteFlow(orgId: string, flowId: string) {
   const qc = useQueryClient();
   return useMutation<void, AxiosError<unknown>>({
+    onError: shownByCaller,
     mutationFn: async () => {
       await client.delete(`/organizations/${orgId}/flows/${flowId}`);
     },

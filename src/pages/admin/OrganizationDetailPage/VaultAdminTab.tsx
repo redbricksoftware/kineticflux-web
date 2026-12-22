@@ -18,7 +18,7 @@ export function VaultAdminTab() {
       useAlertStore.getState().push({ variant: 'success', title: t('admin.lock.toast.success') });
       setConfirming(false);
     } catch {
-      useAlertStore.getState().push({ variant: 'error', title: t('wizard.common.unexpectedError') });
+      // The global MutationCache.onError sink says why.
     }
   }
 

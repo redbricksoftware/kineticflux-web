@@ -72,3 +72,13 @@ export const queryClient = new QueryClient({
     },
   },
 });
+
+/**
+ * For the pages that a package brings (token-svc-ui, eval-svc-ui): their forms show
+ * their errors themselves, and their hooks cannot say so, so there is no global
+ * alert. The same cached data, defaults and clearing as the app's own client.
+ */
+export const packagePagesQueryClient = new QueryClient({
+  queryCache: queryClient.getQueryCache(),
+  defaultOptions: queryClient.getDefaultOptions(),
+});

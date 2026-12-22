@@ -1,4 +1,5 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
+import { shownByCaller } from '@/api/shownByCaller';
 import { getSlackOauthStatus, startSlackOauth } from './index';
 
 /**
@@ -19,6 +20,7 @@ export function useSlackOauthStatus(orgId: string, enabled = true) {
 
 export function useStartSlackOauth(orgId: string) {
   return useMutation({
+    onError: shownByCaller,
     mutationFn: () => startSlackOauth(orgId),
   });
 }

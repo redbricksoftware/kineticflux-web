@@ -201,7 +201,7 @@ describe('PlatformRoleSection — revoke flow', () => {
     expect(mockPush).toHaveBeenCalledWith(expect.objectContaining({ variant: 'success', title: 'Role revoked' }));
   });
 
-  it('surfaces the server error message when the revoke mutation fails', async () => {
+  it('leaves it to the global alert to say why a revoke was refused, and closes the dialog', async () => {
     callerIsSuper = true;
     mockRevokeMutateAsync.mockRejectedValue({ response: { data: { message: 'membership already inactive' } } });
     const membership = makeMembership({ roleENUM: RoleENUM.SUPER_ADMIN });
@@ -210,9 +210,9 @@ describe('PlatformRoleSection — revoke flow', () => {
     fireEvent.click(screen.getByRole('button', { name: /revoke/i }));
     fireEvent.click(screen.getByRole('button', { name: /^revoke$/i }));
 
-    await waitFor(() => {
-      expect(mockPush).toHaveBeenCalledWith(expect.objectContaining({ variant: 'error', title: 'membership already inactive' }));
-    });
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(mockRevokeMutateAsync).toHaveBeenCalled();
+    expect(mockPush).not.toHaveBeenCalled(); // src/app/refusedActions.test.tsx
   });
 
   it('excludes inactive/org-scoped memberships from the platform-roles list', () => {

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { refusalReasonOf } from '@/lib/httpError';
 import { useDeletedFlows, useRestoreFlow, type DeletedFlowRow } from '@/api/platform/useDeletedFlows';
 import { useLookupOrgs } from '@/api/platform/usePlatformLookup';
 import {
@@ -99,7 +100,7 @@ function RestoreButton({ row, orgId }: RestoreButtonProps) {
         onError: (err) => {
           toast.error(
             t('deletedFlows.restoreError'),
-            err instanceof Error ? err.message : undefined,
+            refusalReasonOf(err, t),
           );
         },
       },

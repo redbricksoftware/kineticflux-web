@@ -100,6 +100,19 @@ describe('OAuthConsentPage', () => {
     });
   });
 
+  it.each(['Approve', 'Deny'])('says why on the page when %s is refused, since there are no alerts here', async (button) => {
+    server.use(
+      http.get(`/oauth/consent-requests/${TICKET}`, () => HttpResponse.json(NORMAL_RESPONSE)),
+      http.post(`/oauth/consent-requests/${TICKET}/${button.toLowerCase()}`, () =>
+        HttpResponse.json({ message: 'This request was used already' }, { status: 409 }),
+      ),
+    );
+    renderPage();
+    await userEvent.click(await screen.findByRole('button', { name: button }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('This request was used already');
+    expect(screen.getByRole('button', { name: button })).toBeEnabled();
+  });
+
   it('hides the Approve button and shows admin-approval copy when the request is ineligible', async () => {
     server.use(
       http.get(`/oauth/consent-requests/${TICKET}`, () =>

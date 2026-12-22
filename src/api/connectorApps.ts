@@ -4,6 +4,7 @@ import type {
   UpsertConnectorOauthAppDTO,
 } from '@kineticflux/shared-dto/connectors/connectorOauthApp.dto';
 import { client } from '@/api/client';
+import { shownByCaller } from '@/api/shownByCaller';
 
 /**
  * Platform-level OAuth app credentials, one row per connector vendor.
@@ -39,6 +40,7 @@ export function useConnectorApps() {
 export function useUpsertConnectorApp() {
   const qc = useQueryClient();
   return useMutation({
+    onError: shownByCaller,
     mutationFn: async ({
       vendor,
       body,
@@ -74,6 +76,7 @@ export function useUpsertConnectorApp() {
 export function useDeleteConnectorApp() {
   const qc = useQueryClient();
   return useMutation({
+    onError: shownByCaller,
     mutationFn: async (vendor: string): Promise<void> => {
       await client.delete(`/admin/connector-apps/${encodeURIComponent(vendor)}`);
     },

@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { AxiosError } from 'axios';
 import { client } from '@/api/client';
+import { shownByCaller } from '@/api/shownByCaller';
 import type { PublishCommunityTemplateDTO } from '@kineticflux/shared-dto/templates/communityTemplate.dto';
 import type { TemplateRowDTO } from '@kineticflux/shared-dto/templates/template.entity';
 import { COMMUNITY_TEMPLATES_QUERY_KEY } from './useCommunityTemplates';
@@ -12,6 +13,7 @@ import { COMMUNITY_TEMPLATES_QUERY_KEY } from './useCommunityTemplates';
 export function usePublishCommunityTemplate() {
   const qc = useQueryClient();
   return useMutation<TemplateRowDTO, AxiosError<unknown>, { orgId: string; body: PublishCommunityTemplateDTO }>({
+    onError: shownByCaller,
     mutationFn: async ({ orgId, body }) => {
       const res = await client.post<TemplateRowDTO>(
         `/organizations/${encodeURIComponent(orgId)}/templates/community`,

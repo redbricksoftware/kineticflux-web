@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { shownByCaller } from '@/api/shownByCaller';
 import {
   createMcpServer,
   updateMcpServer,
@@ -19,6 +20,7 @@ import { mcpServersQueryKey } from './useMcpServers';
 export function useCreateMcpServer(orgId: string) {
   const qc = useQueryClient();
   return useMutation({
+    onError: shownByCaller,
     mutationFn: (body: CreateMcpServerDTO) => createMcpServer(orgId, body),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: mcpServersQueryKey(orgId) });
@@ -29,6 +31,7 @@ export function useCreateMcpServer(orgId: string) {
 export function useUpdateMcpServer(orgId: string) {
   const qc = useQueryClient();
   return useMutation({
+    onError: shownByCaller,
     mutationFn: ({ mcpServerId, body }: { mcpServerId: string; body: UpdateMcpServerDTO }) =>
       updateMcpServer(orgId, mcpServerId, body),
     onSuccess: () => {
@@ -40,6 +43,7 @@ export function useUpdateMcpServer(orgId: string) {
 export function useDeleteMcpServer(orgId: string) {
   const qc = useQueryClient();
   return useMutation({
+    onError: shownByCaller,
     mutationFn: (mcpServerId: string) => deleteMcpServer(orgId, mcpServerId),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: mcpServersQueryKey(orgId) });
@@ -56,6 +60,7 @@ export function useDeleteMcpServer(orgId: string) {
 export function useAssignFlow(orgId: string) {
   const qc = useQueryClient();
   return useMutation({
+    onError: shownByCaller,
     mutationFn: ({
       mcpServerId,
       flowId,
@@ -74,6 +79,7 @@ export function useAssignFlow(orgId: string) {
 export function useRemoveFlow(orgId: string) {
   const qc = useQueryClient();
   return useMutation({
+    onError: shownByCaller,
     mutationFn: ({ mcpServerId, flowId }: { mcpServerId: string; flowId: string }) =>
       removeFlow(orgId, mcpServerId, flowId),
     onSuccess: () => {
@@ -85,6 +91,7 @@ export function useRemoveFlow(orgId: string) {
 export function useMintMcpClient(orgId: string) {
   const qc = useQueryClient();
   return useMutation({
+    onError: shownByCaller,
     mutationFn: ({ mcpServerId, body }: { mcpServerId: string; body: CreateMcpClientDTO }) =>
       mintMcpClient(orgId, mcpServerId, body),
     onSuccess: () => {
@@ -96,6 +103,7 @@ export function useMintMcpClient(orgId: string) {
 export function useRevokeMcpClient(orgId: string) {
   const qc = useQueryClient();
   return useMutation({
+    onError: shownByCaller,
     mutationFn: ({ mcpServerId, clientId }: { mcpServerId: string; clientId: string }) =>
       revokeMcpClient(orgId, mcpServerId, clientId),
     onSuccess: () => {

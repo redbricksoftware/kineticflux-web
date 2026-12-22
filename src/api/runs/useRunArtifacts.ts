@@ -8,6 +8,7 @@ import {
 import { DestinationKindENUM } from '@kineticflux/shared-dto/enums/destination-kind.enum';
 import type { RunArtifactResponseDTO } from '@kineticflux/shared-dto/run-artifact/dto/run-artifact.response.dto';
 import { client } from '@/api/client';
+import { shownByCaller } from '@/api/shownByCaller';
 import { isSafeSignedUrl, ARTIFACT_SIGNED_URL_ALLOWED_HOST_SUFFIXES } from '@/lib/isSafeSignedUrl';
 
 // ---------------------------------------------------------------------------
@@ -142,6 +143,7 @@ export function useDeleteArtifact(): UseMutationResult<
   const qc = useQueryClient();
 
   return useMutation({
+    onError: shownByCaller,
     mutationFn: async ({ orgId, runArtifactId }: DeleteArtifactVars) => {
       try {
         await client.delete(

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Lock, LockOpen, LockKeyhole } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { refusalReasonOf } from '@/lib/httpError';
 import { DangerConfirmDialog } from '@/components/ui';
 import { useLockFlow, useUnlockFlow } from '@/api/flows/useFlowLock';
 import { useAlertStore } from '@/stores/alertStore';
@@ -55,16 +56,16 @@ export function LockToggle({
       try {
         await lock.mutateAsync();
         push({ variant: 'success', title: t('lock.success') });
-      } catch {
-        push({ variant: 'error', title: t('lock.failedLock') });
+      } catch (err: unknown) {
+        push({ variant: 'error', title: t('lock.failedLock'), description: refusalReasonOf(err, t) });
       }
     } else if (isLockedByMe) {
       // Locked by me → unlock
       try {
         await unlock.mutateAsync({});
         push({ variant: 'info', title: t('lock.unlocked') });
-      } catch {
-        push({ variant: 'error', title: t('lock.failedUnlock') });
+      } catch (err: unknown) {
+        push({ variant: 'error', title: t('lock.failedUnlock'), description: refusalReasonOf(err, t) });
       }
     } else if (isLockedByOther && canForceUnlock) {
       // Locked by other → offer force-unlock if admin
@@ -81,7 +82,7 @@ export function LockToggle({
       if (axErr?.response?.data?.code === 'FORCE_UNLOCK_REQUIRES_ADMIN') {
         push({ variant: 'error', title: t('lock.forceFailedAdmin') });
       } else {
-        push({ variant: 'error', title: t('lock.forceFailed') });
+        push({ variant: 'error', title: t('lock.forceFailed'), description: refusalReasonOf(err, t) });
       }
     } finally {
       setForceConfirmOpen(false);

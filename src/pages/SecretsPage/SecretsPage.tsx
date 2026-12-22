@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { refusalReasonOf } from '@/lib/httpError';
 import { SecretKindENUM } from '@kineticflux/shared-dto/enums/index';
 import { useActiveOrgId } from '@/auth/useActiveOrgId';
 import { useSecretRefs, useCreateSecretRef } from '@/api/secret-refs/useSecretRefs';
@@ -65,8 +66,8 @@ function AddSecretModal({ open, orgId, onClose }: AddSecretModalProps) {
       // the name (a display label, not a credential) is safe to trim.
       await create.mutateAsync({ name: name.trim(), value, kind });
       handleClose();
-    } catch {
-      setError(t('settings:secrets.create.errorSaveFailed'));
+    } catch (err: unknown) {
+      setError(refusalReasonOf(err, t) ?? t('settings:secrets.create.errorSaveFailed'));
     }
   }
 

@@ -2,6 +2,7 @@
 import { useQuery, useMutation, useQueryClient, useQueries } from '@tanstack/react-query';
 import { OrgVaultStatusENUM, PermissionENUM } from '@kineticflux/shared-dto/enums/index';
 import { client } from '@/api/client';
+import { shownByCaller } from '@/api/shownByCaller';
 import { useAuthStore } from '@/auth/authStore';
 import type { OrganizationSummary } from '@/api/organizations/types';
 
@@ -138,6 +139,7 @@ export interface AddRecoverySharesResponse {
 export function useInitializeVault(orgId: string) {
   const qc = useQueryClient();
   return useMutation({
+    onError: shownByCaller,
     mutationFn: async (body: InitVaultBody) => {
       const res = await client.post<InitVaultResponse>(
         `/organizations/${orgId}/vault/initialize`,
@@ -152,6 +154,7 @@ export function useInitializeVault(orgId: string) {
 export function useVerifyToken(orgId: string) {
   const qc = useQueryClient();
   return useMutation({
+    onError: shownByCaller,
     mutationFn: async (body: VerifyTokenBody) => {
       const res = await client.post<VerifyTokenResponse>(
         `/organizations/${orgId}/vault/verify-token`,
@@ -205,6 +208,7 @@ export function useRotateVaultPreview(orgId: string) {
   // queries here so the wizard's success modal can show against the prior
   // status. Commit's onSuccess invalidates.
   return useMutation({
+    onError: shownByCaller,
     mutationFn: async (body: RotatePreviewBody) => {
       const res = await client.post<RotatePreviewResponse>(
         `/organizations/${orgId}/vault/rotate/preview`,
@@ -223,6 +227,7 @@ export function useRotateVaultPreview(orgId: string) {
  */
 export function useRotateVaultCommit(orgId: string) {
   return useMutation({
+    onError: shownByCaller,
     mutationFn: async (body: RotateCommitBody) => {
       const res = await client.post<RotateCommitAcceptedResponse>(
         `/organizations/${orgId}/vault/rotate/commit`,
@@ -236,6 +241,7 @@ export function useRotateVaultCommit(orgId: string) {
 export function useResumeRotation(orgId: string) {
   const qc = useQueryClient();
   return useMutation({
+    onError: shownByCaller,
     mutationFn: async (body: ResumeRotationBody) => {
       const res = await client.post<RotateVaultResponse>(
         `/organizations/${orgId}/vault/resume-rotation`,
@@ -251,6 +257,7 @@ export function useResumeRotation(orgId: string) {
 export function useRecoverVault(orgId: string) {
   const qc = useQueryClient();
   return useMutation({
+    onError: shownByCaller,
     mutationFn: async (body: RecoverVaultBody) => {
       const res = await client.post<RecoverVaultResponse>(
         `/organizations/${orgId}/vault/recover`,
@@ -359,6 +366,7 @@ export function useLockedOrgsForBanner(): { orgs: BannerOrg[]; isLoading: boolea
 export function useAddRecoveryShares(orgId: string) {
   const qc = useQueryClient();
   return useMutation({
+    onError: shownByCaller,
     mutationFn: async (body: AddRecoverySharesBody) => {
       const res = await client.post<AddRecoverySharesResponse>(
         `/organizations/${orgId}/vault/recovery-shares`,

@@ -1,5 +1,6 @@
 import { useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
+import { refusalReasonOf } from '@/lib/httpError';
 import { QuoteStatusENUM } from '@kineticflux/shared-dto/enums/quote-status.enum';
 import { useActiveOrgId } from '@/auth/useActiveOrgId';
 import { useAuthStore } from '@/auth/authStore';
@@ -32,10 +33,11 @@ export function QuoteDetailPage() {
     patchQuote.mutate(
       { orgId, id, body: { status: QuoteStatusENUM.CLOSED } },
       {
-        onError: () => {
+        onError: (err) => {
           useAlertStore.getState().push({
             variant: 'error',
             title: t('quotes.detail.cancelError'),
+            description: refusalReasonOf(err, t),
           });
         },
       },

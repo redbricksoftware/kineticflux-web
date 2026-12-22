@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { AxiosError } from 'axios';
 import { client } from '@/api/client';
+import { shownByCaller } from '@/api/shownByCaller';
 import type {
   PublishCommunityTemplateDTO,
   ReportTemplateDTO,
@@ -42,6 +43,7 @@ export function useUnrateCommunityTemplate() {
 export function useReportCommunityTemplate() {
   const qc = useQueryClient();
   return useMutation<void, AxiosError<unknown>, { orgId: string; templateId: string; body: ReportTemplateDTO }>({
+    onError: shownByCaller,
     mutationFn: async ({ orgId, templateId, body }) => {
       await client.post(communityTemplateUrl(orgId, templateId, 'report'), body);
     },
@@ -62,6 +64,7 @@ export function usePublishCommunityTemplateUpdate() {
     AxiosError<unknown>,
     { orgId: string; templateId: string; body: PublishCommunityTemplateDTO }
   >({
+    onError: shownByCaller,
     mutationFn: async ({ orgId, templateId, body }) => {
       const res = await client.post<TemplateRowDTO>(communityTemplateUrl(orgId, templateId, 'publish-update'), body);
       return res.data;

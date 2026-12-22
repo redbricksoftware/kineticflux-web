@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { messageFor } from '@/lib/httpError';
 import { Paperclip } from 'lucide-react';
 import { SecretKindENUM } from '@kineticflux/shared-dto/enums/index';
 import { useCreateSecretRef, useSecretRefs } from '@/api/secret-refs/useSecretRefs';
@@ -129,7 +130,7 @@ export function SecretPicker({ organizationId, kind, value, disabled = false, on
             {t('common:actions.cancel')}
           </CancelButton>
         </div>
-        {create.isError && <span role="alert" className="text-sm text-red-600">{(create.error as Error).message}</span>}
+        {create.isError && <span role="alert" className="text-sm text-red-600">{messageFor(create.error, t)}</span>}
       </div>
     );
   }

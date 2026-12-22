@@ -1,6 +1,7 @@
 /* eslint-disable react-refresh/only-export-components -- co-locates the testable groupByRecency helper with HistoryPane; splitting a single pure function into its own file for this adds indirection with no benefit */
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
+import { refusalReasonOf } from '@/lib/httpError';
 import { useNavigate } from 'react-router';
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Plus, Trash2 } from 'lucide-react';
@@ -57,8 +58,8 @@ export function HistoryPane({ orgId, activeConversationId }: HistoryPaneProps) {
         void navigate('/assist');
       }
     },
-    onError: () => {
-      useAlertStore.getState().push({ variant: 'error', title: t('error.deleteFailed') });
+    onError: (err) => {
+      useAlertStore.getState().push({ variant: 'error', title: t('error.deleteFailed'), description: refusalReasonOf(err, t) });
     },
   });
 

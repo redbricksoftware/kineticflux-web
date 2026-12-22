@@ -14,6 +14,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { AxiosError } from 'axios';
 import type { UpdateFlowDTO } from '@kineticflux/shared-dto/runs/flow.entity';
 import { client } from '@/api/client';
+import { shownByCaller } from '@/api/shownByCaller';
 import { flowQueryKey } from './useFlow';
 import { flowsQueryKey } from './useListFlows';
 import type { FlowWithTriggerSecrets } from './types';
@@ -26,6 +27,7 @@ export function useUpdateFlow(orgId: string, flowId: string) {
   const qc = useQueryClient();
   const cache = useWebhookSecretCacheOptional();
   return useMutation<FlowWithTriggerSecrets, AxiosError<unknown>, UpdateFlowDTO>({
+    onError: shownByCaller,
     mutationFn: async (body) => {
       const res = await client.patch<FlowWithTriggerSecrets>(
         `/organizations/${orgId}/flows/${flowId}`,

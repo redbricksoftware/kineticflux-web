@@ -1,3 +1,5 @@
+import { QueryClientProvider } from '@tanstack/react-query';
+import { packagePagesQueryClient } from '@/api/queryClient';
 import { useParams } from 'react-router';
 import { OrgUsageHistory } from '@kineticflux/token-svc-ui';
 import { RequireAuthReady } from '@/auth/guards/RequireAuthReady';
@@ -14,7 +16,9 @@ export function UsageRawEventsPage() {
   return (
     <RequireAuthReady>
       <div className="flex flex-col gap-6 p-4">
-        <OrgUsageHistory orgId={orgId} pageSize={50} allowExport />
+        <QueryClientProvider client={packagePagesQueryClient}>
+          <OrgUsageHistory orgId={orgId} pageSize={50} allowExport />
+        </QueryClientProvider>
       </div>
     </RequireAuthReady>
   );

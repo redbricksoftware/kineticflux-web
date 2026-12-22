@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
+import { refusalReasonOf } from '@/lib/httpError';
 import { QuoteStatusENUM } from '@kineticflux/shared-dto/enums/quote-status.enum';
 import { QuoteCloseReasonENUM } from '@kineticflux/shared-dto/enums/quote-close-reason.enum';
 import { useAlertStore } from '@/stores/alertStore';
@@ -45,10 +46,11 @@ export function AdminQuoteDetailPage() {
     patchQuote.mutate(
       { id, body: { status, ...(closeReason ? { closeReason } : {}) } },
       {
-        onError: () => {
+        onError: (err) => {
           useAlertStore.getState().push({
             variant: 'error',
             title: t('quotes.detail.transitionError'),
+            description: refusalReasonOf(err, t),
           });
         },
       },
@@ -60,10 +62,11 @@ export function AdminQuoteDetailPage() {
     patchQuote.mutate(
       { id, body: { adminNotes } },
       {
-        onError: () => {
+        onError: (err) => {
           useAlertStore.getState().push({
             variant: 'error',
             title: t('quotes.detail.saveNotesError'),
+            description: refusalReasonOf(err, t),
           });
         },
       },

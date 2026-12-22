@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { client } from '@/api/client';
+import { shownByCaller } from '@/api/shownByCaller';
 import { flowQueryKey } from './useFlow';
 import { flowComponentDriftQueryKey } from './useFlowComponentDrift';
 import { orgFlowDriftSummaryQueryKey } from './useOrgFlowDriftSummary';
@@ -28,6 +29,7 @@ export interface PublishFlowResult {
 export function usePublishFlow(orgId: string, flowId: string) {
   const qc = useQueryClient();
   return useMutation({
+    onError: shownByCaller,
     mutationFn: async () => {
       const res = await client.post<PublishFlowResult>(
         `/organizations/${orgId}/flows/${flowId}/publish`,

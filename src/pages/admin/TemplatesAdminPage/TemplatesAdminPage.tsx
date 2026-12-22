@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Pencil } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { refusalReasonOf } from '@/lib/httpError';
 import {
   PageHeader,
   SecondaryButton,
@@ -165,7 +166,7 @@ export function TemplatesAdminPage() {
           ttl: 8000,
         });
       } else {
-        push({ variant: 'error', title: t('templates.deleteFailed') });
+        push({ variant: 'error', title: t('templates.deleteFailed'), description: refusalReasonOf(err, t) });
         if (DEV) console.error('[TemplatesAdminPage] delete error', err);
       }
     }

@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { client } from '@/api/client';
+import { shownByCaller } from '@/api/shownByCaller';
 import type { TierPublicListDTO } from '@kineticflux/shared-dto/tiers/tierPublicView.dto';
 import type {
   TierOrgConfigViewDTO,
@@ -74,6 +75,7 @@ export function useTierOrgConfig(orgId: string | undefined) {
 export function useUpdateTierOrgConfig(orgId: string) {
   const qc = useQueryClient();
   return useMutation<TierOrgConfigViewDTO, unknown, UpdateTierOrgConfigDTO>({
+    onError: shownByCaller,
     mutationFn: async (body) =>
       (await client.patch<TierOrgConfigViewDTO>(`/organizations/${orgId}/tier-policy`, body)).data,
     onSuccess: () => {

@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { client } from '@/api/client';
+import { shownByCaller } from '@/api/shownByCaller';
 import type { CreditRateCardDTO } from '@kineticflux/shared-dto/credit/creditRateCard.dto';
 import type {
   TierCreditRateDTO,
@@ -125,6 +126,7 @@ export function usePeg() {
 export function useSetPeg() {
   const qc = useQueryClient();
   return useMutation<CreditPegDTO, unknown, SetPegBody>({
+    onError: shownByCaller,
     mutationFn: async (body) => (await client.post<CreditPegDTO>('/admin/token-svc/credit/peg', body)).data,
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: FLUX_PEG_QUERY_KEY });
@@ -143,6 +145,7 @@ export function useSetPeg() {
 /** Create a DRAFT tier rate card. No cached "list drafts" query exists in this data layer to invalidate. */
 export function useCreateTierRate() {
   return useMutation<TierCreditRateDTO, unknown, CreateTierRateBody>({
+    onError: shownByCaller,
     mutationFn: async (body) =>
       (await client.post<TierCreditRateDTO>('/admin/token-svc/credit/tier-rates', body)).data,
   });
@@ -157,6 +160,7 @@ export function useCreateTierRate() {
 export function usePublishTierRate() {
   const qc = useQueryClient();
   return useMutation<PublishTierRateResponseDTO, unknown, PublishTierRateArgs>({
+    onError: shownByCaller,
     mutationFn: async ({ id, publishedBy }) =>
       (
         await client.post<PublishTierRateResponseDTO>(`/admin/token-svc/credit/tier-rates/${id}/publish`, {

@@ -42,7 +42,7 @@ import { batchLoopDeleteRequired, findPairedLoopVertex, countLoopBodyVertices } 
 import { applyUpstreamFlipOnConnect } from './data-mapper/applyUpstreamFlipOnConnect';
 import { applyUpstreamFlipOnLoad } from './data-mapper/applyUpstreamFlipOnLoad';
 import { reportError } from '@/lib/reportError';
-import { httpStatusOf } from '@/lib/httpError';
+import { httpStatusOf, refusalReasonOf } from '@/lib/httpError';
 import { normalizeFlowForSave } from './normalizeFlowForSave';
 import { formatValidationError } from '@/lib/saveErrors';
 import type { ValidationError } from '@kineticflux/shared-dto/validators/types';
@@ -465,7 +465,7 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
         }
       } else {
         reportError({ id: 'canvas.save', boundary: 'save', error: err });
-        push({ variant: 'error', title: t('canvas.saveError.generic') });
+        push({ variant: 'error', title: t('canvas.saveError.generic'), description: refusalReasonOf(err, t) });
       }
       return false;
     }

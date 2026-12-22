@@ -1,4 +1,5 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
+import { shownByCaller } from '@/api/shownByCaller';
 import { getGoogleOauthStatus, startGoogleOauth } from './index';
 
 /**
@@ -20,6 +21,7 @@ export function useGoogleOauthStatus(orgId: string, enabled = true) {
 
 export function useStartGoogleOauth(orgId: string) {
   return useMutation({
+    onError: shownByCaller,
     mutationFn: () => startGoogleOauth(orgId),
   });
 }

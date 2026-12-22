@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { client } from '@/api/client';
+import { shownByCaller } from '@/api/shownByCaller';
 import type { CreditPolicyDTO, UpdateCreditPolicyDTO } from '@kineticflux/shared-dto/token-svc/creditPolicy.dto';
 import { creditPolicyQueryKey } from './useCreditPolicy';
 import { creditBalanceQueryKey } from './useCreditBalance';
@@ -50,6 +51,7 @@ export interface CreditGrantRowDTO {
 export function useAdminUpdateCreditPolicy(orgId: string) {
   const qc = useQueryClient();
   return useMutation<CreditPolicyDTO, unknown, UpdateCreditPolicyDTO>({
+    onError: shownByCaller,
     mutationFn: async (body) =>
       (await client.patch<CreditPolicyDTO>(`/admin/token-svc/orgs/${orgId}/credit/policy`, body)).data,
     onSuccess: () => {
@@ -67,6 +69,7 @@ export function useAdminUpdateCreditPolicy(orgId: string) {
 export function useIssueCreditGrant(orgId: string) {
   const qc = useQueryClient();
   return useMutation<CreditGrantRowDTO, unknown, CreateCreditGrantBody>({
+    onError: shownByCaller,
     mutationFn: async (body) =>
       (await client.post<CreditGrantRowDTO>(`/admin/token-svc/orgs/${orgId}/credit/grants`, body)).data,
     onSuccess: () => {

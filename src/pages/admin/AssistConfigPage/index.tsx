@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
+import { refusalReasonOf } from '@/lib/httpError';
 import { AssistProviderENUM } from '@kineticflux/shared-dto/enums/assistProvider.enum';
 import {
   useAssistModels,
@@ -92,8 +93,8 @@ export function AssistConfigPage() {
             setApiKey('');
             setRotating(false);
             push({ variant: 'success', title: t('assist.updated') });
-          } catch {
-            push({ variant: 'error', title: t('assist.failedToUpdate') });
+          } catch (err: unknown) {
+            push({ variant: 'error', title: t('assist.failedToUpdate'), description: refusalReasonOf(err, t) });
           }
         }}
         className="max-w-2xl space-y-4"

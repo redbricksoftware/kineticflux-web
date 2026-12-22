@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { AxiosError } from 'axios';
 import { useTranslation } from 'react-i18next';
 import { client } from '@/api/client';
+import { shownByCaller } from '@/api/shownByCaller';
 import { messageFor } from '@/lib/httpError';
 import { useAlertStore } from '@/stores/alertStore';
 import type { ConsentNotice } from '@kineticflux/shared-dto/consent/consentNotice.entity';
@@ -33,8 +34,6 @@ export function useAdminConsentNotices() {
 
 export function useCreateConsentNotice() {
   const qc = useQueryClient();
-  const { t } = useTranslation(['errors']);
-  const push = useAlertStore((s) => s.push);
   return useMutation<ConsentNotice, AxiosError<unknown>, CreateConsentNoticeDTO>({
     mutationFn: async (body) => {
       const res = await client.post<ConsentNotice>('/admin/consent-notices', body);
@@ -43,10 +42,7 @@ export function useCreateConsentNotice() {
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ADMIN_CONSENT_NOTICES_KEY });
     },
-    // Own onError so the global MutationCache.onError skips this hook (no double-toast).
-    onError: (err) => {
-      push({ variant: 'error', title: messageFor(err, t) });
-    },
+    onError: shownByCaller,
   });
 }
 

@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
+import { messageFor } from '@/lib/httpError';
 import { RefreshCw } from 'lucide-react';
 import {
   Heading,
@@ -66,6 +67,7 @@ export function OAuthConsentPage() {
   }, [data?.autoApprovable, approveMutation]);
 
   const handleApprove = () => {
+    denyMutation.reset();
     approveMutation.mutate(undefined, {
       onSuccess: (result) => window.location.assign(result.redirectTo),
     });
@@ -86,6 +88,8 @@ export function OAuthConsentPage() {
   // gets a visible error plus working Approve/Deny buttons instead of being
   // stranded (review finding, program C Task 14).
   const autoApproveFailed = data?.autoApprovable === true && approveMutation.isError;
+
+  const refusal = denyMutation.error ?? (autoApproveFailed ? null : approveMutation.error);
 
   let content: ReactNode;
   if (isLoading) {
@@ -125,11 +129,17 @@ export function OAuthConsentPage() {
             )}
           </DescriptionDetails>
         </DescriptionList>
-        {autoApproveFailed && (
+        {autoApproveFailed && !denyMutation.error && (
           <div className="mt-4">
             <Banner intent="danger" title={t('autoApproveFailed.title')}>
               {t('autoApproveFailed.description')}
             </Banner>
+          </div>
+        )}
+        {/* This page is outside the app shell, so an alert would not be seen here. */}
+        {!isBusy && refusal != null && (
+          <div className="mt-4" role="alert">
+            <Banner intent="danger">{messageFor(refusal, t)}</Banner>
           </div>
         )}
         {!data.eligible && (

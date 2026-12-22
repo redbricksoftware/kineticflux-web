@@ -1,4 +1,5 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
+import { shownByCaller } from '@/api/shownByCaller';
 import { getZendeskOauthStatus, startZendeskOauth } from './index';
 
 /**
@@ -19,6 +20,7 @@ export function useZendeskOauthStatus(orgId: string, enabled = true) {
 
 export function useZendeskOauthStart(orgId: string) {
   return useMutation({
+    onError: shownByCaller,
     mutationFn: (subdomain: string) => startZendeskOauth(orgId, subdomain),
   });
 }

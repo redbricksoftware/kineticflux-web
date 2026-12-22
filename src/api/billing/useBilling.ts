@@ -1,6 +1,7 @@
 import { useState, useCallback } from 'react';
 import { useInfiniteQuery, useMutation, useQuery } from '@tanstack/react-query';
 import { client } from '@/api/client';
+import { shownByCaller } from '@/api/shownByCaller';
 import type { SubscriptionDTO } from '@kineticflux/shared-dto/billing/subscription.dto';
 import type { InvoiceListDTO } from '@kineticflux/shared-dto/billing/invoiceSummary.dto';
 import type { CheckoutSessionDTO } from '@kineticflux/shared-dto/billing/checkoutSession.dto';
@@ -70,6 +71,7 @@ export interface CheckoutSessionRequest {
 export function useTopUpSession(orgId: string) {
   const idempotency = useIdempotencyKey();
   return useMutation({
+    onError: shownByCaller,
     mutationFn: async (body: CheckoutSessionRequest) =>
       (
         await client.post<CheckoutSessionDTO>(
@@ -89,6 +91,7 @@ export interface PortalSessionRequest {
 /** Mint a Stripe Customer Portal session. Caller navigates via `window.location.assign(data.url)`. */
 export function useManageBillingPortal(orgId: string) {
   return useMutation({
+    onError: shownByCaller,
     mutationFn: async (body: PortalSessionRequest) =>
       (await client.post<PortalSessionDTO>(`/organizations/${orgId}/token-svc/billing/portal-session`, body)).data,
   });

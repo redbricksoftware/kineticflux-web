@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { AxiosError } from 'axios';
 import { client } from '@/api/client';
+import { shownByCaller } from '@/api/shownByCaller';
 import type {
   AdminCommunityTemplateRowDTO,
   RejectCommunityTemplateDTO,
@@ -29,6 +30,7 @@ export function useCommunityReviewQueue() {
 export function useApproveCommunityTemplate() {
   const qc = useQueryClient();
   return useMutation<Template, AxiosError<unknown>, string>({
+    onError: shownByCaller,
     mutationFn: async (templateId) => {
       const res = await client.post<Template>(`/admin/templates/review/${encodeURIComponent(templateId)}/approve`);
       return res.data;
@@ -43,6 +45,7 @@ export function useApproveCommunityTemplate() {
 export function useRejectCommunityTemplate() {
   const qc = useQueryClient();
   return useMutation<Template, AxiosError<unknown>, { templateId: string; body: RejectCommunityTemplateDTO }>({
+    onError: shownByCaller,
     mutationFn: async ({ templateId, body }) => {
       const res = await client.post<Template>(
         `/admin/templates/review/${encodeURIComponent(templateId)}/reject`,
@@ -60,6 +63,7 @@ export function useRejectCommunityTemplate() {
 export function useSuspendCommunityTemplate() {
   const qc = useQueryClient();
   return useMutation<Template, AxiosError<unknown>, string>({
+    onError: shownByCaller,
     mutationFn: async (templateId) => {
       const res = await client.post<Template>(`/admin/templates/review/${encodeURIComponent(templateId)}/suspend`);
       return res.data;
@@ -74,6 +78,7 @@ export function useSuspendCommunityTemplate() {
 export function useReinstateCommunityTemplate() {
   const qc = useQueryClient();
   return useMutation<Template, AxiosError<unknown>, string>({
+    onError: shownByCaller,
     mutationFn: async (templateId) => {
       const res = await client.post<Template>(`/admin/templates/review/${encodeURIComponent(templateId)}/reinstate`);
       return res.data;
@@ -103,6 +108,7 @@ export function useCommunityTemplateReports(templateId: string | null) {
 export function useResolveCommunityTemplateReport() {
   const qc = useQueryClient();
   return useMutation<TemplateReportRowDTO, AxiosError<unknown>, string>({
+    onError: shownByCaller,
     mutationFn: async (reportId) => {
       const res = await client.post<TemplateReportRowDTO>(
         `/admin/templates/review/reports/${encodeURIComponent(reportId)}/resolve`,

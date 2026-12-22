@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { client } from '@/api/client';
+import { shownByCaller } from '@/api/shownByCaller';
 import type { CreateOrgPayload, OrganizationDetail } from './types';
 
 export function useCreateOrg() {
@@ -7,7 +8,7 @@ export function useCreateOrg() {
   return useMutation({
     mutationFn: async (payload: CreateOrgPayload) =>
       (await client.post<OrganizationDetail>('/organizations', payload)).data,
-    onError: () => {}, // the dialog shows the error, so the global alert would repeat it
+    onError: shownByCaller,
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['organizations'] });
     },

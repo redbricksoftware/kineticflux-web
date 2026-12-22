@@ -1,8 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { useUpdateProfile } from '@/api/auth/useUpdateProfile';
 import { useAuthStore } from '@/auth/authStore';
-import { useAlertStore } from '@/stores/alertStore';
-import { messageFor } from '@/lib/httpError';
 import { SUPPORTED_LOCALES, type LocaleCode } from '@/i18n';
 
 const LOCALE_LABEL_KEYS: Record<LocaleCode, string> = {
@@ -19,7 +17,6 @@ export function LanguageSwitcher({ compact = false }: LanguageSwitcherProps) {
   const { t, i18n } = useTranslation();
   const updateProfile = useUpdateProfile();
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
-  const pushAlert = useAlertStore((s) => s.push);
 
   const currentCode = ((SUPPORTED_LOCALES as readonly string[]).includes(
     i18n.language,
@@ -31,17 +28,7 @@ export function LanguageSwitcher({ compact = false }: LanguageSwitcherProps) {
     localStorage.setItem('kf_locale', code);
     await i18n.changeLanguage(code);
     if (isAuthenticated) {
-      updateProfile.mutate(
-        { preferredLanguage: code },
-        {
-          onError: (err) => {
-            pushAlert({
-              variant: 'error',
-              title: messageFor(err, t),
-            });
-          },
-        },
-      );
+      updateProfile.mutate({ preferredLanguage: code });
     }
   }
 

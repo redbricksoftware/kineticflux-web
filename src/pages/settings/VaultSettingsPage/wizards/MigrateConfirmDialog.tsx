@@ -34,7 +34,7 @@ export function MigrateConfirmDialog({ open, orgId, pendingCount, onClose }: Pro
       setOperationId(result.operationId);
       setStep('progress');
     } catch {
-      useAlertStore.getState().push({ variant: 'error', title: t('wizard.common.unexpectedError') });
+      // The global MutationCache.onError sink says why.
     }
   }
 

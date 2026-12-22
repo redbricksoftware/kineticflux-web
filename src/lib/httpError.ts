@@ -128,6 +128,15 @@ export function localizedServerMessageOf(err: unknown, t: TFunction): string | u
 }
 
 /**
+ * Why svc refused (a 4xx), to go under a title that says what failed. Undefined
+ * for an outage or a cancelled request: the title is enough then.
+ */
+export function refusalReasonOf(err: unknown, t: TFunction): string | undefined {
+  const status = httpStatusOf(err);
+  return status !== undefined && status >= 400 && status < 500 ? messageFor(err, t) : undefined;
+}
+
+/**
  * Derive a localized, user-facing message from an unknown error.
  *
  *   - a code in LOCALIZED_SERVER_ERROR_KEYS            → its translated copy, whatever the status

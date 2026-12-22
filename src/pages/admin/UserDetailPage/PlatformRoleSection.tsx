@@ -67,11 +67,8 @@ export function PlatformRoleSection({ userId, memberships }: PlatformRoleSection
       await revokeMutation.mutateAsync(revokeTarget.roleMembershipId);
       pushAlert({ variant: 'success', title: t('userDetail.platformRoles.revoked') });
       setRevokeTarget(null);
-    } catch (e: unknown) {
-      const msg =
-        (e as { response?: { data?: { message?: string } } })?.response?.data?.message ??
-        t('userDetail.platformRoles.couldNotRevoke');
-      pushAlert({ variant: 'error', title: msg });
+    } catch {
+      // The global MutationCache.onError sink says why.
       setRevokeTarget(null);
     }
   }

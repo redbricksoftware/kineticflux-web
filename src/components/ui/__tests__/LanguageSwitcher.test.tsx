@@ -8,13 +8,6 @@ vi.mock('@/api/auth/useUpdateProfile', () => ({
   useUpdateProfile: () => ({ mutate: mockMutate, isPending: false }),
 }));
 
-// Mock alertStore so pushAlert calls are captured.
-const mockPushAlert = vi.fn();
-vi.mock('@/stores/alertStore', () => ({
-  useAlertStore: (sel: (s: { push: typeof mockPushAlert }) => unknown) =>
-    sel({ push: mockPushAlert }),
-}));
-
 // Auth store — default unauthenticated; individual tests override this.
 let mockIsAuthenticated = false;
 vi.mock('@/auth/authStore', () => ({
@@ -35,7 +28,6 @@ function renderWithQuery(ui: React.ReactElement) {
 beforeEach(() => {
   localStorage.clear();
   mockMutate.mockReset();
-  mockPushAlert.mockReset();
   mockIsAuthenticated = false;
   // Reset i18n to 'en' between tests.
   i18n.changeLanguage('en');
@@ -94,10 +86,7 @@ describe('LanguageSwitcher', () => {
     await waitFor(() => expect(changeLangSpy).toHaveBeenCalledWith('fr'));
     // After resolution, mutate should be invoked with the new locale.
     await waitFor(() =>
-      expect(mockMutate).toHaveBeenCalledWith(
-        { preferredLanguage: 'fr' },
-        expect.objectContaining({ onError: expect.any(Function) }),
-      ),
+      expect(mockMutate).toHaveBeenCalledWith({ preferredLanguage: 'fr' }),
     );
 
     changeLangSpy.mockRestore();
@@ -113,10 +102,7 @@ describe('LanguageSwitcher', () => {
       fireEvent.change(select, { target: { value: 'fr' } });
 
       await waitFor(() =>
-        expect(mockMutate).toHaveBeenCalledWith(
-          { preferredLanguage: 'fr' },
-          expect.objectContaining({ onError: expect.any(Function) }),
-        ),
+        expect(mockMutate).toHaveBeenCalledWith({ preferredLanguage: 'fr' }),
       );
     });
 
@@ -130,24 +116,6 @@ describe('LanguageSwitcher', () => {
       // Give the async handler a tick to settle.
       await waitFor(() => expect(localStorage.getItem('kf_locale')).toBe('fr'));
       expect(mockMutate).not.toHaveBeenCalled();
-    });
-
-    it('pushes an error alert when updateProfile.mutate onError fires', async () => {
-      mockIsAuthenticated = true;
-      renderWithQuery(<LanguageSwitcher />);
-
-      const select = screen.getByRole('combobox', { name: /preferred language/i });
-      fireEvent.change(select, { target: { value: 'fr' } });
-
-      await waitFor(() => expect(mockMutate).toHaveBeenCalled());
-
-      // Invoke the onError callback that was registered.
-      const [[, opts]] = mockMutate.mock.calls as [[unknown, { onError: (err: Error) => void }]];
-      opts.onError(new Error('Network error'));
-
-      expect(mockPushAlert).toHaveBeenCalledWith(
-        expect.objectContaining({ variant: 'error' }),
-      );
     });
   });
 });

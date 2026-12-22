@@ -1,5 +1,6 @@
 import { useState, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
+import { refusalReasonOf } from '@/lib/httpError';
 import { useQueryClient } from '@tanstack/react-query';
 import { useGoogleOauthStatus, useStartGoogleOauth } from '@/api/connectors/useGoogleOauth';
 import { connectorInstancesQueryKey } from '@/api/connectors/useConnectorInstances';
@@ -88,8 +89,7 @@ export function SignInWithGoogleButton({ orgId, onConnected }: SignInWithGoogleB
         setError(t('settings:connectors.form.google.oauth.popupBlocked'));
       }
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : t('errors:unknown');
-      setError(message);
+      setError(refusalReasonOf(err, t) ?? (err instanceof Error ? err.message : t('errors:unknown')));
     }
   }
 

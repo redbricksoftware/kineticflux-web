@@ -1,6 +1,7 @@
 import { createElement, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
+import { refusalReasonOf } from '@/lib/httpError';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { MoreHorizontal } from 'lucide-react';
 import type { FlowRowDTO } from '@kineticflux/shared-dto/runs/flow.entity';
@@ -58,8 +59,8 @@ export function FlowRow({ row, canEdit, canDelete, drift }: Props) {
       pushAlert({ variant: 'success', title: t('flows:row.deleteModal.success') });
       setDeleteOpen(false);
     },
-    onError: () => {
-      pushAlert({ variant: 'error', title: t('flows:row.deleteModal.error') });
+    onError: (err) => {
+      pushAlert({ variant: 'error', title: t('flows:row.deleteModal.error'), description: refusalReasonOf(err, t) });
     },
   });
 
@@ -88,7 +89,7 @@ export function FlowRow({ row, canEdit, canDelete, drift }: Props) {
     duplicateFlow
       .mutateAsync(row.flowId)
       .then(() => pushAlert({ variant: 'success', title: t('flows:row.duplicateSuccess') }))
-      .catch(() => pushAlert({ variant: 'error', title: t('flows:row.duplicateError') }));
+      .catch((err: unknown) => pushAlert({ variant: 'error', title: t('flows:row.duplicateError'), description: refusalReasonOf(err, t) }));
   }
 
   function handleMenuAction(e: React.MouseEvent) {
@@ -100,9 +101,9 @@ export function FlowRow({ row, canEdit, canDelete, drift }: Props) {
       setDisableOpen(true);
       setMenuOpen(false);
     } else {
-      enableFlow.mutateAsync(row.flowId).then(() => setMenuOpen(false)).catch(() => {
+      enableFlow.mutateAsync(row.flowId).then(() => setMenuOpen(false)).catch((err: unknown) => {
         setMenuOpen(false);
-        pushAlert({ variant: 'error', title: t('flows:row.enableError') });
+        pushAlert({ variant: 'error', title: t('flows:row.enableError'), description: refusalReasonOf(err, t) });
       });
     }
   }
@@ -288,8 +289,8 @@ export function FlowRow({ row, canEdit, canDelete, drift }: Props) {
           onClose={() => setDisableOpen(false)}
           onConfirm={() => {
             setDisableOpen(false);
-            disableFlow.mutateAsync(row.flowId).catch(() =>
-              pushAlert({ variant: 'error', title: t('flows:row.disableError') }),
+            disableFlow.mutateAsync(row.flowId).catch((err: unknown) =>
+              pushAlert({ variant: 'error', title: t('flows:row.disableError'), description: refusalReasonOf(err, t) }),
             );
           }}
           title={t('flows:row.disableModal.title', { name: row.name })}

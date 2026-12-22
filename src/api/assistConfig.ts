@@ -13,6 +13,7 @@ import type {
 } from '@kineticflux/shared-dto/assist/assistUserConfig.dto';
 import type { AssistProviderENUM } from '@kineticflux/shared-dto/enums/assistProvider.enum';
 import { client } from '@/api/client';
+import { shownByCaller } from '@/api/shownByCaller';
 
 const PLATFORM_KEY = ['assistConfig', 'platform'] as const;
 const ORG_KEY = (orgId: string) => ['assistConfig', 'org', orgId] as const;
@@ -69,6 +70,7 @@ export function useOrgAssistModels(orgId: string) {
 export function useUpdatePlatformAssistConfig() {
   const qc = useQueryClient();
   return useMutation({
+    onError: shownByCaller,
     mutationFn: async (body: UpdateAssistPlatformConfigDTO): Promise<AssistPlatformConfigViewDTO> => {
       const res = await client.patch<AssistPlatformConfigViewDTO>('/admin/assist-config', body);
       return res.data;
@@ -119,6 +121,7 @@ export function useOrgAssistConfig(orgId: string | undefined) {
 export function useUpdateOrgAssistConfig(orgId: string) {
   const qc = useQueryClient();
   return useMutation({
+    onError: shownByCaller,
     mutationFn: async (body: UpdateAssistOrgConfigDTO): Promise<AssistOrgConfigViewDTO> => {
       const res = await client.patch<AssistOrgConfigViewDTO>(`/organizations/${orgId}/assist-config`, body);
       return res.data;
@@ -157,6 +160,7 @@ export function useMyAssistConfig(orgId: string | undefined) {
 export function useUpdateMyAssistConfig(orgId: string) {
   const qc = useQueryClient();
   return useMutation({
+    onError: shownByCaller,
     mutationFn: async (body: UpdateAssistUserConfigDTO): Promise<AssistUserConfigViewDTO> => {
       const res = await client.patch<AssistUserConfigViewDTO>(`/organizations/${orgId}/assist-config/me`, body);
       return res.data;
@@ -168,6 +172,7 @@ export function useUpdateMyAssistConfig(orgId: string) {
 export function useDeleteMyAssistConfig(orgId: string) {
   const qc = useQueryClient();
   return useMutation({
+    onError: shownByCaller,
     mutationFn: async (): Promise<void> => {
       await client.delete(`/organizations/${orgId}/assist-config/me`);
     },

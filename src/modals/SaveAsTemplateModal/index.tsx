@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { PermissionENUM, TemplateAttributionENUM, TemplateScopeENUM } from '@kineticflux/shared-dto/enums/index';
 import { ConsentFeatureKeyENUM } from '@kineticflux/shared-dto/enums/consent.enum';
 import { useTranslation } from 'react-i18next';
+import { refusalReasonOf } from '@/lib/httpError';
 import {
   FormDialog,
   SaveButton,
@@ -276,7 +277,7 @@ export function SaveAsTemplateForm({ flow, onCancel, onSaved }: SaveAsTemplateFo
           setNameError(t('saveAsTemplate.errorNameExists'));
         }
       } else {
-        pushAlert({ variant: 'error', title: t('saveAsTemplate.errorSave') });
+        pushAlert({ variant: 'error', title: t('saveAsTemplate.errorSave'), description: refusalReasonOf(err, t) });
       }
     }
   }
@@ -308,7 +309,7 @@ export function SaveAsTemplateForm({ flow, onCancel, onSaved }: SaveAsTemplateFo
           setNameError(t('saveAsTemplate.errorNameExists'));
         }
       } else {
-        pushAlert({ variant: 'error', title: t('saveAsTemplate.errorSave') });
+        pushAlert({ variant: 'error', title: t('saveAsTemplate.errorSave'), description: refusalReasonOf(err, t) });
       }
     }
   }
@@ -337,7 +338,7 @@ export function SaveAsTemplateForm({ flow, onCancel, onSaved }: SaveAsTemplateFo
       } else if (status === 404) {
         pushAlert({ variant: 'error', title: t('saveAsTemplate.community.errorUpdateNotFound') });
       } else {
-        pushAlert({ variant: 'error', title: t('saveAsTemplate.errorOverwrite') });
+        pushAlert({ variant: 'error', title: t('saveAsTemplate.errorOverwrite'), description: refusalReasonOf(err, t) });
       }
     }
   }
@@ -381,7 +382,7 @@ export function SaveAsTemplateForm({ flow, onCancel, onSaved }: SaveAsTemplateFo
         pushAlert({ variant: 'error', title: t('saveAsTemplate.errorOverwriteStale') });
         return;
       }
-      pushAlert({ variant: 'error', title: t('saveAsTemplate.errorOverwrite') });
+      pushAlert({ variant: 'error', title: t('saveAsTemplate.errorOverwrite'), description: refusalReasonOf(err, t) });
     }
   }
 

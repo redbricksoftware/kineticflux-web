@@ -1,5 +1,6 @@
 import { useState, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
+import { refusalReasonOf } from '@/lib/httpError';
 import { useQueryClient } from '@tanstack/react-query';
 import { useZendeskOauthStatus, useZendeskOauthStart } from '@/api/connectors/useZendeskOauth';
 import { connectorInstancesQueryKey } from '@/api/connectors/useConnectorInstances';
@@ -109,8 +110,7 @@ export function ConnectWithZendeskButton({ orgId, onConnected }: ConnectWithZend
         setError(t('settings:connectors.form.zendesk.oauth.popupBlocked'));
       }
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : t('errors:unknown');
-      setError(message);
+      setError(refusalReasonOf(err, t) ?? (err instanceof Error ? err.message : t('errors:unknown')));
     }
   }
 

@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { client } from '@/api/client';
+import { shownByCaller } from '@/api/shownByCaller';
 
 /**
  * Matches svc's DeletedFlowRowDTO.
@@ -46,6 +47,7 @@ export function useDeletedFlows(orgId: string | null, limit = 100) {
 export function useRestoreFlow() {
   const qc = useQueryClient();
   return useMutation<void, Error, { orgId: string; flowId: string }>({
+    onError: shownByCaller,
     mutationFn: async ({ orgId, flowId }) => {
       await client.post(`/admin/organizations/${orgId}/flows/${flowId}/restore`);
     },

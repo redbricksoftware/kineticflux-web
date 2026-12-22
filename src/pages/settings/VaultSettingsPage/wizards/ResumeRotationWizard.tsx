@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { messageFor } from '@/lib/httpError';
 import {
   FormDialog,
   PrimaryButton,
@@ -39,10 +40,10 @@ export function ResumeRotationWizard({ open, orgId, onClose }: Props) {
       const e = err as { response?: { status?: number } };
       if (e?.response?.status === 422) {
         setNewTokenError(true);
-        setStep(1);
       } else {
-        setStep(1);
+        useAlertStore.getState().push({ variant: 'error', title: messageFor(err, t) });
       }
+      setStep(1);
     }
   }
 

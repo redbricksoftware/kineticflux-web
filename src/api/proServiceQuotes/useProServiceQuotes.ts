@@ -5,6 +5,7 @@ import {
   type UseQueryResult,
   type UseMutationResult,
 } from '@tanstack/react-query';
+import { shownByCaller } from '@/api/shownByCaller';
 import type { ProServiceQuoteRead } from '@kineticflux/shared-dto/pro-service-quote/dto/pro-service-quote-read.dto';
 import type { UpdateProServiceQuoteDTO } from '@kineticflux/shared-dto/pro-service-quote/dto/update-pro-service-quote.dto';
 import type { QuoteStatusENUM } from '@kineticflux/shared-dto/enums/quote-status.enum';
@@ -77,6 +78,7 @@ export function usePatchProServiceQuote(): UseMutationResult<
 > {
   const qc = useQueryClient();
   return useMutation({
+    onError: shownByCaller,
     mutationFn: ({ orgId, id, body }: PatchProServiceQuoteVars) =>
       proServiceQuotesApi.patch(orgId, id, body),
     onSuccess: (updated, { orgId, id }) => {
@@ -134,6 +136,7 @@ export function usePatchAdminProServiceQuote(): UseMutationResult<
 > {
   const qc = useQueryClient();
   return useMutation({
+    onError: shownByCaller,
     mutationFn: ({ id, body }: PatchAdminProServiceQuoteVars) =>
       proServiceQuotesAdminApi.patch(id, body),
     onSuccess: (updated, { id }) => {

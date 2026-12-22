@@ -1,3 +1,5 @@
+import { QueryClientProvider } from '@tanstack/react-query';
+import { packagePagesQueryClient } from '@/api/queryClient';
 import { EvalAdminConsole } from '@kineticflux/eval-svc-ui';
 import { RequireAuthReady } from '@/auth/guards/RequireAuthReady';
 
@@ -5,7 +7,9 @@ export function EvalAdminPage() {
   return (
     <div className="h-full">
       <RequireAuthReady>
-        <EvalAdminConsole />
+        <QueryClientProvider client={packagePagesQueryClient}>
+          <EvalAdminConsole />
+        </QueryClientProvider>
       </RequireAuthReady>
     </div>
   );

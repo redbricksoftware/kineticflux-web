@@ -1,4 +1,5 @@
 import { useMutation } from '@tanstack/react-query';
+import { shownByCaller } from '@/api/shownByCaller';
 import { testCredentials, testCredentialsForInstance } from '@/api/connectors';
 
 /**
@@ -15,6 +16,7 @@ import { testCredentials, testCredentialsForInstance } from '@/api/connectors';
  */
 export function useTestCredentials(orgId: string, vendor: string, instanceId?: string) {
   return useMutation({
+    onError: shownByCaller,
     mutationFn: (fields: Record<string, string | number>) =>
       instanceId
         ? testCredentialsForInstance(orgId, vendor, instanceId, fields)
