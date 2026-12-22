@@ -84,6 +84,25 @@ describe('CreditMeter', () => {
       expect(screen.queryByText(/runs out|over your allotment/)).not.toBeInTheDocument();
     });
 
+    // `canProceed` stays true, so that only the terms can make the difference.
+    it.each([
+      ['prepaid', { ...uncapped, billingMode: 'PREPAID' }],
+      ['capped postpaid', { ...uncapped, overageCapCredits: '50' }],
+    ])('never tells a %s org that runs go on and are billed', (_name, terms) => {
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date('2026-05-15T12:00:00Z'));
+      mockBalance({ ...terms, spentCredits: '60', remainingCredits: '40' });
+      const { unmount } = render(<CreditMeter orgId="org-1" />);
+      expect(screen.getByText(/runs out around/)).toBeInTheDocument();
+      expect(screen.queryByText(/overage is billed/i)).not.toBeInTheDocument();
+      unmount();
+
+      mockBalance({ ...terms, spentCredits: '110', remainingCredits: '-10' });
+      render(<CreditMeter orgId="org-1" />);
+      expect(screen.getByText(/110% used/)).toBeInTheDocument();
+      expect(screen.queryByText(/overage is billed/i)).not.toBeInTheDocument();
+    });
+
     it('does not say so to an org that is stopped there (a trial)', () => {
       mockBalance({ ...uncapped, spentCredits: '110', remainingCredits: '-10', canProceed: false, blockedBy: 'CREDITS' });
       render(<CreditMeter orgId="org-1" />);

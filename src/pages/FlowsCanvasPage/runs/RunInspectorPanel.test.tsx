@@ -68,6 +68,30 @@ describe('RunInspectorPanel', () => {
     expect(screen.getByText('Not repeated automatically.')).toBeInTheDocument();
   });
 
+  it('shows a userMessage that only repeats the message once', () => {
+    const ctx: RunEventsState = {
+      runStatus: 'running',
+      vertexStatus: new Map([['v-1', 'failed']]),
+      vertexErrors: new Map(),
+      vertexOutputSummaries: new Map(),
+      lastEventId: null,
+      contentBlocks: [], loopProgress: new Map(), logs: [], connectionStatus: 'connected',
+    };
+    renderWithCtx(ctx, (
+      <RunInspectorPanel
+        orgId="org-1"
+        flowRunId="fr-1"
+        nodeId="v-1"
+        nodeData={{}}
+        manifest={manifest}
+        edges={[]}
+        sseError={{ errorType: 'X', code: null, message: 'Card declined', retryable: false, userMessage: 'Card declined' }}
+        outputSummary={undefined}
+      />
+    ));
+    expect(screen.getAllByText('Card declined')).toHaveLength(1);
+  });
+
   it('shows inputs in the snapshot — value rows by default', () => {
     const ctx: RunEventsState = {
       runStatus: 'running',

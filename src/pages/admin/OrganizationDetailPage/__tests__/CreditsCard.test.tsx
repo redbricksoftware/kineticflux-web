@@ -177,6 +177,17 @@ describe('CreditsCard', () => {
     expect(await screen.findByText(/terms shown here apply from January 1, 2027/i)).toBeInTheDocument();
   });
 
+  it.each([
+    ['prepaid', { billingMode: 'PREPAID', overageCapCredits: null }],
+    ['capped postpaid', { billingMode: 'POSTPAID', overageCapCredits: '500' }],
+  ] as const)('shows a %s organization its limit, and speaks of no overage beyond it', async (_name, terms) => {
+    await loginPlatformAdmin();
+    mockBalance({ ...CONFIGURED_ACTIVE_BALANCE, ...terms });
+    renderCard();
+    expect((await screen.findByText('Effective limit')).nextElementSibling).toHaveTextContent(/^1,000$/);
+    expect(screen.queryByText(/billed as overage/i)).not.toBeInTheDocument();
+  });
+
   it('renders nothing without platform-level PLATFORM_ADMIN', async () => {
     // Org-scoped OWNER of Acme — no platform-level grants in the mock fixtures.
     await useAuthStore

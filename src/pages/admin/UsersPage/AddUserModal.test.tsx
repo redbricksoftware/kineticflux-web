@@ -54,6 +54,12 @@ describe('AddUserModal', () => {
     expect(alerts()[0]).toMatchObject({ variant: 'warning', ttl: null, description: expect.stringMatching(/could not be sent.*send the link again/i) });
   });
 
+  // The browser does it, because the field is of type email; the trim in the form only repeats it.
+  it('leaves out the spaces that came along when the address was pasted', async () => {
+    const { bodies } = await addUser(created(true), ' jane@acme.com ');
+    await waitFor(() => expect(bodies).toEqual([{ emailOrUserName: 'jane@acme.com', name: 'Jane' }]));
+  });
+
   it('refuses a user name, because no link can reach it', async () => {
     const { bodies } = await addUser(created(true), 'jane');
     expect(await screen.findByText(/enter a valid email address/i)).toBeInTheDocument();

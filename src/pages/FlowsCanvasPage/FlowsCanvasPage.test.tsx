@@ -1,7 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor, act, fireEvent } from '@testing-library/react';
+import { render, screen, waitFor, act, fireEvent, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
+import { client } from '@/api/client';
+import { axiosResponse } from '@/test/axiosResponse';
 import { FlowsCanvasPage } from './FlowsCanvasPage';
 import { useAssistantStore } from '@/stores/assistantStore';
 import { useAlertStore } from '@/stores/alertStore';
@@ -16,7 +18,8 @@ import { markReseedIntent, resetReseedIntents } from '@/lib/canvasReseedIntent';
 // Mock @xyflow/react — it requires browser APIs (ResizeObserver, etc.)
 // not available in jsdom.
 // ------------------------------------------------------------------
-vi.mock('@xyflow/react', () => {
+vi.mock('@xyflow/react', async () => {
+  const { usePublishFailedContext } = await import('./publishFailedContext');
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const React = require('react');
   const MockReactFlow = ({
@@ -30,6 +33,7 @@ vi.mock('@xyflow/react', () => {
     onNodeClick?: (e: React.MouseEvent, node: { id: string }) => void;
     onInit?: (instance: { toObject: () => unknown; setViewport: () => void; fitView: () => void; getViewport: () => { x: number; y: number; zoom: number } }) => void;
   }) => {
+    const { neverRuns } = usePublishFailedContext();
     React.useEffect(() => {
       onInit?.({
         toObject: () => ({ nodes: nodes ?? [], edges: [], viewport: { x: 0, y: 0, zoom: 1 } }),
@@ -48,6 +52,7 @@ vi.mock('@xyflow/react', () => {
             key: n.id,
             type: 'button',
             'data-testid': `mock-node-${n.id}`,
+            'data-never-runs': neverRuns(n.id), // what ComponentNode turns into its badge
             onClick: (e: React.MouseEvent) => onNodeClick?.(e, n),
           },
           n.id,
@@ -549,6 +554,32 @@ describe('FlowsCanvasPage', () => {
     await screen.findByTestId('pill-container');
     expect(screen.queryByTestId('save-button')).not.toBeInTheDocument();
     expect(screen.getByTestId('pill-status-chip')).toHaveTextContent('Published');
+  });
+
+  it('marks the steps that svc says never run, and only those, once the flow is published', async () => {
+    setPermissions(['FLOW_EDIT', 'FLOW_PUBLISH']);
+    const node = flowWithNode.draftVersion.data.nodes[0];
+    (getFlow as ReturnType<typeof vi.fn>).mockResolvedValue({
+      ...flowWithNode,
+      publishedVersionId: 'v0',
+      draftVersion: {
+        ...flowWithNode.draftVersion,
+        data: { ...flowWithNode.draftVersion.data, nodes: [node, { ...node, id: 'n2', selected: false }] },
+      },
+    });
+    // Not through msw: the mocked auth store lacks what the client's interceptors read.
+    const post = vi.spyOn(client, 'post').mockResolvedValueOnce(axiosResponse({
+      flowId: 'f', publishedVersionId: 'v1', publishedVersionNumber: 1, publishedAt: '2026-05-01T00:00:00Z',
+      warnings: [{ code: 'STEP_NEVER_RUNS', nodeId: 'n2', inputNames: [] }],
+    }));
+    render(wrap(<FlowsCanvasPage />));
+    expect(await screen.findByTestId('mock-node-n2')).toHaveAttribute('data-never-runs', 'false');
+    fireEvent.click(await screen.findByTestId('publish-button'));
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: /^publish$/i }));
+    await waitFor(() => expect(screen.getByTestId('mock-node-n2')).toHaveAttribute('data-never-runs', 'true'));
+    expect(post).toHaveBeenCalledWith('/organizations/o/flows/f/publish');
+    post.mockRestore();
+    expect(screen.getByTestId('mock-node-n1')).toHaveAttribute('data-never-runs', 'false');
   });
 
   it('with the default mocked flow (clean, published), pill-container exists and contains run-button', async () => {
