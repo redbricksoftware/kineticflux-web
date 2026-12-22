@@ -46,6 +46,12 @@ describe('computeMissingRequiredInputs', () => {
     expect(computeMissingRequiredInputs(manifest, { componentId: 'test.thing', a: '1', b: '2' })).toEqual([]);
   });
 
+  it('does NOT include an input that an edge supplies: publishing accepts it empty (svc-058-03, svc-059-02)', () => {
+    expect(computeMissingRequiredInputs(manifest, { componentId: 'test.thing', b: '' }, new Set(['a']))).toEqual([
+      { name: 'b', displayName: 'B' },
+    ]);
+  });
+
   it('falls back to name when displayName is missing', () => {
     const bare: ComponentManifestDTO = {
       ...manifest,

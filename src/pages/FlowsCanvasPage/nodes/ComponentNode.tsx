@@ -207,8 +207,8 @@ export const ComponentNode = React.memo(function ComponentNode({
   const isOutdated = useIsOutdated(id, organizationId, routeFlowId ?? '');
 
   const missingInputs = useMemo(
-    () => (manifest ? computeMissingRequiredInputs(manifest, data as Record<string, unknown>) : []),
-    [manifest, data],
+    () => (manifest ? computeMissingRequiredInputs(manifest, data as Record<string, unknown>, incomingByInput) : []),
+    [manifest, data, incomingByInput],
   );
   const missingCount = missingInputs.length;
   const visibleMissing = missingInputs.slice(0, 5);
