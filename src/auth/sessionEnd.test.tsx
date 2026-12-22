@@ -26,9 +26,11 @@ import { listenToOtherTabs } from './sessionChannel';
 vi.mock('./loadPage', async (importOriginal) => ({ ...(await importOriginal<object>()), loadPage: vi.fn() }));
 
 const enc = (o: unknown) => btoa(JSON.stringify(o)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-const token = (sub: string, expiresIn = 3600) =>
+/** Whoever signed in later comes later here. */
+const SIGNED_IN_AT: Record<string, number> = { anna: 1000.1, ben: 1000.2, carl: 1000.3 };
+const token = (sub: string, expiresIn = 3600, claims: object = { auth_time: SIGNED_IN_AT[sub] }) =>
   `${enc({ alg: 'HS256' })}.${enc({
-    sub, username: `${sub}@acme.com`, exp: Math.floor(Date.now() / 1000) + expiresIn,
+    sub, username: `${sub}@acme.com`, iat: Math.floor(Date.now() / 1000), exp: Math.floor(Date.now() / 1000) + expiresIn, ...claims,
     userPermissions: [{ organizationId: null, permissions: [PermissionENUM.PLATFORM_ADMIN] }],
   })}.${enc('sig')}`;
 const user = (userId: string): AuthUser =>
@@ -150,7 +152,7 @@ describe('a session that ends takes everything on the page with it', () => {
     await userEvent.click(screen.getByRole('button', { name: /sign in/i }));
     await settle();
     expectSessionOver('/logs');
-    expect(heard).toEqual([{ type: 'signed-in', userId: 'ben' }]);
+    expect(heard).toEqual([{ type: 'signed-in', userId: 'ben', startedAt: SIGNED_IN_AT.ben }]);
   });
 
   it('when a refresh answers for somebody else, whose session the waiting requests must not use', async () => {
@@ -279,12 +281,12 @@ describe('a session that ends takes everything on the page with it', () => {
     });
 
     it('it does not take the answer for the person before when another tab signs somebody else in', async () => {
-      await start(() => session('anna'), { type: 'signed-out' }, { type: 'signed-in', userId: 'ben' });
+      await start(() => session('anna'), { type: 'signed-out' }, { type: 'signed-in', userId: 'ben', startedAt: SIGNED_IN_AT.ben });
       expect(useAuthStore.getState()).toMatchObject({ user: null, isAuthenticated: false });
     });
 
     it('it keeps the session that another tab has just begun', async () => {
-      await start(() => session('ben'), { type: 'signed-out' }, { type: 'signed-in', userId: 'ben' });
+      await start(() => session('ben'), { type: 'signed-out' }, { type: 'signed-in', userId: 'ben', startedAt: SIGNED_IN_AT.ben });
       expect(loadPage).not.toHaveBeenCalled();
       expect(useAuthStore.getState().user).toEqual(user('ben'));
     });
@@ -337,21 +339,46 @@ describe('a session that ends takes everything on the page with it', () => {
 
     it('the other tabs know it too', async () => {
       const refresh = refreshesFor('anna', 'ben');
-      otherTab.postMessage({ type: 'signed-in', userId: 'ben' });
+      otherTab.postMessage({ type: 'signed-in', userId: 'ben', startedAt: SIGNED_IN_AT.ben });
       await settle();
       await useAuthStore.getState().rehydrate();
       expect(refresh).toHaveBeenCalledTimes(2);
       expect(useAuthStore.getState().user).toEqual(user('ben'));
     });
 
-    it('later svc is right: this tab may have slept while the next person signed in', async () => {
+    it('the next person stays signed in, however soon after: this tab may have missed the message (web-906-01)', async () => {
       const refresh = refreshesFor('carl');
+      await signInAndLoadAnew();
+      expect(refresh).toHaveBeenCalledTimes(1);
+      expect(logout).not.toHaveBeenCalled();
+      expect(useAuthStore.getState().user).toEqual(user('carl'));
+    });
+
+    it('an answer for the person before is known as one also much later', async () => {
+      const refresh = refreshesFor('anna', 'ben');
       await useAuthStore.getState().login({ emailOrUserName: 'ben', password: 'x' });
       useAuthStore.getState().reset();
-      vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 61_000 });
+      vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 600_000 });
       await useAuthStore.getState().rehydrate();
-      expect(refresh).toHaveBeenCalledTimes(1);
-      expect(useAuthStore.getState().user).toEqual(user('carl'));
+      expect(refresh).toHaveBeenCalledTimes(2);
+      expect(useAuthStore.getState().user).toEqual(user('ben'));
+    });
+
+    // A server of the version before, while a new one is rolled out: the token is not older than its session.
+    it.each([
+      ['issued before the sign-in is of the person before', { iat: 1000 }, 2],
+      ['issued after it is taken', { iat: 1001 }, 1],
+      ['without any time is taken: svc knows who is signed in', { iat: undefined }, 1],
+    ])('a token that does not say when its session began and was %s', async (_, claims, calls) => {
+      const refresh = vi.fn(() => HttpResponse.json(
+        refresh.mock.calls.length === 1 ? { accessToken: token('anna', 3600, claims), user: user('anna') } : { accessToken: token('ben'), user: user('ben') },
+      ));
+      refreshesFor('ben');
+      server.use(http.post('/auth/refresh_token', refresh));
+      await signInAndLoadAnew();
+      expect(refresh).toHaveBeenCalledTimes(calls);
+      expect(logout).not.toHaveBeenCalled();
+      expect(useAuthStore.getState().user?.name).toBe(calls === 1 ? 'anna' : 'ben');
     });
   });
 

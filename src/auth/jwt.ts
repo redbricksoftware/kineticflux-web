@@ -38,6 +38,8 @@ const decodedAccessTokenSchema = z.object({
   // `iat`/`tokenVersion` are not consumed by the client refresh path and real
   // tokens may omit them in test / legacy shapes, so they stay optional.
   iat: z.number().optional(),
+  // When the session began. A refresh keeps it, unlike `iat`.
+  auth_time: z.number().optional(),
   exp: z.number(),
   tokenVersion: z.number().optional(),
   userPermissions: z.array(userPermissionEntrySchema),

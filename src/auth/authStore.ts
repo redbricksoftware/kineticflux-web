@@ -6,7 +6,7 @@ import { MUTE_KEY } from '@/stores/errorConsoleStore';
 import { clearCachedElevationReason } from '@/auth/impersonation/elevationCache';
 import { httpStatusOf } from '@/lib/httpError';
 import { loadPage } from './loadPage';
-import { isFromBeforeSignIn, rememberSignIn } from './lastSignIn';
+import { isFromBeforeLastSignIn, rememberSignIn, signInOf } from './lastSignIn';
 import { afterRunningRefresh, refreshOnceAcrossTabs } from './refreshLock';
 import { tellOtherTabs } from './sessionChannel';
 
@@ -118,7 +118,7 @@ const SIGNED_OUT = {
 
 function isOfPersonBefore(accessToken: string): boolean {
   try {
-    return isFromBeforeSignIn(decodeAccessToken(accessToken).sub);
+    return isFromBeforeLastSignIn(signInOf(decodeAccessToken(accessToken)));
   } catch {
     return false; // a broken token has its own error
   }
@@ -173,8 +173,9 @@ export const useAuthStore = create<AuthStore>((set, get) => {
         preferredTheme: 'light',
         mustChangePassword: false,
       };
-      rememberSignIn(decoded.sub);
-      tellOtherTabs({ type: 'signed-in', userId: decoded.sub });
+      const signIn = signInOf(decoded);
+      rememberSignIn(signIn);
+      tellOtherTabs({ type: 'signed-in', ...signIn });
       if (!applyAccessToken(res.data.accessToken, userFromJwt, next)) await never();
     },
 
