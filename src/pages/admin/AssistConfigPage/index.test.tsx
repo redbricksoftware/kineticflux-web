@@ -1,7 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { ASSIST_MODELS } from '@/mocks/handlers/assistConfig';
 import { AssistConfigPage } from './index';
 
 vi.mock('@/api/assistConfig', () => ({
@@ -27,30 +28,14 @@ beforeEach(() => {
   mocks.usePlatformAssistConfig.mockReturnValue({
     data: {
       provider: 'ANTHROPIC',
-      modelId: 'claude-opus-4-7',
+      modelId: 'claude-opus-5-6',
       hasApiKey: true,
       updatedAt: '2026-05-04T00:00:00.000Z',
     },
     isLoading: false,
     isError: false,
   });
-  mocks.useAssistModels.mockReturnValue({
-    data: [
-      {
-        id: 'claude-opus-4-7',
-        label: 'Claude Opus 4.7',
-        inputPricePerMTok: '5.000000',
-        outputPricePerMTok: '25.000000',
-      },
-      {
-        id: 'claude-sonnet-4-6',
-        label: 'Claude Sonnet 4.6',
-        inputPricePerMTok: '3.000000',
-        outputPricePerMTok: '15.000000',
-      },
-    ],
-    isLoading: false,
-  });
+  mocks.useAssistModels.mockReturnValue({ data: ASSIST_MODELS, isLoading: false });
   mocks.useUpdatePlatformAssistConfig.mockReturnValue({
     mutateAsync: vi.fn().mockResolvedValue(undefined),
     isPending: false,
@@ -69,7 +54,7 @@ describe('AssistConfigPage', () => {
     render(wrap(<AssistConfigPage />));
     const save = screen.getByRole('button', { name: 'Save' });
     expect(save).toBeDisabled();
-    await userEvent.selectOptions(screen.getByTestId('model-select'), 'claude-sonnet-4-6');
+    await userEvent.selectOptions(screen.getByTestId('model-select'), 'claude-sonnet-5-6');
     expect(save).toBeEnabled();
   });
 
@@ -83,15 +68,38 @@ describe('AssistConfigPage', () => {
     const mutate = vi.fn().mockResolvedValue(undefined);
     mocks.useUpdatePlatformAssistConfig.mockReturnValue({ mutateAsync: mutate, isPending: false });
     render(wrap(<AssistConfigPage />));
-    await userEvent.selectOptions(screen.getByTestId('model-select'), 'claude-sonnet-4-6');
+    await userEvent.selectOptions(screen.getByTestId('model-select'), 'claude-sonnet-5-6');
     await userEvent.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() =>
       expect(mutate).toHaveBeenCalledWith({
         provider: 'ANTHROPIC',
-        modelId: 'claude-sonnet-4-6',
+        modelId: 'claude-sonnet-5-6',
         apiKey: undefined,
         baseUrl: undefined,
       }),
+    );
+  });
+
+  it('switching to OpenAI lists its models and needs a new key before saving', async () => {
+    const mutate = vi.fn().mockResolvedValue(undefined);
+    mocks.useUpdatePlatformAssistConfig.mockReturnValue({ mutateAsync: mutate, isPending: false });
+    const user = userEvent.setup();
+    render(wrap(<AssistConfigPage />));
+    const modelValues = () =>
+      within(screen.getByTestId('model-select'))
+        .getAllByRole('option')
+        .map((o) => (o as HTMLOptionElement).value);
+    expect(modelValues()).toEqual(['', 'claude-fable-5-2', 'claude-opus-5-6', 'claude-sonnet-5-6', 'claude-haiku-5-5']);
+
+    await user.selectOptions(screen.getByTestId('provider-select'), 'OPENAI');
+    expect(modelValues()).toEqual(['', 'gpt-6.3-astra', 'gpt-6.2-sol', 'gpt-6.1-terra', 'gpt-6-luna']);
+    await user.selectOptions(screen.getByTestId('model-select'), 'gpt-6-luna');
+    const save = screen.getByRole('button', { name: 'Save' });
+    expect(save).toBeDisabled();
+    await user.type(screen.getByTestId('apikey-input'), 'sk-openai');
+    await user.click(save);
+    await waitFor(() =>
+      expect(mutate).toHaveBeenCalledWith({ provider: 'OPENAI', modelId: 'gpt-6-luna', apiKey: 'sk-openai', baseUrl: undefined }),
     );
   });
 

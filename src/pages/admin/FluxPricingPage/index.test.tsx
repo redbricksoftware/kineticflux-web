@@ -33,7 +33,7 @@ const ANTHROPIC_LLM = { id: 'llm-1', slug: 'anthropic', displayName: 'Anthropic'
 const OPUS_MODEL = {
   id: 'model-1',
   llmId: 'llm-1',
-  slug: 'claude-opus-4-8',
+  slug: 'claude-opus-5-6',
   displayName: 'Claude Opus 4.8',
   isActive: true,
   retiredAt: null,

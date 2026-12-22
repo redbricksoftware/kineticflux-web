@@ -53,7 +53,7 @@ function makeDiagnosis(overrides: Record<string, unknown> = {}) {
     failReason: null,
     summary: 'The HTTP step failed due to a timeout.',
     markdown: '# Diagnosis\n\nThe **HTTP step** failed due to a timeout.',
-    model: 'claude-opus-4-8',
+    model: 'claude-opus-5-6',
     inputTokens: '100',
     outputTokens: '200',
     costUsd: '0.01',
@@ -92,7 +92,7 @@ describe('DiagnosisPanel', () => {
     queryResult = { data: { relation: 'OWN', diagnosis: makeDiagnosis() }, isLoading: false };
     renderWithProviders(<DiagnosisPanel orgId="org1" flowRunId="run1" />);
 
-    expect(screen.getByText('claude-opus-4-8')).toBeInTheDocument();
+    expect(screen.getByText('claude-opus-5-6')).toBeInTheDocument();
     // Markdown was rendered (bold text became a real <strong> element, not literal asterisks).
     const strong = screen.getByText('HTTP step');
     expect(strong.tagName).toBe('STRONG');

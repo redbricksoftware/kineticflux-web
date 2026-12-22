@@ -3,6 +3,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router';
+import { ASSIST_MODELS } from '@/mocks/handlers/assistConfig';
 import { AssistOrgConfigPage } from './AssistOrgConfigPage';
 
 vi.mock('@/api/assistConfig', () => ({
@@ -51,7 +52,7 @@ beforeEach(() => {
     data: {
       mode: 'ORG_KEY',
       provider: 'ANTHROPIC',
-      modelId: 'claude-opus-4-7',
+      modelId: 'claude-opus-5-6',
       hasApiKey: true,
       updatedAt: null,
       baseUrl: null,
@@ -136,32 +137,27 @@ describe('AssistOrgConfigPage', () => {
     expect(screen.getByRole('option', { name: /ollama/i })).toBeInTheDocument();
   });
 
-  it('OrgKeyForm: does not offer OpenAI and filters the model list to Claude models', () => {
-    mocks.useOrgAssistConfig.mockReturnValue({
-      data: { mode: 'ORG_KEY', provider: 'ANTHROPIC', modelId: '', hasApiKey: false, updatedAt: null, baseUrl: null },
-      isLoading: false,
-    });
-    mocks.useOrgAssistModels.mockReturnValue({
-      data: [
-        { id: 'claude-opus-4-8', label: 'Claude Opus 4.8', inputPricePerMTok: '5.000000', outputPricePerMTok: '25.000000' },
-        // A dormant non-Claude row must never surface in the picker (OpenAI is hidden as of 2026-07-05).
-        { id: 'gpt-5', label: 'gpt-5', inputPricePerMTok: '1.250000', outputPricePerMTok: '10.000000' },
-      ],
-      isLoading: false,
-    });
+  it('OrgKeyForm: switching to OpenAI lists its models and needs a new key before saving', async () => {
+    const mutate = vi.fn().mockResolvedValue(undefined);
+    mocks.useUpdateOrgAssistConfig.mockReturnValue({ mutateAsync: mutate });
+    mocks.useOrgAssistModels.mockReturnValue({ data: ASSIST_MODELS, isLoading: false });
+    const user = userEvent.setup();
     render(wrap());
-
-    // OpenAI is no longer offered as a provider option.
-    expect(screen.queryByRole('option', { name: /openai/i })).not.toBeInTheDocument();
-
     const modelValues = () =>
       within(screen.getByTestId('model-select'))
         .getAllByRole('option')
         .map((o) => (o as HTMLOptionElement).value);
+    expect(modelValues()).toEqual(['', 'claude-fable-5-2', 'claude-opus-5-6', 'claude-sonnet-5-6', 'claude-haiku-5-5']);
 
-    // Anthropic provider → only Claude models; the dormant gpt row is filtered out.
-    expect(modelValues()).toContain('claude-opus-4-8');
-    expect(modelValues()).not.toContain('gpt-5');
+    await user.selectOptions(screen.getByTestId('provider-select'), 'OPENAI');
+    expect(modelValues()).toEqual(['', 'gpt-6.3-astra', 'gpt-6.2-sol', 'gpt-6.1-terra', 'gpt-6-luna']);
+    await user.selectOptions(screen.getByTestId('model-select'), 'gpt-6.2-sol');
+    // The saved key is an Anthropic one: not shown as usable, and not enough to save.
+    const save = screen.getByRole('button', { name: /save/i });
+    expect(save).toBeDisabled();
+    await user.type(screen.getByTestId('apikey-input'), 'sk-openai');
+    await user.click(save);
+    expect(mutate).toHaveBeenCalledWith(expect.objectContaining({ provider: 'OPENAI', modelId: 'gpt-6.2-sol', apiKey: 'sk-openai' }));
   });
 
   it('OrgKeyForm: hides API key and shows baseUrl input when Ollama selected', async () => {
@@ -181,7 +177,7 @@ describe('AssistOrgConfigPage', () => {
       data: {
         mode: 'ORG_KEY',
         provider: 'ANTHROPIC',
-        modelId: 'claude-opus-4-7',
+        modelId: 'claude-opus-5-6',
         hasApiKey: true,
         updatedAt: null,
         baseUrl: null,
