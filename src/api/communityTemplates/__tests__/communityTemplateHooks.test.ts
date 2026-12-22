@@ -286,11 +286,11 @@ describe('admin lifecycle mutations — approve/reject/suspend/reinstate', () =>
 
     const { result } = renderHook(() => useApproveCommunityTemplate(), { wrapper: makeWrapper(qc) });
     await act(async () => {
-      result.current.mutate('t1');
+      result.current.mutate({ templateId: 't1', contentVersion: 'v1' });
     });
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
-    expect(client.post).toHaveBeenCalledWith('/admin/templates/review/t1/approve');
+    expect(client.post).toHaveBeenCalledWith('/admin/templates/review/t1/approve', { contentVersion: 'v1' });
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ADMIN_COMMUNITY_QUERY_KEY });
   });
 

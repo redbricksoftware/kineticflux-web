@@ -7,6 +7,7 @@ import type {
   RejectCommunityTemplateDTO,
   TemplateReportRowDTO,
 } from '@kineticflux/shared-dto/templates/communityTemplate.dto';
+import type { FlowGraph } from '@kineticflux/shared-dto/runs/flow.entity';
 import type { Template } from '@kineticflux/shared-dto/templates/template.entity';
 
 export const ADMIN_COMMUNITY_QUERY_KEY = ['admin-community-review'] as const;
@@ -26,13 +27,46 @@ export function useCommunityReviewQueue() {
   });
 }
 
-/** Initial mode: PENDING_REVIEW -> LIVE. Pending-update mode: promotes the staged graph. */
+/** What GET /admin/templates/review/:templateId answers (`AdminCommunityTemplateDetailDTO` in svc). */
+export interface CommunityTemplateReviewDTO extends AdminCommunityTemplateRowDTO {
+  /** What the catalog serves, or the content of a first publish that waits for review. */
+  current: FlowGraph;
+  /** An update that waits for review; its texts are in `pendingMetadata`. */
+  staged: FlowGraph | null;
+  /** Names the content that was sent. The approval says it back. */
+  contentVersion: string;
+}
+
+/**
+ * One template with the content to decide on. Read again only on `refetch`: a page
+ * that changed under the reader's eyes would approve what he did not look at. So its
+ * key is not under ADMIN_COMMUNITY_QUERY_KEY, and nothing of it is kept.
+ */
+export function useCommunityTemplateReview(templateId: string) {
+  return useQuery({
+    queryKey: ['admin-community-review-content', templateId],
+    enabled: !!templateId,
+    staleTime: Infinity,
+    gcTime: 0,
+    queryFn: async (): Promise<CommunityTemplateReviewDTO> => {
+      const res = await client.get<CommunityTemplateReviewDTO>(
+        `/admin/templates/review/${encodeURIComponent(templateId)}`,
+      );
+      return res.data;
+    },
+  });
+}
+
+/** Initial mode: PENDING_REVIEW -> LIVE. Pending-update mode: promotes the staged graph. 409 if the content is not `contentVersion`. */
 export function useApproveCommunityTemplate() {
   const qc = useQueryClient();
-  return useMutation<Template, AxiosError<unknown>, string>({
+  return useMutation<Template, AxiosError<unknown>, { templateId: string; contentVersion: string }>({
     onError: shownByCaller,
-    mutationFn: async (templateId) => {
-      const res = await client.post<Template>(`/admin/templates/review/${encodeURIComponent(templateId)}/approve`);
+    mutationFn: async ({ templateId, contentVersion }) => {
+      const res = await client.post<Template>(
+        `/admin/templates/review/${encodeURIComponent(templateId)}/approve`,
+        { contentVersion },
+      );
       return res.data;
     },
     onSuccess: () => {

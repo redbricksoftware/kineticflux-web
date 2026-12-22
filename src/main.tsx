@@ -45,6 +45,8 @@ async function bootstrap() {
   // refresh resolves) and (b) the active locale's core i18n namespaces are
   // resident (common/errors/auth — WEB-PERF-002 lazy i18n). The two run in
   // parallel, so i18n adds ~zero latency over the auth round trip.
+  // Listens before that: another tab may end or change the session meanwhile.
+  listenToOtherTabs();
   await Promise.all([useAuthStore.getState().rehydrate(), initI18n()]);
 
   // I1 (final review): the always-mounted shell chrome consumes SHELL_NAMESPACES
@@ -55,7 +57,6 @@ async function bootstrap() {
     await i18n.loadNamespaces([...SHELL_NAMESPACES]);
   }
 
-  listenToOtherTabs();
   reloadWhenBroughtBack(() => useAuthStore.getState().isLeaving);
   mountRoot();
 

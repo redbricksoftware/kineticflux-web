@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useImpersonationCurrent } from '@/api/platform/useImpersonationCurrent';
 import { useEndImpersonation } from '@/api/platform/useEndImpersonation';
 import { getCachedElevationReason, subscribeElevationCache } from '@/auth/impersonation/elevationCache';
+import { confirmLeaving } from '@/hooks/useUnsavedChangesGuard';
 import { SecondaryButton } from '@/components/ui';
 
 export function ImpersonationBanner() {
@@ -38,7 +39,9 @@ export function ImpersonationBanner() {
       <span className="ml-auto whitespace-nowrap">{t('impersonation.banner.remaining', { minutes: remainingMin })}</span>
       <SecondaryButton
         type="button"
-        onClick={() => end.mutate()}
+        onClick={() => {
+          if (confirmLeaving()) end.mutate(); // it loads the page anew
+        }}
         className="border-amber-700 text-amber-900"
       >
         {t('impersonation.banner.endNow')}

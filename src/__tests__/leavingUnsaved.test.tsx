@@ -1,9 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { http, HttpResponse } from 'msw';
 import { createMemoryRouter, RouterProvider } from 'react-router';
+import { PermissionENUM } from '@kineticflux/shared-dto/enums/index';
 import type { DataMapperConfigDTO } from '@kineticflux/shared-dto/components/data-mapper/data-mapper-config.dto';
+import { server } from '@/mocks/server';
 import { useAuthStore } from '@/auth/authStore';
 import { usePendingConsents } from '@/api/consent/usePendingConsents';
 import { useUnsavedChangesGuard } from '@/hooks/useUnsavedChangesGuard';
@@ -11,6 +14,7 @@ import { DataMapperModal } from '@/pages/FlowsCanvasPage/data-mapper/DataMapperM
 import { useUnloadGuard } from '@/pages/admin/TemplateEditor/hooks/useUnloadGuard';
 import { OneTimeSecretsDisplay } from '@/pages/settings/VaultSettingsPage/components/OneTimeSecretsDisplay';
 import { AppWideConsentGate } from '@/components/shell/AppWideConsentGate';
+import { ImpersonationBanner } from '@/components/shell/ImpersonationBanner';
 import { UserMenu } from '@/components/shell/UserMenu';
 
 vi.mock('@/api/consent/usePendingConsents', () => ({ usePendingConsents: vi.fn() }));
@@ -43,6 +47,36 @@ async function signOut() {
   fireEvent.click(screen.getByRole('button', { name: /user menu/i, hidden: true }));
   fireEvent.click(await screen.findByRole('menuitem', { name: /log out/i, hidden: true }));
 }
+
+describe('ending impersonation from the banner loads the page anew too', () => {
+  const ended = vi.fn(() => new HttpResponse(null, { status: 503 })); // so that this page stays
+  const session = { sessionId: 's', targetUserId: 'u', targetOrgId: 'org-1', reason: 'support', startedAt: new Date().toISOString(), expiresAt: new Date(Date.now() + 600_000).toISOString() };
+  beforeEach(() => {
+    ended.mockClear();
+    server.use(
+      http.get('*/platform/impersonate/current', () => HttpResponse.json({ session, targetUser: { userId: 'u', name: 'Ben', emailOrUserName: 'ben@x' }, targetOrg: { organizationId: 'org-1', name: 'Acme' } })),
+      http.post('*/platform/impersonate/end', ended),
+    );
+    useAuthStore.setState({ userPermissions: [{ organizationId: null, permissions: [PermissionENUM.PLATFORM_ADMIN] }], isAuthenticated: true });
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    useAuthStore.setState(useAuthStore.getInitialState());
+  });
+
+  it('so it asks first when something is not saved', async () => {
+    const confirm = vi.fn(() => false);
+    vi.stubGlobal('confirm', confirm);
+    show(pages['the canvas']![0], <ImpersonationBanner />);
+    const end = await screen.findByRole('button', { name: /end/i });
+    await userEvent.click(end);
+    expect(confirm).toHaveBeenCalledExactlyOnceWith(expect.stringMatching(UNSAVED));
+    expect(ended).not.toHaveBeenCalled();
+    confirm.mockReturnValue(true);
+    await userEvent.click(end);
+    await waitFor(() => expect(ended).toHaveBeenCalledTimes(1));
+  });
+});
 
 describe('signing out would drop what is not saved, for the page is loaded anew', () => {
   const logout = vi.fn(() => Promise.resolve());

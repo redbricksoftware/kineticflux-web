@@ -254,6 +254,46 @@ describe('a session that ends takes everything on the page with it', () => {
     expect(refresh).not.toHaveBeenCalled();
   });
 
+  describe('on a page that starts, before it knows who is signed in', () => {
+    const start = async (answer: () => Response, ...messages: object[]) => {
+      stopListening();
+      useAuthStore.getState().reset();
+      server.use(http.post('/auth/refresh_token', async () => {
+        messages.forEach((m) => otherTab.postMessage(m));
+        await new Promise((r) => setTimeout(r, 50));
+        return answer();
+      }));
+      stopListening = listenToOtherTabs();
+      await useAuthStore.getState().rehydrate();
+      await settle();
+    };
+
+    it.each([
+      ['signs out', '/login', [{ type: 'signed-out' }]],
+      ['signs somebody else in', '/home', [{ type: 'signed-out' }, { type: 'signed-in', userId: 'ben' }]],
+      ['changes the impersonation', '/home', [{ type: 'impersonation-changed' }]],
+    ])('it does not keep a session that is out of date when another tab %s', async (_, to, messages) => {
+      await start(() => session('anna'), ...messages);
+      expect(loadPage).toHaveBeenCalledExactlyOnceWith(to);
+      expect(useAuthStore.getState().user).toBeNull();
+    });
+
+    it('it keeps the session that another tab has just begun', async () => {
+      await start(() => session('ben'), { type: 'signed-out' }, { type: 'signed-in', userId: 'ben' });
+      expect(loadPage).not.toHaveBeenCalled();
+      expect(useAuthStore.getState().user).toEqual(user('ben'));
+    });
+
+    it('what it heard on the sign-in page does not end the session that begins there later', async () => {
+      await start(() => new HttpResponse(null, { status: 401 }), { type: 'signed-out' });
+      otherTab.postMessage({ type: 'signed-out' });
+      await settle();
+      useAuthStore.getState().applySession(token('anna'), user('anna'));
+      await settle();
+      expect(loadPage).not.toHaveBeenCalled();
+    });
+  });
+
   describe('while another tab refreshes', () => {
     const refresh = vi.fn(() => session('anna'));
     let release: () => void;

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, MemoryRouter, RouterProvider } from 'react-router';
 import type * as ReactRouter from 'react-router';
@@ -132,10 +132,15 @@ describe('ResetPasswordPage', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(/leave out your name and email/i);
   });
 
-  it('takes the code out of the address at once, and still sends it, also after a refusal', async () => {
-    const router = createMemoryRouter([{ path: '/reset', element: <ResetPasswordPage /> }], { initialEntries: ['/reset?token=u-1.code&lang=fr'] });
+  it.each([
+    ['the fragment', '/reset?lang=fr#token=u-1.code'],
+    ['the query, as in links that were sent before', '/reset?token=u-1.code&lang=fr'],
+    ['the fragment rather than the query', '/reset?token=u-1.old&lang=fr#token=u-1.code'],
+  ])('takes the code out of the address at once, and still sends it, also after a refusal: %s', async (_, link) => {
+    const router = createMemoryRouter([{ path: '/reset', element: <ResetPasswordPage /> }], { initialEntries: [link] });
     render(<RouterProvider router={router} />);
     await waitFor(() => expect(router.state.location.search).toBe('?lang=fr'));
+    expect(router.state.location.hash).toBe('');
     // Replaced, not pushed: going back must not bring the code up again.
     expect(router.state.historyAction).toBe('REPLACE');
 
@@ -149,6 +154,21 @@ describe('ResetPasswordPage', () => {
       expect(postSpy).toHaveBeenLastCalledWith('/auth/password-reset/confirm', { token: 'u-1.code', newPassword: 'correct-horse-battery-staple-92' });
       await waitFor(() => expect(screen.getByRole('button', { name: /update password/i })).toBeEnabled());
     }
+  });
+
+  // Only the fragment differs then, so the browser does not load the page anew.
+  it('takes the code of a second link that is opened on the same page', async () => {
+    const router = createMemoryRouter([{ path: '/reset', element: <ResetPasswordPage /> }], { initialEntries: ['/reset#token=u-1.old'] });
+    render(<RouterProvider router={router} />);
+    await waitFor(() => expect(router.state.location.hash).toBe(''));
+    await act(() => router.navigate('/reset#token=u-1.new'));
+    await waitFor(() => expect(router.state.location.hash).toBe(''));
+    postSpy.mockResolvedValueOnce({ status: 204, data: undefined });
+    const user = userEvent.setup();
+    await user.type(screen.getByLabelText(/^new password$/i), 'correct-horse-battery-staple-92');
+    await user.type(screen.getByLabelText(/confirm new password/i), 'correct-horse-battery-staple-92');
+    await user.click(screen.getByRole('button', { name: /update password/i }));
+    await waitFor(() => expect(postSpy).toHaveBeenCalledWith('/auth/password-reset/confirm', { token: 'u-1.new', newPassword: 'correct-horse-battery-staple-92' }));
   });
 
   it('says that the link must be opened again when there is no code, as after a reload', () => {

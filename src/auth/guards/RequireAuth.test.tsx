@@ -1,5 +1,5 @@
-import { describe, it, expect, beforeEach, beforeAll } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { afterEach, describe, it, expect, beforeEach, beforeAll, vi } from 'vitest';
+import { act, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { setupI18nForTests } from '@/i18n/testUtils';
 import { useAuthStore, type AuthStore } from '@/auth/authStore';
@@ -95,6 +95,60 @@ describe('RequireAuth', () => {
 
       expect(screen.getByRole('alert')).toBeInTheDocument();
       expect(screen.getByRole('button', { name: /reload/i })).toBeInTheDocument();
+    });
+
+    describe('tries again by itself (web-904)', () => {
+      const rehydrate = vi.fn(() => Promise.resolve());
+      const back = { online: () => window.dispatchEvent(new Event('online')), 'the return to the tab': () => document.dispatchEvent(new Event('visibilitychange')) };
+      let shown: () => void;
+      beforeEach(() => {
+        vi.useFakeTimers();
+        rehydrate.mockClear();
+        seedAuth({ isAuthenticated: false, accessToken: null, dbUnavailable: true, rehydrate });
+        shown = renderGuard('/flows/abc').unmount;
+      });
+      afterEach(() => {
+        vi.useRealTimers();
+        useAuthStore.setState(useAuthStore.getInitialState());
+      });
+
+      it.each(Object.entries(back))('on %s, and shows the page when that works', (_, event) => {
+        rehydrate.mockImplementationOnce(() => {
+          seedAuth({ isAuthenticated: true, accessToken: 'token-abc', dbUnavailable: false });
+          return Promise.resolve();
+        });
+        vi.advanceTimersByTime(60_000);
+        expect(rehydrate).not.toHaveBeenCalled();
+        act(() => {
+          event();
+          vi.advanceTimersByTime(0);
+        });
+        expect(screen.getByTestId('protected')).toBeInTheDocument();
+      });
+
+      it('with a pause between two tries, for svc allows 10 a minute, but no event is lost', () => {
+        for (let i = 0; i < 60; i++) {
+          back.online();
+          back['the return to the tab']();
+          vi.advanceTimersByTime(1_000);
+        }
+        expect(rehydrate.mock.calls.length).toBeGreaterThanOrEqual(5);
+        expect(rehydrate.mock.calls.length).toBeLessThanOrEqual(6);
+        rehydrate.mockClear();
+        vi.advanceTimersByTime(60_000);
+        expect(rehydrate.mock.calls.length).toBeLessThanOrEqual(1);
+      });
+
+      it('not when the tab is left, nor after the page is gone', () => {
+        vi.advanceTimersByTime(60_000);
+        const state = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+        back['the return to the tab']();
+        state.mockRestore();
+        shown();
+        back.online();
+        vi.advanceTimersByTime(60_000);
+        expect(rehydrate).not.toHaveBeenCalled();
+      });
     });
 
     it('renders children when authenticated even if dbUnavailable is stale-true', () => {

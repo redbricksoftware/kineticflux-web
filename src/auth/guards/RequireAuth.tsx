@@ -1,9 +1,35 @@
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { Navigate, useLocation } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { useAuthStore } from '@/auth/authStore';
 import { useTokenRefresh } from '@/auth/useTokenRefresh';
 import { Heading, Text, SecondaryButton } from '@/components/ui';
+
+/** svc allows 10 refreshes a minute for one address, and other tabs and people may be behind it. */
+const RETRY_PAUSE_MS = 10_000;
+
+/** Asks for the session again when the connection or the person is back. An event during the pause counts after it. */
+function useRetryWhenBack(): void {
+  useEffect(() => {
+    let lastTry = Date.now(); // the one that led here
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const retry = () => {
+      if (timer !== undefined || document.visibilityState === 'hidden') return;
+      timer = setTimeout(() => {
+        timer = undefined;
+        lastTry = Date.now();
+        void useAuthStore.getState().rehydrate();
+      }, Math.max(0, lastTry + RETRY_PAUSE_MS - Date.now()));
+    };
+    window.addEventListener('online', retry);
+    document.addEventListener('visibilitychange', retry);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener('online', retry);
+      document.removeEventListener('visibilitychange', retry);
+    };
+  }, []);
+}
 
 // RES-WEB-1: rehydrate() (authStore.ts) now distinguishes "refresh cookie is
 // genuinely invalid" (401/403 → isAuthenticated stays false, dbUnavailable
@@ -17,6 +43,7 @@ import { Heading, Text, SecondaryButton } from '@/components/ui';
 // token) never interrupts an already-authenticated user.
 function SessionUnavailable() {
   const { t } = useTranslation('auth');
+  useRetryWhenBack();
   return (
     <div
       role="alert"

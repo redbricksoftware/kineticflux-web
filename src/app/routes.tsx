@@ -166,6 +166,11 @@ const ConsentNoticesPage = lazy(() =>
     default: m.ConsentNoticesPage,
   })),
 );
+const CommunityTemplateReviewPage = lazy(() =>
+  import('@/pages/admin/CommunityReviewPage/CommunityTemplateReviewPage').then((m) => ({
+    default: m.CommunityTemplateReviewPage,
+  })),
+);
 const CommunityReviewPage = lazy(() =>
   import('@/pages/admin/CommunityReviewPage/CommunityReviewPage').then((m) => ({
     default: m.CommunityReviewPage,
@@ -605,6 +610,7 @@ export const router = createBrowserRouter(
           <Route path="/admin/templates" element={<TemplatesAdminPage />} />
           <Route path="/admin/templates/:templateId/edit" element={<TemplateEditorPage />} />
           <Route path="/admin/community-review" element={<CommunityReviewPage />} />
+          <Route path="/admin/community-review/:templateId" element={<CommunityTemplateReviewPage />} />
           <Route path="/admin/assist-config" element={<AssistConfigPage />} />
           <Route path="/admin/token-svc/*" element={<TokenSvcAdminPage />} />
           <Route path="/admin/eval/*" element={<EvalRoute />} />
