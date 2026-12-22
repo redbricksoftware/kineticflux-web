@@ -10,6 +10,7 @@ import {
 } from '@xyflow/react';
 import { X } from 'lucide-react';
 import { DangerConfirmDialog, EmptyState, IconButton, SecondaryButton } from '@/components/ui';
+import { InputTypeENUM } from '@kineticflux/shared-dto/enums/index';
 import { COMPONENT_NODE_TYPE } from '@kineticflux/shared-dto/components/component-node.dto';
 import { PermissionENUM, FlowEdgeKindENUM } from '@kineticflux/shared-dto/enums/index';
 import type { ComponentNodeData } from '@kineticflux/shared-dto/components/component-node.dto';
@@ -688,6 +689,12 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
     [rfInstance, setNodes, setEdges, setDirty, manifestsById],
   );
 
+  const isSecretInput = (vertexId: string, name: string): boolean | undefined => {
+    const componentId = (nodes.find((n) => n.id === vertexId)?.data as { componentId?: string } | undefined)?.componentId;
+    const input = componentId === undefined ? undefined : manifestsById.get(componentId)?.inputs.find((i) => i.name === name);
+    return input && input.type === InputTypeENUM.SECRET;
+  };
+
   const applyConfigPatchToVertex = useCallback(
     (vertexId: string, applied: Record<string, unknown>) => {
       setNodes((nds) =>
@@ -1133,6 +1140,7 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
         orgId={organizationId}
         flowId={flowId}
         onApplyPatch={applyConfigPatchToVertex}
+        isSecretInput={isSecretInput}
       />
       {instanceSections.length > 0 && authPanelOpen && (
         <aside
