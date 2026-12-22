@@ -139,6 +139,33 @@ describe('RequireAuth', () => {
         expect(rehydrate.mock.calls.length).toBeLessThanOrEqual(1);
       });
 
+      // The limit is for the address, and in an outage every tab shows this page (web-905-06).
+      it('the pause is one for all tabs', () => {
+        shown();
+        const channels: object[] = [];
+        const told = vi.fn();
+        vi.stubGlobal('BroadcastChannel', class {
+          constructor() { channels.push(this); }
+          postMessage = told;
+          close() {}
+        });
+        shown = renderGuard('/flows/abc').unmount;
+        vi.unstubAllGlobals();
+        const otherTabTries = () => channels.forEach((c) => (c as BroadcastChannel).onmessage?.(new MessageEvent("message")));
+
+        vi.advanceTimersByTime(20_000);
+        otherTabTries();
+        back.online(); // waits for the end of that pause
+        vi.advanceTimersByTime(9_000);
+        otherTabTries(); // the pause starts anew
+        vi.advanceTimersByTime(9_000);
+        expect(rehydrate).not.toHaveBeenCalled();
+        expect(told).not.toHaveBeenCalled();
+        vi.advanceTimersByTime(1_000);
+        expect(rehydrate).toHaveBeenCalledTimes(1);
+        expect(told).toHaveBeenCalledTimes(1);
+      });
+
       it('not when the tab is left, nor after the page is gone', () => {
         vi.advanceTimersByTime(60_000);
         const state = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
