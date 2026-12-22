@@ -5,7 +5,7 @@ import type { ValidationError } from '@kineticflux/shared-dto/validators/types';
 import { ConfirmDialog } from '@/components/ui';
 import { usePublishFlow } from '@/api/flows/usePublishFlow';
 import { useAlertStore } from '@/stores/alertStore';
-import { formatValidationError } from '@/lib/saveErrors';
+import { formatNeverRuns, formatValidationError } from '@/lib/saveErrors';
 import { reportError } from '@/lib/reportError';
 import { PillCtaButton } from './toolbar/pill/pillAtoms';
 
@@ -20,8 +20,8 @@ interface Props {
   publishedVersionId: string | null;
   /** FLOW_PUBLISH permission */
   canPublish: boolean;
-  /** Called after a successful publish so the parent can update state */
-  onPublished?: () => void;
+  /** Called after a successful publish, with the ids of the steps that can never run. */
+  onPublished?: (neverRunIds: string[]) => void;
   /**
    * Called when publish fails with a 422 carrying a ValidationError[] array.
    * Receives the unique set of nodeIds that have errors so the canvas can
@@ -87,9 +87,20 @@ export function PublishButton({
 
   async function handlePublish(): Promise<void> {
     try {
-      await publish.mutateAsync();
-      push({ variant: 'success', title: t('publish.success') });
-      onPublished?.();
+      const { warnings = [] } = await publish.mutateAsync();
+      // Filtered, because svc may learn other warnings before this file does.
+      const neverRuns = warnings.filter((w) => w.code === 'STEP_NEVER_RUNS');
+      push(
+        neverRuns.length === 0
+          ? { variant: 'success', title: t('publish.success') }
+          : {
+              variant: 'warning',
+              title: t('publish.neverRuns', { count: neverRuns.length }),
+              description: neverRuns.map((w) => formatNeverRuns(w, t)).join(' '),
+              ttl: null,
+            },
+      );
+      onPublished?.(neverRuns.map((w) => w.nodeId));
     } catch (err) {
       // BUG-QA-3: the payload used to be typed as `Array<{ nodeId?: string }>`,
       // which discarded code/inputName/referencedNodeId AT THE TYPE LEVEL — all

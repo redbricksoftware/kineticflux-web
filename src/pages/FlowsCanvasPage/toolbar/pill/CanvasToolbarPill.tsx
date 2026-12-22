@@ -61,7 +61,7 @@ export interface CanvasToolbarPillProps {
    *  forwarded as-is to RunButton/TestRunButton so they can gate the run. */
   onSave: () => Promise<boolean>;
   onRunStarted: (flowRunId: string) => void;
-  onPublished: () => void;
+  onPublished: (neverRunIds: string[]) => void;
   onPublishFailed: (nodeIds: string[]) => void;
   onUpgraded: () => void;
   onCreateTemplate: () => void;

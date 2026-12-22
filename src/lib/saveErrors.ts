@@ -1,5 +1,6 @@
 import type { TFunction } from 'i18next';
 import type { ValidationError } from '@kineticflux/shared-dto/validators/types';
+import type { FlowGraphWarning } from '@/api/flows/usePublishFlow';
 
 function shortId(id: string): string {
   return id.length > 8 ? id.slice(0, 8) : id;
@@ -113,4 +114,12 @@ export function formatValidationError(e: ValidationError, t: TFunction): string 
       // file adds a matching case. Fall back gracefully instead of hard-failing tsc.
       return t('saveErrors.unknownValidationError', { code: (e as { code: string }).code });
   }
+}
+
+/** Why no run can ever execute a step, as a localized sentence. `t` is bound to 'canvas'. */
+export function formatNeverRuns(w: FlowGraphWarning, t: TFunction): string {
+  const nodeId = shortId(w.nodeId);
+  return w.inputNames.length === 0
+    ? t('publish.neverStarts', { nodeId })
+    : t('publish.neverSupplied', { nodeId, inputNames: w.inputNames.map((name) => `'${name}'`).join(', ') });
 }

@@ -86,6 +86,31 @@ describe('PublishButton', () => {
     expect(screen.queryByTestId('publish-state-indicator')).not.toBeInTheDocument();
   });
 
+  it('says which steps can never run, and keeps that on the screen', async () => {
+    mockMutateAsync.mockResolvedValue({
+      warnings: [
+        { code: 'STEP_NEVER_RUNS', nodeId: 'aaaaaaaa-1', inputNames: [] },
+        { code: 'STEP_NEVER_RUNS', nodeId: 'bbbbbbbb-2', inputNames: ['subject', 'body'] },
+        { code: 'SOMETHING_NEWER', nodeId: 'cccccccc-3' },
+      ],
+    });
+    const onPublished = vi.fn();
+    renderBtn({ draftVersionId: 'draft-1', publishedVersionId: 'pub-1', onPublished });
+    fireEvent.click(screen.getByTestId('publish-button'));
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: /^publish$/i }));
+    await waitFor(() => expect(onPublished).toHaveBeenCalledWith(['aaaaaaaa-1', 'bbbbbbbb-2']));
+    expect(mockPush.mock.calls).toEqual([
+      [
+        {
+          variant: 'warning',
+          title: 'Flow published, but 2 steps can never run',
+          description: "Node aaaaaaaa: nothing ever starts it. Node bbbbbbbb: no run ever supplies 'subject', 'body'.",
+          ttl: null,
+        },
+      ],
+    ]);
+  });
+
   it('calls onPublishFailed with deduped nodeIds when publish returns 422 with validation errors', async () => {
     const error422 = {
       response: {

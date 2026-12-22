@@ -4,11 +4,25 @@ import { flowQueryKey } from './useFlow';
 import { flowComponentDriftQueryKey } from './useFlowComponentDrift';
 import { orgFlowDriftSummaryQueryKey } from './useOrgFlowDriftSummary';
 
+/**
+ * A mistake that did not stop the flow from being published. Mirrors
+ * `FlowGraphWarning` of shared-dto 0.0.317; use that type after the next bump.
+ * `inputNames`: required inputs that no run supplies; empty when nothing ever
+ * starts the step.
+ */
+export interface FlowGraphWarning {
+  code: 'STEP_NEVER_RUNS';
+  nodeId: string;
+  inputNames: string[];
+}
+
 export interface PublishFlowResult {
   flowId: string;
   publishedVersionId: string;
   publishedVersionNumber: number;
   publishedAt: string;
+  /** Absent from an svc that does not check for them yet. */
+  warnings?: FlowGraphWarning[];
 }
 
 export function usePublishFlow(orgId: string, flowId: string) {

@@ -129,6 +129,7 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
   const [saveTemplateOpen, setSaveTemplateOpen] = useState(false);
   const [proServiceQuoteOpen, setProServiceQuoteOpen] = useState(false);
   const [publishFailedNodes, setPublishFailedNodes] = useState<ReadonlySet<string>>(new Set());
+  const [neverRunNodes, setNeverRunNodes] = useState<ReadonlySet<string>>(new Set());
   // Optimistic vertex-id paired with the flowRunId that triggered it. When the
   // per-node play button kicks off a partial run, the click handler stores
   // { flowRunId, vertexId } here so we can paint the building border on the
@@ -145,20 +146,23 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
   } | null>(null);
 
   const clearPublishFailed = useCallback((nodeId: string) => {
-    setPublishFailedNodes((prev) => {
+    const without = (prev: ReadonlySet<string>) => {
       if (!prev.has(nodeId)) return prev;
       const next = new Set(prev);
       next.delete(nodeId);
       return next;
-    });
+    };
+    setPublishFailedNodes(without);
+    setNeverRunNodes(without);
   }, []);
 
   const publishFailedCtxValue = useMemo(
     () => ({
       isFailed: (id: string) => publishFailedNodes.has(id),
+      neverRuns: (id: string) => neverRunNodes.has(id),
       clear: clearPublishFailed,
     }),
-    [publishFailedNodes, clearPublishFailed],
+    [publishFailedNodes, neverRunNodes, clearPublishFailed],
   );
 
   // Version state tracked locally for publish button state
@@ -966,7 +970,10 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
               onToggleDeps={toggleDepsPane}
               onSave={handleSave}
               onRunStarted={(flowRunId) => setSearchParams({ run: flowRunId })}
-              onPublished={() => setPublishFailedNodes(new Set())}
+              onPublished={(neverRunIds) => {
+                setPublishFailedNodes(new Set());
+                setNeverRunNodes(new Set(neverRunIds));
+              }}
               onPublishFailed={(ids) => setPublishFailedNodes(new Set(ids))}
               onUpgraded={() => setDirty(true)}
               onCreateTemplate={() => setSaveTemplateOpen(true)}

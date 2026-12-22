@@ -84,7 +84,7 @@ export const ComponentNode = React.memo(function ComponentNode({
   const outputSummary = vertexOutputSummaries.get(id);
   const loopEntry = loopProgress.get(id);
   const [previewOpen, setPreviewOpen] = useState(false);
-  const { isFailed, clear: clearFailed } = usePublishFailedContext();
+  const { isFailed, neverRuns, clear: clearFailed } = usePublishFailedContext();
   const publishFailed = isFailed(id);
 
   // Close the output preview whenever the active run clears. RunParamClearer
@@ -345,6 +345,27 @@ export const ComponentNode = React.memo(function ComponentNode({
               </TooltipTrigger>
               <TooltipContent side="bottom" align="end" data-testid="node-publish-failed-tooltip">
                 {t('node.publishFailedTooltip')}
+              </TooltipContent>
+            </Tooltip>
+          )}
+          {neverRuns(id) && (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button
+                  type="button"
+                  data-testid="node-never-runs-badge"
+                  aria-label={t('node.neverRunsBadgeAria')}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    clearFailed(id);
+                  }}
+                  className="pointer-events-auto inline-flex h-4 min-w-[16px] cursor-pointer items-center justify-center rounded-full bg-amber-500 px-1 text-[10px] font-semibold leading-none text-white shadow-sm outline-none hover:bg-amber-600 focus-visible:ring-2 focus-visible:ring-amber-300"
+                >
+                  !
+                </button>
+              </TooltipTrigger>
+              <TooltipContent side="bottom" align="end" data-testid="node-never-runs-tooltip">
+                {t('node.neverRunsTooltip')}
               </TooltipContent>
             </Tooltip>
           )}

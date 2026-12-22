@@ -562,14 +562,17 @@ describe('ComponentNode — opaque tier badge', () => {
 // tests exercise the real persist/clear lifecycle, not just prop plumbing.
 function PublishFailedHarness({
   initiallyFailed,
+  neverRuns = [],
   children,
 }: {
   initiallyFailed: string[];
+  neverRuns?: string[];
   children: ReactNode;
 }) {
   const [failed, setFailed] = useState<ReadonlySet<string>>(new Set(initiallyFailed));
   const value: PublishFailedCtxValue = {
     isFailed: (nodeId) => failed.has(nodeId),
+    neverRuns: (nodeId) => neverRuns.includes(nodeId),
     clear: (nodeId) =>
       setFailed((prev) => {
         if (!prev.has(nodeId)) return prev;
@@ -642,6 +645,17 @@ describe('ComponentNode — publish-failed red ring persistence (QA finding #10)
 
     expect(container.querySelector('[data-status]')?.className).not.toContain('ring-red-500');
     expect(screen.queryByTestId('node-publish-failed-badge')).not.toBeInTheDocument();
+  });
+
+  it('marks a step that can never run, without the red ring of a failed publish', () => {
+    const { container } = render(
+      <PublishFailedHarness initiallyFailed={[]} neverRuns={['n1']}>
+        <ComponentNode {...baseProps} data={{ componentId: 'adp.adp_api_request' }} />
+      </PublishFailedHarness>,
+      { wrapper },
+    );
+    expect(screen.getByRole('button', { name: 'This step can never run' })).toBeInTheDocument();
+    expect(container.querySelector('[data-status]')?.className).not.toContain('ring-red-500');
   });
 
   it('renders no red ring or badge when the node is not publish-failed', () => {
