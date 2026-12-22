@@ -1,17 +1,16 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
-import { useQueryClient } from '@tanstack/react-query';
 import { X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useActiveOrgId } from '@/auth/useActiveOrgId';
 import { useGetTemplate } from '@/api/templates/useGetTemplate';
 import { useCommunityTemplateDetail } from '@/api/communityTemplates/useCommunityTemplateDetail';
 import { client } from '@/api/client';
-import type { Flow } from '@kineticflux/shared-dto/runs/flow.entity';
+import type { CreateFlowDTO, FlowGraph } from '@kineticflux/shared-dto/runs/flow.entity';
 import type { CommunityTemplateDetailDTO } from '@kineticflux/shared-dto/templates/communityTemplate.dto';
 import { useAlertStore } from '@/stores/alertStore';
 import { useAssistantStore } from '@/stores/assistantStore';
-import { flowsQueryKey } from '@/api/flows/useListFlows';
+import { useCreateFlow } from '@/api/flows/useCreateFlow';
 import { Dialog, DialogTitle, DialogDescription, IconButton } from '@/components/ui';
 import { Sidebar } from './Sidebar';
 import { GetStartedContent } from './GetStartedContent';
@@ -52,7 +51,7 @@ function TemplatesCatalogModalInner({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation('flows');
   const navigate = useNavigate();
   const orgId = useOrgId();
-  const qc = useQueryClient();
+  const createFlow = useCreateFlow(orgId);
   const pushAlert = useAlertStore((s) => s.push);
 
   const [activeNavKey, setActiveNavKey] = useState<string>('get-started');
@@ -122,53 +121,21 @@ function TemplatesCatalogModalInner({ onClose }: { onClose: () => void }) {
     };
   }
 
-  async function applySelection(form: FlowDetailsForm): Promise<Flow | null> {
-    if (!selectedKey || !orgId) return null;
+  /** The flow to create from what is selected. Null, and an alert, if that cannot be loaded. */
+  async function flowToCreate(form: FlowDetailsForm): Promise<CreateFlowDTO | null> {
+    if (!selectedKey) return null;
+    const flow = (graph: Pick<FlowGraph, 'nodes' | 'edges'>, basedOnTemplateId?: string): CreateFlowDTO => ({
+      name: form.name,
+      description: form.description || undefined,
+      icon: form.icon,
+      gradient: form.gradient,
+      data: { nodes: graph.nodes, edges: graph.edges, viewport: { x: 0, y: 0, zoom: 1 } },
+      basedOnTemplateId,
+    });
 
-    if (selectedKey === 'blank') {
-      const res = await client.post<Flow>(`/organizations/${orgId}/flows`, {
-        name: form.name,
-        description: form.description || undefined,
-        icon: form.icon,
-        gradient: form.gradient,
-        data: { nodes: [], edges: [], viewport: { x: 0, y: 0, zoom: 1 } },
-        basedOnTemplateId: null,
-      });
-      return res.data;
-    }
+    if (selectedKey === 'blank') return flow({ nodes: [], edges: [] });
 
-    if (selectedCommunityTemplateId) {
-      let detail = selectedCommunityDetail;
-      if (!detail) {
-        // Fallback for the case Create is clicked before the proactive
-        // useCommunityTemplateDetail query above has resolved — same
-        // CONSENT-GATED community detail route, never `/templates/:id`.
-        const detailRes = await client.get<CommunityTemplateDetailDTO>(
-          `/organizations/${orgId}/templates/community/${encodeURIComponent(selectedCommunityTemplateId)}`,
-        );
-        detail = detailRes.data;
-      }
-      if (!detail) {
-        pushAlert({ variant: 'error', title: t('templates.modal.errorLoadDetail') });
-        return null;
-      }
-
-      const res = await client.post<Flow>(`/organizations/${orgId}/flows`, {
-        name: form.name,
-        description: form.description || undefined,
-        icon: form.icon,
-        gradient: form.gradient,
-        data: {
-          nodes: detail.nodes,
-          edges: detail.edges,
-          viewport: { x: 0, y: 0, zoom: 1 },
-        },
-        basedOnTemplateId: selectedCommunityTemplateId,
-      });
-      return res.data;
-    }
-
-    const templateId = extractTemplateId(selectedKey);
+    const templateId = selectedCommunityTemplateId ?? extractTemplateId(selectedKey);
     if (!templateId) {
       // web-18-F3: malformed selectedKey — surface an error instead of silently
       // returning null and leaving the user with a frozen-looking UI.
@@ -176,31 +143,17 @@ function TemplatesCatalogModalInner({ onClose }: { onClose: () => void }) {
       return null;
     }
 
-    let detail = selectedTemplateDetail;
-    if (!detail) {
-      const detailRes = await client.get<typeof selectedTemplateDetail>(
-        `/templates/${encodeURIComponent(templateId)}`,
-      );
-      detail = detailRes.data;
-    }
+    // Create may be clicked before the queries above have the detail. For a community
+    // template that is the CONSENT-GATED community detail route, never `/templates/:id`.
+    const detail = selectedCommunityTemplateId
+      ? (selectedCommunityDetail ??
+        (await client.get<CommunityTemplateDetailDTO>(`/organizations/${orgId}/templates/community/${encodeURIComponent(templateId)}`)).data)
+      : (selectedTemplateDetail ?? (await client.get<typeof selectedTemplateDetail>(`/templates/${encodeURIComponent(templateId)}`)).data);
     if (!detail) {
       pushAlert({ variant: 'error', title: t('templates.modal.errorLoadDetail') });
       return null;
     }
-
-    const res = await client.post<Flow>(`/organizations/${orgId}/flows`, {
-      name: form.name,
-      description: form.description || undefined,
-      icon: form.icon,
-      gradient: form.gradient,
-      data: {
-        nodes: detail.nodes,
-        edges: detail.edges,
-        viewport: { x: 0, y: 0, zoom: 1 },
-      },
-      basedOnTemplateId: templateId,
-    });
-    return res.data;
+    return flow(detail, templateId);
   }
 
   // Sticky (ttl: null) disclaimer shown after a COMMUNITY template install —
@@ -217,7 +170,7 @@ function TemplatesCatalogModalInner({ onClose }: { onClose: () => void }) {
     });
   }
 
-  async function handleCreate(form: FlowDetailsForm) {
+  async function handleCreate(form: FlowDetailsForm, withAssist: boolean) {
     if (!selectedKey) return;
     if (!orgId) {
       pushAlert({ variant: 'error', title: t('templates.modal.noOrgError') });
@@ -226,36 +179,16 @@ function TemplatesCatalogModalInner({ onClose }: { onClose: () => void }) {
     const key = selectedKey;
     setSubmitting(true);
     try {
-      const flow = await applySelection(form);
-      if (!flow) return;
-      qc.invalidateQueries({ queryKey: flowsQueryKey(orgId) });
+      const dto = await flowToCreate(form);
+      if (!dto) return;
+      const flow = await createFlow.mutateAsync(dto);
       maybePushCommunityInstallNotice(key);
       await navigate(`/flows/${flow.flowId}`);
       onClose();
-    } catch {
-      pushAlert({ variant: 'error', title: t('templates.modal.errorCreate') });
-    } finally {
-      setSubmitting(false);
-    }
-  }
-
-  async function handleCreateWithAssist(form: FlowDetailsForm) {
-    if (!selectedKey) return;
-    if (!orgId) {
-      pushAlert({ variant: 'error', title: t('templates.modal.noOrgError') });
-      return;
-    }
-    const key = selectedKey;
-    setSubmitting(true);
-    try {
-      const flow = await applySelection(form);
-      if (!flow) return;
-      qc.invalidateQueries({ queryKey: flowsQueryKey(orgId) });
-      maybePushCommunityInstallNotice(key);
-      await navigate(`/flows/${flow.flowId}`);
-      onClose();
-      useAssistantStore.getState().setActiveFlow(flow.flowId);
-      useAssistantStore.getState().open('fullscreen');
+      if (withAssist) {
+        useAssistantStore.getState().setActiveFlow(flow.flowId);
+        useAssistantStore.getState().open('fullscreen');
+      }
     } catch {
       pushAlert({ variant: 'error', title: t('templates.modal.errorCreate') });
     } finally {
@@ -296,8 +229,8 @@ function TemplatesCatalogModalInner({ onClose }: { onClose: () => void }) {
           initial={buildInitialDetails()}
           submitting={submitting}
           onBack={() => setStep(1)}
-          onCreate={(form) => void handleCreate(form)}
-          onCreateWithAssist={(form) => void handleCreateWithAssist(form)}
+          onCreate={(form) => void handleCreate(form, false)}
+          onCreateWithAssist={(form) => void handleCreate(form, true)}
         />
       )}
     </div>

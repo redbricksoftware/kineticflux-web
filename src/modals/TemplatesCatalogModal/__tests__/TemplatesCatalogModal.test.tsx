@@ -258,6 +258,7 @@ vi.mock('@/api/categories/useListCategories', () => ({
 
 // ── Component under test ──────────────────────────────────────────────────────
 
+import { forget, waitingFor } from '@/canvas/triggerSecretHandover';
 import { TemplatesCatalogModal } from '../index';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -484,6 +485,26 @@ describe('TemplatesCatalogModal', () => {
     });
     // Modal stays on Step 2 after error
     expect(screen.getByRole('heading', { name: /flow details/i, level: 1 })).toBeInTheDocument();
+  });
+
+  // svc tells the secrets of the new triggers once, in this answer (web-907-02).
+  it.each([
+    ['a blank flow', () => fireEvent.click(screen.getByTestId('template-card-blank'))],
+    ['a template', () => fireEvent.click(screen.getByTestId('template-card-tpl-1'))],
+    ['a community template', () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Community' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Select community template' }));
+    }],
+  ])('keeps the trigger secrets of %s for its canvas', async (_from, select) => {
+    mockClientPost.mockResolvedValueOnce({ data: { flowId: 'flow-99', triggerSecrets: { hook: { signingSecret: 'sign' } } } });
+    renderModal();
+    select();
+    fireEvent.click(screen.getByRole('button', { name: /continue/i }));
+    fireEvent.change(await screen.findByLabelText(/^name/i), { target: { value: 'Mine' } });
+    fireEvent.click(screen.getByRole('button', { name: /^create$/i }));
+    await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/flows/flow-99'));
+    expect(waitingFor('flow-99')).toEqual([{ vertexId: 'hook', signingSecret: 'sign', pollingSecret: undefined }]);
+    forget('flow-99');
   });
 
   // ── Community section (Task 12) ────────────────────────────────────────────
