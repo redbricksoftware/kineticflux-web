@@ -1,0 +1,251 @@
+import { useEffect } from 'react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { useQuery } from '@tanstack/react-query';
+import { MemoryRouter, Route, Routes } from 'react-router';
+import { http, HttpResponse } from 'msw';
+import { PermissionENUM } from '@kineticflux/shared-dto/enums/index';
+import { client } from '@/api/client';
+import { useEndImpersonation } from '@/api/platform/useEndImpersonation';
+import { IMPERSONATION_CURRENT_KEY, useImpersonationCurrent } from '@/api/platform/useImpersonationCurrent';
+import { useStartImpersonation } from '@/api/platform/useStartImpersonation';
+import { packagePagesQueryClient, queryClient } from '@/api/queryClient';
+import { Providers } from '@/app/providers';
+import { UserMenu } from '@/components/shell/UserMenu';
+import { server } from '@/mocks/server';
+import { LoginPage } from '@/pages/LoginPage/LoginPage';
+import { MUTE_KEY } from '@/stores/errorConsoleStore';
+import { useAuthStore, type AuthUser } from './authStore';
+import { RequireAuth } from './guards/RequireAuth';
+import { loadPage } from './loadPage';
+import { listenToOtherTabs } from './sessionChannel';
+
+// jsdom cannot load a page. What the page shows until then is tested here.
+vi.mock('./loadPage', async (importOriginal) => ({ ...(await importOriginal<object>()), loadPage: vi.fn() }));
+
+const enc = (o: unknown) => btoa(JSON.stringify(o)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const token = (sub: string, expiresIn = 3600) =>
+  `${enc({ alg: 'HS256' })}.${enc({
+    sub, username: `${sub}@acme.com`, exp: Math.floor(Date.now() / 1000) + expiresIn,
+    userPermissions: [{ organizationId: null, permissions: [PermissionENUM.PLATFORM_ADMIN] }],
+  })}.${enc('sig')}`;
+const user = (userId: string): AuthUser =>
+  ({ userId, emailOrUserName: `${userId}@acme.com`, name: userId, preferredLanguage: 'en', preferredTheme: 'light', mustChangePassword: false });
+const session = (userId: string) => HttpResponse.json({ accessToken: token(userId), user: user(userId) });
+
+/** What was on the screen after each render: whose session, and whose data. */
+const drawn: string[] = [];
+const unmounted = vi.fn();
+function Page() {
+  const me = useAuthStore((s) => s.user?.name);
+  const { data } = useQuery({ queryKey: ['whoami'], queryFn: () => new Promise<string>(() => {}) });
+  useEffect(() => () => unmounted(), []);
+  useEffect(() => {
+    const keep = (e: BeforeUnloadEvent) => e.preventDefault(); // as useUnsavedChangesGuard does
+    window.addEventListener('beforeunload', keep);
+    return () => window.removeEventListener('beforeunload', keep);
+  }, []);
+  drawn.push(`${me} sees ${data}`);
+  return <p>{`${me} sees ${data}`}</p>;
+}
+const inApp = (extra: React.ReactNode = <UserMenu />) =>
+  render(
+    <Providers>
+      <MemoryRouter initialEntries={['/flows?tab=1']}>
+        <Routes>
+          <Route path="/flows" element={<RequireAuth><Page />{extra}</RequireAuth>} />
+          <Route path="/login" element={<p>login page</p>} />
+        </Routes>
+      </MemoryRouter>
+    </Providers>,
+  );
+
+function expectSessionOver(to: string) {
+  expect(loadPage).toHaveBeenCalledTimes(1);
+  expect(loadPage).toHaveBeenCalledWith(to);
+  expect(document.body.textContent).toBe('');
+  expect(unmounted).toHaveBeenCalled(); // so its streams and prompts are gone too
+  expect(window.dispatchEvent(new Event('beforeunload', { cancelable: true }))).toBe(true);
+  expect(new Set(drawn)).toEqual(new Set(['anna sees data of anna']));
+  expect(useAuthStore.getState()).toMatchObject({ user: null, accessToken: null, userPermissions: [], isAuthenticated: false });
+}
+/** Long enough for anything that wrongly goes on. */
+const settle = () => act(() => new Promise<void>((r) => setTimeout(r, 50)));
+
+describe('a session that ends takes everything on the page with it', () => {
+  let otherTab: BroadcastChannel;
+  let heard: unknown[];
+  let stopListening: () => void;
+
+  beforeEach(() => {
+    vi.stubEnv('VITE_API_BASE_URL', window.location.origin); // the packages want an absolute address
+    vi.mocked(loadPage).mockClear();
+    unmounted.mockClear();
+    drawn.length = 0;
+    queryClient.clear();
+    queryClient.setQueryData(['whoami'], 'data of anna');
+    useAuthStore.getState().reset();
+    useAuthStore.getState().applySession(token('anna'), user('anna'));
+    stopListening = listenToOtherTabs();
+    heard = [];
+    otherTab = new BroadcastChannel('kf-session');
+    otherTab.onmessage = (e) => heard.push(e.data);
+  });
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    otherTab.close();
+    stopListening();
+  });
+
+  it('on sign-out, and tells the other tabs', async () => {
+    sessionStorage.setItem(MUTE_KEY, '["canvas.save"]');
+    inApp();
+    await userEvent.click(screen.getByRole('button', { name: /user menu/i }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: /log out/i }));
+    await settle();
+    expectSessionOver('/login');
+    expect(sessionStorage.getItem(MUTE_KEY)).toBeNull();
+    expect(heard).toEqual([{ type: 'signed-out' }]);
+  });
+
+  it.each([401, 403])('when a request finds the session expired (%i)', async (status) => {
+    server.use(
+      http.get('/thing', () => new HttpResponse(null, { status: 401 })),
+      http.post('/auth/refresh_token', () => new HttpResponse(null, { status })),
+    );
+    window.history.replaceState(null, '', '/flows?tab=1');
+    inApp();
+    await expect(act(() => client.get('/thing'))).rejects.toBeDefined();
+    expectSessionOver('/login?redirect=%2Fflows%3Ftab%3D1');
+    window.history.replaceState(null, '', '/');
+  });
+
+  it('when the refresh before expiry finds it expired', async () => {
+    server.use(http.post('/auth/refresh_token', () => new HttpResponse(null, { status: 401 })));
+    window.history.replaceState(null, '', '/flows?tab=1');
+    inApp();
+    act(() => useAuthStore.setState({ accessToken: token('anna', 30) })); // within the minute before expiry
+    await waitFor(() => expect(loadPage).toHaveBeenCalled());
+    expectSessionOver('/login?redirect=%2Fflows%3Ftab%3D1');
+    window.history.replaceState(null, '', '/');
+  });
+
+  it('when somebody else signs in without signing out first, and tells the other tabs', async () => {
+    server.use(http.post('/auth/login', () => session('ben')));
+    render(
+      <Providers>
+        <MemoryRouter initialEntries={['/login?redirect=%2Flogs']}>
+          <Routes>
+            <Route path="/login" element={<><Page /><LoginPage /></>} />
+            <Route path="*" element={<Page />} />
+          </Routes>
+        </MemoryRouter>
+      </Providers>,
+    );
+    await userEvent.type(screen.getByLabelText(/email or username/i), 'ben@acme.com');
+    await userEvent.type(screen.getByLabelText(/^password/i), 'password');
+    await userEvent.click(screen.getByRole('button', { name: /sign in/i }));
+    await settle();
+    expectSessionOver('/logs');
+    expect(heard).toEqual([{ type: 'signed-in', userId: 'ben' }]);
+  });
+
+  it('when a refresh answers for somebody else, whose session the waiting requests must not use', async () => {
+    let calls = 0;
+    server.use(
+      http.post('/thing', () => (calls++, new HttpResponse(null, { status: 401 }))),
+      http.post('/auth/refresh_token', () => session('ben')),
+    );
+    inApp();
+    const done = vi.fn();
+    void client.post('/thing').then(done, done);
+    await waitFor(() => expect(loadPage).toHaveBeenCalled());
+    await settle();
+    expectSessionOver('/home');
+    expect(calls).toBe(1);
+    expect(done).not.toHaveBeenCalled();
+  });
+
+  it('when the token that another tab hands over is of somebody else', () => {
+    inApp();
+    act(() => useAuthStore.getState().applyBroadcastAccessToken(token('ben')));
+    expectSessionOver('/home');
+  });
+
+  it.each([
+    [{ type: 'signed-out' }, '/login'],
+    [{ type: 'signed-in', userId: 'ben' }, '/home'],
+    [{ type: 'impersonation-changed' }, '/home'],
+  ])('when another tab says %o', async (message, to) => {
+    inApp();
+    otherTab.postMessage(message);
+    await waitFor(() => expect(loadPage).toHaveBeenCalled());
+    await settle();
+    expectSessionOver(to);
+    expect(heard).toEqual([]); // no echo, which would go round between the tabs
+  });
+
+  it.each([
+    ['starts', useStartImpersonation, '/platform/impersonate'],
+    ['ends', useEndImpersonation, '/platform/impersonate/end'],
+  ] as const)('when impersonation %s, and tells the other tabs', async (_when, useAction, path) => {
+    server.use(http.post(path, () => HttpResponse.json({})));
+    function Act() {
+      const action = useAction() as { mutate: (v?: unknown) => void };
+      return <button onClick={() => action.mutate({})}>go</button>;
+    }
+    inApp(<Act />);
+    await userEvent.click(screen.getByRole('button', { name: 'go' }));
+    await waitFor(() => expect(loadPage).toHaveBeenCalled());
+    await settle();
+    expectSessionOver('/home');
+    expect(heard).toEqual([{ type: 'impersonation-changed' }]);
+  });
+
+  it('when impersonation ran out, or changed on another device, which only the next poll tells', async () => {
+    let current: unknown = { session: { id: 'i-1' } };
+    server.use(http.get('/platform/impersonate/current', () => HttpResponse.json(current as object | null)));
+    function Shell() {
+      useImpersonationCurrent();
+      return null;
+    }
+    inApp(<Shell />);
+    await waitFor(() => expect(queryClient.getQueryData(IMPERSONATION_CURRENT_KEY)).toEqual(current));
+    await act(() => queryClient.refetchQueries({ queryKey: IMPERSONATION_CURRENT_KEY }));
+    expect(loadPage).not.toHaveBeenCalled();
+    current = null;
+    void queryClient.refetchQueries({ queryKey: IMPERSONATION_CURRENT_KEY });
+    await waitFor(() => expect(loadPage).toHaveBeenCalled());
+    expectSessionOver('/home');
+  });
+
+  it('for good: a refresh that was on its way does not sign the person in again', async () => {
+    let answer!: () => void;
+    server.use(http.post('/auth/refresh_token', () => new Promise((r) => (answer = () => r(session('anna'))))));
+    inApp();
+    void useAuthStore.getState().refreshAccessToken();
+    await waitFor(() => expect(answer).toBeDefined());
+    await act(() => useAuthStore.getState().logout());
+    answer();
+    await settle();
+    expectSessionOver('/login');
+    const again = vi.fn(() => session('anna'));
+    server.use(http.post('/auth/refresh_token', again));
+    void useAuthStore.getState().refreshAccessToken();
+    await settle();
+    expect(again).not.toHaveBeenCalled();
+  });
+
+  it('but not when the same person goes on', async () => {
+    server.use(http.post('/auth/refresh_token', () => session('anna')));
+    inApp();
+    await act(() => useAuthStore.getState().refreshAccessToken());
+    act(() => useAuthStore.getState().applyBroadcastAccessToken(token('anna')));
+    otherTab.postMessage({ type: 'signed-in', userId: 'anna' });
+    await settle();
+    expect(loadPage).not.toHaveBeenCalled();
+    expect(screen.getByText('anna sees data of anna')).toBeInTheDocument();
+    expect(packagePagesQueryClient.getQueryData(['whoami'])).toBe('data of anna');
+  });
+});

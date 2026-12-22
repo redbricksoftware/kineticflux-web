@@ -88,15 +88,15 @@ async function goToAdvancedMode() {
 
 describe('StartImpersonationForm', () => {
   const originalLocation = window.location;
-  let assignMock: ReturnType<typeof vi.fn>;
+  let replaceMock: ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
-    assignMock = vi.fn();
-    // jsdom's window.location.assign isn't configurable enough for
+    replaceMock = vi.fn();
+    // jsdom's window.location.replace isn't configurable enough for
     // vi.spyOn — replace the whole location object for the test instead.
     Object.defineProperty(window, 'location', {
       configurable: true,
-      value: { ...originalLocation, assign: assignMock },
+      value: { ...originalLocation, replace: replaceMock },
     });
     mockUserItems = [];
     mockOrgItems = [];
@@ -154,7 +154,7 @@ describe('StartImpersonationForm', () => {
       targetOrgId: VALID_ORG_ID,
       reason: 'testing the impersonation flow',
     });
-    expect(assignMock).toHaveBeenCalledWith('/home');
+    await waitFor(() => expect(replaceMock).toHaveBeenCalledWith('/home'));
   });
 
   it('shows a translated error and does not close when the target is a platform admin', async () => {

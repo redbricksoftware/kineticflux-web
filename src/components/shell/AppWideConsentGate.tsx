@@ -1,5 +1,4 @@
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router';
 import { ConsentGateTypeENUM } from '@kineticflux/shared-dto/enums/consent.enum';
 import { Dialog, DialogTitle, DialogActions } from '@/components/ui';
 import { PrimaryButton, SecondaryButton } from '@/components/ui/buttons';
@@ -37,7 +36,6 @@ import { ConsentModal } from '@/modals/ConsentModal/ConsentModal';
  */
 export function AppWideConsentGate() {
   const { t } = useTranslation(['errors', 'common']);
-  const navigate = useNavigate();
   const logout = useAuthStore((s) => s.logout);
   const orgId = useActiveOrgId();
   const { data: pending, isError, refetch } = usePendingConsents(orgId);
@@ -50,12 +48,7 @@ export function AppWideConsentGate() {
         <DialogTitle>{t('errors:generic')}</DialogTitle>
         <DialogActions>
           <SecondaryButton
-            onClick={() => {
-              void (async () => {
-                await logout();
-                navigate('/login', { replace: true });
-              })();
-            }}
+            onClick={() => void logout()}
           >
             {t('common:menu.logout')}
           </SecondaryButton>

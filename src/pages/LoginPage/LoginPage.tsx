@@ -38,12 +38,12 @@ export function LoginPage() {
   const onSubmit = handleSubmit(async (values) => {
     setServerError(null);
     try {
-      await login(values);
       const raw = params.get('redirect') ?? '/';
       // WEB-SEC-006: isSafePathRedirect also rejects a backslash-smuggled
       // target (e.g. "/\evil.com"), which the browser's URL parser would
       // otherwise normalize to a cross-origin "//evil.com" navigation.
       const redirect = isSafePathRedirect(raw) ? raw : '/';
+      await login(values, redirect);
       navigate(redirect, { replace: true });
     } catch (e: unknown) {
       // RW-POLISH-web-4: classify with the same outage-vs-invalid split used

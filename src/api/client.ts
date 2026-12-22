@@ -1,6 +1,7 @@
 import type { AxiosError, AxiosRequestConfig } from 'axios';
 import axios from 'axios';
 import { useAuthStore } from '@/auth/authStore';
+import { loginPageForReturn } from '@/auth/loadPage';
 import { promptElevationReason } from '@/auth/impersonation/elevationPrompt';
 import { encodeImpersonationReason } from '@/auth/impersonation/reasonTransport';
 import { useAlertStore } from '@/stores/alertStore';
@@ -252,10 +253,7 @@ client.interceptors.response.use(undefined, async (err: AxiosError) => {
     await useAuthStore.getState().refreshAccessToken();
   } catch (e) {
     if (isAuthInvalidRefreshFailure(e)) {
-      await useAuthStore.getState().logout();
-      if (typeof window !== 'undefined') {
-        window.location.href = `/login?redirect=${encodeURIComponent(window.location.pathname + window.location.search)}`;
-      }
+      await useAuthStore.getState().logout(loginPageForReturn());
     } else {
       useAuthStore.getState().setDbUnavailable(true);
     }

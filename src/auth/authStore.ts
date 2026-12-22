@@ -5,6 +5,8 @@ import { decodeAccessToken } from './jwt';
 import { MUTE_KEY } from '@/stores/errorConsoleStore';
 import { clearCachedElevationReason } from '@/auth/impersonation/elevationCache';
 import { httpStatusOf } from '@/lib/httpError';
+import { loadPage } from './loadPage';
+import { tellOtherTabs } from './sessionChannel';
 
 // SECURITY (audit web-H2): the access token lives in JS heap (Zustand state)
 // rather than localStorage to avoid persistent XSS exfiltration. It IS still
@@ -49,9 +51,20 @@ export interface AuthStore {
   // flag instead of being redirected to /login. Clears on the next
   // successful refresh.
   dbUnavailable: boolean;
+  // True from the end of a session until the page is loaded anew. Providers
+  // draws nothing then, so that nothing of one person is seen by the next.
+  isLeaving: boolean;
 
-  login(input: { emailOrUserName: string; password: string }): Promise<void>;
-  logout(): Promise<void>;
+  /** `next`: the page to go to if this ends the session of somebody else. */
+  login(input: { emailOrUserName: string; password: string }, next?: string): Promise<void>;
+  /** Signs out and loads `next`. */
+  logout(next?: string): Promise<void>;
+  /**
+   * Ends the session on this page and loads `to` in a new document. For every
+   * change of whose data this is: sign-out, expiry, another user, impersonation.
+   * Whatever a page holds goes with its document, so nobody has to list it.
+   */
+  leave(to: string): void;
   refreshAccessToken(): Promise<string>;
   /**
    * Adopt an access token that another tab obtained via /auth/refresh_token and
@@ -92,9 +105,27 @@ export const authClient = axios.create({ withCredentials: true, timeout: apiTime
 // hook). Cleared on success OR failure so the next call retries.
 let refreshPromise: Promise<string> | null = null;
 
+const SIGNED_OUT = {
+  accessToken: null,
+  user: null,
+  userPermissions: [],
+  isAuthenticated: false,
+  dbUnavailable: false,
+} satisfies Partial<AuthStore>;
+
+/** For callers whose page is about to go: they must neither go on nor report an error. */
+const never = () => new Promise<never>(() => {});
+
 export const useAuthStore = create<AuthStore>((set, get) => {
-  function applyAccessToken(accessToken: string, user: AuthUser | null) {
+  /** False if the token is not for this page: it is of somebody else, or the session has ended. */
+  function applyAccessToken(accessToken: string, user: AuthUser | null, next = '/home'): boolean {
     const decoded = decodeAccessToken(accessToken);
+    if (get().isLeaving) return false;
+    const current = get().user;
+    if (current && current.userId !== decoded.sub) {
+      get().leave(next);
+      return false;
+    }
     set({
       accessToken,
       user,
@@ -102,16 +133,7 @@ export const useAuthStore = create<AuthStore>((set, get) => {
       isAuthenticated: true,
       dbUnavailable: false,
     });
-  }
-
-  function clearAuthState() {
-    set({
-      accessToken: null,
-      user: null,
-      userPermissions: [],
-      isAuthenticated: false,
-      dbUnavailable: false,
-    });
+    return true;
   }
 
   return {
@@ -121,8 +143,9 @@ export const useAuthStore = create<AuthStore>((set, get) => {
     isAuthenticated: false,
     isRefreshing: false,
     dbUnavailable: false,
+    isLeaving: false,
 
-    async login({ emailOrUserName, password }) {
+    async login({ emailOrUserName, password }, next) {
       const res = await authClient.post(`${apiBase}/auth/login`, { emailOrUserName, password });
       // Real backend returns { accessToken, user } and sets kf_refresh cookie;
       // mocks may shape user differently. When absent, derive a minimal user
@@ -139,16 +162,23 @@ export const useAuthStore = create<AuthStore>((set, get) => {
         preferredTheme: 'light',
         mustChangePassword: false,
       };
-      applyAccessToken(res.data.accessToken, userFromJwt);
+      tellOtherTabs({ type: 'signed-in', userId: decoded.sub });
+      if (!applyAccessToken(res.data.accessToken, userFromJwt, next)) await never();
     },
 
-    async logout() {
+    async logout(next = '/login') {
       try {
         await authClient.post(`${apiBase}/auth/logout`);
       } catch {
         // best-effort; clear locally regardless
       }
-      clearAuthState();
+      tellOtherTabs({ type: 'signed-out' });
+      get().leave(next);
+    },
+
+    leave(to) {
+      if (get().isLeaving) return;
+      set({ ...SIGNED_OUT, isLeaving: true });
       // Clear the muted error-console IDs so the next user on this tab does
       // not inherit suppressed entries from the previous session.
       try { sessionStorage.removeItem(MUTE_KEY); } catch { /* sessionStorage unavailable */ }
@@ -157,9 +187,12 @@ export const useAuthStore = create<AuthStore>((set, get) => {
       // visible to (or, pre-WEB-SEC-004, reusable by) whatever session comes
       // next on this tab.
       clearCachedElevationReason();
+      loadPage(to);
     },
 
     async refreshAccessToken() {
+      // Would rotate the cookie under the page that is being loaded.
+      if (get().isLeaving) return never();
       // Coalesce concurrent callers onto a single in-flight request.
       if (refreshPromise) return refreshPromise;
       set({ isRefreshing: true });
@@ -196,7 +229,9 @@ export const useAuthStore = create<AuthStore>((set, get) => {
           preferredTheme: 'light',
           mustChangePassword: false,
         };
-        applyAccessToken(res.data.accessToken, userFromResponse);
+        // The cookie is now of another session, or this one has ended. A caller that
+        // went on would repeat a request of the one person as the other.
+        if (!applyAccessToken(res.data.accessToken, userFromResponse)) return never();
         return res.data.accessToken as string;
       })().finally(() => {
         refreshPromise = null;
@@ -244,7 +279,7 @@ export const useAuthStore = create<AuthStore>((set, get) => {
       } catch (e) {
         const status = httpStatusOf(e);
         if (status === 401 || status === 403) {
-          clearAuthState();
+          set(SIGNED_OUT);
         } else {
           set({ dbUnavailable: true });
         }
@@ -256,7 +291,8 @@ export const useAuthStore = create<AuthStore>((set, get) => {
     },
 
     reset() {
-      clearAuthState();
+      refreshPromise = null; // one that a page left behind never settles
+      set({ ...SIGNED_OUT, isLeaving: false });
     },
   };
 });

@@ -4,6 +4,7 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { TokenSvcProvider } from '@kineticflux/token-svc-ui';
 import { EvalSvcProvider } from '@kineticflux/eval-svc-ui';
 import { queryClient } from '@/api/queryClient';
+import { useAuthStore } from '@/auth/authStore';
 import { buildTokenSvcConfig } from '@/api/tokenSvc';
 import { buildEvalSvcConfig } from '@/api/evalSvc';
 import { reportError } from '@/lib/reportError';
@@ -33,6 +34,9 @@ export function Providers({ children }: { children: ReactNode }) {
       }),
     [],
   );
+
+  const isLeaving = useAuthStore((s) => s.isLeaving);
+  if (isLeaving) return null;
 
   return (
     <QueryClientProvider client={queryClient}>

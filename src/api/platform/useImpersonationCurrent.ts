@@ -1,12 +1,24 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { PermissionENUM } from '@kineticflux/shared-dto/enums/index';
 import { client } from '@/api/client';
 import { useAuthStore } from '@/auth/authStore';
+import { tellOtherTabs } from '@/auth/sessionChannel';
 import type { ImpersonationCurrentDTO } from '@kineticflux/shared-dto/platform/impersonationSession.dto';
 
 export const IMPERSONATION_CURRENT_KEY = ['platform', 'impersonation', 'current'] as const;
 
+/**
+ * For svc all requests of this browser are now those of another person, though
+ * the signed-in user is the same. Also drops the page out of the address space
+ * of the target organization, so that useActiveOrgId starts afresh (Bug #32).
+ */
+export function impersonationChanged(): void {
+  tellOtherTabs({ type: 'impersonation-changed' });
+  useAuthStore.getState().leave('/home');
+}
+
 export function useImpersonationCurrent() {
+  const qc = useQueryClient();
   const isPlatformAdmin = useAuthStore((s) =>
     s.hasPermission(null, PermissionENUM.PLATFORM_ADMIN),
   );
@@ -17,6 +29,12 @@ export function useImpersonationCurrent() {
     refetchOnWindowFocus: true,
     queryFn: async () => {
       const { data } = await client.get<ImpersonationCurrentDTO | null>('/platform/impersonate/current');
+      const known = qc.getQueryData<ImpersonationCurrentDTO | null>(IMPERSONATION_CURRENT_KEY);
+      if (known !== undefined && known?.session.id !== data?.session.id) {
+        // It ran out, or changed on another device.
+        impersonationChanged();
+        return new Promise<never>(() => {});
+      }
       return data ?? null;
     },
   });

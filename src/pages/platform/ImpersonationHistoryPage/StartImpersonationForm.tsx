@@ -218,7 +218,6 @@ export function StartImpersonationForm(props: StartImpersonationFormProps) {
       setRawUserId('');
       setRawOrgId('');
       props.onClose();
-      window.location.assign('/home');
     } catch (e) {
       const code = (e as { response?: { data?: { code?: string } } })?.response?.data?.code;
       if (code === 'TARGET_IS_PLATFORM_ADMIN') setError(t('impersonation.errors.targetIsPlatformAdmin'));

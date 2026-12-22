@@ -1,7 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import type * as ReactRouter from 'react-router';
 import type { PendingConsentNoticeDTO } from '@kineticflux/shared-dto/consent/consentNotice.dto';
 import { renderWithProviders } from '@/test/renderWithProviders';
 
@@ -15,11 +14,6 @@ const mockLogout = vi.fn();
 vi.mock('@/auth/authStore', () => ({
   useAuthStore: (sel: (s: { logout: typeof mockLogout }) => unknown) => sel({ logout: mockLogout }),
 }));
-const navigateMock = vi.fn();
-vi.mock('react-router', async (importOriginal) => {
-  const actual = await importOriginal<typeof ReactRouter>();
-  return { ...actual, useNavigate: () => navigateMock };
-});
 // ConsentModal has its own full unit coverage (Task 10) — stub it here so
 // this test only asserts the gate's selection logic, not modal internals.
 vi.mock('@/modals/ConsentModal/ConsentModal', () => ({
@@ -124,14 +118,13 @@ describe('AppWideConsentGate', () => {
     expect(refetchMock).toHaveBeenCalled();
   });
 
-  it('wires the logout affordance on the error placeholder to log out + navigate to /login', async () => {
+  it('wires the logout affordance on the error placeholder to log out, which loads /login', async () => {
     mockPending.mockReturnValue({ data: undefined, isError: true, refetch: vi.fn() } as never);
 
     renderWithProviders(<AppWideConsentGate />);
     const user = userEvent.setup();
     await user.click(screen.getByRole('button', { name: /log out/i }));
 
-    expect(mockLogout).toHaveBeenCalled();
-    await vi.waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/login', { replace: true }));
+    expect(mockLogout).toHaveBeenCalledWith(); // to /login (sessionEnd.test.tsx)
   });
 });

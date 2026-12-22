@@ -269,8 +269,8 @@ describe('client response interceptor — refresh failure handling', () => {
       }),
     ).rejects.toBeDefined();
 
-    expect(authStoreState.logout).toHaveBeenCalled();
-    expect(window.location.href).toMatch(/^\/login\?redirect=/);
+    // The store signs out and then loads that page (sessionEnd.test.tsx).
+    expect(authStoreState.logout).toHaveBeenCalledWith('/login?redirect=%2Fplatform%2Fhealth');
     expect(authStoreState.setDbUnavailable).not.toHaveBeenCalled();
   });
 });

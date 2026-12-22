@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { decodeAccessToken } from './jwt';
 import { useAuthStore } from './authStore';
 import { httpStatusOf } from '@/lib/httpError';
+import { loginPageForReturn } from './loadPage';
 
 const PRE_EXPIRY_BUFFER_MS = 60_000;
 // Spread refreshes across tabs/clients so a fleet of sessions that logged in at
@@ -59,7 +60,7 @@ export function useTokenRefresh(): void {
         .catch((err: unknown) => {
           const status = httpStatusOf(err);
           if (status === 401 || status === 403) {
-            void logout();
+            void logout(loginPageForReturn());
             return;
           }
           // Transient: keep the session; mirror client.ts's dbUnavailable signal
@@ -94,7 +95,7 @@ export function useTokenRefresh(): void {
         timer = setTimeout(doRefresh, base + jitter);
       }
     } catch {
-      void logout();
+      void logout(loginPageForReturn());
     }
 
     return () => {

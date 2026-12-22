@@ -40,10 +40,7 @@ export function UserMenu() {
         </DropdownItem>
         <DropdownDivider />
         <DropdownItem
-          onClick={async () => {
-            await logout();
-            navigate('/login', { replace: true });
-          }}
+          onClick={() => void logout()}
         >
           {t('menu.logout')}
         </DropdownItem>

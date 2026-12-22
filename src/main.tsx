@@ -5,6 +5,8 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from '@/app/App';
 import { useAuthStore } from '@/auth/authStore';
+import { reloadWhenBroughtBack } from '@/auth/loadPage';
+import { listenToOtherTabs } from '@/auth/sessionChannel';
 import { reportError } from '@/lib/reportError';
 import '@/index.css';
 
@@ -53,6 +55,8 @@ async function bootstrap() {
     await i18n.loadNamespaces([...SHELL_NAMESPACES]);
   }
 
+  listenToOtherTabs();
+  reloadWhenBroughtBack(() => useAuthStore.getState().isLeaving);
   mountRoot();
 
   // Post-auth canvas preload + idle locale warm-up (WEB-PERF-002) — installed
