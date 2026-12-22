@@ -69,4 +69,25 @@ describe('SettingsLayout nav', () => {
     renderLayout('org-A', [PermissionENUM.ORGANIZATION_READ]);
     expect(screen.queryByRole('link', { name: /tier policy/i })).not.toBeInTheDocument();
   });
+
+  it.each([
+    [[PermissionENUM.MEMBERSHIP_MANAGE], 1],
+    [[PermissionENUM.ORGANIZATION_READ], 0],
+  ])('shows the connected apps of an organization to who manages its members: %s', (permissions, links) => {
+    renderLayout('org-A', permissions);
+    expect(screen.queryAllByRole('link', { name: 'Connected apps' })).toHaveLength(links);
+  });
+
+  it('shows everyone their own connected apps', () => {
+    render(
+      <MemoryRouter initialEntries={['/settings/profile']}>
+        <Routes>
+          <Route path="/settings" element={<SettingsLayout />}>
+            <Route path="profile" element={null} />
+          </Route>
+        </Routes>
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole('link', { name: 'Connected apps' })).toHaveAttribute('href', '/settings/connected-apps');
+  });
 });

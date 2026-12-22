@@ -60,10 +60,11 @@ const EXEMPT_PATHS = new Set<string>([
   '/home',
   // Dev-only QA surface, tree-shaken out of prod (import.meta.env.DEV gate).
   '/dev/components',
-  // Settings shell + own-profile page operate on the signed-in user's own data
+  // Settings shell, own-profile and own-connected-apps pages operate on the signed-in user's own data
   // (no :orgId, no cross-tenant rows), so RequireAuth alone is sufficient.
   '/settings',
   '/settings/profile',
+  '/settings/connected-apps',
   // Org settings layout shell: renders only a nav + <Outlet/> and fetches NO
   // org data itself (each nav item AND each child route — assist/usage/
   // connectors/agents/vault — carries its own RequirePermission). There is no
@@ -103,6 +104,7 @@ const EXPECTED_PERMISSIONS: Record<string, PermissionENUM[]> = {
   '/organizations/:orgId/settings/agents': [PermissionENUM.AGENT_READ],
   '/organizations/:orgId/settings/mcp-servers': [PermissionENUM.MCP_SERVER_READ],
   '/organizations/:orgId/settings/mcp-servers/:id': [PermissionENUM.MCP_SERVER_READ],
+  '/organizations/:orgId/settings/connected-apps': [PermissionENUM.MEMBERSHIP_MANAGE],
   '/organizations/:orgId/settings/vault': [
     PermissionENUM.MANAGE_ORG_VAULT,
     PermissionENUM.VIEW_ORG_VAULT_STATUS,

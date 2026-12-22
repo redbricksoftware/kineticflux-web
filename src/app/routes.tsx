@@ -58,6 +58,9 @@ const SettingsLayout = lazy(() =>
 const ProfilePage = lazy(() =>
   import('@/pages/settings/ProfilePage/ProfilePage').then((m) => ({ default: m.ProfilePage })),
 );
+const ConnectedAppsPage = lazy(() =>
+  import('@/pages/settings/ConnectedAppsPage/ConnectedAppsPage').then((m) => ({ default: m.ConnectedAppsPage })),
+);
 const AssistOrgConfigPage = lazy(() =>
   import('@/pages/settings/AssistOrgConfigPage/AssistOrgConfigPage').then((m) => ({
     default: m.AssistOrgConfigPage,
@@ -429,6 +432,7 @@ export const router = createBrowserRouter(
         </Route>
         <Route path="/settings" element={suspended(<SettingsLayout />)}>
           <Route path="profile" element={suspended(<ProfilePage />)} />
+          <Route path="connected-apps" element={suspended(<ConnectedAppsPage />)} />
         </Route>
         <Route
           path="/organizations/:orgId/admin/dependency-graph"
@@ -550,6 +554,14 @@ export const router = createBrowserRouter(
             element={suspended(
               <RequirePermission permissions={[PermissionENUM.MCP_SERVER_READ]}>
                 <McpServerDetail />
+              </RequirePermission>,
+            )}
+          />
+          <Route
+            path="connected-apps"
+            element={suspended(
+              <RequirePermission permissions={[PermissionENUM.MEMBERSHIP_MANAGE]}>
+                <ConnectedAppsPage />
               </RequirePermission>,
             )}
           />
