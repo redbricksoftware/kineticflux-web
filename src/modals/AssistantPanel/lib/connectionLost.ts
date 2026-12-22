@@ -1,4 +1,5 @@
 import { AssistMessageRoleENUM, type AssistConversationDTO, type PanelMessage } from '@/api/assist/types';
+import { withDraft } from './notTaken';
 
 /**
  * Code of a turn whose connection dropped, or that a gateway answered. svc may have
@@ -57,5 +58,5 @@ export function show(
   store: { composerDraft: string; setComposerDraft(text: string): void; setConversation(id: string, messages: PanelMessage[]): void },
 ): void {
   store.setConversation(id, messages);
-  if (unsent !== undefined) store.setComposerDraft([unsent, store.composerDraft].filter(Boolean).join('\n\n'));
+  if (unsent !== undefined) store.setComposerDraft(withDraft(unsent, store.composerDraft));
 }

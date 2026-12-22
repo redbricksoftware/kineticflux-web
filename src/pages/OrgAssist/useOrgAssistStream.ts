@@ -18,6 +18,7 @@ import { isStartFlowBuildResult } from './cards/cardTypes';
 import { useAuthStore } from '@/auth/authStore';
 import { reportError } from '@/lib/reportError';
 import { afterLostConnection, CONNECTION_LOST, show, waitUntilSaved } from '@/modals/AssistantPanel/lib/connectionLost';
+import { isNotTaken, takeBack } from '@/modals/AssistantPanel/lib/notTaken';
 
 class RetriableError extends Error {}
 /**
@@ -81,6 +82,8 @@ export function useOrgAssistStream(orgId: string) {
       let inflight: PanelMessage | null = null;
       const assistantBlocks: PanelBlock[] = [];
       setStreaming({ messageId: '', pendingFormCallId: null });
+      /** svc closed the stream without keeping what was sent. */
+      const refusals: FatalError[] = [];
       devLog('consume start', body);
 
       const ensureInflight = (messageId: string): PanelMessage => {
@@ -297,6 +300,7 @@ export function useOrgAssistStream(orgId: string) {
                 message: event.message,
               });
               updateMessage(msg.id, { blocks: [...assistantBlocks] });
+              if (isNotTaken(event)) refusals.push(new FatalError(event.message, event.code));
             } else if (event.type === 'warning') {
               // Non-fatal advisory — the turn keeps going, so `streaming` stays
               // as-is. Same class as the flow panel's handler; without it the
@@ -368,6 +372,11 @@ export function useOrgAssistStream(orgId: string) {
           },
         });
         devLog('consume completed');
+        const [refusal] = refusals;
+        if (refusal && !controller.signal.aborted) {
+          if (body.text !== undefined) takeBack(body.text, useOrgAssistStore);
+          throw refusal;
+        }
       } catch (err) {
         if (controller.signal.aborted) return;
         if (DEV) console.error('[org-assist] consume threw', err);

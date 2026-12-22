@@ -8,6 +8,7 @@ import { useOrgAssistStore } from '@/stores/orgAssistStore';
 import { useActiveOrgId } from '@/auth/useActiveOrgId';
 import { useOrgAssistStream } from './useOrgAssistStream';
 import { TextBlock } from '@/modals/AssistantPanel/blocks/TextBlock';
+import { ConfirmationDetail } from '@/modals/AssistantPanel/blocks/ConfirmationDetail';
 import { ErrorBlock } from '@/modals/AssistantPanel/blocks/ErrorBlock';
 import { WarningBlock } from '@/modals/AssistantPanel/blocks/WarningBlock';
 import { FormSubmissionBlock } from '@/modals/AssistantPanel/blocks/FormSubmissionBlock';
@@ -263,7 +264,7 @@ function OrgConfirmationBlock({ callId, summary, answered, submitForm }: OrgConf
       className="my-2 max-w-sm rounded-lg border border-border bg-card-bg p-3 shadow-sm"
     >
       <div className="mb-1 text-sm font-semibold text-fg">{summary.title}</div>
-      <div className="mb-3 text-xs text-muted-fg">{summary.detail}</div>
+      <ConfirmationDetail detail={summary.detail} />
       {answered ? (
         <div className="text-xs text-muted-fg">{t('panel.answered')}</div>
       ) : (

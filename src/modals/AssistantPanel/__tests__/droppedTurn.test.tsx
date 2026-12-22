@@ -9,10 +9,12 @@ import { useAssistantStore } from '@/stores/assistantStore';
 import { useOrgAssistStore } from '@/stores/orgAssistStore';
 import { useAuthStore } from '@/auth/authStore';
 import { fetchConversation } from '@/api/assist';
+import { getFlow } from '@/api/flows';
 import { fetchOrgConversationById, fetchOrgConversations } from '@/api/orgAssist';
 import { AssistMessageRoleENUM, type AssistConversationDTO, type PanelMessage } from '@/api/assist/types';
 
 vi.mock('@/api/assist', async (original) => ({ ...(await original<object>()), fetchConversation: vi.fn() }));
+vi.mock('@/api/flows', () => ({ getFlow: vi.fn() }));
 vi.mock('@/api/orgAssist', async (original) => ({ ...(await original<object>()), fetchOrgConversationById: vi.fn(), fetchOrgConversations: vi.fn() }));
 
 const fetchMock = vi.fn<typeof fetch>();
@@ -113,6 +115,48 @@ describe.each([
     expect(store().composerDraft).toBe('go on');
   });
 
+  const refuses = (code: string, messageId = '') =>
+    fetchMock.mockImplementation(() =>
+      Promise.resolve(new Response(`event: error\ndata: ${JSON.stringify({ messageId, code, message: 'why' })}\n\n`, { headers: { 'content-type': 'text/event-stream' } })),
+    );
+
+  // svc stores nothing in these cases, so what was sent can and has to be sent again.
+  it.each(['turn_in_progress', 'assist_disabled', 'assist_org_not_configured', 'assist_platform_not_configured', 'BUDGET_EXCEEDED', 'BUDGET_CHECK_UNAVAILABLE'])(
+    'gives back what svc did not take: %s',
+    async (code) => {
+      refuses(code);
+      const { result } = renderHook(useStream, { wrapper });
+      store().setComposerDraft('');
+      await act(async () => {
+        void result.current.sendUserText('a long question');
+        store().setComposerDraft('and more');
+        await vi.advanceTimersByTimeAsync(10_000);
+      });
+      expect(kinds(store().messages)).toEqual([code]);
+      expect(store()).toMatchObject({ composerDraft: 'a long question\n\nand more', streaming: null });
+      // Whoever answered a form or a confirmation gets its buttons back.
+      await act(async () => expect(await result.current.submitForm('call', { __confirmation: true, confirmed: true }).catch((e: Error) => e)).toBeInstanceOf(Error));
+      expect(store().composerDraft).toBe('a long question\n\nand more');
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+    },
+  );
+
+  it.each([
+    ['credits ran out in the middle of the turn', 'BUDGET_EXCEEDED', 'answer-1'],
+    ['a newer message took over', 'turn_taken_over', ''],
+  ])('but keeps the message that svc has when %s', async (_name, code, messageId) => {
+    refuses(code, messageId);
+    const { result } = renderHook(useStream, { wrapper });
+    store().setComposerDraft('');
+    await act(async () => {
+      void result.current.sendUserText('a long question');
+      await vi.advanceTimersByTimeAsync(10_000);
+      await result.current.submitForm('call', { __confirmation: true, confirmed: true });
+    });
+    expect(kinds(store().messages)).toEqual(['a long question', code, code]);
+    expect(store().composerDraft).toBe('');
+  });
+
   it('still sends it again after an expired access token was renewed', async () => {
     useAuthStore.setState({ refreshAccessToken: () => Promise.resolve('new') });
     fetchMock.mockResolvedValueOnce(new Response('', { status: 401 })).mockResolvedValue(
@@ -202,4 +246,20 @@ it('a turn of one flow stops, and writes nothing more, when another flow is open
   });
   expect(signal.aborted).toBe(true);
   expect(useAssistantStore.getState()).toMatchObject({ latestFlowSnapshot: null, messages: [], streaming: { messageId: 'of g' } });
+});
+
+it('the canvas goes back to what is saved when a newer message took over', async () => {
+  const graph = (id: string) => ({ nodes: [{ id }], edges: [] });
+  vi.mocked(getFlow).mockResolvedValue({ draftVersion: { data: graph('saved') } } as unknown as Awaited<ReturnType<typeof getFlow>>);
+  const frames = [
+    ['flow-snapshot', { messageId: 'm', graph: graph('unsaved') }],
+    ['error', { messageId: '', code: 'turn_taken_over', message: 'why' }],
+  ];
+  fetchMock.mockResolvedValue(new Response(frames.map(([event, data]) => `event: ${event as string}\ndata: ${JSON.stringify(data)}\n\n`).join(''), { headers: { 'content-type': 'text/event-stream' } }));
+  const { result } = renderHook(() => useAssistStream('o', 'f'), { wrapper });
+  await act(async () => {
+    void result.current.sendUserText('hello');
+    await vi.advanceTimersByTimeAsync(10_000);
+  });
+  expect(useAssistantStore.getState().latestFlowSnapshot).toEqual(graph('saved'));
 });

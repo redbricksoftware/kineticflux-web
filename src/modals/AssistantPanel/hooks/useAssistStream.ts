@@ -26,6 +26,10 @@ import { useAuthStore } from '@/auth/authStore';
 import { reportError } from '@/lib/reportError';
 import { ASSIST_MESSAGE_MAX_TEXT_LENGTH } from '@/lib/assistMessageLimits';
 import { afterLostConnection, CONNECTION_LOST, show, waitUntilSaved } from '../lib/connectionLost';
+import { isNotTaken, takeBack, TURN_TAKEN_OVER } from '../lib/notTaken';
+import { getFlow } from '@/api/flows';
+import { flowQueryKey } from '@/api/flows/useFlow';
+import { resolveFlowGraph } from '@/pages/FlowsCanvasPage/useCanvasVersionSeed';
 
 class RetriableError extends Error {}
 /**
@@ -140,7 +144,10 @@ export function useAssistStream(orgId: string, flowId: string) {
       // across reconnects because this closure is reused by the library; reset
       // to 0 on any healthy open or stream progress (see onopen / onmessage).
       let consecutiveRefreshRetries = 0;
+      let takenOver = false;
       setStreaming({ messageId: '', pendingFormCallId: null });
+      /** svc closed the stream without keeping what was sent. */
+      const refusals: FatalError[] = [];
       // The store belongs to the flow on screen. A stream that outlives a switch to
       // another flow for a moment must not touch it (web-026-02).
       const isOnScreen = () => (useAssistantStore.getState().flowId ?? flowId) === flowId;
@@ -403,6 +410,8 @@ export function useAssistStream(orgId: string, flowId: string) {
                 message: event.message,
               });
               updateMessage(msg.id, { blocks: [...assistantBlocks] });
+              if (isNotTaken(event)) refusals.push(new FatalError(event.message, event.code));
+              if (event.code === TURN_TAKEN_OVER) takenOver = true;
             } else if (event.type === 'warning') {
               // Non-fatal advisory — the turn keeps going, so `streaming` is
               // deliberately untouched. `warning` has no persisted counterpart
@@ -461,6 +470,22 @@ export function useAssistStream(orgId: string, flowId: string) {
           },
         });
         devLog('consume completed');
+        if (controller.signal.aborted || !isOnScreen()) return;
+        const [refusal] = refusals;
+        if (refusal) {
+          if (body.text !== undefined) takeBack(body.text, useAssistantStore);
+          throw refusal;
+        }
+        if (takenOver) {
+          // The canvas still shows the steps that were not saved.
+          const saved = queryClient.fetchQuery({ queryKey: flowQueryKey(orgId, flowId), queryFn: () => getFlow(orgId, flowId), staleTime: 0 });
+          void saved
+            .then((flow) => {
+              const graph = resolveFlowGraph(flow);
+              if (graph && isOnScreen() && !useAssistantStore.getState().streaming) setLatestFlowSnapshot(graph);
+            })
+            .catch((e: unknown) => devLog('could not reload the flow', e));
+        }
       } catch (err) {
         // 1-3: a SELF-ABORT (rapid send / form submit / Stop / unmount) RESOLVES
         // the stream and never reaches here — anything that does is a genuine

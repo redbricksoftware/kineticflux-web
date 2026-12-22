@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { AssistConfirmationSubmission } from '@kineticflux/shared-dto/assist/assist-message-block.dto';
+import { ConfirmationDetail } from './ConfirmationDetail';
 import { useAssistStream } from '../hooks/useAssistStream';
 import { PrimaryButton, CancelButton } from '@/components/ui';
 
@@ -47,7 +48,7 @@ export function ConfirmationBlock({ callId, toolName: _toolName, summary, orgId,
       className="my-2 max-w-sm rounded-lg border border-border bg-card-bg p-3 shadow-sm"
     >
       <div className="mb-1 text-sm font-semibold text-fg">{summary.title}</div>
-      <div className="mb-3 text-xs text-muted-fg">{summary.detail}</div>
+      <ConfirmationDetail detail={summary.detail} />
       {answered ? (
         <div className="text-xs text-muted-fg">{t('panel.answered')}</div>
       ) : (
