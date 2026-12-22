@@ -38,7 +38,7 @@ export function AssistVertexButton({ vertexId, assistEnabled }: Props) {
   const open = useComponentAssistStore((s) => s.open);
   const [confirmPending, setConfirmPending] = useState(false);
   const orgId = useActiveOrgId();
-  const { available } = useAssistAvailability(orgId ?? undefined);
+  const { available } = useAssistAvailability(orgId ?? undefined, 'org');
 
   // Auto-dismiss confirm after 4 seconds.
   useEffect(() => {

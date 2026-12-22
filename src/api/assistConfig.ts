@@ -75,7 +75,11 @@ export function useUpdatePlatformAssistConfig() {
       const res = await client.patch<AssistPlatformConfigViewDTO>('/admin/assist-config', body);
       return res.data;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: PLATFORM_KEY }),
+    onSuccess: () =>
+      Promise.all([
+        qc.invalidateQueries({ queryKey: PLATFORM_KEY }),
+        qc.invalidateQueries({ queryKey: AVAILABILITY_KEY }),
+      ]),
   });
 }
 
@@ -126,7 +130,32 @@ export function useUpdateOrgAssistConfig(orgId: string) {
       const res = await client.patch<AssistOrgConfigViewDTO>(`/organizations/${orgId}/assist-config`, body);
       return res.data;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ORG_KEY(orgId) }),
+    onSuccess: () =>
+      Promise.all([
+        qc.invalidateQueries({ queryKey: ORG_KEY(orgId) }),
+        qc.invalidateQueries({ queryKey: AVAILABILITY_KEY }),
+      ]),
+  });
+}
+
+export interface AssistAvailability {
+  available: boolean;
+  reason: 'disabled' | 'platform_not_configured' | 'org_not_configured' | null;
+}
+
+const AVAILABILITY_KEY = ['assistConfig', 'availability'] as const;
+
+/** Every member may read this, unlike the configuration. */
+export function useAssistAvailabilityQuery(orgId: string | undefined) {
+  return useQuery({
+    queryKey: [...AVAILABILITY_KEY, orgId ?? '__none__'],
+    queryFn: async (): Promise<Record<'mine' | 'org', AssistAvailability>> => {
+      const res = await client.get<Record<'mine' | 'org', AssistAvailability>>(
+        `/organizations/${orgId}/assist-config/me/availability`,
+      );
+      return res.data;
+    },
+    enabled: Boolean(orgId),
   });
 }
 
@@ -165,7 +194,11 @@ export function useUpdateMyAssistConfig(orgId: string) {
       const res = await client.patch<AssistUserConfigViewDTO>(`/organizations/${orgId}/assist-config/me`, body);
       return res.data;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: MY_KEY(orgId) }),
+    onSuccess: () =>
+      Promise.all([
+        qc.invalidateQueries({ queryKey: MY_KEY(orgId) }),
+        qc.invalidateQueries({ queryKey: AVAILABILITY_KEY }),
+      ]),
   });
 }
 
@@ -176,6 +209,10 @@ export function useDeleteMyAssistConfig(orgId: string) {
     mutationFn: async (): Promise<void> => {
       await client.delete(`/organizations/${orgId}/assist-config/me`);
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: MY_KEY(orgId) }),
+    onSuccess: () =>
+      Promise.all([
+        qc.invalidateQueries({ queryKey: MY_KEY(orgId) }),
+        qc.invalidateQueries({ queryKey: AVAILABILITY_KEY }),
+      ]),
   });
 }

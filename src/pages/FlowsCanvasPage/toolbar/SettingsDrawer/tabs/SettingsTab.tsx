@@ -58,7 +58,7 @@ export function SettingsTab({
   const deleteFlow = useDeleteFlow(organizationId, flowId);
   const pushAlert = useAlertStore((s) => s.push);
   const canDelete = useAuthStore((s) => s.hasPermission(organizationId, PermissionENUM.FLOW_DELETE));
-  const { available: assistAvailable } = useAssistAvailability(organizationId);
+  const { available: assistAvailable } = useAssistAvailability(organizationId, 'org');
 
   async function onSave() {
     const trimmed = value.trim();

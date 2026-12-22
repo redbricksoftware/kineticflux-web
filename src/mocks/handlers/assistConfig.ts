@@ -33,6 +33,11 @@ export const assistConfigHandlers = [
   http.get('/admin/assist-config/models', listModels),
   http.get('/organizations/:orgId/assist-config/models', listModels),
   http.get('/organizations/:orgId/assist-config/me/models', listModels),
+  http.get('/organizations/:orgId/assist-config/me/availability', ({ request }) => {
+    const auth = requireBearer(request);
+    const available = { available: true, reason: null };
+    return auth.ok ? HttpResponse.json({ mine: available, org: available }) : authError(auth);
+  }),
   http.get('/organizations/:orgId/assist-config', ({ request }) => {
     const auth = requireBearer(request);
     if (!auth.ok) return authError(auth);
