@@ -91,6 +91,9 @@ export function RunInspectorPanel(props: Props) {
           <div className="mt-1 rounded bg-red-50 p-2 text-[11px] text-red-900 font-mono dark:bg-red-950 dark:text-red-200">
             <div className="font-semibold">{sseError.errorType}</div>
             <div>{sseError.message}</div>
+            {sseError.userMessage && sseError.userMessage !== sseError.message && (
+              <div className="mt-1 font-sans">{sseError.userMessage}</div>
+            )}
           </div>
           {errorQ.data?.error?.details?.vertexId === nodeId && errorQ.data.error.stack && (
             // web-26-F6 / web-07-F4: the stack is redacted on two layers before it

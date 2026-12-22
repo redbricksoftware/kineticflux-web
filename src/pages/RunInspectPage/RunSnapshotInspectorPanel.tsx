@@ -741,6 +741,12 @@ export function RunSnapshotInspectorPanel({
                   {redactRunText(vertexResult.error.message)}
                 </dd>
               </div>
+              {vertexResult.error.userMessage && vertexResult.error.userMessage !== vertexResult.error.message && (
+                <div>
+                  <dt className="inline text-muted-fg">{t('snapshotInspector.errorDetail.userMessage')}:</dt>{' '}
+                  <dd className="inline">{redactRunText(vertexResult.error.userMessage)}</dd>
+                </div>
+              )}
               <div>
                 <dt className="inline text-muted-fg">{t('snapshotInspector.errorDetail.retryable')}:</dt>{' '}
                 <dd className="inline">{String(vertexResult.error.retryable)}</dd>

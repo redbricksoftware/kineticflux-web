@@ -113,7 +113,8 @@ function RunDetailContent({ run }: { run: PlatformRunDetail }) {
           </DetailRow>
 
           <DetailRow label={t('runDetail.attempt')}>
-            {`${run.attempt} / ${run.maxRetries + 1}`}
+            {/* `maxRetries` counts all attempts, the first one included. */}
+            {`${run.attempt} / ${run.maxRetries}`}
           </DetailRow>
 
           <DetailRow label={t('runDetail.cost')}>

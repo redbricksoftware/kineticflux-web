@@ -272,6 +272,27 @@ describe('RunSnapshotInspectorPanel', () => {
     expect(screen.getByText('boom')).toBeInTheDocument();
   });
 
+  it.each([
+    ['shows what the step says to the user', 'Not repeated automatically: the step may already have changed something.', 'Not repeated automatically: the step may already have changed something.'],
+    ['redacts a secret in it', 'Not repeated automatically: the step may already have changed something. key=sk-ant-api03-abcdefghijklmnopqrstuvwxyz0123456789', '[redacted]'],
+  ])('userMessage of a FAILED vertex: %s', (_name, userMessage, shown) => {
+    renderWithClient(
+      <RunSnapshotInspectorPanel
+        orgId="o"
+        flowRunId="r"
+        vertexResult={makeResult({
+          status: VertexResultStatusENUM.FAILED,
+          error: { errorType: 'HttpError', code: null, message: 'boom', retryable: false, userMessage },
+        })}
+        displayName="Logger"
+        onClose={() => {}}
+      />,
+    );
+    expect(screen.getByText(/^Not repeated automatically/)).toHaveTextContent(shown);
+    expect(screen.queryByText(/sk-ant-api03/)).toBeNull();
+    expect(screen.getByText('Note:')).toBeInTheDocument();
+  });
+
   // W4.4 review #35 — the client-side redaction pass wired every JSON.stringify
   // site but left error.message raw. A failing HTTP connector's message is
   // exactly where a URL with an embedded key, or an upstream provider's echoed

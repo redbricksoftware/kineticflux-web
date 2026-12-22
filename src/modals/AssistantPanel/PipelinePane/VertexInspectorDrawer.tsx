@@ -176,6 +176,9 @@ export function VertexInspectorDrawer({ orgId, flowId, vertexId, onClose }: Prop
               <div className="space-y-1 rounded bg-red-50 p-2 font-mono text-[11px] text-red-900 dark:bg-red-950/40 dark:text-red-200">
                 <div className="font-semibold">{error.errorType}</div>
                 <div>{error.message}</div>
+                {error.userMessage && error.userMessage !== error.message && (
+                  <div className="font-sans">{error.userMessage}</div>
+                )}
               </div>
             )}
           </div>

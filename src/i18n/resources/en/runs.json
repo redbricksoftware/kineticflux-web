@@ -103,6 +103,7 @@
   "snapshotInspector.section.skipReason": "Skip reason",
   "snapshotInspector.errorDetail.type": "Type",
   "snapshotInspector.errorDetail.message": "Message",
+  "snapshotInspector.errorDetail.userMessage": "Note",
   "snapshotInspector.errorDetail.retryable": "Retryable",
   "snapshotToolbar.requestProServices": "Request pro services",
   "snapshotToolbar.settings": "Settings",

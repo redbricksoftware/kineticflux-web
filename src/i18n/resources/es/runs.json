@@ -103,6 +103,7 @@
   "snapshotInspector.section.skipReason": "Razón para omitir",
   "snapshotInspector.errorDetail.type": "Tipo",
   "snapshotInspector.errorDetail.message": "Mensaje",
+  "snapshotInspector.errorDetail.userMessage": "Nota",
   "snapshotInspector.errorDetail.retryable": "Reintentable",
   "snapshotToolbar.requestProServices": "Solicitar servicios profesionales",
   "snapshotToolbar.settings": "Configuración",

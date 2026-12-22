@@ -59,12 +59,13 @@ describe('RunInspectorPanel', () => {
         nodeData={{ url: 'https://x' }}
         manifest={manifest}
         edges={[]}
-        sseError={{ errorType: 'TimeoutError', code: null, message: 'Read timeout after 30s', retryable: false, userMessage: null }}
+        sseError={{ errorType: 'TimeoutError', code: null, message: 'Read timeout after 30s', retryable: false, userMessage: 'Not repeated automatically.' }}
         outputSummary={undefined}
       />
     ));
     expect(screen.getByText('TimeoutError')).toBeInTheDocument();
     expect(screen.getByText(/Read timeout after 30s/)).toBeInTheDocument();
+    expect(screen.getByText('Not repeated automatically.')).toBeInTheDocument();
   });
 
   it('shows inputs in the snapshot — value rows by default', () => {
