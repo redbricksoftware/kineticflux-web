@@ -183,6 +183,16 @@ describe('the review of a community template (svc-107-02)', () => {
     expect(await screen.findByText(/the queue/)).toBeInTheDocument();
   });
 
+  it('draws the picture of new content also after one that could not be drawn (web-906-06)', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { position: _, ...unplaced } = node('n1', { componentId: 'http.request' });
+    svcHas([{ ...first, current: { nodes: [unplaced], edges: [] } }, { ...first, contentVersion: 'v2' }], conflict({ code: 'TEMPLATE_CONTENT_CHANGED' }));
+    show();
+    expect(await screen.findByText(/picture cannot be drawn/i)).toBeInTheDocument();
+    await userEvent.click(await approveButton());
+    await waitFor(() => expect(screen.queryByText(/picture cannot be drawn/i)).not.toBeInTheDocument());
+  });
+
   // The next four could be undone unnoticed (web-905-05).
   it('takes no decision while it reads again', async () => {
     let answer!: () => void;
