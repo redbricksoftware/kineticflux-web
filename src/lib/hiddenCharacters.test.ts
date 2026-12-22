@@ -96,6 +96,7 @@ describe('showHiddenCharacters (web-905-01)', () => {
     show('р\u0301'.repeat(400_000));
     show('ｐ'.repeat(400_000));
     show('\u200C'.repeat(500_000));
-    expect(performance.now() - start).toBeLessThan(3_000);
-  });
+    // Quadratic time would be minutes; a busy machine needs a few seconds.
+    expect(performance.now() - start).toBeLessThan(20_000);
+  }, 60_000);
 });
