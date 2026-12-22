@@ -41,6 +41,8 @@ export interface ListOrgsParams {
 export interface CreateOrgPayload {
   name: string;
   slug?: string;
+  /** An existing account. When it cannot be the owner, svc creates no organization (D12). */
+  firstOwnerEmail?: string;
 }
 
 export interface UpdateOrgPayload {

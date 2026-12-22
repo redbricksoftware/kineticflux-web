@@ -32,6 +32,7 @@ import { useAlertStore } from '@/stores/alertStore';
 import { useAuthStore } from '@/auth/authStore';
 import type { MembershipSummary } from '@/api/memberships/types';
 import { AddMemberModal } from './AddMemberModal';
+import { FirstOwner } from './FirstOwner';
 import { formatDateOnly } from '@/i18n/formatters';
 
 const PAGE_SIZE = 20;
@@ -61,6 +62,10 @@ export function MembersTab({ orgId }: MembersTabProps) {
   const pushAlert = useAlertStore((s) => s.push);
   const canManage = useAuthStore((s) =>
     s.hasPermission(orgId, PermissionENUM.MEMBERSHIP_MANAGE),
+  );
+
+  const isSuperAdmin = useAuthStore((s) =>
+    s.hasPermission(null, PermissionENUM.SUPER_ADMIN_SUPER_ADMIN),
   );
 
   const [searchInput, setSearchInput] = useState('');
@@ -189,6 +194,7 @@ export function MembersTab({ orgId }: MembersTabProps) {
 
   return (
     <div className="space-y-4">
+      {isSuperAdmin && <FirstOwner orgId={orgId} />}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
           <Input

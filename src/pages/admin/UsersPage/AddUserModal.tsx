@@ -13,6 +13,7 @@ import {
 } from '@/components/ui';
 import { useAddUser } from '@/api/admin-users/useAddUser';
 import { useAlertStore } from '@/stores/alertStore';
+import { EMAIL_PATTERN } from '@/lib/email';
 import { httpStatusOf, messageFor } from '@/lib/httpError';
 
 interface AddUserForm {
@@ -91,7 +92,7 @@ function AddUserModalInner({ open, onOpenChange }: AddUserModalProps) {
             invalid={!!formState.errors.emailOrUserName}
             {...register('emailOrUserName', {
               required: t('common:form.requiredField'),
-              pattern: { value: /^\s*[^\s@]+@[^\s@]+\.[^\s@]+\s*$/, message: t('users.addUser.invalidEmail') },
+              pattern: { value: EMAIL_PATTERN, message: t('users.addUser.invalidEmail') },
             })}
           />
           {formState.errors.emailOrUserName && (

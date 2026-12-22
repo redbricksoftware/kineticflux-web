@@ -7,6 +7,7 @@ export function useCreateOrg() {
   return useMutation({
     mutationFn: async (payload: CreateOrgPayload) =>
       (await client.post<OrganizationDetail>('/organizations', payload)).data,
+    onError: () => {}, // the dialog shows the error, so the global alert would repeat it
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['organizations'] });
     },

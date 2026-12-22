@@ -9,16 +9,19 @@ import {
   Input,
   Field,
   Label,
+  Description,
   ErrorMessage,
   Banner,
 } from '@/components/ui';
 import { useCreateOrg } from '@/api/organizations/useCreateOrg';
 import { useAlertStore } from '@/stores/alertStore';
+import { EMAIL_PATTERN } from '@/lib/email';
 import { messageFor } from '@/lib/httpError';
 
 interface CreateOrgForm {
   name: string;
   slug: string;
+  ownerEmail: string;
 }
 
 export interface CreateOrgModalProps {
@@ -49,7 +52,7 @@ function CreateOrgModalInner({ open, onOpenChange }: CreateOrgModalProps) {
   });
 
   const { register, handleSubmit, formState } = useForm<CreateOrgForm>({
-    defaultValues: { name: '', slug: '' },
+    defaultValues: { name: '', slug: '', ownerEmail: '' },
   });
 
   const onSubmit = handleSubmit(async (values) => {
@@ -63,6 +66,7 @@ function CreateOrgModalInner({ open, onOpenChange }: CreateOrgModalProps) {
       await createOrg.mutateAsync({
         name: parsed.data.name,
         slug: parsed.data.slug || undefined,
+        firstOwnerEmail: values.ownerEmail.trim() || undefined,
       });
       pushAlert({ variant: 'success', title: t('orgs.create.created') });
       onOpenChange(false);
@@ -95,7 +99,7 @@ function CreateOrgModalInner({ open, onOpenChange }: CreateOrgModalProps) {
         </>
       }
     >
-      <form id="create-org-form" onSubmit={onSubmit} className="space-y-4">
+      <form id="create-org-form" onSubmit={onSubmit} className="space-y-4" noValidate>
         <Field>
           <Label htmlFor="org-name">{t('orgs.create.nameLabel')}</Label>
           <Input
@@ -118,6 +122,20 @@ function CreateOrgModalInner({ open, onOpenChange }: CreateOrgModalProps) {
           />
           {formState.errors.slug && (
             <ErrorMessage>{formState.errors.slug.message}</ErrorMessage>
+          )}
+        </Field>
+        <Field>
+          <Label htmlFor="org-owner">{t('orgs.create.ownerLabel')}</Label>
+          <Input
+            id="org-owner"
+            type="email"
+            autoComplete="off"
+            invalid={!!formState.errors.ownerEmail}
+            {...register('ownerEmail', { pattern: { value: EMAIL_PATTERN, message: t('firstOwner.invalidEmail') } })}
+          />
+          <Description>{t('firstOwner.emailHelp')}</Description>
+          {formState.errors.ownerEmail && (
+            <ErrorMessage>{formState.errors.ownerEmail.message}</ErrorMessage>
           )}
         </Field>
         {serverError && (

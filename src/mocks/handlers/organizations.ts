@@ -1,5 +1,5 @@
 import { http, HttpResponse } from 'msw';
-import { PermissionENUM } from '@kineticflux/shared-dto/enums/index';
+import { PermissionENUM, RoleENUM } from '@kineticflux/shared-dto/enums/index';
 import {
   mockOrganizations,
   findOrgById,
@@ -7,6 +7,7 @@ import {
   type MockOrganization,
 } from '../fixtures/organizations';
 import { mockMemberships } from '../fixtures/memberships';
+import { findUserByEmail } from '../fixtures/users';
 import {
   authError,
   callerHasPermissionForOrg,
@@ -61,6 +62,26 @@ function genId(prefix: string): string {
   return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
+/** Mirrors FirstOwnerService in svc: works once, and only for an existing account. */
+function nameFirstOwner(organizationId: string, email: string) {
+  const refuse = (status: number, code: string) => HttpResponse.json({ code, message: code }, { status });
+  if (mockMemberships.some((m) => m.organizationId === organizationId && [RoleENUM.OWNER, RoleENUM.ADMIN].includes(m.roleENUM))) {
+    return refuse(409, 'FIRST_OWNER_ALREADY_NAMED');
+  }
+  const user = findUserByEmail(email);
+  if (!user?.isAccountActive) return refuse(422, 'FIRST_OWNER_NO_ACCOUNT');
+  if (mockMemberships.some((m) => m.userId === user.userId && m.organizationId === null)) return refuse(403, 'FIRST_OWNER_IS_STAFF');
+  mockMemberships.push({
+    roleMembershipId: genId('m'),
+    userId: user.userId,
+    organizationId,
+    roleENUM: RoleENUM.OWNER,
+    isActive: true,
+    createdAt: new Date().toISOString(),
+  });
+  return null;
+}
+
 export const organizationsHandlers = [
   http.get('/organizations', ({ request }) => {
     const auth = requireBearer(request);
@@ -102,7 +123,7 @@ export const organizationsHandlers = [
         { status: 403 },
       );
     }
-    const body = (await request.json()) as { name?: string; slug?: string };
+    const body = (await request.json()) as { name?: string; slug?: string; firstOwnerEmail?: string };
     if (!body.name || typeof body.name !== 'string' || !body.name.trim()) {
       return HttpResponse.json({ message: 'Name is required' }, { status: 400 });
     }
@@ -119,8 +140,20 @@ export const organizationsHandlers = [
       createdAt: now,
       updatedAt: now,
     };
+    const refused = body.firstOwnerEmail ? nameFirstOwner(newOrg.organizationId, body.firstOwnerEmail) : null;
+    if (refused) return refused;
     mockOrganizations.push(newOrg);
     return HttpResponse.json(toOrgDetail(newOrg), { status: 201 });
+  }),
+
+  http.post('/organizations/:orgId/first-owner', async ({ request, params }) => {
+    const auth = requireBearer(request);
+    if (!auth.ok) return authError(auth);
+    if (!callerHasSuperAdmin(auth.sub)) return HttpResponse.json({ message: 'Forbidden' }, { status: 403 });
+    const orgId = String(params.orgId);
+    if (!findOrgById(orgId)) return HttpResponse.json({ message: 'Not found' }, { status: 404 });
+    const { email } = (await request.json()) as { email: string };
+    return nameFirstOwner(orgId, email) ?? HttpResponse.json({ organizationId: orgId }, { status: 201 });
   }),
 
   http.get('/organizations/:orgId', ({ request, params }) => {
