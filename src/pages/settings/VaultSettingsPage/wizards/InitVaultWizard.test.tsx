@@ -52,11 +52,8 @@ describe('InitVaultWizard', () => {
     await userEvent.click(screen.getAllByRole('button', { name: /wizard\.common\.continue|continue/i })[0]!);
     // Step 2: keep default (platform-generated) → continue
     await userEvent.click(screen.getAllByRole('button', { name: /wizard\.common\.continue|continue/i })[0]!);
-    // Step 3: enable recovery, then break the config. (Catalyst's Checkbox is
-    // a headlessui span[role=checkbox] with no accessible-name association to
-    // its wrapping <label> text, so match by role alone — it's the only
-    // checkbox on this step.)
-    await userEvent.click(screen.getByRole('checkbox'));
+    // Step 3: enable recovery, then break the config.
+    await userEvent.click(screen.getByRole('checkbox', { name: /recovery shares/i }));
     const thresholdInput = screen.getByLabelText(/threshold/i);
     await userEvent.clear(thresholdInput);
     await userEvent.type(thresholdInput, '9'); // > default totalShares (5)

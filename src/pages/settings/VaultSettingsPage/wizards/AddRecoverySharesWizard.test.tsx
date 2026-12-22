@@ -102,7 +102,7 @@ describe('AddRecoverySharesWizard', () => {
     await walkToConfirmStep();
     await userEvent.click(screen.getByRole('button', { name: /replace shares/i }));
 
-    await waitFor(() => expect(screen.getByText(/didn't match/i)).toBeInTheDocument());
+    expect(await screen.findByRole('alert')).toHaveTextContent(/didn't match/i);
     // Back on step 1 — the token input is visible again.
     expect(screen.getByLabelText(/organization token/i)).toBeInTheDocument();
   });

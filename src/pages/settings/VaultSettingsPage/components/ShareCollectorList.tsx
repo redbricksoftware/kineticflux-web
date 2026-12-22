@@ -25,7 +25,7 @@ export function ShareCollectorList({ minShares, maxShares, value, onChange }: Pr
     <div className="space-y-2">
       {value.map((share, i) => (
         <label key={`share-${i}`} className="block">
-          <div className="text-xs font-medium text-zinc-600">
+          <div className="text-xs font-medium text-muted-fg">
             {t('wizard.recover.step2.shareLabel', { i: i + 1 })}
           </div>
           <Input
@@ -41,12 +41,12 @@ export function ShareCollectorList({ minShares, maxShares, value, onChange }: Pr
         aria-label={t('shareCollector.addShareAria')}
         disabled={value.length >= maxShares}
         onClick={add}
-        className="text-xs text-blue-600 disabled:text-zinc-400"
+        className="text-xs text-blue-600 disabled:text-zinc-400 dark:text-blue-400"
       >
         {t('wizard.recover.step2.addShare')}
       </SecondaryButton>
       {value.filter(Boolean).length < minShares && (
-        <div className="text-xs text-zinc-500">{t('wizard.recover.step2.minShares')}</div>
+        <div className="text-xs text-muted-fg">{t('wizard.recover.step2.minShares')}</div>
       )}
     </div>
   );

@@ -155,7 +155,7 @@ export function RecoverVaultWizard({ open, orgId, minShares, maxShares, onClose 
               onChange={setShares}
             />
             {sharesError && (
-              <div className="text-xs text-red-600 dark:text-red-400">{sharesError}</div>
+              <div role="alert" className="text-xs text-red-600 dark:text-red-400">{sharesError}</div>
             )}
           </>
         )}

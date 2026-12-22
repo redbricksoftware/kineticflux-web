@@ -34,6 +34,6 @@ describe('ResumeRotationWizard', () => {
     await userEvent.type(screen.getByLabelText(/wizard\.resume\.newLabel|new organization vault token/i), 'b'.repeat(40));
     await userEvent.click(screen.getByRole('button', { name: /wizard\.common\.continue|continue/i }));
     await userEvent.click(screen.getByRole('button', { name: /wizard\.resume\.cta|^resume$/i }));
-    expect(await screen.findByText(/wizard\.common\.errors\.newTokenMismatch|this new token doesn't match/i)).toBeInTheDocument();
+    expect(await screen.findByRole('alert')).toHaveTextContent(/this new token doesn't match/i);
   });
 });

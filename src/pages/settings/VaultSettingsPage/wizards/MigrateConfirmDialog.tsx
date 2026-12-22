@@ -107,7 +107,7 @@ export function MigrateConfirmDialog({ open, orgId, pendingCount, onClose }: Pro
         )}
 
         {step === 'failed' && (
-          <Banner intent="danger">
+          <Banner intent="danger" role="alert">
             {failedError ?? t('wizard.common.unexpectedError')}
           </Banner>
         )}

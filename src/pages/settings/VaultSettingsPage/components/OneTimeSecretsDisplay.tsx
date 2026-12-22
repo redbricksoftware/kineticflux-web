@@ -127,25 +127,25 @@ export function OneTimeSecretsDisplay({
   return (
     <div className="space-y-4" data-testid="one-time-secrets-display">
       {hasSecrets && (
-        <div role="alert" className="rounded border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-900">
+        <div role="alert" className="rounded border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-900 dark:border-red-900 dark:bg-red-950 dark:text-red-200">
           <div className="font-semibold">{t('oneTime.heading')}</div>
           <div>{t('oneTime.subheading')}</div>
         </div>
       )}
 
       {token && (
-        <div className="rounded border border-zinc-200 p-3">
+        <div className="rounded border border-border p-3">
           <div className="flex items-center justify-between">
             <span className="text-sm font-medium">{t('oneTime.tokenLabel')}</span>
             <CancelButton
               type="button"
               onClick={() => copy(token, 'token')}
-              className="text-xs text-blue-600"
+              className="text-xs text-blue-600 dark:text-blue-400"
             >
               {copiedRow === 'token' ? t('oneTime.copied') : t('oneTime.copy')}
             </CancelButton>
           </div>
-          <pre className="mt-2 break-all rounded bg-zinc-50 p-2 font-mono text-xs">{token}</pre>
+          <pre className="mt-2 break-all rounded bg-muted p-2 font-mono text-xs text-fg">{token}</pre>
         </div>
       )}
 
@@ -158,7 +158,7 @@ export function OneTimeSecretsDisplay({
             <CancelButton
               type="button"
               onClick={copyAll}
-              className="text-xs text-blue-600"
+              className="text-xs text-blue-600 dark:text-blue-400"
             >
               {copiedRow === 'all' ? t('oneTime.copied') : t('oneTime.copy')}
             </CancelButton>
@@ -166,7 +166,7 @@ export function OneTimeSecretsDisplay({
           {/* All shares in a single block — easier to drag-select + copy in one
               motion than 5 separate boxes. Each labelled inline with index +
               optional holder hint. See meta task #32. */}
-          <pre className="break-all rounded border border-zinc-200 bg-zinc-50 p-3 font-mono text-xs whitespace-pre-wrap select-text">
+          <pre className="break-all rounded border border-border bg-muted p-3 font-mono text-xs text-fg whitespace-pre-wrap select-text">
 {shares.map((share, i) => {
   const label = `# share ${i + 1} of ${totalShares}${holderHints[i] ? ` · ${holderHints[i]}` : ''}`;
   return `${label}\n${share}${i < shares.length - 1 ? '\n\n' : ''}`;
@@ -175,7 +175,7 @@ export function OneTimeSecretsDisplay({
           {/* web-35-F4: warn before download that the file is unencrypted plaintext */}
           <div
             role="alert"
-            className="rounded border border-yellow-300 bg-yellow-50 px-3 py-2 text-xs text-yellow-900"
+            className="rounded border border-yellow-300 bg-yellow-50 px-3 py-2 text-xs text-yellow-900 dark:border-yellow-900 dark:bg-yellow-950 dark:text-yellow-200"
           >
             {t('oneTime.downloadWarning')}
           </div>
@@ -183,7 +183,7 @@ export function OneTimeSecretsDisplay({
             <SecondaryButton
               type="button"
               onClick={downloadTxt}
-              className="rounded border border-zinc-300 px-3 py-1 text-xs"
+              className="rounded border border-border px-3 py-1 text-xs"
             >
               {t('oneTime.download')}
             </SecondaryButton>
@@ -192,7 +192,7 @@ export function OneTimeSecretsDisplay({
       )}
 
       {notice && (
-        <div className="rounded border border-yellow-300 bg-yellow-50 px-3 py-2 text-sm text-yellow-900">
+        <div className="rounded border border-yellow-300 bg-yellow-50 px-3 py-2 text-sm text-yellow-900 dark:border-yellow-900 dark:bg-yellow-950 dark:text-yellow-200">
           {notice}
         </div>
       )}
@@ -208,14 +208,14 @@ export function OneTimeSecretsDisplay({
       )}
 
       {hasSecrets && (
-        <label className="flex items-start gap-2 pt-2 text-sm">
+        <Field className="flex items-start gap-2 pt-2">
           <Checkbox
             checked={confirmed}
             onChange={(checked) => setConfirmed(checked)}
             className="mt-1"
           />
-          <span>{t('oneTime.checkboxLabel')}</span>
-        </label>
+          <Label>{t('oneTime.checkboxLabel')}</Label>
+        </Field>
       )}
 
       <div className="flex justify-end gap-2">

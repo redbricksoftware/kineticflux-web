@@ -148,12 +148,12 @@ export function AddRecoverySharesWizard({ open, orgId, onClose }: Props) {
               />
             </Field>
             {canaryError && (
-              <div className="text-xs text-red-600 dark:text-red-400">
+              <div role="alert" className="text-xs text-red-600 dark:text-red-400">
                 {t('wizard.common.errors.canaryMismatch')}
               </div>
             )}
             {conflictError && (
-              <div className="text-xs text-red-600 dark:text-red-400">
+              <div role="alert" className="text-xs text-red-600 dark:text-red-400">
                 {t('wizard.recoveryShares.errors.conflict')}
               </div>
             )}
@@ -177,7 +177,7 @@ export function AddRecoverySharesWizard({ open, orgId, onClose }: Props) {
               })}
             </p>
             {confirmError && (
-              <Banner intent="danger">{confirmError}</Banner>
+              <Banner intent="danger" role="alert">{confirmError}</Banner>
             )}
           </>
         )}

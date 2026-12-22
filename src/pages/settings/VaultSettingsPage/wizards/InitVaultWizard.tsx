@@ -8,6 +8,8 @@ import {
   CancelButton,
   Banner,
   Checkbox,
+  Field,
+  Label,
 } from '@/components/ui';
 import { useInitializeVault, type InitVaultBody, type InitVaultResponse } from '@/api/orgVault';
 import { useAlertStore } from '@/stores/alertStore';
@@ -139,7 +141,7 @@ export function InitVaultWizard({ open, orgId, onClose }: Props) {
     >
       <div className="space-y-3">
         {topError && (
-          <Banner intent="danger">
+          <Banner intent="danger" role="alert">
             {topError}
           </Banner>
         )}
@@ -193,13 +195,13 @@ export function InitVaultWizard({ open, orgId, onClose }: Props) {
         {step === 3 && (
           <>
             <p className="text-sm font-semibold">{t('wizard.init.step3.title')}</p>
-            <label className="flex items-center gap-2 text-sm">
+            <Field className="flex items-center gap-2">
               <Checkbox
                 checked={recoveryEnabled}
                 onChange={(checked) => setRecoveryEnabled(checked)}
               />
-              {t('wizard.init.step3.toggle')}
-            </label>
+              <Label>{t('wizard.init.step3.toggle')}</Label>
+            </Field>
             {recoveryEnabled ? (
               <RecoveryShareConfigForm value={recovery} onChange={setRecovery} onValidityChange={setRecoveryConfigValid} />
             ) : (

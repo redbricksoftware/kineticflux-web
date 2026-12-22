@@ -167,7 +167,7 @@ export function RotateVaultWizard({ open, orgId, onClose }: Props) {
   return (
     <FormDialog open={open} onClose={close} title={t('wizard.rotate.title')} footer={footer}>
       <div className="space-y-3">
-        {topError && <Banner intent="danger">{topError}</Banner>}
+        {topError && <Banner intent="danger" role="alert">{topError}</Banner>}
 
         {step === 1 && (
           <>
@@ -190,7 +190,7 @@ export function RotateVaultWizard({ open, orgId, onClose }: Props) {
               />
             </Field>
             {currentError && (
-              <div className="text-xs text-red-600 dark:text-red-400">
+              <div role="alert" className="text-xs text-red-600 dark:text-red-400">
                 {t('wizard.common.errors.canaryMismatch')}
               </div>
             )}
@@ -281,7 +281,7 @@ export function RotateVaultWizard({ open, orgId, onClose }: Props) {
         )}
 
         {'commit-failed' === step && (
-          <Banner intent="danger">
+          <Banner intent="danger" role="alert">
             {t('wizard.rotate.terminal.incomplete')}
           </Banner>
         )}

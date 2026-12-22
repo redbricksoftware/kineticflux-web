@@ -35,4 +35,11 @@ describe('<Toaster />', () => {
     fireEvent.click(screen.getByText('Save failed'));
     expect(useAlertStore.getState().alerts).toHaveLength(0);
   });
+
+  // They lie over the page, so its text must not show through (web-910-07).
+  it.each(['success', 'error', 'warning', 'info'] as const)('a %s alert is opaque in the dark mode', (variant) => {
+    useAlertStore.getState().push({ variant, title: 'Saved', ttl: null });
+    render(<Toaster />);
+    expect(screen.getByRole('alert').className).toMatch(/dark:bg-[a-z]+-9\d0(?=\s|$)/);
+  });
 });

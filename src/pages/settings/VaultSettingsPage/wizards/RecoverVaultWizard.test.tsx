@@ -129,11 +129,7 @@ describe('RecoverVaultWizard', () => {
     );
 
     // should land back on step 2 with an error message
-    await waitFor(() =>
-      expect(
-        screen.getByText(/these shares do not open the vault/i),
-      ).toBeInTheDocument(),
-    );
+    expect(await screen.findByRole('alert')).toHaveTextContent(/these shares do not open the vault/i);
 
     // share inputs should be visible again (step 2 rendered)
     expect(screen.getAllByRole('textbox').length).toBeGreaterThanOrEqual(2);

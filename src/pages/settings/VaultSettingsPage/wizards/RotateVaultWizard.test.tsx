@@ -119,8 +119,8 @@ describe('RotateVaultWizard', () => {
     renderWiz();
     await walkToRotate();
     expect(
-      await screen.findByText(/wizard\.common\.errors\.canaryMismatch|that token didn't match/i),
-    ).toBeInTheDocument();
+      await screen.findByRole('alert'),
+    ).toHaveTextContent(/that token didn't match/i);
   });
 
   it('commit fires only after the user ticks the saved-everything checkbox, then closes on success', async () => {

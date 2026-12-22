@@ -102,7 +102,7 @@ export function ResumeRotationWizard({ open, orgId, onClose }: Props) {
               />
             </Field>
             {newTokenError && (
-              <div className="text-xs text-red-600 dark:text-red-400">
+              <div role="alert" className="text-xs text-red-600 dark:text-red-400">
                 {t('wizard.common.errors.newTokenMismatch')}
               </div>
             )}
