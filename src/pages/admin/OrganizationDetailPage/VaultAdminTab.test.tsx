@@ -29,6 +29,9 @@ describe('VaultAdminTab', () => {
       </QueryClientProvider>,
     );
     expect(await screen.findByText(/page\.title|vault isolation/i)).toBeInTheDocument();
+    // D36: the emergency lock says what it does to runs in progress.
+    const emergency = screen.getByRole('heading', { name: 'Emergency Lock' }).parentElement!;
+    expect(emergency).toHaveTextContent(/runs in progress can finish if auto-unseal is on/i);
   });
 
   it('disables Initialize when org is UNINITIALIZED (admin should not initialize on org behalf)', async () => {

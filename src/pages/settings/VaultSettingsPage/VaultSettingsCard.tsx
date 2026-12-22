@@ -131,7 +131,7 @@ export function VaultSettingsCard({ orgId, initializeBlockedReason }: Props) {
               <SecondaryButton onClick={() => setActive('rotate')}>
                 {t('card.cta.rotate')}
               </SecondaryButton>
-              <SecondaryButton onClick={onLock}>
+              <SecondaryButton onClick={onLock} aria-describedby="vault-lock-help">
                 {t('card.cta.lock')}
               </SecondaryButton>
               <SecondaryButton onClick={() => setActive('recovery-shares')}>
@@ -140,6 +140,10 @@ export function VaultSettingsCard({ orgId, initializeBlockedReason }: Props) {
             </>
           )}
         </div>
+      )}
+
+      {canManage && isActive && !isLocked && !isInterrupted && !isStranded && (
+        <p id="vault-lock-help" className="text-xs text-zinc-600 dark:text-zinc-400">{t('lock.help')}</p>
       )}
 
       {canManage && isActive && !isStranded && (

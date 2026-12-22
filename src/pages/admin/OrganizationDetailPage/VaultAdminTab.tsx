@@ -29,6 +29,7 @@ export function VaultAdminTab() {
       <section className="rounded border border-red-200 bg-red-50 p-4 space-y-2">
         <h3 className="text-sm font-semibold text-red-900">{t('admin.lock.title')}</h3>
         <p className="text-xs text-red-800">{t('admin.lock.description')}</p>
+        <p className="text-xs text-red-800">{t('lock.help')}</p>
         {!confirming ? (
           <SecondaryButton
             type="button"

@@ -36,6 +36,15 @@ describe('VaultSettingsCard', () => {
     expect(await screen.findByRole('button', { name: /card\.cta\.verify|verify token/i })).toBeInTheDocument();
   });
 
+  // D36: what a lock does to a run in progress.
+  it('says what locking does to runs, next to Lock now', async () => {
+    setMockVault('org-A', { ...defaultVaultView(), status: OrgVaultStatusENUM.ACTIVE, kekVersion: 1, cacheState: 'cached' });
+    renderCard('org-A');
+    expect(await screen.findByRole('button', { name: 'Lock now' })).toHaveAccessibleDescription(
+      'Locking the vault stops new runs that need secrets. Runs in progress can finish if auto-unseal is on; if it is off, they fail at the next encrypted secret they need, and the steps they already completed are not undone.',
+    );
+  });
+
   it('shows Migrate CTA when migrationPending', async () => {
     setMockVault('org-A', { ...defaultVaultView(), status: OrgVaultStatusENUM.ACTIVE, kekVersion: 1, cacheState: 'cached', migrationPending: true, migrationPendingCount: 4 });
     renderCard('org-A');

@@ -22,6 +22,7 @@
   "card.cta.verify": "Verificar token",
   "card.cta.rotate": "Rotar",
   "card.cta.lock": "Bloquear ahora",
+  "lock.help": "Bloquear la bóveda detiene las nuevas ejecuciones que necesitan secretos. Las ejecuciones en curso pueden terminar si el desbloqueo automático (auto-unseal) está activado; si está desactivado, fallan en el siguiente secreto cifrado que necesiten, y los pasos que ya completaron no se deshacen.",
   "card.cta.migrate": "Migrar",
   "card.cta.resume": "Reanudar rotación",
   "card.disclosure.lostToken": "¿Perdiste tu token? Recuperar con partes",
@@ -145,7 +146,7 @@
   "wizard.migrate.progress.counter": "{{migrated}} / {{total}} secretos migrados ({{pct}}%)",
   "wizard.migrate.failed.title": "La migración falló",
   "admin.lock.title": "Bloqueo de emergencia",
-  "admin.lock.description": "Bloquear la bóveda de esta organización. Toda descifrado de secretos fallará hasta que el admin de la organización verifique su token. No puedes desbloquearlo — solo el admin de la organización puede hacerlo.",
+  "admin.lock.description": "Bloquear la bóveda de esta organización hasta que el admin de la organización verifique su token. No puedes desbloquearla — solo el admin de la organización puede hacerlo.",
   "admin.lock.cta": "Bloquear bóveda",
   "admin.lock.confirm": "Confirmar bloqueo",
   "admin.lock.toast.success": "Bóveda bloqueada."

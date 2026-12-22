@@ -22,6 +22,7 @@
   "card.cta.verify": "Verify token",
   "card.cta.rotate": "Rotate",
   "card.cta.lock": "Lock now",
+  "lock.help": "Locking the vault stops new runs that need secrets. Runs in progress can finish if auto-unseal is on; if it is off, they fail at the next encrypted secret they need, and the steps they already completed are not undone.",
   "card.cta.migrate": "Migrate",
   "card.cta.resume": "Resume rotation",
   "card.disclosure.lostToken": "Lost your token? Recover with shares",
@@ -150,7 +151,7 @@
   "wizard.migrate.failed.title": "Migration failed",
 
   "admin.lock.title": "Emergency Lock",
-  "admin.lock.description": "Lock this organization's vault. All secret decryption will fail until the org admin verifies their token. You cannot unlock it — only the org admin can.",
+  "admin.lock.description": "Lock this organization's vault until the org admin verifies their token. You cannot unlock it — only the org admin can.",
   "admin.lock.cta": "Lock vault",
   "admin.lock.confirm": "Confirm lock",
   "admin.lock.toast.success": "Vault locked."
