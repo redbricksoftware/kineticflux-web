@@ -354,6 +354,33 @@ describe('a session that ends takes everything on the page with it', () => {
       expect(useAuthStore.getState().user).toEqual(user('carl'));
     });
 
+    it('and is then the last one that this tab knows (web-907-03)', async () => {
+      refreshesFor('carl', 'ben', 'carl');
+      await signInAndLoadAnew();
+      useAuthStore.getState().reset(); // F5 again, and now the answer for ben is late
+      await useAuthStore.getState().rehydrate();
+      expect(useAuthStore.getState().user).toEqual(user('carl'));
+    });
+
+    it('so is one that another tab hands over', async () => {
+      refreshesFor('ben', 'carl');
+      await useAuthStore.getState().login({ emailOrUserName: 'ben', password: 'x' });
+      useAuthStore.getState().applyBroadcastAccessToken(token('carl')); // loads the page anew
+      useAuthStore.getState().reset();
+      await useAuthStore.getState().rehydrate();
+      expect(useAuthStore.getState().user).toEqual(user('carl'));
+    });
+
+    it('a session that began at the same moment is of the person before: the sign-in is what this tab knows (web-907-05)', async () => {
+      const refresh = refreshesFor('ben');
+      const same = vi.fn(() => HttpResponse.json(same.mock.calls.length === 1 ? { accessToken: token('anna', 3600, { auth_time: SIGNED_IN_AT.ben }), user: user('anna') } : { accessToken: token('ben'), user: user('ben') }));
+      server.use(http.post('/auth/refresh_token', same));
+      await signInAndLoadAnew();
+      expect(refresh).not.toHaveBeenCalled();
+      expect(same).toHaveBeenCalledTimes(2);
+      expect(useAuthStore.getState().user).toEqual(user('ben'));
+    });
+
     it('an answer for the person before is known as one also much later', async () => {
       const refresh = refreshesFor('anna', 'ben');
       await useAuthStore.getState().login({ emailOrUserName: 'ben', password: 'x' });

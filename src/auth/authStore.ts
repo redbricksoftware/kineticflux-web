@@ -6,7 +6,7 @@ import { MUTE_KEY } from '@/stores/errorConsoleStore';
 import { clearCachedElevationReason } from '@/auth/impersonation/elevationCache';
 import { httpStatusOf } from '@/lib/httpError';
 import { loadPage } from './loadPage';
-import { isFromBeforeLastSignIn, rememberSignIn, signInOf } from './lastSignIn';
+import { isFromBeforeLastSignIn, rememberIfNewer, rememberSignIn, signInOf } from './lastSignIn';
 import { afterRunningRefresh, onRefreshOfOtherTab, refreshOnceAcrossTabs } from './refreshLock';
 import { tellOtherTabs } from './sessionChannel';
 
@@ -144,6 +144,7 @@ export const useAuthStore = create<AuthStore>((set, get) => {
   function applyAccessToken(accessToken: string, user: AuthUser | null, next = '/home'): boolean {
     const decoded = decodeAccessToken(accessToken);
     if (get().isLeaving) return false;
+    rememberIfNewer(signInOf(decoded));
     const current = get().user;
     if (current && current.userId !== decoded.sub) {
       get().leave(next);

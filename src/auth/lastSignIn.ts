@@ -18,17 +18,27 @@ export function rememberSignIn({ userId, startedAt }: SignIn): void {
   } catch { /* sessionStorage unavailable */ }
 }
 
+/** For a session that did not begin in this tab: this tab may have missed the message of its sign-in. */
+export function rememberIfNewer(session: SignIn): void {
+  const last = lastSignIn();
+  if (session.startedAt !== undefined && !(last?.startedAt !== undefined && last.startedAt >= session.startedAt)) rememberSignIn(session);
+}
+
+function lastSignIn(): SignIn | null {
+  try {
+    return JSON.parse(sessionStorage.getItem(KEY) ?? 'null') as SignIn | null;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Whether this session of somebody else began before the last sign-in that this
  * tab knows. One that began later is of the next person, whose sign-in it missed.
  * If a time is not known, svc is right.
  */
 export function isFromBeforeLastSignIn({ userId, startedAt }: SignIn): boolean {
-  try {
-    const last = JSON.parse(sessionStorage.getItem(KEY) ?? 'null') as SignIn | null;
-    if (last?.startedAt === undefined || startedAt === undefined) return false;
-    return last.userId !== userId && startedAt <= last.startedAt;
-  } catch {
-    return false;
-  }
+  const last = lastSignIn();
+  if (last?.startedAt === undefined || startedAt === undefined) return false;
+  return last.userId !== userId && startedAt <= last.startedAt;
 }
