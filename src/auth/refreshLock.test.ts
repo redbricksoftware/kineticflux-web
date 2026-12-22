@@ -50,6 +50,30 @@ describe('refreshOnceAcrossTabs', () => {
     await expect(tab).resolves.toEqual(answer(1));
   });
 
+  it('and it passes on what it got to those that wait behind it', async () => {
+    let close!: () => void;
+    void navigator.locks.request('kf-refresh', () => new Promise<void>((r) => (close = r)));
+    const send = vi.fn(() => later(answer(1)));
+    const tabs = [refreshOnceAcrossTabs(send), refreshOnceAcrossTabs(send), refreshOnceAcrossTabs(send)];
+    await later(null);
+    close();
+    await expect(Promise.all(tabs)).resolves.toEqual([answer(1), answer(1), answer(1)]);
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+
+  it('closes its channel in the end, also after a failure', async () => {
+    const opened: BroadcastChannel[] = [];
+    const closed: unknown[] = [];
+    vi.stubGlobal('BroadcastChannel', class extends BroadcastChannel {
+      constructor(name: string) { super(name); opened.push(this); }
+      override close() { closed.push(this); super.close(); }
+    });
+    await Promise.all([1, 2].map(() => refreshOnceAcrossTabs(() => later(answer(1)))));
+    await Promise.allSettled([1, 2].map(() => refreshOnceAcrossTabs(() => Promise.reject(new Error('no')))));
+    expect(opened).toHaveLength(4);
+    expect(new Set(closed)).toEqual(new Set(opened));
+  });
+
   it('a tab that sent nothing leaves it to the next one', async () => {
     const send = vi.fn(() => later(answer(1)));
     const left = refreshOnceAcrossTabs(() => later(undefined));
