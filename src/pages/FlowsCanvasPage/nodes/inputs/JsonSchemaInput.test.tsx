@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
+import { act, render, screen, fireEvent } from '@testing-library/react';
 import { InputTypeENUM } from '@kineticflux/shared-dto/enums/index';
 import type { JsonSchemaInputDTO } from '@kineticflux/shared-dto/components/llm-extract/json-schema-input.dto';
 import { JsonSchemaInput } from './JsonSchemaInput';
@@ -29,6 +29,12 @@ function Harness({ initial, spy }: { initial: object; spy?: (v: object) => void 
       }}
     />
   );
+}
+
+/** On the canvas card the value comes back later than the render of the change (web-907-01). */
+function LateHarness({ initial, spy }: { initial: object; spy?: (v: object) => void }) {
+  const [value, setValue] = useState<object>(initial);
+  return <JsonSchemaInput input={def} value={value} onChange={(v) => { spy?.(v); setTimeout(() => setValue(v), 10); }} />;
 }
 
 function rawTextbox(): HTMLTextAreaElement {
@@ -134,7 +140,10 @@ describe('JsonSchemaInput — Raw tab (WEB-BUG-010)', () => {
   });
 });
 
-describe('JsonSchemaInput — Visual tab (web-044-01)', () => {
+describe.each([['at once', Harness], ['later', LateHarness]])('JsonSchemaInput — Visual tab, with the value back %s (web-044-01, web-907-01)', (_when, Harness) => {
+  beforeEach(() => void vi.useFakeTimers());
+  afterEach(() => void vi.useRealTimers());
+  const back = () => act(() => void vi.runAllTimers());
   const names = () => screen.queryAllByPlaceholderText(/name/i) as HTMLInputElement[];
   const add = () => fireEvent.click(screen.getByRole('button', { name: /add field/i }));
 
@@ -143,8 +152,11 @@ describe('JsonSchemaInput — Visual tab (web-044-01)', () => {
     render(<Harness initial={{}} spy={spy} />);
     add();
     expect(names()).toHaveLength(1);
+    back();
+    expect(names()).toHaveLength(1);
     fireEvent.change(names()[0]!, { target: { value: 'total' } });
     add();
+    back();
     expect(names().map((n) => n.value)).toEqual(['total', '']);
     expect(spy).toHaveBeenLastCalledWith({ type: 'object', properties: { total: { type: 'string' } } });
   });
@@ -153,9 +165,22 @@ describe('JsonSchemaInput — Visual tab (web-044-01)', () => {
     const spy = vi.fn();
     render(<Harness initial={{ type: 'object', properties: { a: { type: 'integer' }, b: { type: 'string' } } }} spy={spy} />);
     fireEvent.change(names()[0]!, { target: { value: '' } });
+    back();
     expect(names().map((n) => n.value)).toEqual(['', 'b']);
     fireEvent.change(names()[0]!, { target: { value: 'c' } });
     expect(spy).toHaveBeenLastCalledWith({ type: 'object', properties: { c: { type: 'integer' }, b: { type: 'string' } } });
+  });
+
+  it('keeps what is typed while an earlier value comes back', () => {
+    render(<Harness initial={{}} />);
+    add();
+    fireEvent.change(names()[0]!, { target: { value: 't' } });
+    act(() => void vi.advanceTimersByTime(5));
+    fireEvent.change(names()[0]!, { target: { value: 'to' } });
+    act(() => void vi.advanceTimersByTime(6)); // 't' is back, 'to' is not
+    expect(names().map((n) => n.value)).toEqual(['to']);
+    back();
+    expect(names().map((n) => n.value)).toEqual(['to']);
   });
 
   it('removes a field', () => {
@@ -171,5 +196,16 @@ describe('JsonSchemaInput — Visual tab (web-044-01)', () => {
     const { rerender } = render(at('a'));
     rerender(at('z'));
     expect(names().map((n) => n.value)).toEqual(['z']);
+  });
+
+  it('goes back to an earlier value, as an undo does', () => {
+    const at = (value: object) => <JsonSchemaInput input={def} value={value} onChange={vi.fn()} />;
+    const a = { type: 'object', properties: { a: { type: 'string' } } };
+    const ab = { type: 'object', properties: { ab: { type: 'string' } } };
+    const { rerender } = render(at(a));
+    fireEvent.change(names()[0]!, { target: { value: 'ab' } });
+    rerender(at(ab));
+    rerender(at(a));
+    expect(names().map((n) => n.value)).toEqual(['a']);
   });
 });

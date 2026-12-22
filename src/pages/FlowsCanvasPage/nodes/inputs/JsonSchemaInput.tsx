@@ -58,8 +58,12 @@ export function JsonSchemaInput({ input, value, onChange }: JsonSchemaInputProps
 
   // The rows are kept here, since a field without a name is not in the schema yet.
   // They follow `value` when that is not what they themselves have committed.
-  const [visual, setVisual] = useState(() => ({ key: valueKey, rows: schemaToRows(value) }));
-  if (visual.key !== valueKey) setVisual({ key: valueKey, rows: schemaToRows(value) });
+  // `sent`: committed and not back yet, for on the canvas card that takes a render or more.
+  const [visual, setVisual] = useState(() => ({ key: valueKey, sent: [] as string[], rows: schemaToRows(value) }));
+  if (visual.key !== valueKey) {
+    const own = visual.sent.indexOf(valueKey);
+    setVisual({ key: valueKey, sent: visual.sent.slice(own + 1), rows: own >= 0 ? visual.rows : schemaToRows(value) });
+  }
 
   return (
     <div className="space-y-2" data-testid={`input-${input.name}`}>
@@ -108,7 +112,10 @@ export function JsonSchemaInput({ input, value, onChange }: JsonSchemaInputProps
           rows={visual.rows}
           onChange={(rows) => {
             const schema = rowsToSchema(rows);
-            setVisual({ key: JSON.stringify(schema), rows });
+            const key = JSON.stringify(schema);
+            const { sent } = visual;
+            // One that changes nothing never comes back.
+            setVisual({ ...visual, sent: key === (sent.at(-1) ?? visual.key) ? sent : [...sent, key], rows });
             onChange(schema);
           }}
         />
