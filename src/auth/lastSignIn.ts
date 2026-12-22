@@ -11,11 +11,17 @@ export interface SignIn {
 /** `iat` only for a server that does not send `auth_time` yet: the session is not younger than its token. */
 export const signInOf = ({ sub, auth_time, iat }: DecodedAccessToken): SignIn => ({ userId: sub, startedAt: auth_time ?? iat });
 
+/** The last sign-in, if the browser did not store it: its storage is full or switched off. */
+let notStored: SignIn | null = null;
+
 /** Kept over the loading of the page, for this tab only. */
 export function rememberSignIn({ userId, startedAt }: SignIn): void {
   try {
     sessionStorage.setItem(KEY, JSON.stringify({ userId, startedAt }));
-  } catch { /* sessionStorage unavailable */ }
+    notStored = null;
+  } catch {
+    notStored = { userId, startedAt };
+  }
 }
 
 /** For a session that did not begin in this tab: this tab may have missed the message of its sign-in. */
@@ -25,6 +31,7 @@ export function rememberIfNewer(session: SignIn): void {
 }
 
 function lastSignIn(): SignIn | null {
+  if (notStored) return notStored;
   try {
     return JSON.parse(sessionStorage.getItem(KEY) ?? 'null') as SignIn | null;
   } catch {
