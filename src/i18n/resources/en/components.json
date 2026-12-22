@@ -6606,8 +6606,6 @@
   "rabbitmq_rabbitmq-get-messages.inputs.queue.info": "Name of the queue to pull messages from.",
   "rabbitmq_rabbitmq-get-messages.inputs.count.label": "Message Count",
   "rabbitmq_rabbitmq-get-messages.inputs.count.info": "Number of messages to retrieve (1–100). Uses basic.get in a loop. Returns fewer if the queue has fewer messages.",
-  "rabbitmq_rabbitmq-get-messages.inputs.noAck.label": "Auto-Acknowledge",
-  "rabbitmq_rabbitmq-get-messages.inputs.noAck.info": "If true, messages are automatically acknowledged after retrieval. If false, messages return to the queue if the connection closes without ack.",
   "rabbitmq_rabbitmq-get-messages.outputs.messages.label": "Messages",
   "rabbitmq_rabbitmq-publish.displayName": "Publish Message",
   "rabbitmq_rabbitmq-publish.description": "Publish a message to a RabbitMQ exchange",

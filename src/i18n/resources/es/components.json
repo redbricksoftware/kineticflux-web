@@ -6606,8 +6606,6 @@
   "rabbitmq_rabbitmq-get-messages.inputs.queue.info": "Nombre de la cola de la que se extraerán los mensajes.",
   "rabbitmq_rabbitmq-get-messages.inputs.count.label": "Cantidad de mensajes",
   "rabbitmq_rabbitmq-get-messages.inputs.count.info": "Número de mensajes a recuperar (1–100). Usa basic.get en un bucle. Devuelve menos mensajes si la cola tiene menos.",
-  "rabbitmq_rabbitmq-get-messages.inputs.noAck.label": "Confirmación automática",
-  "rabbitmq_rabbitmq-get-messages.inputs.noAck.info": "Si es true, los mensajes se confirman automáticamente después de recuperarlos. Si es false, los mensajes vuelven a la cola si la conexión se cierra sin confirmación.",
   "rabbitmq_rabbitmq-get-messages.outputs.messages.label": "Mensajes",
   "rabbitmq_rabbitmq-publish.displayName": "Publicar mensaje",
   "rabbitmq_rabbitmq-publish.description": "Publica un mensaje en un exchange de RabbitMQ",

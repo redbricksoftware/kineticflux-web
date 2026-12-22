@@ -6606,8 +6606,6 @@
   "rabbitmq_rabbitmq-get-messages.inputs.queue.info": "Nom de la file d'attente d'où extraire les messages.",
   "rabbitmq_rabbitmq-get-messages.inputs.count.label": "Nombre de messages",
   "rabbitmq_rabbitmq-get-messages.inputs.count.info": "Nombre de messages à récupérer (1–100). Utilise basic.get dans une boucle. Renvoie moins de messages si la file en contient moins.",
-  "rabbitmq_rabbitmq-get-messages.inputs.noAck.label": "Accusé de réception automatique",
-  "rabbitmq_rabbitmq-get-messages.inputs.noAck.info": "Si la valeur est true, les messages sont automatiquement acquittés après leur récupération. Si elle est false, les messages retournent dans la file si la connexion se ferme sans accusé de réception.",
   "rabbitmq_rabbitmq-get-messages.outputs.messages.label": "Messages",
   "rabbitmq_rabbitmq-publish.displayName": "Publier un message",
   "rabbitmq_rabbitmq-publish.description": "Publie un message dans un exchange RabbitMQ",

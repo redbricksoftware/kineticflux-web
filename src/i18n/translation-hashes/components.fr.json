@@ -26427,14 +26427,6 @@
     "en": "8f1dd8a4438d",
     "tr": "60a1fe594b95"
   },
-  "rabbitmq_rabbitmq-get-messages.inputs.noAck.label": {
-    "en": "e91588ad7e28",
-    "tr": "ad8107719f26"
-  },
-  "rabbitmq_rabbitmq-get-messages.inputs.noAck.info": {
-    "en": "923d81ed6e70",
-    "tr": "18637c43ead9"
-  },
   "rabbitmq_rabbitmq-get-messages.outputs.messages.label": {
     "en": "04d7b4833927",
     "tr": "04d7b4833927"
