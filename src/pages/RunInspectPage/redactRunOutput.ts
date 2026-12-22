@@ -25,6 +25,7 @@
  */
 import { redactCredentials, isPlainObject } from '@/lib/redactCredentials';
 import { looksLikeSecretValue } from '@/modals/shared/scanFields';
+import { redactMarkedSecrets } from './redactMarkedSecrets';
 
 const REDACTED = '[redacted]';
 
@@ -71,7 +72,7 @@ function redactSecretShapedValues(value: unknown): unknown {
     }
     return out;
   }
-  if (typeof value === 'string' && looksLikeSecretValueLocal(value)) return REDACTED;
+  if (typeof value === 'string') return looksLikeSecretValueLocal(value) ? REDACTED : redactMarkedSecrets(value);
   return value;
 }
 
@@ -98,7 +99,8 @@ const SECRET_SUBSTRING_PATTERNS: RegExp[] = [
   /sk_(test|live)_[A-Za-z0-9]{16,}/g,
   /pk_(test|live)_[A-Za-z0-9]{16,}/g,
   /Bearer\s+\S{8,}/gi,
-  /[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}/g,
+  // The lookbehind changes no match; without it a long run without a dot takes quadratic time.
+  /(?<![A-Za-z0-9_-])[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}/g,
   /xox[baprs]-[A-Za-z0-9-]{10,}/g,
   /ghp_[A-Za-z0-9]{36,}/g,
   /github_pat_[A-Za-z0-9_]{82}/g,
@@ -197,7 +199,7 @@ function looksLikeSecretValueInProse(trimmed: string): boolean {
 
 /**
  * Best-effort defense-in-depth for freeform streamed text (an agent's
- * text-delta answer). Two passes:
+ * text-delta answer), after `redactMarkedSecrets`. Two passes:
  *  1. Vendor-prefixed patterns are substring-matched over the WHOLE text
  *     (not per-token), so a key embedded mid-string — e.g. inside a URL
  *     query param — still gets caught.
@@ -218,7 +220,7 @@ function looksLikeSecretValueInProse(trimmed: string): boolean {
  * server-side before it's ever chunked to the client.
  */
 export function redactRunText(text: string): string {
-  let substringRedacted = text;
+  let substringRedacted = redactMarkedSecrets(text);
   for (const rx of SECRET_SUBSTRING_PATTERNS) {
     substringRedacted = substringRedacted.replace(rx, REDACTED);
   }

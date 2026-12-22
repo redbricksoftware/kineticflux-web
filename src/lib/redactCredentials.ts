@@ -49,7 +49,7 @@ const TOKEN_COUNT_MODIFIERS = new Set([
 ]);
 
 /** Splits a key into lowercase words across camelCase, snake_case and kebab-case. */
-function splitKeyWords(key: string): string[] {
+export function splitKeyWords(key: string): string[] {
   return key
     .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
     .replace(/([A-Z]+)([A-Z][a-z])/g, '$1 $2')
@@ -58,7 +58,7 @@ function splitKeyWords(key: string): string[] {
     .map((word) => word.toLowerCase());
 }
 
-function isTokenCountKey(key: string): boolean {
+export function isTokenCountKey(key: string): boolean {
   const words = splitKeyWords(key);
   if (!words.some((word) => word === 'token' || word === 'tokens')) return false;
   if (!words.every((word) => TOKEN_COUNT_QUANTIFIERS.has(word) || TOKEN_COUNT_MODIFIERS.has(word))) {

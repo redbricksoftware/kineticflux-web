@@ -247,3 +247,78 @@ describe('redactRunText', () => {
     expect(redactRunText('-- ... !')).toBe('-- ... !');
   });
 });
+
+// web-903-03: what says itself that a secret follows, whatever the secret looks like.
+describe('secrets marked by what stands around them', () => {
+  it.each([
+    // user information of URLs and connection strings
+    ['GET https://admin:hunter2@db.internal/x failed', 'GET https://admin:[redacted]@db.internal/x failed'],
+    ['postgres://app:p@ss:w0rd@db:5432/app?sslmode=require', 'postgres://app:[redacted]@db:5432/app?sslmode=require'],
+    ['redis://:hunter2@cache:6379/0', 'redis://:[redacted]@cache:6379/0'],
+    ['mongodb+srv://u:pw@a.example.net,b.example.net/x', 'mongodb+srv://u:[redacted]@a.example.net,b.example.net/x'],
+    ['"amqps://svc:hunter2@mq/vhost"', '"amqps://svc:[redacted]@mq/vhost"'],
+    ['Server=db;Database=app;User Id=sa;Password=my secret 1;Encrypt=true', 'Server=db;Database=app;User Id=sa;Password=[redacted];Encrypt=true'],
+    ['host=db user=app password=hunter2 dbname=app', 'host=db user=app password=[redacted] dbname=app'],
+    ['AccountName=files;AccountKey=abc/+1==;EndpointSuffix=core.windows.net', 'AccountName=files;AccountKey=[redacted];EndpointSuffix=core.windows.net'],
+    ['Endpoint=sb://x/;SharedAccessKeyName=Root;SharedAccessKey=abc1=', 'Endpoint=sb://x/;SharedAccessKeyName=Root;SharedAccessKey=[redacted]'],
+    // headers
+    ['Authorization: Basic dXNlcjpwYXNz', 'Authorization: [redacted]'],
+    ['{"Authorization":"Basic dXNlcjpwYXNz","Accept":"*/*"}', '{"Authorization":"[redacted]","Accept":"*/*"}'],
+    ['authorization=ApiKey abc123 host=x', 'authorization=[redacted] host=x'],
+    ['Authorization: token abc123def456, retry', 'Authorization: [redacted], retry'],
+    ['Authorization: Digest username="bob", response="6629fae49393a05397450978507c4ef1"', 'Authorization: [redacted]'],
+    ['Authorization: AWS4-HMAC-SHA256 Credential=AK/x, SignedHeaders=host, Signature=abc\nHost: x', 'Authorization: [redacted]\nHost: x'],
+    ['sent Basic dXNlcjpwYXNz to it', 'sent [redacted] to it'],
+    ['X-Api-Key: abc123def', 'X-Api-Key: [redacted]'],
+    ['Set-Cookie: sid=abc; Path=/; HttpOnly\nServer: x', 'Set-Cookie: [redacted]\nServer: x'],
+    // key=value and JSON
+    ['https://x.io/cb?access_token=abc&state=1', 'https://x.io/cb?access_token=[redacted]&state=1'],
+    ['https://f.blob.core.windows.net/a?sv=2024&sig=a%2Fb%3D&se=1', 'https://f.blob.core.windows.net/a?sv=2024&sig=[redacted]&se=1'],
+    ['https://s3.aws/x?X-Amz-Expires=60&X-Amz-Signature=abcdef', 'https://s3.aws/x?X-Amz-Expires=60&X-Amz-Signature=[redacted]'],
+    ['client_id=me,client_secret=s3cr3t,scope=all', 'client_id=me,client_secret=[redacted],scope=all'],
+    ["failed with password='two words' set", "failed with password='[redacted]' set"],
+    ['AWS_SECRET_ACCESS_KEY=abc/def', 'AWS_SECRET_ACCESS_KEY=[redacted]'],
+    ['{"user":"bob","password":"hunter2"}', '{"user":"bob","password":"[redacted]"}'],
+    ['{\\"clientSecret\\": \\"abc\\", \\"a\\": 1}', '{\\"clientSecret\\": \\"[redacted]\\", \\"a\\": 1}'],
+    ['password: hunter2, user: bob', 'password: [redacted], user: bob'],
+    ['-----BEGIN RSA PRIVATE KEY-----\nMIIE\n-----END RSA PRIVATE KEY----- end', '[redacted] end'],
+    ['-----BEGIN PRIVATE KEY-----\nMIIE cut off', '[redacted]'],
+  ])('%s', (text, expected) => {
+    expect(redactRunText(text)).toBe(expected);
+    expect(redactRunText(expected)).toBe(expected); // a second pass changes nothing
+  });
+
+  it.each([
+    'Invalid password: must be at least 12 characters',
+    'The token: expired. Sign in again.',
+    'Unexpected token: } at line 4',
+    'token = null and password=undefined',
+    'if (token === stored) return',
+    'secret={{ secrets.db }} password=*** password=<your password>',
+    'max_tokens=4096 total_tokens: 812 promptTokens=5',
+    'token_type=bearer, passwordLength=12, bypass=1, SharedAccessKeyName=Root',
+    'Basic authentication failed; Authorization: Basic authentication is required',
+    'Authorization: required',
+    'The secret of a good flow: small steps',
+    'https://api.example.com:8080/a?email=bob@example.com&page=2',
+    'ssh://git@github.com/acme/x.git, mailto:bob@example.com',
+    'Connect to host:5432 as app@db at 12:30:15',
+    'cookie: missing',
+    'primary key=id, foreign key: user_id, key=value',
+  ])('leaves alone: %s', (text) => {
+    expect(redactRunText(text)).toBe(text);
+  });
+
+  it('works inside the strings of a tool payload too', () => {
+    expect(redactToolPayload({ stderr: 'psql postgres://app:hunter2@db/x: refused', tries: 2 })).toEqual({
+      stderr: 'psql postgres://app:[redacted]@db/x: refused',
+      tries: 2,
+    });
+  });
+
+  it('stays fast on long text that almost matches', () => {
+    const start = performance.now();
+    for (const piece of ['a://b:', 'password', 'Cookie: a', '-----BEGIN PRIVATE KEY-----', 'x-y_z.', 'Authorization: ', '"token":"\\']) redactRunText(piece.repeat(20_000));
+    expect(performance.now() - start).toBeLessThan(3_000);
+  });
+});
