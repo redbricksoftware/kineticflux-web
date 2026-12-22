@@ -25,7 +25,6 @@ import {
   Label,
 } from '@/components/ui';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
-import { messageFor } from '@/lib/httpError';
 import { useListMemberships } from '@/api/memberships/useListMemberships';
 import { useUpdateMembership } from '@/api/memberships/useUpdateMembership';
 import { useRemoveMember } from '@/api/memberships/useRemoveMember';
@@ -105,8 +104,8 @@ export function MembersTab({ orgId }: MembersTabProps) {
         variant: 'success',
         title: m.isActive ? t('members.deactivated') : t('members.reactivated'),
       });
-    } catch (e: unknown) {
-      pushAlert({ variant: 'error', title: messageFor(e, t) });
+    } catch {
+      // The global MutationCache.onError sink says why; a second alert here would repeat it.
     }
   }
 
@@ -116,9 +115,8 @@ export function MembersTab({ orgId }: MembersTabProps) {
       await removeMember.mutateAsync(removeTarget.roleMembershipId);
       pushAlert({ variant: 'success', title: t('members.removed') });
       setRemoveTarget(null);
-    } catch (e: unknown) {
-      pushAlert({ variant: 'error', title: messageFor(e, t) });
-      setRemoveTarget(null);
+    } catch {
+      setRemoveTarget(null); // the sink tells the user, see onDeactivate
     }
   }
 
@@ -261,8 +259,8 @@ export function MembersTab({ orgId }: MembersTabProps) {
               });
               pushAlert({ variant: 'success', title: t('members.roleUpdated') });
               setRoleEditTarget(null);
-            } catch (e: unknown) {
-              pushAlert({ variant: 'error', title: messageFor(e, t) });
+            } catch {
+              // As in onDeactivate.
             }
           }}
           isPending={updateMembership.isPending}

@@ -1,0 +1,61 @@
+import { describe, it, expect, beforeEach } from 'vitest';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter, Route, Routes } from 'react-router';
+import { http, HttpResponse } from 'msw';
+import { server } from '@/mocks/server';
+import { useAuthStore } from '@/auth/authStore';
+import { useAlertStore } from '@/stores/alertStore';
+// The real client: its MutationCache sink is what tells the user about a failure.
+import { queryClient } from '@/api/queryClient';
+import { UserDetailPage } from './UserDetailPage';
+
+const USER_ID = 'u-jane';
+const jane = {
+  userId: USER_ID,
+  emailOrUserName: 'jane@acme.com',
+  name: 'Jane',
+  isAccountActive: true,
+  createdAt: '2026-04-01T00:00:00Z',
+  platformRole: null,
+  memberships: [],
+};
+
+const alerts = () => useAlertStore.getState().alerts;
+
+async function renderPage() {
+  await useAuthStore.getState().login({ emailOrUserName: 'platform@redbrick.com', password: 'password' });
+  render(
+    <QueryClientProvider client={queryClient}>
+      <MemoryRouter initialEntries={[`/admin/users/${USER_ID}`]}>
+        <Routes>
+          <Route path="/admin/users/:userId" element={<UserDetailPage />} />
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+  await screen.findByRole('heading', { name: 'Jane' });
+}
+
+describe('UserDetailPage', () => {
+  beforeEach(() => {
+    useAuthStore.getState().reset();
+    useAlertStore.setState({ alerts: [] });
+    queryClient.clear();
+    server.use(http.get(`/admin/users/${USER_ID}`, () => HttpResponse.json(jane)));
+  });
+
+  it('says once, and why, that the last administrator of an organization cannot be deactivated', async () => {
+    server.use(
+      http.patch(`/admin/users/${USER_ID}`, () =>
+        HttpResponse.json({ code: 'LAST_ADMINISTRATOR', message: 'raw', organizationIds: ['o-1'] }, { status: 409 }),
+      ),
+    );
+    await renderPage();
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Account active' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    await waitFor(() => expect(alerts()).toHaveLength(1));
+    expect(alerts()[0]?.title).toMatch(/last active owner or admin/i);
+  });
+});

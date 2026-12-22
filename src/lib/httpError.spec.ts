@@ -53,6 +53,19 @@ describe('messageFor', () => {
     expect(messageFor(makeAxiosError(403), t)).toBe("You don't have permission to do that.");
   });
 
+  // D33 and D34: "You don't have permission" sent an organization's admin looking
+  // for a role that would not have helped.
+  it.each([
+    [403, 'SUSPENDED_BY_STAFF', /platform team suspended this organization.*contact support/i],
+    [409, 'LAST_ADMINISTRATOR', /last active owner or admin.*make another member/i],
+  ])('explains a %i %s with its own words, not those of the server', (status, code, words) => {
+    expect(messageFor(makeAxiosError(status, { code, message: 'raw server words' }), t)).toMatch(words);
+  });
+
+  it('keeps the general copy for a code it has no words for', () => {
+    expect(messageFor(makeAxiosError(403, { code: 'constructor', message: 'raw' }), t)).toBe("You don't have permission to do that.");
+  });
+
   it('maps 404 to the resolved errors:notFound copy', () => {
     expect(messageFor(makeAxiosError(404), t)).toBe("We couldn't find what you were looking for.");
   });

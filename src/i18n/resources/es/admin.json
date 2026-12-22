@@ -190,7 +190,6 @@
   "userDetail.saveChanges": "Guardar cambios",
   "userDetail.saving": "Guardando…",
   "userDetail.updated": "Usuario actualizado",
-  "userDetail.couldNotUpdate": "No se pudo actualizar el usuario",
   "userDetail.platformRoles.title": "Roles de plataforma",
   "userDetail.platformRoles.description": "Otorga al usuario privilegios a nivel de plataforma.",
   "userDetail.platformRoles.grantButton": "+ Otorgar rol de plataforma",

@@ -13,6 +13,8 @@
   "badRequest": "That request couldn't be completed.",
   "serverError": "The server ran into a problem. Please try again shortly.",
   "budgetCheckUnavailable": "Billing service is temporarily unavailable — your credit balance could not be checked. Please try again in a moment.",
+  "suspendedByStaff": "The platform team suspended this organization, and only they can reactivate it. Contact support.",
+  "lastAdministrator": "This is the last active owner or admin of an organization. Make another member an owner or admin first.",
   "generic": "Something went wrong. Please try again.",
   "route.title": "This page hit an error",
   "route.body": "Something went wrong while rendering this page. The rest of the app is still working — you can reload this page or navigate elsewhere.",

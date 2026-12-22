@@ -190,7 +190,6 @@
   "userDetail.saveChanges": "Save changes",
   "userDetail.saving": "Saving…",
   "userDetail.updated": "User updated",
-  "userDetail.couldNotUpdate": "Could not update user",
   "userDetail.platformRoles.title": "Platform roles",
   "userDetail.platformRoles.description": "Grants the user platform-wide privileges.",
   "userDetail.platformRoles.grantButton": "+ Grant platform role",

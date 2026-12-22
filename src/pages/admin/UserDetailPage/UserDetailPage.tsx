@@ -55,7 +55,7 @@ export function UserDetailPage() {
       await updateUser.mutateAsync(patch);
       pushAlert({ variant: 'success', title: t('userDetail.updated') });
     } catch {
-      pushAlert({ variant: 'error', title: t('userDetail.couldNotUpdate') });
+      // The global MutationCache.onError sink says why, as in the organization's SettingsTab.
     }
   });
 

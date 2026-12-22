@@ -96,7 +96,18 @@ function structuredServerCodeOf(err: unknown): string | undefined {
  */
 const LOCALIZED_SERVER_ERROR_KEYS: Readonly<Record<string, string>> = {
   BUDGET_CHECK_UNAVAILABLE: 'budgetCheckUnavailable',
+  SUSPENDED_BY_STAFF: 'suspendedByStaff',
+  LAST_ADMINISTRATOR: 'lastAdministrator',
 };
+
+/** The translated copy for a code we have words for; undefined for every other error. */
+function translatedCodeOf(err: unknown, t: TFunction): string | undefined {
+  const code = structuredServerCodeOf(err);
+  // hasOwn: an off-contract code such as 'constructor' must not match an inherited key.
+  return code !== undefined && Object.hasOwn(LOCALIZED_SERVER_ERROR_KEYS, code)
+    ? t(LOCALIZED_SERVER_ERROR_KEYS[code]!, { ns: 'errors' })
+    : undefined;
+}
 
 /**
  * `structuredServerMessageOf`, but a localized string wins over the raw
@@ -107,15 +118,13 @@ const LOCALIZED_SERVER_ERROR_KEYS: Readonly<Record<string, string>> = {
  * `structuredServerMessageOf`.
  */
 export function localizedServerMessageOf(err: unknown, t: TFunction): string | undefined {
-  const code = structuredServerCodeOf(err);
-  const key = code !== undefined ? LOCALIZED_SERVER_ERROR_KEYS[code] : undefined;
-  if (key !== undefined) return t(key, { ns: 'errors' });
-  return structuredServerMessageOf(err);
+  return translatedCodeOf(err, t) ?? structuredServerMessageOf(err);
 }
 
 /**
  * Derive a localized, user-facing message from an unknown error.
  *
+ *   - a code in LOCALIZED_SERVER_ERROR_KEYS            → its translated copy, whatever the status
  *   - undefined status (network / timeout / non-axios) → errors:network
  *   - 401 / 403                                        → errors:unauthorized
  *   - 404                                              → errors:notFound
@@ -133,6 +142,9 @@ export function localizedServerMessageOf(err: unknown, t: TFunction): string | u
  * `reportError.ts`).
  */
 export function messageFor(err: unknown, t: TFunction): string {
+  const translated = translatedCodeOf(err, t);
+  if (translated !== undefined) return translated;
+
   const status = httpStatusOf(err);
 
   if (status === undefined) return t('network', { ns: 'errors' });

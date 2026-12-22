@@ -190,7 +190,6 @@
   "userDetail.saveChanges": "Enregistrer les modifications",
   "userDetail.saving": "Enregistrement…",
   "userDetail.updated": "Utilisateur mis à jour",
-  "userDetail.couldNotUpdate": "Impossible de mettre à jour l'utilisateur",
   "userDetail.platformRoles.title": "Rôles de plateforme",
   "userDetail.platformRoles.description": "Accorde à l'utilisateur des privilèges à l'échelle de la plateforme.",
   "userDetail.platformRoles.grantButton": "+ Accorder un rôle de plateforme",

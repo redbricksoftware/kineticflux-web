@@ -422,3 +422,22 @@ describe('SettingsTab — Assist card', () => {
     expect(await screen.findByTestId('assist-card')).toBeInTheDocument();
   });
 });
+
+describe('SettingsTab — suspended by platform staff', () => {
+  it('tells an administrator of the organization who can reactivate it', async () => {
+    server.use(
+      orgGet({ isActive: false }),
+      http.patch(`/organizations/${ACME_ORG_ID}`, () =>
+        HttpResponse.json({ code: 'SUSPENDED_BY_STAFF', message: 'raw' }, { status: 403 }),
+      ),
+    );
+    await loginPlatformAdmin();
+    renderTab();
+
+    await userEvent.click(await screen.findByRole('checkbox', { name: 'Organization active' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+
+    await waitFor(() => expect(errorAlerts()).toHaveLength(1));
+    expect(errorAlerts()[0]?.title).toMatch(/platform team suspended this organization/i);
+  });
+});
