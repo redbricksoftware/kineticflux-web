@@ -2,7 +2,7 @@ import { queryOptions, useInfiniteQuery, useMutation, useQuery, useQueryClient }
 import type { FlowVersionDetailDTO, FlowVersionRowDTO } from '@kineticflux/shared-dto/runs/flowVersion.entity';
 import { client } from '@/api/client';
 import { flowTriggersQueryKey } from '@/api/triggers';
-import { secretEntries } from '@/canvas/triggerSecretHandover';
+import { takeSecrets } from '@/canvas/triggerSecretHandover';
 import { useWebhookSecretCacheOptional } from '@/canvas/WebhookSecretCacheContext';
 import type { FlowWithTriggerSecrets } from './types';
 import { clearReseedIntent, markReseedIntent } from '@/lib/canvasReseedIntent';
@@ -64,7 +64,7 @@ type RevertPayload = {
 export function useRevertFlow(orgId: string, flowId: string) {
   const qc = useQueryClient();
   const cache = useWebhookSecretCacheOptional();
-  const mutation = useMutation<RevertPayload, Error, string>({
+  const mutation = useMutation<Omit<RevertPayload, 'triggerSecrets'>, Error, string>({
     // Declared in onMutate, before the request goes out, so the intent is on
     // record no matter how fast the invalidation below turns into a refetch.
     // svc's revert() repoints BOTH draftVersionId and publishedVersionId at the
@@ -78,14 +78,13 @@ export function useRevertFlow(orgId: string, flowId: string) {
       const res = await client.post<RevertPayload>(
         `/organizations/${orgId}/flows/${flowId}/revert/${versionId}`,
       );
-      return res.data;
+      return takeSecrets(res.data, cache?.bulkSet);
     },
     // A revert that failed reloads nothing, so its declaration must not survive
     // to authorize replacing the canvas if that version id later arrives from
     // some other cause.
     onError: () => clearReseedIntent(flowId),
-    onSuccess: (data) => {
-      cache?.bulkSet(secretEntries(data.triggerSecrets));
+    onSuccess: () => {
       void qc.invalidateQueries({ queryKey: flowTriggersQueryKey(orgId, flowId) });
       void qc.invalidateQueries({ queryKey: flowQueryKey(orgId, flowId) });
       void qc.invalidateQueries({ queryKey: flowsQueryKey(orgId) });

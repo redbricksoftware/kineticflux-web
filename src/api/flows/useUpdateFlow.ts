@@ -19,7 +19,7 @@ import { flowQueryKey } from './useFlow';
 import { flowsQueryKey } from './useListFlows';
 import type { FlowWithTriggerSecrets } from './types';
 import { useWebhookSecretCacheOptional } from '@/canvas/WebhookSecretCacheContext';
-import { secretEntries } from '@/canvas/triggerSecretHandover';
+import { takeSecrets } from '@/canvas/triggerSecretHandover';
 import { flowTriggersQueryKey } from '@/api/triggers';
 import { flowComponentDriftQueryKey } from './useFlowComponentDrift';
 import { orgFlowDriftSummaryQueryKey } from './useOrgFlowDriftSummary';
@@ -27,17 +27,16 @@ import { orgFlowDriftSummaryQueryKey } from './useOrgFlowDriftSummary';
 export function useUpdateFlow(orgId: string, flowId: string) {
   const qc = useQueryClient();
   const cache = useWebhookSecretCacheOptional();
-  return useMutation<FlowWithTriggerSecrets, AxiosError<unknown>, UpdateFlowDTO>({
+  return useMutation<Omit<FlowWithTriggerSecrets, 'triggerSecrets'>, AxiosError<unknown>, UpdateFlowDTO>({
     onError: shownByCaller,
     mutationFn: async (body) => {
       const res = await client.patch<FlowWithTriggerSecrets>(
         `/organizations/${orgId}/flows/${flowId}`,
         body,
       );
-      return res.data;
+      return takeSecrets(res.data, cache?.bulkSet);
     },
-    onSuccess: (data) => {
-      cache?.bulkSet(secretEntries(data.triggerSecrets));
+    onSuccess: () => {
       void qc.invalidateQueries({ queryKey: flowQueryKey(orgId, flowId) });
       void qc.invalidateQueries({ queryKey: flowsQueryKey(orgId) });
       void qc.invalidateQueries({ queryKey: flowTriggersQueryKey(orgId, flowId) });

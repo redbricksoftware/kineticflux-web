@@ -8,9 +8,13 @@ import { client } from '@/api/client';
 import { useCreateFlow } from '../useCreateFlow';
 import { useDuplicateFlow } from '../useDuplicateFlow';
 import { usePublishFlow } from '../usePublishFlow';
+import { useRotatePollingSecret } from '@/api/triggers/useRotatePollingSecret';
+import { useRotateWebhookSecret } from '@/api/triggers/useRotateWebhookSecret';
+import { waitingFor } from '@/canvas/triggerSecretHandover';
 import { useRevertFlow } from '../useFlowVersions';
+import { useUpdateFlow } from '../useUpdateFlow';
 
-vi.mock('@/api/client', () => ({ client: { post: vi.fn() } }));
+vi.mock('@/api/client', () => ({ client: { post: vi.fn(), patch: vi.fn() } }));
 
 // svc tells a new trigger's secrets once, in the answer that created it (svc-056-01).
 const answer = { data: { flowId: 'f1', triggerSecrets: { hook: { signingSecret: 'sign', pollingSecret: 'poll' } } } };
@@ -43,4 +47,47 @@ it.each([
   );
   await act(() => result.current.action.mutateAsync(input as string));
   expect(result.current.cache.get('hook')).toEqual({ signing: 'sign', polling: 'poll' });
+});
+
+// A mutation keeps its answer while its page is open, and 5 minutes after that (web-908-02).
+it.each([
+  ['creating', () => useCreateFlow('o1'), {}],
+  ['duplicating', () => useDuplicateFlow('o1'), 'f0'],
+  ['saving', () => useUpdateFlow('o1', 'f1'), {}],
+  ['publishing', () => usePublishFlow('o1', 'f1'), undefined],
+  ['a revert', () => useRevertFlow('o1', 'f1'), 'v1'],
+  ['a new signing secret', () => useRotateWebhookSecret('o1', 'f1'), { vertexId: 'hook' }],
+  ['a new polling key', () => useRotatePollingSecret('o1', 'f1'), { vertexId: 'hook' }],
+] as const)('%s leaves no secret in the cache of mutations', async (_how, useAction, input) => {
+  vi.mocked(client.patch).mockImplementation((url) => Promise.resolve(url.endsWith('/rotate') ? { data: { flowId: 'f1', signingSecret: 'sign', pollingSecret: 'poll' } } : answer));
+  const qc = new QueryClient();
+  const { result } = renderHook(useAction as () => { mutateAsync: (v: unknown) => Promise<unknown> }, {
+    wrapper: ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={qc}>
+        <WebhookSecretCacheProvider flowId="other">{children}</WebhookSecretCacheProvider>
+      </QueryClientProvider>
+    ),
+  });
+  await act(() => result.current.mutateAsync(input));
+  const kept = JSON.stringify(qc.getMutationCache().getAll().map((m) => m.state));
+  expect(kept).toContain('"flowId":"f1"');
+  expect(kept).not.toMatch(/"sign"|"poll"/);
+});
+
+it('a flow whose canvas is never opened loses them after five minutes', async () => {
+  vi.useFakeTimers();
+  try {
+    const { result } = renderHook(() => useCreateFlow('o1'), { wrapper: providers });
+    await act(() => result.current.mutateAsync({ name: 'x' } as never));
+    vi.advanceTimersByTime(3 * 60_000);
+    expect(waitingFor('f1')).toHaveLength(1);
+    // Told again meanwhile: the time counts from the last.
+    await act(() => result.current.mutateAsync({ name: 'x' } as never));
+    vi.advanceTimersByTime(4 * 60_000);
+    expect(waitingFor('f1')).toHaveLength(1);
+    vi.advanceTimersByTime(60_000);
+    expect(waitingFor('f1')).toEqual([]);
+  } finally {
+    vi.useRealTimers();
+  }
 });
