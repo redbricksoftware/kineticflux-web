@@ -2,12 +2,8 @@ import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Textarea, Checkbox, Select, Input, PrimaryButton } from '@/components/ui';
 import type { AiConfigDTO } from '@kineticflux/shared-dto/components/data-mapper/ai-config.dto';
-
-const AI_MODELS = [
-  { value: 'claude-sonnet-4-6', label: 'Claude Sonnet 4.6' },
-  { value: 'claude-haiku-4-5-20251001', label: 'Claude Haiku 4.5' },
-  { value: 'claude-opus-4-7', label: 'Claude Opus 4.7' },
-] as const;
+import { withTemperature } from '../defaults.js';
+import { LlmModelOptions } from '../LlmModelOptions.js';
 
 interface AiModeCenterPaneProps {
   ai: AiConfigDTO;
@@ -76,11 +72,7 @@ export function AiModeCenterPane({
               value={ai.model}
               onChange={(e) => onChange({ ...ai, model: e.target.value })}
             >
-              {AI_MODELS.map(({ value, label }) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
+              <LlmModelOptions current={ai.model} />
             </Select>
           </div>
 
@@ -91,12 +83,8 @@ export function AiModeCenterPane({
             <Input
               id={temperatureId}
               type="number"
-              value={ai.temperature ?? 0.2}
-              onChange={(e) => {
-                const n = parseFloat(e.target.value);
-                // R3 finding #5: NaN-guard — fall back to 0.2 when blank/invalid
-                onChange({ ...ai, temperature: Number.isNaN(n) ? 0.2 : n });
-              }}
+              value={ai.temperature ?? ''}
+              onChange={(e) => onChange(withTemperature(ai, e.target.value))}
               min={0}
               max={1}
               step={0.05}
