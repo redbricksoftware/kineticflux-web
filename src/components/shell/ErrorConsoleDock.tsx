@@ -1,3 +1,4 @@
+import type { TFunction } from 'i18next';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AlertTriangle } from 'lucide-react';
@@ -13,7 +14,7 @@ import { SecondaryButton } from '@/components/ui';
 function formatAge(
   now: number,
   at: number,
-  t: (k: string, v?: Record<string, unknown>) => string,
+  t: TFunction<'errors'>,
 ): string {
   const ms = Math.max(0, now - at);
   if (ms < 5_000) return t('console.ageJustNow');

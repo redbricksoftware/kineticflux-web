@@ -35,7 +35,7 @@ function renderFatalFallback(): void {
 async function bootstrap() {
   if (import.meta.env.VITE_USE_MOCKS === 'true') {
     const { worker } = await import('@/mocks/browser');
-    await worker.start({ onUnhandledRequest: 'warn' });
+    await worker.start({ onUnhandledFrame: 'warn' });
   }
 
   // Block the first paint until (a) we know whether the kf_refresh cookie buys
