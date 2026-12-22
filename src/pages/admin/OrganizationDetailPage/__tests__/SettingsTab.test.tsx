@@ -424,6 +424,13 @@ describe('SettingsTab — Assist card', () => {
 });
 
 describe('SettingsTab — suspended by platform staff', () => {
+  it('says what a suspension stops, and that members keep their access (D11)', async () => {
+    server.use(orgGet({ isActive: false }));
+    await loginPlatformAdmin();
+    renderTab();
+    expect(await screen.findByText(/its flows do not run.*members can still sign in/i)).toBeInTheDocument();
+  });
+
   it('tells an administrator of the organization who can reactivate it', async () => {
     server.use(
       orgGet({ isActive: false }),
