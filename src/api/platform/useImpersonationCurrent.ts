@@ -28,14 +28,15 @@ export function useImpersonationCurrent() {
     refetchInterval: 30_000,
     refetchOnWindowFocus: true,
     queryFn: async () => {
-      const { data } = await client.get<ImpersonationCurrentDTO | null>('/platform/impersonate/current');
+      const answer = await client.get<ImpersonationCurrentDTO | ''>('/platform/impersonate/current');
+      const data = answer.data || null; // for "none" svc sends an empty body, which axios makes ''
       const known = qc.getQueryData<ImpersonationCurrentDTO | null>(IMPERSONATION_CURRENT_KEY);
       if (known !== undefined && known?.session.id !== data?.session.id) {
         // It ran out, or changed on another device.
         impersonationChanged();
         return new Promise<never>(() => {});
       }
-      return data ?? null;
+      return data;
     },
   });
 }

@@ -203,18 +203,24 @@ describe('a session that ends takes everything on the page with it', () => {
     expect(heard).toEqual([{ type: 'impersonation-changed' }]);
   });
 
-  it('when impersonation ran out, or changed on another device, which only the next poll tells', async () => {
-    let current: unknown = { session: { id: 'i-1' } };
-    server.use(http.get('/platform/impersonate/current', () => HttpResponse.json(current as object | null)));
+  it.each([
+    ['ran out, or ended on another device', { session: { id: 'i-1' } }, null],
+    ['started on another device', null, { session: { id: 'i-1' } }],
+    ['is now of another person', { session: { id: 'i-1' } }, { session: { id: 'i-2' } }],
+  ])('when impersonation %s, which only the next poll tells', async (_what, before, after) => {
+    let current = before;
+    // As svc sends it: for "none" an empty body, not the JSON null.
+    server.use(http.get('/platform/impersonate/current', () => (current ? HttpResponse.json(current) : new HttpResponse(null))));
     function Shell() {
       useImpersonationCurrent();
       return null;
     }
     inApp(<Shell />);
-    await waitFor(() => expect(queryClient.getQueryData(IMPERSONATION_CURRENT_KEY)).toEqual(current));
+    await waitFor(() => expect(queryClient.getQueryData(IMPERSONATION_CURRENT_KEY)).toEqual(before));
     await act(() => queryClient.refetchQueries({ queryKey: IMPERSONATION_CURRENT_KEY }));
+    expect(queryClient.getQueryState(IMPERSONATION_CURRENT_KEY)).toMatchObject({ data: before, error: null });
     expect(loadPage).not.toHaveBeenCalled();
-    current = null;
+    current = after;
     void queryClient.refetchQueries({ queryKey: IMPERSONATION_CURRENT_KEY });
     await waitFor(() => expect(loadPage).toHaveBeenCalled());
     expectSessionOver('/home');

@@ -194,13 +194,10 @@ export const authHandlers = [
   }),
 
   // Platform impersonation status — used by useImpersonationCurrent (called from
-  // useActiveOrgId which is used by many components). The real svc contract
-  // returns `null` (not `{ session: null }`) when there is no active session —
-  // see svc getCurrent (platformImpersonation.service.spec.ts asserts toBeNull);
-  // ImpersonationCurrentDTO.session is non-nullable, so the hook type is
-  // `ImpersonationCurrentDTO | null`. Returning null lets org-resolution fall
-  // through to the user's primary org and keeps the mock faithful to prod.
-  http.get('/platform/impersonate/current', () => HttpResponse.json(null)),
+  // useActiveOrgId which is used by many components). Without an active session
+  // svc's getCurrent returns null, which Nest sends as 200 with an EMPTY body,
+  // not as the JSON `null`; axios makes '' of it.
+  http.get('/platform/impersonate/current', () => new HttpResponse(null, { status: 200 })),
 
   // Vault operations SSE stream — used by RotationProgressView and
   // MigrationProgressView. Returns a valid text/event-stream 200 response with
