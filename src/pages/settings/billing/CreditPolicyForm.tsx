@@ -89,7 +89,7 @@ export function CreditPolicyForm({ orgId }: CreditPolicyFormProps) {
       rolloverPercent: String(data.rolloverPercent),
       negotiatedOverageRateMicroCents: data.negotiatedOverageRateMicroCents ?? '',
       thresholdPercents: data.thresholdPercents.join(', '),
-    });
+    }, { keepDirtyValues: true }); // a refetch must not take away what is being typed
   }, [data, reset]);
 
   const onSubmit = (values: FormValues) => {
@@ -122,6 +122,7 @@ export function CreditPolicyForm({ orgId }: CreditPolicyFormProps) {
     }
 
     update.mutate(body, {
+      onSuccess: () => reset(values),
       onError: (err: unknown) => {
         pushAlert({ variant: 'error', title: messageFor(err, t) });
       },
@@ -136,7 +137,7 @@ export function CreditPolicyForm({ orgId }: CreditPolicyFormProps) {
     );
   }
 
-  if (isError) {
+  if (isError && !data) {
     return (
       <Section title={t('settings:credits.policy.title')}>
         <ErrorState

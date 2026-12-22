@@ -20,6 +20,7 @@ export function useBillingSubscription(orgId: string | undefined) {
   return useQuery<SubscriptionDTO>({
     queryKey: billingSubscriptionQueryKey(orgId ?? ''),
     enabled: Boolean(orgId),
+    refetchOnWindowFocus: true,
     queryFn: async () =>
       (await client.get<SubscriptionDTO>(`/organizations/${orgId}/token-svc/billing/subscription`)).data,
   });
@@ -37,6 +38,7 @@ export function useBillingInvoices(orgId: string | undefined) {
   return useInfiniteQuery({
     queryKey: billingInvoicesQueryKey(orgId ?? ''),
     enabled: Boolean(orgId),
+    refetchOnWindowFocus: true,
     initialPageParam: null as string | null,
     queryFn: async ({ pageParam }) => {
       const res = await client.get<InvoiceListDTO>(`/organizations/${orgId}/token-svc/billing/invoices`, {

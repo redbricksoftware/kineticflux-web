@@ -47,6 +47,7 @@ export function useProServiceQuotes(
       return res.items;
     },
     enabled: Boolean(orgId),
+    refetchOnWindowFocus: true,
   });
 }
 
@@ -108,6 +109,7 @@ export function useAdminProServiceQuotes(
       });
       return res.items;
     },
+    refetchOnWindowFocus: true,
   });
 }
 

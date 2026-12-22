@@ -33,6 +33,7 @@ export function useCreditPolicy(orgId: string | undefined) {
   return useQuery<CreditPolicy>({
     queryKey: creditPolicyQueryKey(orgId ?? ''),
     enabled: Boolean(orgId),
+    refetchOnWindowFocus: true,
     queryFn: async () =>
       (await client.get<CreditPolicy>(`/organizations/${orgId}/token-svc/credit/policy`)).data,
   });

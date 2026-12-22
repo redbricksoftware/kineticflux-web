@@ -31,5 +31,6 @@ export function useFlowRuns({
     enabled: enabled && Boolean(orgId && flowId),
     placeholderData: keepPreviousData,
     refetchInterval: (query) => runsRefetchInterval(query.state.data),
+    refetchOnWindowFocus: true,
   });
 }

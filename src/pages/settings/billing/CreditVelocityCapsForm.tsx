@@ -89,7 +89,7 @@ export function CreditVelocityCapsForm({ orgId }: CreditVelocityCapsFormProps) {
       dailyCutoffCredits: data.dailyCutoffCredits ?? '',
       weeklyWarningCredits: data.weeklyWarningCredits ?? '',
       weeklyCutoffCredits: data.weeklyCutoffCredits ?? '',
-    });
+    }, { keepDirtyValues: true }); // a refetch must not take away what is being typed
   }, [data, reset]);
 
   const onSubmit = (values: FormValues) => {
@@ -142,6 +142,7 @@ export function CreditVelocityCapsForm({ orgId }: CreditVelocityCapsFormProps) {
     };
 
     update.mutate(body, {
+      onSuccess: () => reset(values),
       onError: (err: unknown) => {
         pushAlert({ variant: 'error', title: messageFor(err, t) });
       },
@@ -156,7 +157,7 @@ export function CreditVelocityCapsForm({ orgId }: CreditVelocityCapsFormProps) {
     );
   }
 
-  if (isError) {
+  if (isError && !data) {
     return (
       <Section title={t('billing.velocity.title')}>
         <ErrorState

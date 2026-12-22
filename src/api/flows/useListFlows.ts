@@ -36,6 +36,7 @@ export function useListFlows(orgId: string) {
       return items;
     },
     enabled: Boolean(orgId),
+    refetchOnWindowFocus: true,
     // The Sidebar mounts this on every navigation; without a staleTime the list
     // refetches on each mount/focus. Mutations (create/delete flow) invalidate
     // ['flows', orgId] explicitly, so they still update immediately.

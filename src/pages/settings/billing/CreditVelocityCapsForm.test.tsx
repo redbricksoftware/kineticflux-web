@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { PermissionENUM } from '@kineticflux/shared-dto/enums/index';
 import { CreditVelocityCapsForm } from './CreditVelocityCapsForm';
@@ -131,6 +131,23 @@ describe('CreditVelocityCapsForm', () => {
       dailyWarningCredits: null,
       dailyCutoffCredits: null,
     });
+  });
+
+  it('keeps what is being typed when the policy is fetched again, and follows it once that is saved', async () => {
+    mutate.mockImplementation((_body: unknown, o?: { onSuccess?: () => void }) => o?.onSuccess?.());
+    const answer = (caps: object) =>
+      mocks.useCreditPolicy.mockReturnValue({ data: { ...POLICY, ...caps }, isLoading: false, isError: false, refetch: vi.fn() });
+    const user = userEvent.setup();
+    const { rerender } = render(<CreditVelocityCapsForm orgId="org-1" />);
+    await user.type(screen.getByLabelText(/daily — warn at/i), '80');
+    answer({ dailyCutoffCredits: '100' });
+    rerender(<CreditVelocityCapsForm orgId="org-1" />);
+    await waitFor(() => expect(screen.getByLabelText(/daily — cut off at/i)).toHaveValue(100));
+    expect(screen.getByLabelText(/daily — warn at/i)).toHaveValue(80);
+    await user.click(screen.getByRole('button', { name: /save/i }));
+    answer({ dailyWarningCredits: '70', dailyCutoffCredits: '100' });
+    rerender(<CreditVelocityCapsForm orgId="org-1" />);
+    await waitFor(() => expect(screen.getByLabelText(/daily — warn at/i)).toHaveValue(70));
   });
 
   it('rejects a warning without its cutoff', async () => {

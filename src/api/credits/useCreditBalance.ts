@@ -17,6 +17,7 @@ export function useCreditBalance(orgId: string | undefined) {
   return useQuery<CreditVerdictDTO>({
     queryKey: creditBalanceQueryKey(orgId ?? ''),
     enabled: Boolean(orgId),
+    refetchOnWindowFocus: true,
     queryFn: async () =>
       (await client.get<CreditVerdictDTO>(`/organizations/${orgId}/token-svc/credit/balance`)).data,
   });

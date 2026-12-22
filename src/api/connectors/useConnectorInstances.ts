@@ -9,5 +9,6 @@ export function useConnectorInstances(orgId: string) {
     queryKey: connectorInstancesQueryKey(orgId),
     queryFn: () => listConnectorInstances(orgId),
     enabled: Boolean(orgId),
+    refetchOnWindowFocus: true,
   });
 }

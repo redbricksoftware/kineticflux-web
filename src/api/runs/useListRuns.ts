@@ -24,5 +24,6 @@ export function useListRuns(orgId: string, limit = 50, options?: UseListRunsOpti
     placeholderData: keepPreviousData,
     refetchInterval: (query) => runsRefetchInterval(query.state.data),
     staleTime: options?.staleTime,
+    refetchOnWindowFocus: true,
   });
 }

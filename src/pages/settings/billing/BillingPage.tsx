@@ -98,9 +98,9 @@ export function BillingPage() {
         <EnterpriseTerms terms={subscription.enterpriseTerms} />
       )}
 
-      <CreditPolicyForm orgId={orgId} />
+      <CreditPolicyForm key={`policy-${orgId}`} orgId={orgId} />
 
-      <CreditVelocityCapsForm orgId={orgId} />
+      <CreditVelocityCapsForm key={`caps-${orgId}`} orgId={orgId} />
 
       <InvoiceHistory orgId={orgId} />
     </div>

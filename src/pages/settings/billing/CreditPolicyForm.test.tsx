@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { PermissionENUM } from '@kineticflux/shared-dto/enums/index';
 import { CreditPolicyForm } from './CreditPolicyForm';
 
@@ -75,6 +76,33 @@ describe('CreditPolicyForm', () => {
     unmount();
     show(null);
     expect(screen.queryByText(/terms shown here apply from/i)).not.toBeInTheDocument();
+  });
+
+  it('keeps what is being typed when the policy is fetched again, and follows it otherwise', async () => {
+    mockAuth(() => true);
+    const mutate = vi.fn((_body: unknown, o?: { onSuccess?: () => void }) => o?.onSuccess?.());
+    mocks.useUpdateCreditPolicy.mockReturnValue({ mutate, isPending: false });
+    const answer = (data: object, isError = false) =>
+      mocks.useCreditPolicy.mockReturnValue({ data: { ...POLICY, ...data }, isLoading: false, isError, refetch: vi.fn() });
+    const { rerender } = render(<CreditPolicyForm orgId="org-1" />);
+    const thresholds = screen.getByLabelText(/alert thresholds/i);
+    await userEvent.clear(thresholds);
+    await userEvent.type(thresholds, '60,90');
+
+    answer({ allotmentCredits: '2000' });
+    rerender(<CreditPolicyForm orgId="org-1" />);
+    await waitFor(() => expect(screen.getByLabelText(/allotment/i)).toHaveValue('2000'));
+    expect(thresholds).toHaveValue('60,90');
+
+    answer({ allotmentCredits: '2000' }, true); // a failed refetch is no reason to take the form away
+    rerender(<CreditPolicyForm orgId="org-1" />);
+    expect(screen.getByLabelText(/alert thresholds/i)).toHaveValue('60,90');
+
+    await userEvent.click(screen.getByRole('button', { name: /save/i }));
+    await waitFor(() => expect(mutate).toHaveBeenCalled());
+    answer({ thresholdPercents: [60, 90] }); // saved: from now on it is what svc says
+    rerender(<CreditPolicyForm orgId="org-1" />);
+    await waitFor(() => expect(screen.getByLabelText(/alert thresholds/i)).toHaveValue('60, 90'));
   });
 
   it('enables billingMode for a PLATFORM_ADMIN', () => {
