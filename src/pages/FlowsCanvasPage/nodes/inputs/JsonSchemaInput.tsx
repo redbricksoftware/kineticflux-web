@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState } from 'react';
 import type { JsonSchemaInputDTO } from '@kineticflux/shared-dto/components/llm-extract/json-schema-input.dto';
 import { useTranslation } from 'react-i18next';
 
@@ -56,7 +56,10 @@ export function JsonSchemaInput({ input, value, onChange }: JsonSchemaInputProps
 
   const visualLocked = !representableAsVisual(value);
 
-  const visualRows = useMemo(() => schemaToRows(value), [value]);
+  // The rows are kept here, since a field without a name is not in the schema yet.
+  // They follow `value` when that is not what they themselves have committed.
+  const [visual, setVisual] = useState(() => ({ key: valueKey, rows: schemaToRows(value) }));
+  if (visual.key !== valueKey) setVisual({ key: valueKey, rows: schemaToRows(value) });
 
   return (
     <div className="space-y-2" data-testid={`input-${input.name}`}>
@@ -102,8 +105,12 @@ export function JsonSchemaInput({ input, value, onChange }: JsonSchemaInputProps
 
       {mode === 'visual' ? (
         <VisualBuilder
-          rows={visualRows}
-          onChange={(rows) => onChange(rowsToSchema(rows))}
+          rows={visual.rows}
+          onChange={(rows) => {
+            const schema = rowsToSchema(rows);
+            setVisual({ key: JSON.stringify(schema), rows });
+            onChange(schema);
+          }}
         />
       ) : (
         <textarea

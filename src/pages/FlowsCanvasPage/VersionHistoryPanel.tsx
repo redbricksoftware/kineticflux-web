@@ -172,6 +172,8 @@ interface ViewProps {
   canPublish: boolean;
   readOnly?: boolean;
   activeVersionId?: string;
+  /** Of the canvas behind it. A revert replaces them. */
+  hasUnsavedChanges?: boolean;
 }
 
 export function VersionHistoryView({
@@ -182,6 +184,7 @@ export function VersionHistoryView({
   canPublish,
   readOnly,
   activeVersionId,
+  hasUnsavedChanges = false,
 }: ViewProps) {
   const { data, isLoading, error, fetchNextPage, hasNextPage, isFetchingNextPage } =
     useFlowVersions(orgId, flowId);
@@ -273,7 +276,10 @@ export function VersionHistoryView({
         onClose={() => setRevertTarget(null)}
         onConfirm={() => revertTarget && void handleRevert(revertTarget)}
         title={t('versions.revertConfirmTitle', { version: revertTarget?.versionNumber ?? '' })}
-        description={t('versions.revertConfirmBody', { version: revertTarget?.versionNumber ?? '' })}
+        description={[
+          t('versions.revertConfirmBody', { version: revertTarget?.versionNumber ?? '' }),
+          ...(hasUnsavedChanges ? [t('versions.revertUnsaved')] : []),
+        ].join(' ')}
         confirmLabel={reverting ? t('versions.reverting') : t('versions.revertSubmit')}
         cancelLabel={t('versions.revertCancel')}
         busy={reverting}

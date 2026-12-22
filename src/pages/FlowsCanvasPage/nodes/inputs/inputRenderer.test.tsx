@@ -156,4 +156,28 @@ describe('renderInput dispatcher', () => {
       expect(v1).not.toContain('openssl dgst');
     });
   });
+
+  describe('an input that nobody set shows what the run will use (web-043-04)', () => {
+    const show = (input: object, value?: unknown) => render(<>{renderInput(input as never, value, vi.fn(), 'org-1')}</>);
+    const base = { name: 'x', displayName: 'X' };
+
+    it('BOOLEAN', () => {
+      show({ ...base, type: InputTypeENUM.BOOLEAN, value: true });
+      expect(screen.getByRole('checkbox')).toBeChecked();
+    });
+    it('BOOLEAN that was turned off', () => {
+      show({ ...base, type: InputTypeENUM.BOOLEAN, value: true }, false);
+      expect(screen.getByRole('checkbox')).not.toBeChecked();
+    });
+    it('MULTISELECT', () => {
+      show({ ...base, type: InputTypeENUM.MULTISELECT, options: ['a', 'b'], value: ['b'] });
+      expect(screen.getByRole('checkbox', { name: 'b' })).toBeChecked();
+      expect(screen.getByRole('checkbox', { name: 'a' })).not.toBeChecked();
+    });
+    it('INTEGER as a hint, so that the field can be emptied and typed into', () => {
+      show({ ...base, type: InputTypeENUM.INTEGER, value: 30 });
+      expect(screen.getByRole('spinbutton')).toHaveValue(null);
+      expect(screen.getByRole('spinbutton')).toHaveAttribute('placeholder', '30');
+    });
+  });
 });

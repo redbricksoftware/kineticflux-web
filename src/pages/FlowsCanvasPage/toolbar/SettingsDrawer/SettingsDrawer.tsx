@@ -109,6 +109,7 @@ export function SettingsDrawer(props: SettingsDrawerProps) {
                       canPublish={props.canPublish}
                       readOnly={isSnapshot}
                       activeVersionId={props.activeVersionId}
+                      hasUnsavedChanges={props.dirty}
                     />
                   )}
                   {tab === 'cost' && (

@@ -82,15 +82,19 @@ export function DropdownInput({ def, value, onChange, onNormalize, nodeData, org
   // chosen for the person here: a first option would go to the vendor on each run.
   const mayBeEmpty = !def.required && def.value === undefined;
 
+  // The server may know values that are in no list here. Until it has answered, and
+  // when it cannot, the value is neither replaced nor hidden.
+  const optionsUnknown = def.loadOptions !== undefined && activeWhenMatches && !loadOpts.data;
+
   // If the current value isn't in the options list, reset to the first option.
   // Use `onNormalize` when provided so callers can distinguish auto-corrections
   // from deliberate user edits (e.g. the node inspector panel avoids marking
   // the canvas dirty for this system-driven correction).
   useEffect(() => {
-    if (!mayBeEmpty && options.length > 0 && !options.includes(value)) {
+    if (!mayBeEmpty && !optionsUnknown && options.length > 0 && !options.includes(value)) {
       (onNormalizeRef.current ?? onChangeRef.current)(options[0]!);
     }
-  }, [mayBeEmpty, options, value]);
+  }, [mayBeEmpty, optionsUnknown, options, value]);
 
   return (
     <div className="flex items-center gap-1">
@@ -100,8 +104,8 @@ export function DropdownInput({ def, value, onChange, onNormalize, nodeData, org
         className="flex-1 rounded border border-input bg-card-bg text-fg px-1.5 py-1 text-[11px]"
         disabled={loadOpts.isLoading}
       >
-        {mayBeEmpty && <option value="">{t('input.notSet')}</option>}
-        {mayBeEmpty && value !== '' && !options.includes(value) && <option value={value}>{value}</option>}
+        {(mayBeEmpty || (optionsUnknown && value === '')) && <option value="">{t('input.notSet')}</option>}
+        {(mayBeEmpty || optionsUnknown) && value !== '' && !options.includes(value) && <option value={value}>{value}</option>}
         {options.map((opt) => (
           <option key={opt} value={opt}>{opt}</option>
         ))}

@@ -133,3 +133,43 @@ describe('JsonSchemaInput — Raw tab (WEB-BUG-010)', () => {
     expect(rawTextbox()).toHaveValue('{\n  "b": 2\n}');
   });
 });
+
+describe('JsonSchemaInput — Visual tab (web-044-01)', () => {
+  const names = () => screen.queryAllByPlaceholderText(/name/i) as HTMLInputElement[];
+  const add = () => fireEvent.click(screen.getByRole('button', { name: /add field/i }));
+
+  it('adds fields and commits those that have a name', () => {
+    const spy = vi.fn();
+    render(<Harness initial={{}} spy={spy} />);
+    add();
+    expect(names()).toHaveLength(1);
+    fireEvent.change(names()[0]!, { target: { value: 'total' } });
+    add();
+    expect(names().map((n) => n.value)).toEqual(['total', '']);
+    expect(spy).toHaveBeenLastCalledWith({ type: 'object', properties: { total: { type: 'string' } } });
+  });
+
+  it('keeps a field whose name is emptied to type another, with its other settings', () => {
+    const spy = vi.fn();
+    render(<Harness initial={{ type: 'object', properties: { a: { type: 'integer' }, b: { type: 'string' } } }} spy={spy} />);
+    fireEvent.change(names()[0]!, { target: { value: '' } });
+    expect(names().map((n) => n.value)).toEqual(['', 'b']);
+    fireEvent.change(names()[0]!, { target: { value: 'c' } });
+    expect(spy).toHaveBeenLastCalledWith({ type: 'object', properties: { c: { type: 'integer' }, b: { type: 'string' } } });
+  });
+
+  it('removes a field', () => {
+    const spy = vi.fn();
+    render(<Harness initial={{ type: 'object', properties: { a: { type: 'string' } } }} spy={spy} />);
+    fireEvent.click(screen.getByRole('button', { name: /remove/i }));
+    expect(names()).toHaveLength(0);
+    expect(spy).toHaveBeenLastCalledWith({ type: 'object', properties: {} });
+  });
+
+  it('shows a value that comes from elsewhere', () => {
+    const at = (name: string) => <JsonSchemaInput input={def} value={{ type: 'object', properties: { [name]: { type: 'string' } } }} onChange={vi.fn()} />;
+    const { rerender } = render(at('a'));
+    rerender(at('z'));
+    expect(names().map((n) => n.value)).toEqual(['z']);
+  });
+});

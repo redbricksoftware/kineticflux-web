@@ -1,5 +1,7 @@
 interface Props {
   value: unknown;
+  /** The value of a run when the field is empty. */
+  placeholder?: string;
   onChange: (v: number | undefined) => void;
   /** Lower bound (inclusive). When provided, values below min are clamped on blur. */
   min?: number;
@@ -7,7 +9,7 @@ interface Props {
   max?: number;
 }
 
-export function IntegerInput({ value, onChange, min, max }: Props) {
+export function IntegerInput({ value, placeholder, onChange, min, max }: Props) {
   const v = typeof value === 'number' ? value : '';
   return (
     <input
@@ -16,6 +18,7 @@ export function IntegerInput({ value, onChange, min, max }: Props) {
       min={min}
       max={max}
       value={v}
+      placeholder={placeholder}
       onChange={(e) => {
         const raw = e.target.value;
         if (raw === '') return onChange(undefined);

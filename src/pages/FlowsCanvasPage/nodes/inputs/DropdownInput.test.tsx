@@ -1,5 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { http, HttpResponse } from 'msw';
+import { server } from '@/mocks/server';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { InputTypeENUM } from '@kineticflux/shared-dto/enums/index';
 import { DropdownInput } from './DropdownInput';
@@ -213,5 +215,40 @@ describe('DropdownInput — loadOptions refresh button', () => {
       { wrapper },
     );
     expect(screen.getByRole('button', { name: /refresh/i })).toBeInTheDocument();
+  });
+});
+
+describe('DropdownInput — a saved value that only the server knows (web-043-02)', () => {
+  const def = {
+    type: InputTypeENUM.DROPDOWN as const, name: 'model', displayName: 'Model', required: true, options: ['a'],
+    dependsOn: ['provider'], optionsByDep: { ollama: ['curated'] }, loadOptions: { source: 'svc' as const, allowedHosts: ['localhost'] },
+  };
+  function show(value: string, answer: () => Response | Promise<Response>) {
+    server.use(http.post('*/organizations/o/components/llm/inputs/model/options', answer));
+    const onChange = vi.fn();
+    render(<DropdownInput def={def} value={value} onChange={onChange} nodeData={{ provider: 'ollama' }} orgId="o" componentName="llm" />, {
+      wrapper: ({ children }) => <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>{children}</QueryClientProvider>,
+    });
+    return onChange;
+  }
+
+  it('stays while the options load, and when they hold it', async () => {
+    const onChange = show('mine', () => HttpResponse.json({ options: [{ value: 'other' }, { value: 'mine' }] }));
+    expect(screen.getByRole('combobox')).toHaveValue('mine');
+    expect(await screen.findByRole('option', { name: 'other' })).toBeInTheDocument();
+    expect(screen.getByRole('combobox')).toHaveValue('mine');
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('stays when they cannot be loaded', async () => {
+    const onChange = show('mine', () => new HttpResponse(null, { status: 503 }));
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(screen.getByRole('combobox')).toHaveValue('mine');
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('is replaced when the server answers without it', async () => {
+    const onChange = show('gone', () => HttpResponse.json({ options: [{ value: 'other' }] }));
+    await waitFor(() => expect(onChange).toHaveBeenCalledWith('other'));
   });
 });
