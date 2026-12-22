@@ -65,6 +65,8 @@ const baseProps = {
     description: null,
     icon: null,
     gradient: null,
+    aiSummary: null,
+    aiUsageNotes: null,
     categoryIds: [] as string[],
   },
   currentGraph: {

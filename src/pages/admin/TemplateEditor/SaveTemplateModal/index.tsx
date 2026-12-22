@@ -26,6 +26,9 @@ interface Metadata {
   description: string | null;
   icon: string | null;
   gradient: string | null;
+  /** Not edited here. svc replaces the whole template, so they have to be sent along. */
+  aiSummary: string | null;
+  aiUsageNotes: string | null;
   categoryIds: string[];
 }
 
@@ -145,6 +148,8 @@ export function SaveTemplateModal(props: SaveTemplateModalProps) {
         description: meta.description?.trim() || undefined,
         icon: meta.icon ?? undefined,
         gradient: meta.gradient ?? undefined,
+        aiSummary: meta.aiSummary ?? undefined,
+        aiUsageNotes: meta.aiUsageNotes ?? undefined,
         categoryIds: meta.categoryIds,
         graph: {
           nodes: props.currentGraph.nodes as FlowNode[],
