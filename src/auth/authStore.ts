@@ -7,7 +7,7 @@ import { clearCachedElevationReason } from '@/auth/impersonation/elevationCache'
 import { httpStatusOf } from '@/lib/httpError';
 import { loadPage } from './loadPage';
 import { isFromBeforeLastSignIn, rememberSignIn, signInOf } from './lastSignIn';
-import { afterRunningRefresh, refreshOnceAcrossTabs } from './refreshLock';
+import { afterRunningRefresh, onRefreshOfOtherTab, refreshOnceAcrossTabs } from './refreshLock';
 import { tellOtherTabs } from './sessionChannel';
 
 // SECURITY (audit web-H2): the access token lives in JS heap (Zustand state)
@@ -124,6 +124,18 @@ function isOfPersonBefore(accessToken: string): boolean {
   }
 }
 
+interface RefreshAnswer {
+  accessToken: string;
+  user?: AuthUser;
+}
+
+/** For a page that svc could not tell who is signed in: takes the session that another tab gets. Returns what stops it. */
+export function takeSessionOfOtherTab(): () => void {
+  return onRefreshOfOtherTab<RefreshAnswer>(({ accessToken, user }) => {
+    if (user && !isOfPersonBefore(accessToken)) useAuthStore.getState().applySession(accessToken, user);
+  });
+}
+
 /** For callers whose page is about to go: they must neither go on nor report an error. */
 const never = () => new Promise<never>(() => {});
 
@@ -213,7 +225,7 @@ export const useAuthStore = create<AuthStore>((set, get) => {
           // for the page may be left while it waits for its turn.
           get().isLeaving
             ? undefined
-            : (await authClient.post<{ accessToken: string; user?: AuthUser }>(`${apiBase}/auth/refresh_token`)).data,
+            : (await authClient.post<RefreshAnswer>(`${apiBase}/auth/refresh_token`)).data,
         );
         let data = await ask();
         if (data && isOfPersonBefore(data.accessToken)) data = await ask(); // by now the cookie may be the right one

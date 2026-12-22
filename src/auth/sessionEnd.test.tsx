@@ -442,6 +442,37 @@ describe('a session that ends takes everything on the page with it', () => {
     });
   });
 
+  describe('a tab that shows that svc was away takes the session that another one gets (web-906-04)', () => {
+    const refresh = vi.fn(() => session('ben'));
+    let otherRefresh: BroadcastChannel;
+    beforeEach(() => {
+      refresh.mockClear();
+      server.use(http.post('/auth/refresh_token', refresh));
+      useAuthStore.getState().reset();
+      useAuthStore.setState({ dbUnavailable: true });
+      sessionStorage.setItem('kf-last-sign-in', JSON.stringify({ userId: 'ben', startedAt: SIGNED_IN_AT.ben }));
+      inApp();
+      otherRefresh = new BroadcastChannel('kf-refresh');
+    });
+    afterEach(() => otherRefresh.close());
+
+    it('at once, and without a request of its own', async () => {
+      expect(screen.getByRole('alert')).toBeInTheDocument();
+      otherRefresh.postMessage({ failed: { message: 'away', status: 503 } });
+      await settle();
+      expect(screen.getByRole('alert')).toBeInTheDocument();
+      otherRefresh.postMessage({ answer: { accessToken: token('ben'), user: user('ben') } });
+      expect(await screen.findByText(/^ben sees/)).toBeInTheDocument();
+      expect(refresh).not.toHaveBeenCalled();
+    });
+
+    it('but not one of the person before', async () => {
+      otherRefresh.postMessage({ answer: { accessToken: token('anna'), user: user('anna') } });
+      await settle();
+      expect(useAuthStore.getState()).toMatchObject({ user: null, isAuthenticated: false });
+    });
+  });
+
   it('but not when the same person goes on', async () => {
     server.use(http.post('/auth/refresh_token', () => session('anna')));
     inApp();

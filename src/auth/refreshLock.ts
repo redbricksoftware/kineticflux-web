@@ -56,6 +56,16 @@ export async function refreshOnceAcrossTabs<T>(send: () => Promise<T>): Promise<
   }
 }
 
+/** Calls `take` with what any other tab gets by a refresh. Returns what stops it. */
+export function onRefreshOfOtherTab<T>(take: (answer: T) => void): () => void {
+  if (typeof BroadcastChannel === 'undefined') return () => {};
+  const channel = new BroadcastChannel(NAME);
+  channel.onmessage = ({ data }: MessageEvent<Outcome<T>>) => {
+    if ('answer' in data) take(data.answer);
+  };
+  return () => channel.close();
+}
+
 /**
  * Does `signIn` when no tab refreshes. The answer to a refresh brings a cookie,
  * and the last cookie counts: it must be that of the sign-in (web-905-03).

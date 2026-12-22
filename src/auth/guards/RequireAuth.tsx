@@ -1,7 +1,7 @@
 import { useEffect, type ReactNode } from 'react';
 import { Navigate, useLocation } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { useAuthStore } from '@/auth/authStore';
+import { takeSessionOfOtherTab, useAuthStore } from '@/auth/authStore';
 import { useTokenRefresh } from '@/auth/useTokenRefresh';
 import { Heading, Text, SecondaryButton } from '@/components/ui';
 
@@ -12,12 +12,13 @@ const RETRY_PAUSE_MS = 10_000;
  * Asks for the session again when the connection or the person is back. An event
  * during the pause counts after it. The pause is one for all tabs: each tells the
  * others of its try, and those that wait for the same moment share one request
- * (refreshOnceAcrossTabs).
+ * (refreshOnceAcrossTabs). When any tab gets the session, all have it.
  */
 function useRetryWhenBack(): void {
   useEffect(() => {
     let lastTry = Date.now(); // the one that led here
     let timer: ReturnType<typeof setTimeout> | undefined;
+    const stopListening = takeSessionOfOtherTab();
     const channel = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('kf-session-retry');
     if (channel) channel.onmessage = () => { lastTry = Date.now(); };
     const wait = () => {
@@ -39,6 +40,7 @@ function useRetryWhenBack(): void {
     document.addEventListener('visibilitychange', retry);
     return () => {
       clearTimeout(timer);
+      stopListening();
       channel?.close();
       window.removeEventListener('online', retry);
       document.removeEventListener('visibilitychange', retry);

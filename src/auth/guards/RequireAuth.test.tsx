@@ -145,7 +145,7 @@ describe('RequireAuth', () => {
         const channels: object[] = [];
         const told = vi.fn();
         vi.stubGlobal('BroadcastChannel', class {
-          constructor() { channels.push(this); }
+          constructor(name: string) { if (name === 'kf-session-retry') channels.push(this); }
           postMessage = told;
           close() {}
         });
