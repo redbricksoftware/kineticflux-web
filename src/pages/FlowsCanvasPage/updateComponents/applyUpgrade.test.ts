@@ -131,9 +131,26 @@ describe('applyUpgrade', () => {
     const out = applyUpgrade({ ...node, data }, manifest);
     expect((out.node.data as Record<string, unknown>).__inputs).toEqual(fields);
     expect(out.requiresReview).toEqual([]);
+  });
 
-    const text = applyUpgrade({ ...node, data: { ...data, __inputs: 'text' } }, manifest);
-    expect(text.requiresReview).toEqual(['__inputs']);
+  // runner-193-01: XML Parse keeps a list and text in such inputs, the LLM step a number.
+  it.each([
+    ['text', '<r>1</r>'],
+    ['a template', '{{a.out}}'],
+    ['a number', 0.7],
+    ['zero', 0],
+    ['a boolean', false],
+    ['an object', { a: [1] }],
+    ['a list', ['item', 'row']],
+  ])('keeps %s in a DATA input', (_label, value) => {
+    const manifest: ComponentManifestDTO = {
+      ...liveManifest,
+      inputs: [{ name: 'data', type: InputTypeENUM.DATA, required: true, displayName: 'Data' }],
+    };
+    const out = applyUpgrade({ ...node, data: { componentId: 'test.x', componentVersion: 1, data: value } }, manifest);
+    expect((out.node.data as Record<string, unknown>).data).toEqual(value);
+    expect(out.requiresReview).toEqual([]);
+    expect(out.droppedInputs).toEqual([]);
   });
 
   it('leaves an input alone that is hidden by activeWhen, as the runner does', () => {
