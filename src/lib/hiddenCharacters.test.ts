@@ -87,7 +87,7 @@ describe('showHiddenCharacters (web-905-01)', () => {
   });
 
   it('stays fast on large content', () => {
-    const start = performance.now();
+    const start = process.cpuUsage();
     show('a.'.repeat(500_000));
     show('а'.repeat(500_000) + 'a');
     show('\u202Ea'.repeat(200_000));
@@ -96,7 +96,8 @@ describe('showHiddenCharacters (web-905-01)', () => {
     show('р\u0301'.repeat(400_000));
     show('ｐ'.repeat(400_000));
     show('\u200C'.repeat(500_000));
-    // Quadratic time would be minutes; a busy machine needs a few seconds.
-    expect(performance.now() - start).toBeLessThan(20_000);
+    // Computing time, not elapsed time: a busy machine must not decide. Quadratic time would be minutes.
+    const { user, system } = process.cpuUsage(start);
+    expect((user + system) / 1_000).toBeLessThan(3_000);
   }, 60_000);
 });
