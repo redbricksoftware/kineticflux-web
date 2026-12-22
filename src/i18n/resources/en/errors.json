@@ -16,6 +16,7 @@
   "suspendedByStaff": "The platform team suspended this organization, and only they can reactivate it. Contact support.",
   "lastAdministrator": "This is the last active owner or admin of an organization. Make another member an owner or admin first.",
   "passwordAlreadySet": "This person has already set a password. They can choose a new one with “Forgot password” on the sign-in page.",
+  "accountClosed": "This account is deactivated, so the link would not work. Reactivate the account first.",
   "firstOwnerAlreadyNamed": "This organization has, or once had, an owner or admin. Only its own owner or admin can add another.",
   "firstOwnerNoAccount": "No active account has this email address. Create the user first, then name them as the owner.",
   "firstOwnerHasStaffPassword": "This account still has a password that platform staff chose. Open the user, send them a link to set their own password, and try again once they have.",

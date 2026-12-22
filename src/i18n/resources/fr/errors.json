@@ -16,6 +16,7 @@
   "suspendedByStaff": "L'équipe de la plateforme a suspendu cette organisation et elle seule peut la réactiver. Contactez le support.",
   "lastAdministrator": "C'est le dernier propriétaire ou administrateur actif d'une organisation. Donnez d'abord le rôle de propriétaire ou d'administrateur à un autre membre.",
   "passwordAlreadySet": "Cette personne a déjà choisi un mot de passe. Elle peut en choisir un nouveau avec « Mot de passe oublié » sur la page de connexion.",
+  "accountClosed": "Ce compte est désactivé, le lien ne fonctionnerait donc pas. Réactivez d'abord le compte.",
   "firstOwnerAlreadyNamed": "Cette organisation a, ou a déjà eu, un propriétaire ou un administrateur. Seul l'un d'eux peut en ajouter un autre.",
   "firstOwnerNoAccount": "Aucun compte actif n'a cette adresse e-mail. Créez d'abord l'utilisateur, puis nommez-le propriétaire.",
   "firstOwnerHasStaffPassword": "Ce compte a encore un mot de passe choisi par le personnel de la plateforme. Ouvrez l'utilisateur, envoyez-lui un lien pour choisir le sien et réessayez une fois que c'est fait.",

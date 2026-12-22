@@ -29,6 +29,8 @@ export interface AdminUserMembership {
 
 export interface AdminUserDetail extends AdminUserSummary {
   memberships: AdminUserMembership[];
+  /** False also for a password that staff chose. Until it is true, the link to set one can be sent. */
+  hasOwnPassword: boolean;
 }
 
 // PaginatedEnvelope shared in @/api/lib/list-envelope (used by orgs too).

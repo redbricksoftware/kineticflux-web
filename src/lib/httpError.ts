@@ -99,6 +99,7 @@ const LOCALIZED_SERVER_ERROR_KEYS: Readonly<Record<string, string>> = {
   SUSPENDED_BY_STAFF: 'suspendedByStaff',
   LAST_ADMINISTRATOR: 'lastAdministrator',
   PASSWORD_ALREADY_SET: 'passwordAlreadySet',
+  ACCOUNT_CLOSED: 'accountClosed',
   FIRST_OWNER_ALREADY_NAMED: 'firstOwnerAlreadyNamed',
   FIRST_OWNER_NO_ACCOUNT: 'firstOwnerNoAccount',
   FIRST_OWNER_HAS_STAFF_PASSWORD: 'firstOwnerHasStaffPassword',

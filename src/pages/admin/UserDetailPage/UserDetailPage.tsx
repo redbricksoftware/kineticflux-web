@@ -161,14 +161,16 @@ export function UserDetailPage() {
       <div className="rounded-lg border border-border bg-bg shadow-sm">
         <div className="p-6">
           <h3 className="text-lg font-semibold leading-none tracking-tight">{t('userDetail.passwordLink.title')}</h3>
-          <p className="mt-1 text-sm text-muted-fg">{t('userDetail.passwordLink.description')}</p>
+          <p className="mt-1 text-sm text-muted-fg">{t(user.hasOwnPassword ? 'userDetail.passwordLink.alreadySet' : 'userDetail.passwordLink.description')}</p>
         </div>
-        <div className="p-6 pt-0">
-          {/* The link does not work for a deactivated account. */}
-          <SecondaryButton type="button" onClick={() => void onSendLink()} disabled={sendLink.isPending || !user.isAccountActive}>
-            {sendLink.isPending ? t('userDetail.passwordLink.sending') : t('userDetail.passwordLink.send')}
-          </SecondaryButton>
-        </div>
+        {!user.hasOwnPassword && (
+          <div className="p-6 pt-0">
+            {/* The link does not work for a deactivated account. */}
+            <SecondaryButton type="button" onClick={() => void onSendLink()} disabled={sendLink.isPending || !user.isAccountActive}>
+              {sendLink.isPending ? t('userDetail.passwordLink.sending') : t('userDetail.passwordLink.send')}
+            </SecondaryButton>
+          </div>
+        )}
       </div>
 
       <PlatformRoleSection userId={user.userId} memberships={user.memberships} />

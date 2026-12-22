@@ -49,10 +49,10 @@ export function ResetPasswordPage() {
       push({ variant: 'success', title: t('auth:resetPassword.success') });
       navigate('/login', { replace: true });
     } catch (e: unknown) {
-      const { status, data } = (e as { response?: { status?: number; data?: { message?: unknown } } })?.response ?? {};
+      const { status, data } = (e as { response?: { status?: number; data?: { code?: unknown } } })?.response ?? {};
       // svc also checks the password against the person's name and email, which
       // this page does not know. A link it does not accept gets a bare 400.
-      if (status === 400 && /password/i.test(String(data?.message))) {
+      if (status === 400 && data?.code === 'PASSWORD_TOO_WEAK') {
         setServerError(t('auth:resetPassword.errorWeakForAccount'));
       } else if (status === 400) {
         setServerError(t('auth:resetPassword.errorTokenInvalid'));

@@ -20,6 +20,7 @@ const jane = {
   createdAt: '2026-04-01T00:00:00Z',
   platformRole: null,
   memberships: [],
+  hasOwnPassword: false,
 };
 
 const alerts = () => useAlertStore.getState().alerts;
@@ -68,12 +69,37 @@ describe('UserDetailPage', () => {
       'error',
       /already set a password/i,
     ],
+    [
+      'account closed meanwhile',
+      () => HttpResponse.json({ code: 'ACCOUNT_CLOSED', message: 'raw' }, { status: 409 }),
+      'error',
+      /reactivate the account first/i,
+    ],
   ])('sends the link to set a password again: %s', async (_what, answer, variant, title) => {
     server.use(http.post(`/admin/users/${USER_ID}/set-password-link`, answer));
     await renderPage();
     await userEvent.click(screen.getByRole('button', { name: 'Send link again' }));
     await waitFor(() => expect(alerts()).toHaveLength(1));
     expect(alerts()[0]).toMatchObject({ variant, title: typeof title === 'string' ? title : expect.stringMatching(title) });
+  });
+
+  it('offers no link to a person who has set a password, and says what they can do', async () => {
+    server.use(http.get(`/admin/users/${USER_ID}`, () => HttpResponse.json({ ...jane, hasOwnPassword: true })));
+    await renderPage();
+    expect(screen.getByText(/this person has set a password/i)).toHaveTextContent(/forgot password/i);
+    expect(screen.queryByRole('button', { name: 'Send link again' })).not.toBeInTheDocument();
+  });
+
+  it('stops offering the link when the person turns out to have set a password meanwhile', async () => {
+    await renderPage();
+    server.use(
+      http.get(`/admin/users/${USER_ID}`, () => HttpResponse.json({ ...jane, hasOwnPassword: true })),
+      http.post(`/admin/users/${USER_ID}/set-password-link`, () =>
+        HttpResponse.json({ code: 'PASSWORD_ALREADY_SET', message: 'raw' }, { status: 409 }),
+      ),
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Send link again' }));
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Send link again' })).not.toBeInTheDocument());
   });
 
   it('offers no link for a deactivated account, where it would not work', async () => {

@@ -107,22 +107,22 @@ describe('ResetPasswordPage', () => {
   });
 
   it('shows inline error on 400 (invalid/expired token)', async () => {
-    postSpy.mockRejectedValueOnce({ response: { status: 400, data: { statusCode: 400, message: 'Bad Request' } } });
+    postSpy.mockRejectedValueOnce({ response: { status: 400, data: { statusCode: 400, message: 'The password link is not valid' } } });
     const user = userEvent.setup();
     renderPage();
     await user.type(screen.getByLabelText(/^new password$/i), 'correct-horse-battery-staple-92');
     await user.type(screen.getByLabelText(/confirm new password/i), 'correct-horse-battery-staple-92');
     await user.click(screen.getByRole('button', { name: /update password/i }));
     await waitFor(() => {
-      expect(screen.getByRole('alert')).toBeInTheDocument();
+      expect(screen.getByRole('alert')).toHaveTextContent(/link/i);
     });
   });
 
-  // svc's words from src/auth/utils/passwordStrength.util.ts: it also knows the
-  // person's name and email, so it can refuse what this page let through.
+  // svc also knows the person's name and email, so it can refuse what this page
+  // let through. It says so with a code, whatever its wording.
   it('does not blame the link when svc finds the password too easy for this account', async () => {
     postSpy.mockRejectedValueOnce({
-      response: { status: 400, data: { message: 'Password must be at least 12 characters and not easily guessable (zxcvbn score >= 3).' } },
+      response: { status: 400, data: { code: 'PASSWORD_TOO_WEAK', message: 'raw' } },
     });
     const user = userEvent.setup();
     renderPage();

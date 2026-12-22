@@ -160,6 +160,7 @@ export const adminUsersHandlers = [
     return HttpResponse.json({
       ...toUserSummary(u),
       memberships,
+      hasOwnPassword: u.password !== null,
     });
   }),
 
@@ -202,6 +203,9 @@ export const adminUsersHandlers = [
     if (!auth.ok) return authError(auth);
     const u = mockUsers.find((x) => x.userId === String(params.userId));
     if (!u) return HttpResponse.json({ message: 'Not found' }, { status: 404 });
+    if (!u.isAccountActive) {
+      return HttpResponse.json({ code: 'ACCOUNT_CLOSED', message: 'This account is closed.' }, { status: 409 });
+    }
     if (u.password !== null) {
       return HttpResponse.json({ code: 'PASSWORD_ALREADY_SET', message: 'This person has set a password.' }, { status: 409 });
     }
