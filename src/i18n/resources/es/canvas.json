@@ -299,6 +299,8 @@
   "versions.reverting": "Revirtiendo…",
   "versions.revertSuccess": "Revertido a v{{version}}",
   "versions.revertFailed": "Error al revertir. Por favor intenta de nuevo.",
+  "versions.revertRefused": "v{{version}} no se puede volver a publicar",
+  "versions.revertNoConnection": "La conexión de estos pasos ya no existe: {{steps}}. La versión publicada sigue como está.",
   "versions.ariaLabel": "Confirmar reversión",
   "dataMapper.title": "Mapeador de datos",
   "dataMapper.cancel": "Cancelar",

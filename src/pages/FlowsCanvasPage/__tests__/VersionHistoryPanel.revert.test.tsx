@@ -1,0 +1,39 @@
+import { beforeEach, expect, it } from 'vitest';
+import { screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { http, HttpResponse } from 'msw';
+import { server } from '@/mocks/server';
+import { renderWithProviders } from '@/test/renderWithProviders';
+import { useAlertStore } from '@/stores/alertStore';
+import { VersionHistoryView } from '../VersionHistoryPanel';
+
+const missing = (nodeId: string) => ({ code: 'MISSING_REQUIRED_INPUT', nodeId, inputName: 'connectorInstanceId' });
+
+async function revertAnswers(status: number, body: object) {
+  server.use(
+    http.get('*/organizations/o/flows/f/versions', () =>
+      HttpResponse.json({ items: [{ flowVersionId: 'v1', flowId: 'f', versionNumber: 1, createdAt: new Date().toISOString(), createdByUserId: 'u' }], hasMore: false }),
+    ),
+    http.get('*/organizations/o/flows/f/versions/v1', () =>
+      HttpResponse.json({ data: { nodes: [{ id: 'n1', data: { label: 'Send to Slack' } }, { id: 'n2', data: {} }], edges: [] } }),
+    ),
+    http.post('*/organizations/o/flows/f/revert/v1', () => HttpResponse.json(body, { status })),
+  );
+  renderWithProviders(<VersionHistoryView orgId="o" flowId="f" publishedVersionId={null} draftVersionId={null} canPublish />);
+  await userEvent.click(await screen.findByTestId('version-revert-v1'));
+  await userEvent.click((await screen.findAllByRole('button', { name: 'Revert' })).at(-1)!);
+  await waitFor(() => expect(useAlertStore.getState().alerts).toHaveLength(1));
+  return useAlertStore.getState().alerts[0];
+}
+
+beforeEach(() => useAlertStore.setState({ alerts: [] } as never));
+
+it('names the steps whose connection is gone when svc refuses the revert (svc-915-03)', async () => {
+  const alert = await revertAnswers(422, { message: 'raw', errors: [missing('n1'), missing('n2')] });
+  expect(alert).toMatchObject({ variant: 'error', title: 'v1 cannot be published again' });
+  expect(alert!.description).toMatch(/connection of these steps no longer exists: Send to Slack, n2\./);
+});
+
+it('asks to try again when the revert fails for another reason', async () => {
+  expect(await revertAnswers(503, {})).toMatchObject({ variant: 'error', title: 'Revert failed. Please try again.' });
+});

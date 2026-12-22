@@ -299,6 +299,8 @@
   "versions.reverting": "Rétablissement…",
   "versions.revertSuccess": "Rétabli à la v{{version}}",
   "versions.revertFailed": "Échec du rétablissement. Veuillez réessayer.",
+  "versions.revertRefused": "La v{{version}} ne peut pas être republiée",
+  "versions.revertNoConnection": "La connexion de ces étapes n’existe plus : {{steps}}. La version publiée reste telle quelle.",
   "versions.ariaLabel": "Confirmer le rétablissement",
   "dataMapper.title": "Mappeur de données",
   "dataMapper.cancel": "Annuler",

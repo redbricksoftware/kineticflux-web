@@ -1,4 +1,4 @@
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { queryOptions, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { FlowVersionDetailDTO, FlowVersionRowDTO } from '@kineticflux/shared-dto/runs/flowVersion.entity';
 import { client } from '@/api/client';
 import { flowTriggersQueryKey } from '@/api/triggers';
@@ -36,8 +36,8 @@ export function useFlowVersions(orgId: string, flowId: string) {
   });
 }
 
-export function useFlowVersion(orgId: string, flowId: string, versionId: string | null) {
-  return useQuery<FlowVersionDetailDTO>({
+export function flowVersionQuery(orgId: string, flowId: string, versionId: string | null) {
+  return queryOptions({
     queryKey: ['flowVersion', orgId, flowId, versionId],
     queryFn: async () => {
       const res = await client.get<FlowVersionDetailDTO>(
@@ -47,6 +47,10 @@ export function useFlowVersion(orgId: string, flowId: string, versionId: string 
     },
     enabled: Boolean(orgId && flowId && versionId),
   });
+}
+
+export function useFlowVersion(orgId: string, flowId: string, versionId: string | null) {
+  return useQuery(flowVersionQuery(orgId, flowId, versionId));
 }
 
 type RevertPayload = {

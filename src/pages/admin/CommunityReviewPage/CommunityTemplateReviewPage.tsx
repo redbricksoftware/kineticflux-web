@@ -134,7 +134,7 @@ export function CommunityTemplateReviewPage() {
   const handleReject = (reason: string) => {
     setNotice(null);
     reject.mutate(
-      { templateId, body: { reason } },
+      { templateId, body: { reason, contentVersion: review.contentVersion } },
       {
         onSuccess: () => decided(t('communityReview.rejected')),
         onError: (err) => {

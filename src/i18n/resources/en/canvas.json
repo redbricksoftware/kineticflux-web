@@ -300,6 +300,8 @@
   "versions.reverting": "Reverting…",
   "versions.revertSuccess": "Reverted to v{{version}}",
   "versions.revertFailed": "Revert failed. Please try again.",
+  "versions.revertRefused": "v{{version}} cannot be published again",
+  "versions.revertNoConnection": "The connection of these steps no longer exists: {{steps}}. The published version stays as it is.",
   "versions.ariaLabel": "Confirm revert",
   "dataMapper.title": "Data Mapper",
   "dataMapper.cancel": "Cancel",

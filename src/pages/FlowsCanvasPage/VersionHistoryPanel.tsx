@@ -13,8 +13,10 @@ import {
   type Edge,
 } from '@xyflow/react';
 import type { FlowVersionRowDTO } from '@kineticflux/shared-dto/runs/flowVersion.entity';
+import type { ValidationError } from '@kineticflux/shared-dto/validators/types';
+import { isAxiosError } from 'axios';
 import { COMPONENT_NODE_TYPE } from '@kineticflux/shared-dto/components/component-node.dto';
-import { useFlowVersions, useFlowVersion, useRevertFlow } from '@/api/flows/useFlowVersions';
+import { flowVersionQuery, useFlowVersions, useFlowVersion, useRevertFlow } from '@/api/flows/useFlowVersions';
 import { ComponentNode } from './nodes/ComponentNode';
 import { useCanvasColorMode } from '@/canvas/useCanvasColorMode';
 import { useAlertStore } from '@/stores/alertStore';
@@ -194,6 +196,19 @@ export function VersionHistoryView({
 
   const allVersions = data?.pages.flatMap((p) => p.items) ?? [];
 
+  /** svc refuses with 422 to make a version live whose connections were deleted. The names of those steps. */
+  async function stepsWithoutConnection(err: unknown, versionId: string): Promise<string[]> {
+    if (!isAxiosError<{ errors?: ValidationError[] }>(err) || err.response?.status !== 422) return [];
+    const missing = (err.response.data?.errors ?? []).filter((e) => e.code === 'MISSING_REQUIRED_INPUT');
+    if (missing.length === 0) return [];
+    const version = await qc.fetchQuery(flowVersionQuery(orgId, flowId, versionId)).catch(() => null);
+    const nameOf = (nodeId: string) => {
+      const label = (version?.data.nodes.find((n) => n.id === nodeId)?.data as { label?: unknown } | undefined)?.label;
+      return (typeof label === 'string' && label.trim()) || nodeId;
+    };
+    return [...new Set(missing.map((e) => nameOf(e.nodeId)))];
+  }
+
   async function handleRevert(version: FlowVersionRowDTO): Promise<void> {
     setReverting(true);
     try {
@@ -201,8 +216,18 @@ export function VersionHistoryView({
       push({ variant: 'success', title: t('versions.revertSuccess', { version: version.versionNumber }) });
       await qc.invalidateQueries({ queryKey: flowQueryKey(orgId, flowId) });
       setRevertTarget(null);
-    } catch {
-      push({ variant: 'error', title: t('versions.revertFailed') });
+    } catch (err) {
+      const steps = await stepsWithoutConnection(err, version.flowVersionId);
+      push(
+        steps.length > 0
+          ? {
+              variant: 'error',
+              title: t('versions.revertRefused', { version: version.versionNumber }),
+              description: t('versions.revertNoConnection', { steps: steps.join(', ') }),
+              ttl: null,
+            }
+          : { variant: 'error', title: t('versions.revertFailed') },
+      );
     } finally {
       setReverting(false);
     }

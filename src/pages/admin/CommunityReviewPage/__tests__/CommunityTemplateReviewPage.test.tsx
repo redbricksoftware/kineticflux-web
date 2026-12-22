@@ -98,7 +98,7 @@ describe('the review of a community template (svc-107-02)', () => {
     svcHas([first, changed], conflict({ code: 'TEMPLATE_CONTENT_CHANGED' }));
     show();
     await userEvent.click(await approveButton());
-    expect(await screen.findByRole('alert')).toHaveTextContent(/changed after you opened it.*nothing was approved/i);
+    expect(await screen.findByRole('alert')).toHaveTextContent(/changed after you opened it.*your decision was not applied/i);
     expect(screen.getByText(/Send all to eve/)).toBeInTheDocument();
     expect(screen.queryByText(/Write to anna/)).not.toBeInTheDocument();
     expect(approvals).toHaveLength(1);
@@ -224,6 +224,23 @@ describe('the review of a community template (svc-107-02)', () => {
     await userEvent.type(within(dialog).getByLabelText(/reason/i), 'Contains a key');
     await userEvent.click(submit);
     expect(await screen.findByText(/the queue/)).toBeInTheDocument();
-    expect(rejections).toEqual([{ reason: 'Contains a key' }]);
+    expect(rejections).toEqual([{ reason: 'Contains a key', contentVersion: 'v1' }]);
+  });
+
+  it('does not reject content that nobody saw', async () => {
+    svcHas([first, { ...first, contentVersion: 'v2' }], conflict({ code: 'TEMPLATE_CONTENT_CHANGED' }));
+    show();
+    await userEvent.click(await screen.findByRole('button', { name: /^reject$/i }));
+    const dialog = await screen.findByRole('dialog');
+    await userEvent.type(within(dialog).getByLabelText(/reason/i), 'Contains a key');
+    await userEvent.click(within(dialog).getByRole('button', { name: /^reject$/i }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(/changed after you opened it.*your decision was not applied/i);
+  });
+
+  it('shows icon and gradient, also those of what is live next to an update', async () => {
+    svcHas([{ ...update, icon: 'cloud', gradient: 'from-red' }]);
+    show();
+    expect(await screen.findByRole('row', { name: 'Icon bolt cloud' })).toBeInTheDocument();
+    expect(screen.getByRole('row', { name: 'Color — from-red' })).toBeInTheDocument();
   });
 });
