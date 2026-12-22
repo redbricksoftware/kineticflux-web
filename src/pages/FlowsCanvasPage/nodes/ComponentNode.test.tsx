@@ -817,7 +817,7 @@ describe('ComponentNode — output preview eye + auto-reopen guard (roulette F5/
     expect(screen.getByTestId('output-preview-modal')).toBeInTheDocument();
   });
 
-  it('does NOT auto-reopen the preview when a cleared run is re-set by a new run (F5)', async () => {
+  it('does NOT auto-reopen the preview for a new run (F5)', async () => {
     const user = userEvent.setup();
     const { rerender } = render(
       <RunContextHarness activeFlowRunId="run-1" status="built">
@@ -830,16 +830,7 @@ describe('ComponentNode — output preview eye + auto-reopen guard (roulette F5/
     await user.click(screen.getByRole('button', { name: 'Preview output' }));
     expect(screen.getByTestId('output-preview-modal')).toBeInTheDocument();
 
-    // Run terminates → RunParamClearer drops the `run` param → activeFlowRunId null.
-    // The modal unmounts; the node stays mounted (no run-keyed remount in xyflow).
-    rerender(
-      <RunContextHarness activeFlowRunId={null} status="built">
-        <ComponentNode {...baseProps} data={{ componentId: 'adp.adp_api_request' }} />
-      </RunContextHarness>,
-    );
-    expect(screen.queryByTestId('output-preview-modal')).not.toBeInTheDocument();
-
-    // A NEW run re-sets activeFlowRunId while the vertex is still 'built'. The
+    // A NEW run takes the place of the finished one while the vertex is still 'built'. The
     // modal MUST stay closed — reopening requires an explicit eye click.
     rerender(
       <RunContextHarness activeFlowRunId="run-2" status="built">

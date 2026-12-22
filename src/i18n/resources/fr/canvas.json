@@ -114,6 +114,7 @@
   "run.loadFull": "Charger la sortie complète",
   "run.failed": "Échec",
   "run.timedOut": "Délai dépassé",
+  "run.clear": "Effacer les résultats de l’exécution",
   "run.errorModal.title": "Erreur d'exécution",
   "run.errorModal.loading": "Chargement…",
   "run.errorModal.failedToLoad": "Échec du chargement de l'erreur.",

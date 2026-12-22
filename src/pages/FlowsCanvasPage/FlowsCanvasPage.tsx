@@ -47,10 +47,10 @@ import { normalizeFlowForSave } from './normalizeFlowForSave';
 import { formatValidationError } from '@/lib/saveErrors';
 import type { ValidationError } from '@kineticflux/shared-dto/validators/types';
 import { RunEventsProvider, useRunNodeStatusContext, useRunLogsContext } from './runs/RunEventsContext';
-import { CANVAS_TERMINAL_RUN_STATUSES } from '@/lib/runStatus';
 import { applyRunStyledEdges } from './runs/runStyledEdges';
 import { LogPanel } from './runs/LogPanel';
 import { NodeEditorPanel } from './NodeEditorPanel';
+import { ClearRunButton } from './runs/ClearRunButton';
 import { RunErrorPill } from './runs/RunErrorPill';
 import { DiagnosisBanner } from './DiagnosisBanner';
 import { CanvasToolbarPill } from './toolbar/pill/CanvasToolbarPill';
@@ -881,8 +881,6 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
           manifests={manifestsById}
         >
         <CanvasRunControlsProvider value={runControlsValue}>
-        {/* Clear the ?run= param once the run reaches terminal status (finding #3) */}
-        <RunParamClearer activeFlowRunId={activeFlowRunId} setSearchParams={setSearchParams} />
         <div
           className="flex-1 relative"
           data-testid="flow-canvas-drop"
@@ -938,6 +936,7 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
                 onJumpToVertex={jumpToVertex}
               />
             )}
+            {activeFlowRunId && <ClearRunButton onClear={() => setSearchParams((prev) => { prev.delete('run'); return prev; }, { replace: true })} />}
             {/* AUTODIAG Task 8: "recommend a fix" banner — flow's latest run
                 failed AND a recent COMPLETED diagnosis exists. */}
             <DiagnosisBanner orgId={organizationId} flowId={flowId} />
@@ -1218,31 +1217,6 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
 function CanvasLogPanel({ selectedVertexId }: { selectedVertexId: string | null }) {
   const { logs } = useRunLogsContext();
   return <LogPanel logs={logs} selectedVertexId={selectedVertexId} />;
-}
-
-// ── RunParamClearer ──────────────────────────────────────────────────────────
-// Clears the ?run= search param once a run reaches a terminal status so that
-// stale completed-run affordances don't persist (finding #3).
-// Must be rendered INSIDE RunEventsProvider so it can read runStatus from context.
-// Uses isTerminalRunStatus from @/api/runs/runStatus (web-19-F2: no duplicated literal set).
-function RunParamClearer({
-  activeFlowRunId,
-  setSearchParams,
-}: {
-  activeFlowRunId: string | null;
-  setSearchParams: ReturnType<typeof useSearchParams>[1];
-}) {
-  const { runStatus } = useRunNodeStatusContext();
-  useEffect(() => {
-    if (!activeFlowRunId) return;
-    if (!CANVAS_TERMINAL_RUN_STATUSES.has(runStatus)) return;
-    setSearchParams((prev) => {
-      const next = new URLSearchParams(prev);
-      next.delete('run');
-      return next;
-    }, { replace: true });
-  }, [runStatus, activeFlowRunId, setSearchParams]);
-  return null;
 }
 
 // ── RunStyledEdges ────────────────────────────────────────────────────────────

@@ -1,13 +1,35 @@
 import { useQuery, type UseQueryResult, type UseQueryOptions } from '@tanstack/react-query';
 import type { FlowRunVertexResultDTO } from '@kineticflux/shared-dto/runs/flowRunVertexResult.dto';
+import { VertexResultStatusENUM } from '@kineticflux/shared-dto/enums/flowRunVertexResult.enum';
 import { client } from '@/api/client';
 
 export const vertexResultsQueryKey = (orgId: string, flowRunId: string) =>
   ['runs', orgId, flowRunId, 'vertex-results'] as const;
 
+// Per-vertex terminal statuses — the runner has finished reporting this
+// vertex (success, failure, or otherwise). BUILDING/PENDING mean the row is
+// still in flight — legitimate mid-run, but a sign of incomplete data once
+// the RUN itself has reached a terminal status.
+const VERTEX_TERMINAL_STATUSES: ReadonlySet<VertexResultStatusENUM> = new Set([
+  VertexResultStatusENUM.BUILT,
+  VertexResultStatusENUM.CACHED,
+  VertexResultStatusENUM.FAILED,
+  VertexResultStatusENUM.FAILED_HANDLED,
+  VertexResultStatusENUM.CANCELLED,
+  VertexResultStatusENUM.SKIPPED,
+  VertexResultStatusENUM.TIMED_OUT,
+]);
+
+export function isTerminalVertexResultStatus(status: VertexResultStatusENUM): boolean {
+  return VERTEX_TERMINAL_STATUSES.has(status);
+}
+
 export interface UseVertexResultsOptions {
   /** When false, the query is skipped entirely. Defaults to true. */
   enabled?: boolean;
+  /** For a run that has not ended. Its rows are partial, so they are kept apart from
+   *  the final ones, which are cached for good (web-005-02, web-056-01). */
+  live?: boolean;
   /** Overrides the default pendingEventSync-based polling policy (see
    *  `vertexResultsRefetchInterval`). RES-WEB-3b: the canvas's REST resync
    *  fallback needs its own poll cadence (every few seconds while its SSE
@@ -38,24 +60,30 @@ export type FlowRunVertexResultRow = FlowRunVertexResultDTO & { pendingEventSync
 // mid-write-convergence (`pendingEventSync: true`). Matches useRunSnapshot's
 // own run-status poll cadence (POLL_MS).
 const PENDING_EVENT_SYNC_POLL_MS = 3000;
+const MAX_UNFINISHED_FETCHES = 5;
 
 /**
  * Pure interval decision for `useVertexResults`, extracted (same shape as
  * `runsRefetchInterval` in `runStatus.ts`) so the policy is unit-testable
  * without mocking react-query's timer internals.
  *
- * Vertex results are otherwise terminal data (no refetch interval) — EXCEPT
- * while a row is `pendingEventSync: true`. That row's real status/timings
- * haven't landed yet (BUG-QA-5 write-convergence lag between the payload
- * writer and svc's run-events consumer), so polling continues until every
- * row has converged, then stops on its own. `undefined` (not yet loaded)
- * behaves the same as "no pending rows" — nothing to poll for yet.
+ * Vertex results are otherwise terminal data (no refetch interval), EXCEPT:
+ *  - while a row is `pendingEventSync: true`. That row's real status/timings haven't
+ *    landed yet (BUG-QA-5 write-convergence lag between the payload writer and svc's
+ *    run-events consumer), so polling continues until every row has converged;
+ *  - while there are no rows, or a step without an end: svc may still be writing them,
+ *    a moment after the run has ended. An old run has none, and an interrupted one
+ *    keeps such a step, so this is given up after `MAX_UNFINISHED_FETCHES`.
+ * `undefined` (not yet loaded) has nothing to poll for yet.
  */
 export function vertexResultsRefetchInterval(
   rows: readonly FlowRunVertexResultRow[] | undefined,
+  fetches: number,
 ): number | false {
-  const stillSyncing = rows?.some((r) => r.pendingEventSync === true) ?? false;
-  return stillSyncing ? PENDING_EVENT_SYNC_POLL_MS : false;
+  if (!rows) return false;
+  if (rows.some((r) => r.pendingEventSync === true)) return PENDING_EVENT_SYNC_POLL_MS;
+  const unfinished = rows.length === 0 || rows.some((r) => !isTerminalVertexResultStatus(r.status));
+  return unfinished && fetches < MAX_UNFINISHED_FETCHES ? PENDING_EVENT_SYNC_POLL_MS : false;
 }
 
 /**
@@ -75,7 +103,7 @@ export function useVertexResults(
 ): UseQueryResult<FlowRunVertexResultRow[], Error> {
   const enabled = options?.enabled !== undefined ? options.enabled : true;
   return useQuery({
-    queryKey: vertexResultsQueryKey(orgId, flowRunId),
+    queryKey: [...vertexResultsQueryKey(orgId, flowRunId), ...(options?.live ? ['live'] : [])],
     queryFn: async (): Promise<FlowRunVertexResultRow[]> => {
       const res = await client.get<FlowRunVertexResultRow[]>(
         `/organizations/${orgId}/runs/${flowRunId}/vertex-results`,
@@ -83,7 +111,7 @@ export function useVertexResults(
       return res.data;
     },
     enabled: Boolean(orgId && flowRunId) && enabled,
-    staleTime: Infinity,
-    refetchInterval: options?.refetchInterval ?? ((query) => vertexResultsRefetchInterval(query.state.data)),
+    staleTime: options?.live ? 0 : Infinity,
+    refetchInterval: options?.refetchInterval ?? ((query) => vertexResultsRefetchInterval(query.state.data, query.state.dataUpdateCount)),
   });
 }

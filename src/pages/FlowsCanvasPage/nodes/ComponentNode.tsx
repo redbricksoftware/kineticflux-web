@@ -87,13 +87,11 @@ export const ComponentNode = React.memo(function ComponentNode({
   const { isFailed, neverRuns, clear: clearFailed } = usePublishFailedContext();
   const publishFailed = isFailed(id);
 
-  // Close the output preview whenever the active run clears. RunParamClearer
-  // drops the `run` URL param on terminal, so activeFlowRunId goes falsy while
-  // this node stays mounted (xyflow has no run-keyed remount). Without this,
-  // previewOpen would survive the modal's unmount and a subsequent run
-  // re-setting activeFlowRunId would auto-reopen the modal with no user action.
+  // Close the output preview when the run is put away or another one takes its place.
+  // This node stays mounted then (xyflow has no run-keyed remount), so the preview
+  // would show, or open again for, a run that the user did not choose.
   useEffect(() => {
-    if (!activeFlowRunId) setPreviewOpen(false);
+    setPreviewOpen(false);
   }, [activeFlowRunId]);
 
   // ── Incoming-edges map ──────────────────────────────────────────────────────

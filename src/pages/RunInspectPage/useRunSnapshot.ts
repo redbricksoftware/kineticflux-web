@@ -1,9 +1,8 @@
 import { useMemo } from 'react';
 import { RunStatusENUM } from '@kineticflux/shared-dto/enums/flowRun.enum';
-import { VertexResultStatusENUM } from '@kineticflux/shared-dto/enums/flowRunVertexResult.enum';
 import type { FlowRun } from '@kineticflux/shared-dto/runs/flowRun.entity';
 import { useRun } from '@/api/runs/useRun';
-import { useVertexResults, type FlowRunVertexResultRow } from '@/api/runs/useVertexResults';
+import { isTerminalVertexResultStatus, useVertexResults, type FlowRunVertexResultRow } from '@/api/runs/useVertexResults';
 
 const TERMINAL_STATUSES: ReadonlySet<RunStatusENUM> = new Set([
   RunStatusENUM.SUCCEEDED,
@@ -17,24 +16,6 @@ const POLL_MS = 3000;
 /** True when the run has reached a terminal state and will not change further. */
 export function isTerminalRunStatus(status: RunStatusENUM | undefined): boolean {
   return status !== undefined && TERMINAL_STATUSES.has(status);
-}
-
-// Per-vertex terminal statuses — the runner has finished reporting this
-// vertex (success, failure, or otherwise). BUILDING/PENDING mean the row is
-// still in flight — legitimate mid-run, but a sign of incomplete data once
-// the RUN itself has reached a terminal status (see `incomplete` below).
-const VERTEX_TERMINAL_STATUSES: ReadonlySet<VertexResultStatusENUM> = new Set([
-  VertexResultStatusENUM.BUILT,
-  VertexResultStatusENUM.CACHED,
-  VertexResultStatusENUM.FAILED,
-  VertexResultStatusENUM.FAILED_HANDLED,
-  VertexResultStatusENUM.CANCELLED,
-  VertexResultStatusENUM.SKIPPED,
-  VertexResultStatusENUM.TIMED_OUT,
-]);
-
-function isTerminalVertexResultStatus(status: VertexResultStatusENUM): boolean {
-  return VERTEX_TERMINAL_STATUSES.has(status);
 }
 
 /**

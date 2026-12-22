@@ -498,19 +498,21 @@ export function useRunEvents(
   // the onclose handler above for the "reconnectOnClose:false clean-close"
   // case this also covers. Stops the instant SSE reports 'connected' or the
   // run reaches a terminal status, so a healthy stream never pays for it.
+  const ended = CANVAS_TERMINAL_RUN_STATUSES.has(state.runStatus);
   const resyncEnabled =
     Boolean(flowRunId) &&
-    !CANVAS_TERMINAL_RUN_STATUSES.has(state.runStatus) &&
+    !ended &&
     state.connectionStatus !== 'connected';
 
   const runResync = useRun(orgId, flowRunId ?? '', {
     enabled: resyncEnabled,
     refetchInterval: resyncEnabled ? RESYNC_POLL_MS : false,
   });
-  const vertexResync = useVertexResults(orgId, flowRunId ?? '', {
-    enabled: resyncEnabled,
-    refetchInterval: resyncEnabled ? RESYNC_POLL_MS : false,
-  });
+  // Once the run has ended, the final rows: the poll that learned of the end may have
+  // read the steps before their last events were written.
+  const vertexResync = useVertexResults(orgId, flowRunId ?? '', ended
+    ? { enabled: Boolean(flowRunId) && state.connectionStatus !== 'connected' }
+    : { live: true, enabled: resyncEnabled, refetchInterval: resyncEnabled ? RESYNC_POLL_MS : false });
 
   useEffect(() => {
     const runData = runResync.data;
