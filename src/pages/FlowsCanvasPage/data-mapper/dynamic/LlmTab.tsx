@@ -2,12 +2,8 @@ import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Textarea, Select, Input } from '@/components/ui';
 import type { LlmFieldConfigDTO } from '@kineticflux/shared-dto/components/data-mapper/dynamic-field.dto';
-
-const LLM_MODELS = [
-  { value: 'claude-sonnet-4-6', label: 'Claude Sonnet 4.6' },
-  { value: 'claude-haiku-4-5-20251001', label: 'Claude Haiku 4.5' },
-  { value: 'claude-opus-4-7', label: 'Claude Opus 4.7' },
-] as const;
+import { withTemperature } from '../defaults.js';
+import { LlmModelOptions } from '../LlmModelOptions.js';
 
 interface LlmTabProps {
   config: LlmFieldConfigDTO;
@@ -45,11 +41,7 @@ export function LlmTab({ config, onChange }: LlmTabProps) {
           value={config.model}
           onChange={(e) => onChange({ ...config, model: e.target.value })}
         >
-          {LLM_MODELS.map(({ value, label }) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
-          ))}
+          <LlmModelOptions current={config.model} />
         </Select>
       </div>
 
@@ -60,12 +52,8 @@ export function LlmTab({ config, onChange }: LlmTabProps) {
         <Input
           id={temperatureId}
           type="number"
-          value={config.temperature}
-          onChange={(e) => {
-            const n = parseFloat(e.target.value);
-            // R3 finding #5: NaN-guard — fall back to 0.2 when blank/invalid
-            onChange({ ...config, temperature: Number.isNaN(n) ? 0.2 : n });
-          }}
+          value={config.temperature ?? ''}
+          onChange={(e) => onChange(withTemperature(config, e.target.value))}
           min={0}
           max={1}
           step={0.05}

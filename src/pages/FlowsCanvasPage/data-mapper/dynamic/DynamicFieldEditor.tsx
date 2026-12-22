@@ -4,6 +4,7 @@ import { IconButton, Input, Select, Textarea, Tabs, TabList, Tab, TabPanels, Tab
 import { X } from 'lucide-react';
 import type { DynamicFieldDTO } from '@kineticflux/shared-dto/components/data-mapper/dynamic-field.dto';
 import type { SchemaTreeDTO } from '@kineticflux/shared-dto/components/data-mapper/schema-tree.dto';
+import { DEFAULT_LLM_MODEL } from '../defaults.js';
 import { TemplateTab } from './TemplateTab.js';
 import { LlmTab } from './LlmTab.js';
 
@@ -24,8 +25,7 @@ const EMPTY_TEMPLATE = { tokens: [] };
 const EMPTY_LLM = {
   prompt: '',
   bindings: [] as string[],
-  model: 'claude-sonnet-4-6',
-  temperature: 0.2,
+  model: DEFAULT_LLM_MODEL,
 };
 
 export function DynamicFieldEditor({
