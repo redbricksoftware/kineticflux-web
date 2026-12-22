@@ -33,7 +33,7 @@ export function httpStatusOf(err: unknown): number | undefined {
  * Non-string entries are dropped, so a nested object still never reaches the
  * UI. Returns undefined when the body carries nothing usable.
  */
-function serverMessageOf(err: unknown): string | undefined {
+export function serverMessageOf(err: unknown): string | undefined {
   if (!isAxiosError(err)) return undefined;
   const data: unknown = err.response?.data;
   if (data === null || typeof data !== 'object') return undefined;

@@ -97,6 +97,7 @@
   "wizard.recover.step1.title": "À utiliser uniquement lorsque T_org est perdu",
   "wizard.recover.step1.body": "La récupération effectue une rotation immédiate de votre jeton. Les anciennes parts sont invalidées. Pour une rotation de routine, utilisez Rotation à la place.",
   "wizard.recover.step2.title": "Parts de récupération",
+  "wizard.recover.errors.wrongShares": "Ces parts n'ouvrent pas le coffre-fort. Vérifiez chacune d'elles et qu'elles viennent toutes du jeu le plus récent.",
   "wizard.recover.step2.shareLabel": "Part n° {{i}}",
   "wizard.recover.step2.addShare": "Ajouter une autre part",
   "shareCollector.addShareAria": "Ajouter une autre part",

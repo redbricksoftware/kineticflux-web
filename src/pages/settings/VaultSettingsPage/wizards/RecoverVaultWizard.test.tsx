@@ -66,6 +66,34 @@ describe('RecoverVaultWizard', () => {
     );
   });
 
+  // svc answers 422 only when the shares do not open the vault.
+  it.each([
+    ['an outage', () => HttpResponse.error(), /network|connection|reach/i],
+    ['a server error', () => new HttpResponse(null, { status: 500 }), /server/i],
+    ['a running rotation', () => HttpResponse.json({ message: 'ROTATION_IN_PROGRESS' }, { status: 409 }), /a rotation is currently in progress/i],
+    ['a refused token', () => HttpResponse.json({ message: 'The new token is too weak' }, { status: 400 }), /the new token is too weak/i],
+  ])('does not blame the shares for %s, and lets the person try again with them', async (_name, answer, says) => {
+    const bodies: unknown[] = [];
+    server.use(
+      http.post('/organizations/:orgId/vault/recover', async ({ request }) => {
+        bodies.push(await request.json());
+        return answer();
+      }),
+    );
+    renderWiz();
+    const go = () => userEvent.click(screen.getAllByRole('button', { name: /continue/i })[0]!);
+    await go();
+    await userEvent.type(screen.getAllByRole('textbox')[0]!, 'ONE');
+    await userEvent.type(screen.getAllByRole('textbox')[1]!, 'TWO');
+    await go();
+    await go();
+    await userEvent.click(screen.getByRole('button', { name: /^recover$/i }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(says);
+    expect(screen.queryByText(/shares do not/i)).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /^recover$/i }));
+    await waitFor(() => expect(bodies).toEqual([{ shares: ['ONE', 'TWO'] }, { shares: ['ONE', 'TWO'] }]));
+  });
+
   it('returns to step 2 with inline error on 422', async () => {
     server.use(
       http.post('/organizations/:orgId/vault/recover', () =>
@@ -102,7 +130,7 @@ describe('RecoverVaultWizard', () => {
     // should land back on step 2 with an error message
     await waitFor(() =>
       expect(
-        screen.getByText(/wizard\.common\.errors\.canaryMismatch|didn't match|invalid/i),
+        screen.getByText(/these shares do not open the vault/i),
       ).toBeInTheDocument(),
     );
 

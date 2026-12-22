@@ -98,6 +98,7 @@
   "wizard.recover.step1.title": "Use only when T_org is lost",
   "wizard.recover.step1.body": "Recovery rotates your token immediately. Old shares are invalidated. For routine rotation use Rotate instead.",
   "wizard.recover.step2.title": "Recovery shares",
+  "wizard.recover.errors.wrongShares": "These shares do not open the vault. Check each one, and that all are from the newest set.",
   "wizard.recover.step2.shareLabel": "Share #{{i}}",
   "wizard.recover.step2.addShare": "Add another share",
   "shareCollector.addShareAria": "Add another share",

@@ -98,6 +98,7 @@
   "wizard.recover.step1.title": "Úsalo solo cuando T_org se haya perdido",
   "wizard.recover.step1.body": "La recuperación rota tu token de inmediato. Las partes antiguas se invalidan. Para rotación de rutina usa Rotar.",
   "wizard.recover.step2.title": "Partes de recuperación",
+  "wizard.recover.errors.wrongShares": "Estas partes no abren la bóveda. Comprueba cada una y que todas sean del conjunto más reciente.",
   "wizard.recover.step2.shareLabel": "Parte n.º {{i}}",
   "wizard.recover.step2.addShare": "Agregar otra parte",
   "shareCollector.addShareAria": "Agregar otra parte",

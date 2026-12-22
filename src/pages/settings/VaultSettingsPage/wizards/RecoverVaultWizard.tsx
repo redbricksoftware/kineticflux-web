@@ -7,6 +7,7 @@ import {
   CancelButton,
 } from '@/components/ui';
 import { useRecoverVault, type RecoverVaultResponse } from '@/api/orgVault';
+import { httpStatusOf, messageFor, serverMessageOf } from '@/lib/httpError';
 import { useAlertStore } from '@/stores/alertStore';
 import { TokenInputWithStrengthMeter, type TokenValidity } from '../components/TokenInputWithStrengthMeter';
 import { ShareCollectorList } from '../components/ShareCollectorList';
@@ -32,9 +33,11 @@ export function RecoverVaultWizard({ open, orgId, minShares, maxShares, onClose 
   const [newValidity, setNewValidity] = useState<TokenValidity>({ valid: false, length: 0, score: 0 });
   const [response, setResponse] = useState<RecoverVaultResponse | null>(null);
   const [sharesError, setSharesError] = useState(false);
+  const [otherError, setOtherError] = useState<string | null>(null);
 
   async function submit() {
     setSharesError(false);
+    setOtherError(null);
     setStep(5);
     try {
       const filled = shares.filter((s) => s.length > 0);
@@ -44,9 +47,16 @@ export function RecoverVaultWizard({ open, orgId, minShares, maxShares, onClose 
       });
       setResponse(r);
       setStep(6);
-    } catch {
-      setSharesError(true);
-      setStep(2);
+    } catch (err) {
+      // 422 is svc's answer to shares that do not open the vault, and to nothing else.
+      if (httpStatusOf(err) === 422) {
+        setSharesError(true);
+        setStep(2);
+      } else {
+        const rotating = serverMessageOf(err) === 'ROTATION_IN_PROGRESS';
+        setOtherError(rotating ? t('wizard.common.errors.rotationInProgress') : messageFor(err, t));
+        setStep(4); // where the same shares can be sent again
+      }
     }
   }
 
@@ -88,7 +98,7 @@ export function RecoverVaultWizard({ open, orgId, minShares, maxShares, onClose 
       )}
       {step === 4 && (
         <>
-          <SecondaryButton onClick={() => setStep(3)}>{t('wizard.common.back')}</SecondaryButton>
+          <SecondaryButton onClick={() => { setOtherError(null); setStep(3); }}>{t('wizard.common.back')}</SecondaryButton>
           <PrimaryButton onClick={submit}>{t('wizard.recover.cta')}</PrimaryButton>
         </>
       )}
@@ -115,7 +125,7 @@ export function RecoverVaultWizard({ open, orgId, minShares, maxShares, onClose 
               onChange={setShares}
             />
             {sharesError && (
-              <div className="text-xs text-red-600 dark:text-red-400">{t('wizard.common.errors.canaryMismatch')}</div>
+              <div className="text-xs text-red-600 dark:text-red-400">{t('wizard.recover.errors.wrongShares')}</div>
             )}
           </>
         )}
@@ -157,6 +167,9 @@ export function RecoverVaultWizard({ open, orgId, minShares, maxShares, onClose 
           <>
             <p className="text-sm font-semibold">{t('wizard.recover.step4.title')}</p>
             <p className="text-sm">{t('wizard.recover.step4.warning')}</p>
+            {otherError && (
+              <div role="alert" className="text-xs text-red-600 dark:text-red-400">{otherError}</div>
+            )}
           </>
         )}
 
