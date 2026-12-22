@@ -110,6 +110,14 @@ describe('MemberOrgSwitcherModal', () => {
     expect(screen.getByText(/Couldn't load organizations/i)).toBeInTheDocument();
   });
 
+  it('still lets one switch when the names could not be loaded (web-011-01)', () => {
+    mockUseMyOrgs.mockReturnValue({ orgs: [{ organizationId: 'org-2', name: 'org-2', slug: '' }], isLoading: false, isError: true });
+    renderModal({ open: true, onClose, currentOrgId: 'org-1' });
+    expect(screen.getByText(/Couldn't load organizations/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('option', { name: 'org-2' }));
+    expect(mockSetExplicitOrgId).toHaveBeenCalledWith('org-2');
+  });
+
   it('shows empty state when orgs list is empty', () => {
     mockUseMyOrgs.mockReturnValue({ orgs: [], isLoading: false, isError: false });
     renderModal({ open: true, onClose, currentOrgId: 'org-1' });
