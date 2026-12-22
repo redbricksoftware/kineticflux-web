@@ -107,7 +107,7 @@ describe('ResetPasswordPage', () => {
   });
 
   it('shows inline error on 400 (invalid/expired token)', async () => {
-    postSpy.mockRejectedValueOnce({ response: { status: 400, data: { message: 'Token expired' } } });
+    postSpy.mockRejectedValueOnce({ response: { status: 400, data: { statusCode: 400, message: 'Bad Request' } } });
     const user = userEvent.setup();
     renderPage();
     await user.type(screen.getByLabelText(/^new password$/i), 'correct-horse-battery-staple-92');
@@ -116,5 +116,19 @@ describe('ResetPasswordPage', () => {
     await waitFor(() => {
       expect(screen.getByRole('alert')).toBeInTheDocument();
     });
+  });
+
+  // svc's words from src/auth/utils/passwordStrength.util.ts: it also knows the
+  // person's name and email, so it can refuse what this page let through.
+  it('does not blame the link when svc finds the password too easy for this account', async () => {
+    postSpy.mockRejectedValueOnce({
+      response: { status: 400, data: { message: 'Password must be at least 12 characters and not easily guessable (zxcvbn score >= 3).' } },
+    });
+    const user = userEvent.setup();
+    renderPage();
+    await user.type(screen.getByLabelText(/^new password$/i), 'correct-horse-battery-staple-92');
+    await user.type(screen.getByLabelText(/confirm new password/i), 'correct-horse-battery-staple-92');
+    await user.click(screen.getByRole('button', { name: /update password/i }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(/leave out your name and email/i);
   });
 });

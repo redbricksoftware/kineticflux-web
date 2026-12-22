@@ -1,7 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { isValidElement, type ReactElement } from 'react';
 import { PermissionENUM } from '@kineticflux/shared-dto/enums/index';
+import { matchRoutes } from 'react-router';
 import { router } from '@/app/routes';
+import { ResetPasswordPage } from '@/pages/ResetPasswordPage/ResetPasswordPage';
 import { RequirePermission } from '@/auth/guards/RequirePermission';
 
 /**
@@ -34,6 +36,7 @@ const EXEMPT_PATHS = new Set<string>([
   '/login',
   '/auth/forgot-password',
   '/auth/reset-password',
+  '/reset', // the same page, at the path svc puts in its emails
   '/403', // NotAuthorized page itself.
   // PL-1 (Task 9): operates on the signed-in user's own credentials (no
   // :orgId, no cross-tenant rows) — RequireAuth alone is sufficient, same
@@ -304,6 +307,11 @@ describe('routes.tsx permission-guard coverage', () => {
 });
 
 describe('routes.tsx guards demand the RIGHT permission', () => {
+  it('serves the link in the emails of svc: /reset?token=<userId>.<code>', () => {
+    const match = matchRoutes(router.routes, '/reset?token=u.c')?.at(-1);
+    expect((match?.route as { element?: ReactElement }).element?.type).toBe(ResetPasswordPage);
+  });
+
   it('declares an expected permission for every guarded data route', () => {
     // A guarded route absent from EXPECTED_PERMISSIONS is a route whose gate
     // nobody has written down — the map is total by design.
