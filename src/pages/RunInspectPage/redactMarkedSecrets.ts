@@ -7,7 +7,7 @@
  * In prose the same words stand before ordinary text ("Invalid password: must
  * be…"), so after a colon an unquoted value counts only if it is no plain word.
  */
-import { isTokenCountKey, splitKeyWords } from '@/lib/redactCredentials';
+import { isHarmlessTokenKey, splitKeyWords } from '@/lib/redactCredentials';
 
 const REDACTED = '[redacted]';
 
@@ -16,6 +16,15 @@ const PRIVATE_KEY = /-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?(?:-----END [A-Z 
 // A password may hold a raw `@`, or a raw `/` unless it reads as `host:port/`.
 const URL_PASSWORD =
   /([a-z][a-z0-9+.-]{1,30}:\/\/[^\s/?#"'<>@:]{0,200}:)(?:[^\s/?#"'<>]{1,400}|(?!\d{1,5}[/?#])[^\s?#"'<>@]{1,400})@/gi;
+
+/** Webhook addresses: whoever has one can post, so the part that nobody can guess is the secret. */
+const SLASH = String.raw`\\{0,8}/`;
+const WEBHOOK_URLS = [
+  String.raw`(hooks\.slack(?:-gov)?\.com${SLASH}(?:services|workflows|triggers)${SLASH})(?:${SLASH}|[\w-])+`,
+  String.raw`(${SLASH}bot\d{1,20}:)[\w-]+`, // Telegram, also on a server of one's own
+  String.raw`(discord(?:app)?\.com${SLASH}api${SLASH}(?:v\d{1,3}${SLASH})?webhooks${SLASH}\d{1,20}${SLASH})[\w-]+`,
+  String.raw`(\.webhook\.office\.com${SLASH}webhookb2${SLASH})(?:${SLASH}|[\w@-])+`,
+].map((source) => new RegExp(source, 'gi'));
 
 const COOKIE = /(?<![\w-])((?:set-)?cookie\\*["']?[ \t]*:[ \t]*(?:\\*["'])?)(?=[^\s=;,]{1,200}=)[^\r\n"'\\]+/gi;
 
@@ -40,6 +49,8 @@ const SECRET_KEY_KINDS = new Set(['api', 'access', 'account', 'encryption', 'mas
 const NO_SECRET = /^(?:null|undefined|none|nil|true|false|\*+|\[redacted\].*|\{\{.*|\$[A-Z_{(].*|%[A-Z_]+%)$/is;
 
 const isWord = (value: string) => /^[A-Za-z]?[a-z]+$/.test(value);
+/** What a parser quotes after "unexpected token:", a word of the language or its punctuation. */
+const isSyntax = (value: string) => /^(?:[a-z]{1,20}|[^a-z0-9]{1,3})$/i.test(value);
 const hasLetterAndDigit = (value: string) => /[a-z]/i.test(value) && /\d/.test(value);
 
 function matchAt(rx: RegExp, text: string, at: number): RegExpExecArray | null {
@@ -72,7 +83,7 @@ function redactAfter(text: string, marker: RegExp, endOf: (match: RegExpMatchArr
 }
 
 function isSecretKey(key: string, separator: string): boolean {
-  if (isTokenCountKey(key)) return false;
+  if (isHarmlessTokenKey(key)) return false;
   const words = splitKeyWords(key);
   const last = words.at(-1) ?? '';
   if (ALWAYS_SECRET.test(last)) return true;
@@ -108,10 +119,16 @@ function endOfAssigned(text: string, match: RegExpMatchArray, at: number): numbe
   if (!isSecretKey(key!, separator!)) return undefined;
   if (quote !== undefined) {
     const end = endOfQuoted(text, at, quote);
-    return NO_SECRET.test(text.slice(at, end)) ? undefined : end;
+    const quoted = text.slice(at, end);
+    if (NO_SECRET.test(quoted)) return undefined;
+    // `unexpected token: 'FROM'`, but not `{ token: 'abc' }`.
+    const inProse = separator === ':' && keyQuote === undefined && /^tokens?$/i.test(key!) && /[a-z] $/i.test(text.slice(Math.max(0, match.index! - 2), match.index));
+    return inProse && isSyntax(quoted) ? undefined : end;
   }
   let value = matchAt(UNQUOTED_VALUE, text, at)?.[0] ?? '';
   if (value === '' || NO_SECRET.test(value)) return undefined;
+  // A list or an object, such as the messages of a refused form: {"password":["is too short"]}.
+  if (/^[[{][[{\]}\\]*,?$/.test(value)) return undefined;
   // In `…;Password=two words;…` only the semicolon ends the value.
   if (separator === '=' && text[match.index! - 1] === ';') return at + /^[^;"'\r\n]*/.exec(text.slice(at, at + 400))![0].length;
   value = value.replace(/[,.)\]}]{1,10}$/, '');
@@ -124,6 +141,7 @@ export function redactMarkedSecrets(text: string): string {
     .replace(PRIVATE_KEY, REDACTED)
     .replace(URL_PASSWORD, `$1${REDACTED}@`)
     .replace(COOKIE, `$1${REDACTED}`);
+  for (const url of WEBHOOK_URLS) out = out.replace(url, `$1${REDACTED}`);
   const afterHeaders = out;
   out = redactAfter(afterHeaders, AUTHORIZATION, (match, at) => endOfAuthorization(afterHeaders, match[1], at));
   out = out.replace(BASIC, (whole, encoded: string) => (isBasicCredential(encoded) ? REDACTED : whole));

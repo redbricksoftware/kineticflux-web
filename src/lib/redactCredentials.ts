@@ -67,6 +67,14 @@ export function isTokenCountKey(key: string): boolean {
   return words.some((word) => TOKEN_COUNT_QUANTIFIERS.has(word));
 }
 
+/** Words that make of a `…token` the place in a list to go on from: `nextPageToken`, `continuation-token`. */
+const PAGE_TOKEN_WORDS = new Set(['page', 'next', 'continuation', 'cursor', 'pagination']);
+
+/** A key whose last word is `token(s)`, but which holds no credential: a count, or the next page. */
+export function isHarmlessTokenKey(key: string): boolean {
+  return isTokenCountKey(key) || (/token$/i.test(key) && PAGE_TOKEN_WORDS.has(splitKeyWords(key).at(-2) ?? ''));
+}
+
 /** Returns true for plain object literals (not class instances, not null). */
 export function isPlainObject(value: unknown): value is Record<string, unknown> {
   if (value === null || typeof value !== 'object') return false;
@@ -81,7 +89,7 @@ export function redactCredentials(value: unknown): unknown {
   if (isPlainObject(value)) {
     const out: Record<string, unknown> = {};
     for (const key of Object.keys(value)) {
-      if (SENSITIVE_KEY_PATTERN.test(key) && !isTokenCountKey(key)) {
+      if (SENSITIVE_KEY_PATTERN.test(key) && !isHarmlessTokenKey(key)) {
         out[key] = REDACTED;
       } else {
         out[key] = redactCredentials(value[key]);

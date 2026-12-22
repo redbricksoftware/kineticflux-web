@@ -281,6 +281,17 @@ describe('secrets marked by what stands around them', () => {
     ['{"user":"bob","password":"hunter2"}', '{"user":"bob","password":"[redacted]"}'],
     ['{\\"clientSecret\\": \\"abc\\", \\"a\\": 1}', '{\\"clientSecret\\": \\"[redacted]\\", \\"a\\": 1}'],
     ['password: hunter2, user: bob', 'password: [redacted], user: bob'],
+    ["config { password: 'letmein', token: 'abc' }", "config { password: '[redacted]', token: '[redacted]' }"],
+    ["login with token: 'abc123' refused", "login with token: '[redacted]' refused"],
+    // URLs that are a secret themselves
+    ['POST https://hooks.slack.com/services/T01/B02/abcDEF123, 404', 'POST https://hooks.slack.com/services/[redacted], 404'],
+    ['{"url":"https:\\/\\/hooks.slack.com\\/services\\/T01\\/B02\\/abc","a":1}', '{"url":"https:\\/\\/hooks.slack.com\\/services\\/[redacted]","a":1}'],
+    [String.raw`"see https://hooks.slack.com/services/T01/B02/abc\nNext line"`, String.raw`"see https://hooks.slack.com/services/[redacted]\nNext line"`],
+    ['https://hooks.slack.com/triggers/E01/12/abc failed', 'https://hooks.slack.com/triggers/[redacted] failed'],
+    ['https://api.telegram.org/bot123456:AAEhBP0av-28_x/sendMessage?chat_id=1', 'https://api.telegram.org/bot123456:[redacted]/sendMessage?chat_id=1'],
+    ['https://api.telegram.org/file/bot123456:AAEhBP0av/a.png', 'https://api.telegram.org/file/bot123456:[redacted]/a.png'],
+    ['https://discord.com/api/v10/webhooks/1234/abc-DEF_1?wait=true', 'https://discord.com/api/v10/webhooks/1234/[redacted]?wait=true'],
+    ['https://acme.webhook.office.com/webhookb2/a1@b2/IncomingWebhook/c3/d4 gone', 'https://acme.webhook.office.com/webhookb2/[redacted] gone'],
     ['-----BEGIN RSA PRIVATE KEY-----\nMIIE\n-----END RSA PRIVATE KEY----- end', '[redacted] end'],
     ['-----BEGIN PRIVATE KEY-----\nMIIE cut off', '[redacted]'],
   ])('%s', (text, expected) => {
@@ -293,6 +304,13 @@ describe('secrets marked by what stands around them', () => {
     'The token: expired. Sign in again.',
     'Unexpected token: } at line 4',
     'token = null and password=undefined',
+    "syntax error: unexpected token: 'FROM' at line 3",
+    'Parse error, unexpected token: "}" and unexpected token: \'end\'',
+    `{"password":["can't be blank","is too short"],"token":["invalid"]}`,
+    '{\\"password\\": [\\"is too short\\"], \\"secret\\": {}}',
+    '{"nextPageToken":"CAUQAA","NextToken":"abc1","a":1}',
+    'GET /v1/items?pageToken=CAUQAA&page_token=b2&continuation-token=c3&limit=5',
+    'https://api.slack.com/messaging/webhooks and https://hooks.slack.com/services/ and https://core.telegram.org/bots/api',
     'if (token === stored) return',
     'secret={{ secrets.db }} password=*** password=<your password>',
     'max_tokens=4096 total_tokens: 812 promptTokens=5',
@@ -316,9 +334,15 @@ describe('secrets marked by what stands around them', () => {
     });
   });
 
+  it('shows in a tool payload where the next page starts, which is no credential', () => {
+    const payload = { nextPageToken: 'CAUQAA', 'continuation-token': 'c3', items: [] };
+    expect(redactToolPayload(payload)).toEqual(payload);
+    expect(redactToolPayload({ pageAccessToken: 'x', nextSecret: 'y' })).toEqual({ pageAccessToken: '[redacted]', nextSecret: '[redacted]' });
+  });
+
   it('stays fast on long text that almost matches', () => {
     const start = performance.now();
-    for (const piece of ['a://b:', 'password', 'Cookie: a', '-----BEGIN PRIVATE KEY-----', 'x-y_z.', 'Authorization: ', '"token":"\\']) redactRunText(piece.repeat(20_000));
+    for (const piece of ['a://b:', 'password', 'Cookie: a', '-----BEGIN PRIVATE KEY-----', 'x-y_z.', 'Authorization: ', '"token":"\\', '\\', '/bot1', 'hooks.slack.com/services/']) redactRunText(piece.repeat(20_000));
     expect(performance.now() - start).toBeLessThan(3_000);
   });
 });
