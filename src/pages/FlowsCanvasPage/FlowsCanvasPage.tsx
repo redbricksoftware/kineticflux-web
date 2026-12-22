@@ -1305,7 +1305,7 @@ export function FlowsCanvasPage({ flowIdOverride, mode }: FlowsCanvasPageProps =
   const flowId = flowIdOverride ?? id;
   if (!flowId) return <div role="alert">{t('canvas.missingFlowId')}</div>;
   return (
-    <WebhookSecretCacheProvider>
+    <WebhookSecretCacheProvider flowId={flowId}>
       <ReactFlowProvider>
         <FlowsCanvasInner flowId={flowId} mode={mode} />
       </ReactFlowProvider>

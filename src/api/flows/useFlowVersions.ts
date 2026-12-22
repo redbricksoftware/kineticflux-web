@@ -1,6 +1,10 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { FlowVersionDetailDTO, FlowVersionRowDTO } from '@kineticflux/shared-dto/runs/flowVersion.entity';
 import { client } from '@/api/client';
+import { flowTriggersQueryKey } from '@/api/triggers';
+import { secretEntries } from '@/canvas/triggerSecretHandover';
+import { useWebhookSecretCacheOptional } from '@/canvas/WebhookSecretCacheContext';
+import type { FlowWithTriggerSecrets } from './types';
 import { clearReseedIntent, markReseedIntent } from '@/lib/canvasReseedIntent';
 import { flowQueryKey } from './useFlow';
 import { flowsQueryKey } from './useListFlows';
@@ -50,10 +54,12 @@ type RevertPayload = {
   publishedVersionId: string;
   publishedVersionNumber: number;
   publishedAt: string;
+  triggerSecrets?: FlowWithTriggerSecrets['triggerSecrets'];
 };
 
 export function useRevertFlow(orgId: string, flowId: string) {
   const qc = useQueryClient();
+  const cache = useWebhookSecretCacheOptional();
   const mutation = useMutation<RevertPayload, Error, string>({
     // Declared in onMutate, before the request goes out, so the intent is on
     // record no matter how fast the invalidation below turns into a refetch.
@@ -74,7 +80,9 @@ export function useRevertFlow(orgId: string, flowId: string) {
     // to authorize replacing the canvas if that version id later arrives from
     // some other cause.
     onError: () => clearReseedIntent(flowId),
-    onSuccess: () => {
+    onSuccess: (data) => {
+      cache?.bulkSet(secretEntries(data.triggerSecrets));
+      void qc.invalidateQueries({ queryKey: flowTriggersQueryKey(orgId, flowId) });
       void qc.invalidateQueries({ queryKey: flowQueryKey(orgId, flowId) });
       void qc.invalidateQueries({ queryKey: flowsQueryKey(orgId) });
       void qc.invalidateQueries({ queryKey: ['flowVersions', orgId, flowId] });

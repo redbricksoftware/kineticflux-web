@@ -19,6 +19,7 @@ import { flowQueryKey } from './useFlow';
 import { flowsQueryKey } from './useListFlows';
 import type { FlowWithTriggerSecrets } from './types';
 import { useWebhookSecretCacheOptional } from '@/canvas/WebhookSecretCacheContext';
+import { secretEntries } from '@/canvas/triggerSecretHandover';
 import { flowTriggersQueryKey } from '@/api/triggers';
 import { flowComponentDriftQueryKey } from './useFlowComponentDrift';
 import { orgFlowDriftSummaryQueryKey } from './useOrgFlowDriftSummary';
@@ -36,14 +37,7 @@ export function useUpdateFlow(orgId: string, flowId: string) {
       return res.data;
     },
     onSuccess: (data) => {
-      if (data.triggerSecrets && cache) {
-        const entries = Object.entries(data.triggerSecrets).map(([vertexId, secrets]) => ({
-          vertexId,
-          signingSecret: secrets.signingSecret,
-          pollingSecret: secrets.pollingSecret,
-        }));
-        cache.bulkSet(entries);
-      }
+      cache?.bulkSet(secretEntries(data.triggerSecrets));
       void qc.invalidateQueries({ queryKey: flowQueryKey(orgId, flowId) });
       void qc.invalidateQueries({ queryKey: flowsQueryKey(orgId) });
       void qc.invalidateQueries({ queryKey: flowTriggersQueryKey(orgId, flowId) });
