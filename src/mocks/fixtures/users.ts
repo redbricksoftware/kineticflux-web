@@ -8,7 +8,7 @@ export interface MockUser {
   notificationPreferences: Record<string, unknown>;
   createdAt: string;
   updatedAt: string;
-  password: string; // mock-only; default 'password' for everyone
+  password: string | null; // mock-only; 'password' for everyone, null until they set one
 }
 
 export const MOCK_PASSWORD = 'password';

@@ -48,8 +48,14 @@ export interface ListUsersParams {
 export interface CreateUserPayload {
   emailOrUserName: string;
   name: string;
-  temporaryPassword: string;
 }
+
+/** Whether the email with the link to set a password went out (D35). */
+export interface SetPasswordLinkResult {
+  setPasswordLinkSent: boolean;
+}
+
+export type CreatedUser = AdminUserSummary & SetPasswordLinkResult;
 
 export interface UpdateUserPayload {
   name?: string;

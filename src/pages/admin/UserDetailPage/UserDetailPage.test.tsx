@@ -58,4 +58,27 @@ describe('UserDetailPage', () => {
     await waitFor(() => expect(alerts()).toHaveLength(1));
     expect(alerts()[0]?.title).toMatch(/last active owner or admin/i);
   });
+
+  it.each([
+    ['sent', () => HttpResponse.json({ setPasswordLinkSent: true }), 'success', 'Link sent to jane@acme.com'],
+    ['not sent', () => HttpResponse.json({ setPasswordLinkSent: false }), 'error', /could not be sent/i],
+    [
+      'not needed',
+      () => HttpResponse.json({ code: 'PASSWORD_ALREADY_SET', message: 'raw' }, { status: 409 }),
+      'error',
+      /already set a password/i,
+    ],
+  ])('sends the link to set a password again: %s', async (_what, answer, variant, title) => {
+    server.use(http.post(`/admin/users/${USER_ID}/set-password-link`, answer));
+    await renderPage();
+    await userEvent.click(screen.getByRole('button', { name: 'Send link again' }));
+    await waitFor(() => expect(alerts()).toHaveLength(1));
+    expect(alerts()[0]).toMatchObject({ variant, title: typeof title === 'string' ? title : expect.stringMatching(title) });
+  });
+
+  it('offers no link for a deactivated account, where it would not work', async () => {
+    server.use(http.get(`/admin/users/${USER_ID}`, () => HttpResponse.json({ ...jane, isAccountActive: false })));
+    await renderPage();
+    expect(screen.getByRole('button', { name: 'Send link again' })).toBeDisabled();
+  });
 });

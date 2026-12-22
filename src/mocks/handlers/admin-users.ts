@@ -1,6 +1,6 @@
 import { http, HttpResponse } from 'msw';
 import { PermissionENUM, RoleENUM } from '@kineticflux/shared-dto/enums/index';
-import { mockUsers, MOCK_PASSWORD, type MockUser } from '../fixtures/users';
+import { mockUsers, type MockUser } from '../fixtures/users';
 import { mockMemberships, type MockMembership } from '../fixtures/memberships';
 import { ROLE_PERMISSIONS } from '../fixtures/permissions';
 
@@ -169,10 +169,13 @@ export const adminUsersHandlers = [
     const body = (await request.json()) as {
       emailOrUserName: string;
       name: string;
-      temporaryPassword: string;
+      temporaryPassword?: string;
     };
-    if (!body.emailOrUserName || !body.name || !body.temporaryPassword) {
+    if (!body.emailOrUserName || !body.name) {
       return HttpResponse.json({ message: 'Missing fields' }, { status: 400 });
+    }
+    if (body.temporaryPassword) {
+      return HttpResponse.json({ message: 'temporaryPassword is no longer accepted' }, { status: 400 });
     }
     if (mockUsers.some((u) => u.emailOrUserName === body.emailOrUserName)) {
       return HttpResponse.json({ message: 'Email already in use' }, { status: 409 });
@@ -188,10 +191,21 @@ export const adminUsersHandlers = [
       notificationPreferences: {},
       createdAt: now,
       updatedAt: now,
-      password: body.temporaryPassword || MOCK_PASSWORD,
+      password: null,
     };
     mockUsers.push(newUser);
-    return HttpResponse.json(toUserSummary(newUser), { status: 201 });
+    return HttpResponse.json({ ...toUserSummary(newUser), setPasswordLinkSent: true }, { status: 201 });
+  }),
+
+  http.post('/admin/users/:userId/set-password-link', ({ request, params }) => {
+    const auth = authorize(request);
+    if (!auth.ok) return authError(auth);
+    const u = mockUsers.find((x) => x.userId === String(params.userId));
+    if (!u) return HttpResponse.json({ message: 'Not found' }, { status: 404 });
+    if (u.password !== null) {
+      return HttpResponse.json({ code: 'PASSWORD_ALREADY_SET', message: 'This person has set a password.' }, { status: 409 });
+    }
+    return HttpResponse.json({ setPasswordLinkSent: true });
   }),
 
   http.patch('/admin/users/:userId', async ({ request, params }) => {

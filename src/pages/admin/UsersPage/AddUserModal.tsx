@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { z } from 'zod';
 import {
   FormDialog,
   CancelButton,
@@ -14,23 +13,12 @@ import {
 } from '@/components/ui';
 import { useAddUser } from '@/api/admin-users/useAddUser';
 import { useAlertStore } from '@/stores/alertStore';
+import { httpStatusOf, messageFor } from '@/lib/httpError';
 
 interface AddUserForm {
   emailOrUserName: string;
   name: string;
-  temporaryPassword: string;
 }
-
-const formSchema = z.object({
-  emailOrUserName: z
-    .string()
-    .min(1, 'Required')
-    .refine((s) => s.includes('@') || s.length >= 3, {
-      message: 'Enter an email or username (≥3 chars)',
-    }),
-  name: z.string().min(1, 'Required'),
-  temporaryPassword: z.string().min(8, 'Must be at least 8 characters'),
-});
 
 export interface AddUserModalProps {
   open: boolean;
@@ -51,24 +39,23 @@ function AddUserModalInner({ open, onOpenChange }: AddUserModalProps) {
   const [serverError, setServerError] = useState<string | null>(null);
 
   const { register, handleSubmit, formState } = useForm<AddUserForm>({
-    defaultValues: { emailOrUserName: '', name: '', temporaryPassword: '' },
+    defaultValues: { emailOrUserName: '', name: '' },
   });
 
   const onSubmit = handleSubmit(async (values) => {
     setServerError(null);
-    const parsed = formSchema.safeParse(values);
-    if (!parsed.success) {
-      setServerError(parsed.error.issues[0]?.message ?? t('users.addUser.invalidForm'));
-      return;
-    }
+    const email = values.emailOrUserName.trim();
     try {
-      await addUser.mutateAsync(parsed.data);
-      pushAlert({ variant: 'success', title: t('users.addUser.created') });
+      const created = await addUser.mutateAsync({ emailOrUserName: email, name: values.name });
+      // Without the link nobody can use the account, so a failed email stays on the screen.
+      pushAlert(
+        created.setPasswordLinkSent
+          ? { variant: 'success', title: t('users.addUser.created'), description: t('users.addUser.linkSent', { email }) }
+          : { variant: 'warning', title: t('users.addUser.created'), description: t('users.addUser.linkNotSent'), ttl: null },
+      );
       onOpenChange(false);
     } catch (e: unknown) {
-      const status = (e as { response?: { status?: number; data?: { message?: string } } })?.response;
-      if (status?.status === 409) setServerError(status.data?.message ?? t('users.addUser.emailAlreadyInUse'));
-      else setServerError(status?.data?.message ?? t('users.addUser.couldNotCreate'));
+      setServerError(httpStatusOf(e) === 409 ? t('users.addUser.emailAlreadyInUse') : messageFor(e, t));
     }
   });
 
@@ -94,14 +81,18 @@ function AddUserModalInner({ open, onOpenChange }: AddUserModalProps) {
         </>
       }
     >
-      <form id="add-user-form" onSubmit={onSubmit} className="space-y-4">
+      <form id="add-user-form" onSubmit={onSubmit} className="space-y-4" noValidate>
         <Field>
-          <Label htmlFor="emailOrUserName">{t('users.addUser.emailOrUsernameLabel')}</Label>
+          <Label htmlFor="emailOrUserName">{t('users.addUser.emailLabel')}</Label>
           <Input
             id="emailOrUserName"
+            type="email"
             autoComplete="off"
             invalid={!!formState.errors.emailOrUserName}
-            {...register('emailOrUserName', { required: t('common:form.requiredField') })}
+            {...register('emailOrUserName', {
+              required: t('common:form.requiredField'),
+              pattern: { value: /^\s*[^\s@]+@[^\s@]+\.[^\s@]+\s*$/, message: t('users.addUser.invalidEmail') },
+            })}
           />
           {formState.errors.emailOrUserName && (
             <ErrorMessage>{formState.errors.emailOrUserName.message}</ErrorMessage>
@@ -117,21 +108,6 @@ function AddUserModalInner({ open, onOpenChange }: AddUserModalProps) {
           />
           {formState.errors.name && (
             <ErrorMessage>{formState.errors.name.message}</ErrorMessage>
-          )}
-        </Field>
-        <Field>
-          <Label htmlFor="temporaryPassword">{t('users.addUser.tempPasswordLabel')}</Label>
-          <Input
-            id="temporaryPassword"
-            type="password"
-            autoComplete="new-password"
-            invalid={!!formState.errors.temporaryPassword}
-            {...register('temporaryPassword', { required: t('common:form.requiredField'), minLength: 8 })}
-          />
-          {formState.errors.temporaryPassword && (
-            <ErrorMessage>
-              {formState.errors.temporaryPassword.message ?? t('common:form.requiredField')}
-            </ErrorMessage>
           )}
         </Field>
         {serverError && (

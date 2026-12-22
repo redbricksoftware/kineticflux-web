@@ -9,11 +9,13 @@ import {
   Fieldset,
   FieldGroup,
   SaveButton,
+  SecondaryButton,
   Avatar,
   AvatarFallback,
   AppLink,
 } from '@/components/ui';
 import { useGetUser } from '@/api/admin-users/useGetUser';
+import { useSendSetPasswordLink } from '@/api/admin-users/useSendSetPasswordLink';
 import { useUpdateUser } from '@/api/admin-users/useUpdateUser';
 import { useAlertStore } from '@/stores/alertStore';
 import { PlatformRoleSection } from './PlatformRoleSection';
@@ -34,6 +36,7 @@ export function UserDetailPage() {
   const { userId } = useParams<{ userId: string }>();
   const { data: user, isLoading, isError } = useGetUser(userId);
   const updateUser = useUpdateUser(userId ?? '');
+  const sendLink = useSendSetPasswordLink(userId ?? '');
   const pushAlert = useAlertStore((s) => s.push);
 
   const { register, handleSubmit, reset, control, formState } = useForm<ProfileForm>({
@@ -58,6 +61,20 @@ export function UserDetailPage() {
       // The global MutationCache.onError sink says why, as in the organization's SettingsTab.
     }
   });
+
+  async function onSendLink() {
+    if (!user) return;
+    try {
+      const { setPasswordLinkSent } = await sendLink.mutateAsync();
+      pushAlert(
+        setPasswordLinkSent
+          ? { variant: 'success', title: t('userDetail.passwordLink.sent', { email: user.emailOrUserName }) }
+          : { variant: 'error', title: t('userDetail.passwordLink.notSent') },
+      );
+    } catch {
+      // The global MutationCache.onError sink says why.
+    }
+  }
 
   if (isLoading) {
     return <div className="p-6 text-sm text-muted-fg">{t('userDetail.loading')}</div>;
@@ -137,6 +154,20 @@ export function UserDetailPage() {
               {updateUser.isPending ? t('userDetail.saving') : t('userDetail.saveChanges')}
             </SaveButton>
           </form>
+        </div>
+      </div>
+
+      {/* ── Link to set a password (D35) ── */}
+      <div className="rounded-lg border border-border bg-bg shadow-sm">
+        <div className="p-6">
+          <h3 className="text-lg font-semibold leading-none tracking-tight">{t('userDetail.passwordLink.title')}</h3>
+          <p className="mt-1 text-sm text-muted-fg">{t('userDetail.passwordLink.description')}</p>
+        </div>
+        <div className="p-6 pt-0">
+          {/* The link does not work for a deactivated account. */}
+          <SecondaryButton type="button" onClick={() => void onSendLink()} disabled={sendLink.isPending || !user.isAccountActive}>
+            {sendLink.isPending ? t('userDetail.passwordLink.sending') : t('userDetail.passwordLink.send')}
+          </SecondaryButton>
         </div>
       </div>
 
