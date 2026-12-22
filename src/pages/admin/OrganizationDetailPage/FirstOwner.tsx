@@ -28,8 +28,10 @@ import { useAlertStore } from '@/stores/alertStore';
 export function FirstOwner({ orgId }: { orgId: string }) {
   const { t } = useTranslation('admin');
   const [open, setOpen] = useState(false);
-  const { data } = useListMemberships({ orgId });
-  if (!data || data.items.some((m) => m.roleENUM === RoleENUM.OWNER || m.roleENUM === RoleENUM.ADMIN)) return null;
+  // By role, because the list comes in pages. A removed owner counts too, as in svc's rule.
+  const owners = useListMemberships({ orgId, role: RoleENUM.OWNER, pageSize: 1 });
+  const admins = useListMemberships({ orgId, role: RoleENUM.ADMIN, pageSize: 1 });
+  if (owners.data?.total !== 0 || admins.data?.total !== 0) return null;
 
   return (
     <>

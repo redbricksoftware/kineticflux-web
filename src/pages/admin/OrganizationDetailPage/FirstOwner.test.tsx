@@ -23,9 +23,17 @@ const member = (roleENUM: string) => ({
   createdAt: '2026-04-01T00:00:00Z',
 });
 
+/** As svc answers: filtered by role, and one page at a time. */
+const membersOf = (roles: string[]) =>
+  http.get(`/organizations/${ACME_ORG_ID}/memberships`, ({ request }) => {
+    const query = new URL(request.url).searchParams;
+    const pageSize = Number(query.get('pageSize') ?? 20);
+    const matching = roles.filter((role) => !query.get('role') || role === query.get('role'));
+    return HttpResponse.json({ items: matching.slice(0, pageSize).map(member), total: matching.length, page: 1, pageSize });
+  });
+
 async function renderAs(email: string, roles: string[]) {
-  // A bare array, which is what svc answers.
-  server.use(http.get(`/organizations/${ACME_ORG_ID}/memberships`, () => HttpResponse.json(roles.map(member))));
+  server.use(membersOf(roles));
   await useAuthStore.getState().login({ emailOrUserName: email, password: 'password' });
   render(
     <QueryClientProvider client={queryClient}>
@@ -56,7 +64,7 @@ describe('Naming the first owner (D12)', () => {
     server.use(
       http.post(`/organizations/${ACME_ORG_ID}/first-owner`, async ({ request }) => {
         bodies.push(await request.json());
-        server.use(http.get(`/organizations/${ACME_ORG_ID}/memberships`, () => HttpResponse.json([member('OWNER')])));
+        server.use(membersOf(['OWNER']));
         return HttpResponse.json({}, { status: 201 });
       }),
     );
@@ -82,10 +90,11 @@ describe('Naming the first owner (D12)', () => {
   it.each([
     ['the organization has an owner', 'super@redbrick.com', ['OWNER', 'VIEWER']],
     ['the organization has an admin', 'super@redbrick.com', ['ADMIN', 'VIEWER']],
+    ['the owner is not on the first page', 'super@redbrick.com', [...Array.from({ length: 20 }, () => 'VIEWER'), 'OWNER']],
     ['the reader is not SUPER_ADMIN', 'platform@redbrick.com', ['VIEWER']],
   ])('is not offered when %s', async (_why, email, roles) => {
     await renderAs(email, roles);
-    await screen.findByText('The VIEWER');
+    await screen.findAllByText('The VIEWER');
     expect(screen.queryByRole('button', { name: 'Name first owner' })).not.toBeInTheDocument();
   });
 });
