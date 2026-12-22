@@ -1,7 +1,7 @@
 /**
  * applyUpgrade — web-side vertex upgrade wrapper.
  *
- * Implements the same algorithm as runner's upgradeVertex (§7 of the
+ * Implements the algorithm of runner's upgradeVertex (§7 of the
  * component-lifecycle-versioning spec) without importing the runner package
  * (which carries NestJS/TypeORM transitive deps incompatible with the browser).
  *
@@ -19,6 +19,9 @@ import type { ComponentNodeData } from '@kineticflux/shared-dto/components/compo
 // single-sourced in shared-dto so both sides can't drift again.
 import { COMPATIBLE_JS_TYPES } from '@kineticflux/shared-dto/utils/compatibleJsTypes';
 import type { CompatibleJsType } from '@kineticflux/shared-dto/utils/compatibleJsTypes';
+import { InputTypeENUM } from '@kineticflux/shared-dto/enums/index';
+import { RESERVED_NODE_DATA_KEYS, VERTEX_SAMPLE_OUTPUTS_KEY } from '@kineticflux/shared-dto/templates/templateFieldClassification';
+import { isInputActive } from '../canvasHelpers';
 
 export interface ApplyUpgradeResult {
   node: Node<ComponentNodeData>;
@@ -38,24 +41,25 @@ function isCompatible(inputType: string, value: unknown): boolean {
   if (value === null || value === undefined) return true;
   const expected = (COMPATIBLE_JS_TYPES as Record<string, JsType | undefined>)[inputType];
   if (expected === 'any') return true;
+  // JSON of either shape: svc and the runner accept an array here, and the fields
+  // that a flow trigger declares are one.
+  if (inputType === InputTypeENUM.DATA && Array.isArray(value)) return true;
   return jsTypeOf(value) === expected;
 }
 
-const RESERVED_KEYS = new Set(['componentId', 'componentVersion']);
+/**
+ * What a step holds besides the inputs of its component, such as its error policy.
+ * It outlives an upgrade. Keep it equal to NON_INPUT_RESERVED_KEYS in svc's
+ * flowGraph.validator.ts, which lets the same keys through on save.
+ */
+const STEP_KEYS: ReadonlySet<string> = new Set([...RESERVED_NODE_DATA_KEYS, 'config', VERTEX_SAMPLE_OUTPUTS_KEY]);
 
 export function applyUpgrade(
   node: Node<ComponentNodeData>,
   liveManifest: ComponentManifestDTO,
 ): ApplyUpgradeResult {
-  const oldData = node.data as Record<string, unknown>;
-
-  // 1. Split into reserved keys and input values.
-  const reserved: Record<string, unknown> = {};
-  const inputs: Record<string, unknown> = {};
-  for (const [k, v] of Object.entries(oldData)) {
-    if (RESERVED_KEYS.has(k)) reserved[k] = v;
-    else inputs[k] = v;
-  }
+  // 1. Start from everything the step holds.
+  const inputs: Record<string, unknown> = { ...node.data };
 
   // 2. No migrators in v1 — skip the migration loop.
 
@@ -64,6 +68,8 @@ export function applyUpgrade(
   const liveInputNames = new Set<string>();
   for (const input of liveManifest.inputs) {
     liveInputNames.add(input.name);
+    // The canvas hides it, and save and run skip it, so nobody could review it.
+    if (!isInputActive(input, inputs)) continue;
     const value = inputs[input.name];
     const isMissing = value === undefined || value === null;
     const required = 'required' in input && (input as { required?: boolean }).required === true;
@@ -77,10 +83,11 @@ export function applyUpgrade(
     }
   }
 
-  // 4. Drop inputs not in the live manifest.
+  // 4. Drop inputs not in the live manifest. A step key that is an input as well
+  //    (the Data Mapper's `config`) was checked above.
   const droppedInputs: string[] = [];
   for (const name of Object.keys(inputs)) {
-    if (!liveInputNames.has(name)) {
+    if (!liveInputNames.has(name) && !STEP_KEYS.has(name)) {
       droppedInputs.push(name);
       delete inputs[name];
     }
@@ -88,7 +95,6 @@ export function applyUpgrade(
 
   // 5. Stamp the new version.
   const newData: ComponentNodeData = {
-    ...(reserved as ComponentNodeData),
     ...inputs,
     componentId: liveManifest.componentId,
     componentVersion: liveManifest.version,

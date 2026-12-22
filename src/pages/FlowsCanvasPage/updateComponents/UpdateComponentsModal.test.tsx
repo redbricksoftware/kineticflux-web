@@ -278,6 +278,39 @@ describe('UpdateComponentsModal', () => {
     );
   });
 
+  // web-048-02: Retry On Fail and the error branch were lost without a word.
+  it.each([
+    ['one step', /upgrade this vertex/i, ['v1']],
+    ['all steps', /upgrade all/i, ['v1', 'v2']],
+  ])('keeps the error policy when updating %s', async (_what, button, upgraded) => {
+    const errorPolicy = { retryOnFail: true, maxTries: 5, onError: 'continue' };
+    const step = (id: string, componentId: string) => ({
+      id,
+      type: 'component',
+      position: { x: 0, y: 0 },
+      data: { componentId, componentVersion: 1, errorPolicy },
+    });
+    let nodes = [step('v1', 'test.x'), step('v2', 'test.y')];
+    const xyflowModule = await import('@xyflow/react');
+    const spy = vi.spyOn(xyflowModule, 'useReactFlow').mockReturnValue({
+      getNodes: () => nodes,
+      setNodes: (change: (n: typeof nodes) => typeof nodes) => {
+        nodes = change(nodes);
+      },
+    } as unknown as ReturnType<typeof xyflowModule.useReactFlow>);
+    try {
+      render(<UpdateComponentsModal report={{ draft: driftTwo, published: emptyPublished }} onClose={() => {}} />, {
+        wrapper: wrap(),
+      });
+      fireEvent.click(screen.getByRole('button', { name: button }));
+      expect(nodes.filter((n) => n.data.componentVersion === 2).map((n) => n.id)).toEqual(upgraded);
+      for (const n of nodes) expect(n.data.errorPolicy).toEqual(errorPolicy);
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
   // web-27-F4: test name claimed "shows upgrade notice when input is dropped" but the
   // mock node had no extra inputs so applyUpgrade never dropped anything — it only
   // asserted "all up to date" (opposite of the test name). Fixed: the node carries
