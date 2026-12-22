@@ -25,7 +25,7 @@ import { connectorInstancesQueryKey } from '@/api/connectors/useConnectorInstanc
 import { useAuthStore } from '@/auth/authStore';
 import { reportError } from '@/lib/reportError';
 import { ASSIST_MESSAGE_MAX_TEXT_LENGTH } from '@/lib/assistMessageLimits';
-import { CONNECTION_LOST, messagesAfterLostConnection } from '../lib/connectionLost';
+import { afterLostConnection, CONNECTION_LOST, show, waitUntilSaved } from '../lib/connectionLost';
 
 class RetriableError extends Error {}
 /**
@@ -474,21 +474,18 @@ export function useAssistStream(orgId: string, flowId: string) {
         if (controller.signal.aborted) return;
         if (DEV) console.error('[assist] consume threw', err);
         if (err instanceof FatalError && err.code === CONNECTION_LOST) {
-          void messagesAfterLostConnection(
-            () =>
-              queryClient.fetchQuery({
-                queryKey: ['assist-conversation', orgId, flowId],
-                queryFn: () => fetchConversation(orgId, flowId),
-                staleTime: 0,
-              }),
-            err.message,
-          ).then(
-            ({ id, messages }) => {
-              const st = useAssistantStore.getState();
-              if (isOnScreen() && !st.streaming) st.setConversation(id, messages);
-            },
-            (e) => devLog('could not reload the conversation', e),
-          );
+          const shown = useAssistantStore.getState().messages;
+          const reload = async () => {
+            await waitUntilSaved();
+            const saved = await queryClient.fetchQuery({
+              queryKey: ['assist-conversation', orgId, flowId],
+              queryFn: () => fetchConversation(orgId, flowId),
+              staleTime: 0,
+            });
+            const st = useAssistantStore.getState();
+            if (isOnScreen() && !st.streaming) show(afterLostConnection(saved, err.message, { text: body.text, shown }), st);
+          };
+          void reload().catch((e: unknown) => devLog('could not reload the conversation', e));
         }
         throw err;
       } finally {

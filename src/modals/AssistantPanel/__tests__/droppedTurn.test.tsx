@@ -9,11 +9,11 @@ import { useAssistantStore } from '@/stores/assistantStore';
 import { useOrgAssistStore } from '@/stores/orgAssistStore';
 import { useAuthStore } from '@/auth/authStore';
 import { fetchConversation } from '@/api/assist';
-import { fetchOrgConversationById } from '@/api/orgAssist';
+import { fetchOrgConversationById, fetchOrgConversations } from '@/api/orgAssist';
 import { AssistMessageRoleENUM, type AssistConversationDTO, type PanelMessage } from '@/api/assist/types';
 
 vi.mock('@/api/assist', async (original) => ({ ...(await original<object>()), fetchConversation: vi.fn() }));
-vi.mock('@/api/orgAssist', async (original) => ({ ...(await original<object>()), fetchOrgConversationById: vi.fn() }));
+vi.mock('@/api/orgAssist', async (original) => ({ ...(await original<object>()), fetchOrgConversationById: vi.fn(), fetchOrgConversations: vi.fn() }));
 
 const fetchMock = vi.fn<typeof fetch>();
 /** One frame, then the connection drops. */
@@ -41,8 +41,9 @@ beforeEach(() => {
   useAssistantStore.setState({ flowId: 'f', conversationId: null, messages: [], streaming: null });
   useOrgAssistStore.getState().resetConversation();
   useAuthStore.setState({ accessToken: 't' });
-  vi.mocked(fetchConversation).mockResolvedValue(saved);
-  vi.mocked(fetchOrgConversationById).mockResolvedValue(saved);
+  vi.mocked(fetchConversation).mockReset().mockResolvedValue(saved);
+  vi.mocked(fetchOrgConversationById).mockReset().mockResolvedValue(saved);
+  vi.mocked(fetchOrgConversations).mockResolvedValue({ items: [], nextCursor: null });
 });
 afterEach(() => {
   vi.useRealTimers();
@@ -75,6 +76,43 @@ describe.each([
     expect(kinds(store().messages)).toEqual(['Run started', 'connection_lost']);
   });
 
+  // svc never got the message, and the connection is back when the conversation is loaded (web-907-04).
+  it('gives the text of a message that svc never got back to the input field', async () => {
+    fetchMock.mockRejectedValue(new TypeError('Failed to fetch'));
+    if (surface === 'org') useOrgAssistStore.setState({ conversationId: 'conv-1' });
+    const { result } = renderHook(useStream, { wrapper });
+    store().setComposerDraft('');
+    await act(async () => {
+      void result.current.sendUserText('a long question');
+      await vi.advanceTimersByTimeAsync(1);
+      store().setComposerDraft('and more');
+      await vi.advanceTimersByTimeAsync(10_000);
+    });
+    expect(kinds(store().messages)).toEqual(['Run started', 'message_not_received']);
+    expect(store().composerDraft).toBe('a long question\n\nand more');
+  });
+
+  it('but not of one that svc has, or of the same words sent before', async () => {
+    fetchMock.mockRejectedValue(new TypeError('Failed to fetch'));
+    if (surface === 'org') useOrgAssistStore.setState({ conversationId: 'conv-1' });
+    const asked = { ...saved.messages[0]!, id: 'q', role: AssistMessageRoleENUM.USER, blocks: [{ kind: 'text' as const, text: 'go on' }] };
+    vi.mocked(surface === 'org' ? fetchOrgConversationById : fetchConversation)
+      .mockResolvedValueOnce({ ...saved, messages: [asked] })
+      .mockResolvedValueOnce({ ...saved, messages: [asked] });
+    const { result } = renderHook(useStream, { wrapper });
+    store().setComposerDraft('');
+    const send = () => act(async () => {
+      void result.current.sendUserText('go on');
+      await vi.advanceTimersByTimeAsync(10_000);
+    });
+    await send();
+    expect(kinds(store().messages)).toEqual(['go on', 'connection_lost']);
+    expect(store().composerDraft).toBe('');
+    await send();
+    expect(kinds(store().messages)).toEqual(['go on', 'message_not_received']);
+    expect(store().composerDraft).toBe('go on');
+  });
+
   it('still sends it again after an expired access token was renewed', async () => {
     useAuthStore.setState({ refreshAccessToken: () => Promise.resolve('new') });
     fetchMock.mockResolvedValueOnce(new Response('', { status: 401 })).mockResolvedValue(
@@ -87,6 +125,55 @@ describe.each([
     });
     expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(kinds(store().messages)).toEqual(['hello']);
+  });
+});
+
+// svc made the conversation, but the frame that names it was lost (web-051-02).
+describe('a new chat of the organization whose connection drops before its first frame', () => {
+  const summary = (id: string) => ({ id, title: null, updatedAt: '2026-12-22T00:00:00Z' });
+  const chat = (id: string, text: string) => ({ id, messages: [{ id: `${id}-1`, role: AssistMessageRoleENUM.USER, blocks: [{ kind: 'text', text }] }] }) as unknown as AssistConversationDTO;
+  const start = (listed: string[]) => {
+    const qc = new QueryClient();
+    qc.setQueryData(['org-assist-conversations', 'o'], { pages: [{ items: [summary('old')], nextCursor: null }], pageParams: [undefined] });
+    vi.mocked(fetchOrgConversations).mockResolvedValue({ items: listed.map(summary), nextCursor: null });
+    vi.mocked(fetchOrgConversationById).mockImplementation((_org, id) => Promise.resolve(chat(id, id === 'elsewhere' ? 'other' : 'hello')));
+    fetchMock.mockRejectedValue(new TypeError('Failed to fetch'));
+    return renderHook(() => useOrgAssistStream('o'), { wrapper: ({ children }) => <QueryClientProvider client={qc}>{children}</QueryClientProvider> }).result;
+  };
+  const sentTo = (call: number) => (JSON.parse(fetchMock.mock.calls[call]![1]!.body as string) as { conversationId?: string }).conversationId;
+
+  it('goes on in the conversation that svc made for it', async () => {
+    const result = start(['elsewhere', 'new', 'old']);
+    await act(async () => {
+      void result.current.sendUserText('hello');
+      await vi.advanceTimersByTimeAsync(10_000);
+    });
+    expect(useOrgAssistStore.getState().conversationId).toBe('new');
+    expect(kinds(useOrgAssistStore.getState().messages)).toEqual(['hello', 'connection_lost']);
+  });
+
+  it('also when the next message is sent before that is known', async () => {
+    const result = start(['new', 'old']);
+    await act(async () => {
+      void result.current.sendUserText('hello');
+      await vi.advanceTimersByTimeAsync(500);
+      void result.current.sendUserText('are you there?');
+      await vi.advanceTimersByTimeAsync(3_000);
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(sentTo(1)).toBe('new');
+  });
+
+  it('but never in one that was there before, or was started elsewhere', async () => {
+    const result = start(['elsewhere', 'old']);
+    await act(async () => {
+      void result.current.sendUserText('hello');
+      await vi.advanceTimersByTimeAsync(10_000);
+      void result.current.sendUserText('again');
+      await vi.advanceTimersByTimeAsync(10_000);
+    });
+    expect(sentTo(1)).toBeUndefined();
+    expect(kinds(useOrgAssistStore.getState().messages)).toEqual(['hello', 'connection_lost', 'again', 'connection_lost']);
   });
 });
 

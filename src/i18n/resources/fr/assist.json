@@ -115,6 +115,7 @@
   "error.flow_graph_invalid": "Le flux n'a pas pu être créé — le graphe résultant était invalide.",
   "error.auth_refresh_failed": "Votre session a expiré. Reconnectez-vous pour poursuivre la conversation.",
   "error.connection_lost": "La connexion a été interrompue pendant la réponse de l’assistant. Vérifiez la conversation avant de renvoyer votre message : il a peut-être déjà été traité.",
+  "error.message_not_received": "La connexion a été interrompue avant l’arrivée de votre message. Il est de nouveau dans le champ de saisie, vous pouvez le renvoyer.",
   "error.already_answered": "Cette question a déjà reçu une réponse. Envoyez un message pour continuer.",
   "error.auth_retry_exhausted": "Nous n'avons pas pu maintenir votre session connectée après plusieurs tentatives. Veuillez vous reconnecter.",
   "error.generic": "Erreur de l'assistant : {{code}}",

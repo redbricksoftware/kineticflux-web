@@ -115,6 +115,7 @@
   "error.flow_graph_invalid": "The flow couldn't be built — the resulting graph was invalid.",
   "error.auth_refresh_failed": "Your session has expired. Sign in again to continue the conversation.",
   "error.connection_lost": "The connection was lost while the assistant was answering. Check the conversation before you send your message again: it may have been handled already.",
+  "error.message_not_received": "The connection was lost before your message arrived. It is in the input field again, so you can send it once more.",
   "error.already_answered": "This question has been answered already. Send a message to go on.",
   "error.auth_retry_exhausted": "We couldn't keep your session signed in after several tries. Please sign in again.",
   "error.generic": "Assistant error: {{code}}",

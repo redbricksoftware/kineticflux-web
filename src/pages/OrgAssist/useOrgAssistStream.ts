@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef } from 'react';
 import { fetchEventSource } from '@microsoft/fetch-event-source';
 import { useQueryClient } from '@tanstack/react-query';
 import type { InfiniteData } from '@tanstack/react-query';
-import { fetchOrgConversationById, orgMessagesUrl } from '@/api/orgAssist';
+import { fetchOrgConversationById, fetchOrgConversations, orgMessagesUrl } from '@/api/orgAssist';
 import { useOrgAssistStore } from '@/stores/orgAssistStore';
 import {
   AssistMessageRoleENUM,
@@ -17,7 +17,7 @@ import {
 import { isStartFlowBuildResult } from './cards/cardTypes';
 import { useAuthStore } from '@/auth/authStore';
 import { reportError } from '@/lib/reportError';
-import { CONNECTION_LOST, messagesAfterLostConnection } from '@/modals/AssistantPanel/lib/connectionLost';
+import { afterLostConnection, CONNECTION_LOST, show, waitUntilSaved } from '@/modals/AssistantPanel/lib/connectionLost';
 
 class RetriableError extends Error {}
 /**
@@ -56,6 +56,8 @@ function devLog(...args: unknown[]): void {
  */
 export function useOrgAssistStream(orgId: string) {
   const abortRef = useRef<AbortController | null>(null);
+  /** Finds out what svc has after a lost connection. */
+  const reloadRef = useRef<Promise<void>>(Promise.resolve());
   const queryClient = useQueryClient();
 
   // WEB-PERF-011: navigating away from /assist mid-turn used to unmount
@@ -120,6 +122,31 @@ export function useOrgAssistStream(orgId: string) {
         return fetch(input, { ...init, headers: merged });
       };
 
+      const load = (id: string) =>
+        queryClient.fetchQuery({
+          queryKey: ['org-assist-conversation', orgId, id],
+          queryFn: () => fetchOrgConversationById(orgId, id),
+          staleTime: 0,
+        });
+      const listed = queryClient.getQueryData<InfiniteData<ListOrgAssistConversationsResponse>>(['org-assist-conversations', orgId]);
+      const known = listed && new Set(listed.pages.flatMap((p) => p.items.map((c) => c.id)));
+      /**
+       * The conversation that svc made for this turn, when the frame that names it
+       * was lost: one that was not there before and begins with the same words.
+       */
+      const findNewChat = async (text: string) => {
+        if (!known) return undefined;
+        const { items } = await fetchOrgConversations(orgId);
+        for (const { id } of items.filter((c) => !known.has(c.id))) {
+          const chat = await load(id);
+          if (chat.messages[0]?.blocks.some((b) => b.kind === 'text' && b.text === text)) return chat;
+        }
+        return undefined;
+      };
+
+      // The turn before may have made a conversation that is not known yet.
+      if (!useOrgAssistStore.getState().conversationId) await reloadRef.current;
+      if (controller.signal.aborted) return;
       const activeConversationId = useOrgAssistStore.getState().conversationId;
       const outgoing = activeConversationId ? { ...body, conversationId: activeConversationId } : body;
 
@@ -344,24 +371,18 @@ export function useOrgAssistStream(orgId: string) {
       } catch (err) {
         if (controller.signal.aborted) return;
         if (DEV) console.error('[org-assist] consume threw', err);
-        // Known unless the connection dropped before the first frame of a new chat.
-        const conversationId = useOrgAssistStore.getState().conversationId;
-        if (err instanceof FatalError && err.code === CONNECTION_LOST && conversationId) {
-          void messagesAfterLostConnection(
-            () =>
-              queryClient.fetchQuery({
-                queryKey: ['org-assist-conversation', orgId, conversationId],
-                queryFn: () => fetchOrgConversationById(orgId, conversationId),
-                staleTime: 0,
-              }),
-            err.message,
-          ).then(
-            ({ id, messages }) => {
-              const st = useOrgAssistStore.getState();
-              if (st.conversationId === id && !st.streaming) st.setConversation(id, messages);
-            },
-            (e) => devLog('could not reload the conversation', e),
-          );
+        if (err instanceof FatalError && err.code === CONNECTION_LOST) {
+          const { conversationId, messages: shown } = useOrgAssistStore.getState();
+          const reload = async () => {
+            await waitUntilSaved();
+            const saved = conversationId ? await load(conversationId) : body.text !== undefined && (await findNewChat(body.text));
+            const st = useOrgAssistStore.getState();
+            // A person who went to another chat, or to an empty one, stays there.
+            if (!saved || st.conversationId !== conversationId || !st.messages.some((m) => m.id === shown[0]?.id)) return;
+            if (!st.streaming) show(afterLostConnection(saved, err.message, { text: body.text, shown }), st);
+            else if (!conversationId) st.setConversationId(saved.id); // for the message that waits for this
+          };
+          reloadRef.current = reload().catch((e: unknown) => devLog('could not reload the conversation', e));
         }
         // Already shown as an error block. Whoever awaits submitForm unlocks its buttons.
         throw err;

@@ -115,6 +115,7 @@
   "error.flow_graph_invalid": "No se pudo crear el flujo: el grafo resultante no era válido.",
   "error.auth_refresh_failed": "Tu sesión ha caducado. Inicia sesión de nuevo para continuar la conversación.",
   "error.connection_lost": "Se perdió la conexión mientras el asistente respondía. Revisa la conversación antes de volver a enviar el mensaje: puede que ya se haya procesado.",
+  "error.message_not_received": "La conexión se perdió antes de que llegara tu mensaje. Está de nuevo en el campo de texto para que puedas volver a enviarlo.",
   "error.already_answered": "Esta pregunta ya tiene respuesta. Envía un mensaje para continuar.",
   "error.auth_retry_exhausted": "No pudimos mantener tu sesión iniciada tras varios intentos. Inicia sesión de nuevo.",
   "error.generic": "Error del asistente: {{code}}",
