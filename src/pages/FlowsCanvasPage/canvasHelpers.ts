@@ -5,7 +5,7 @@ import type { ComponentManifestDTO, InputDefinitionDTO } from '@kineticflux/shar
 import { COMPONENT_NODE_TYPE } from '@kineticflux/shared-dto/components/component-node.dto';
 import { EMPTY_DATA_MAPPER_CONFIG } from './data-mapper/defaults';
 import { effectiveAcceptsForInputDef, effectiveSourceTypeForOutput, wireTypeSatisfies } from './handle-compat';
-import { getUpstreamNodeIds, loopBodyIds } from './loopHelpers';
+import { edgeCounts, getUpstreamNodeIds, loopBodyIds } from './loopHelpers';
 
 /**
  * Evaluates an input-level `activeWhen` predicate against the node's data
@@ -179,10 +179,12 @@ export function buildIsValidConnection(
         const loopId = src.id;
         const { endVertexId } = src.data as { endVertexId?: unknown };
         // What the graph would be: the edge being drawn is what makes a step part of the body.
-        const inBody = loopBodyIds(nodes, [...edges, { source: loopId, sourceHandle, target: tgt.id }]).get(loopId)?.has(tgt.id);
+        const drawn = { source: loopId, sourceHandle, target: tgt.id, targetHandle };
+        const inBody = loopBodyIds(nodes, [...edges, drawn]).get(loopId)?.has(tgt.id);
 
-        // Rule 2: Loop's `done` output can only connect to non-body vertices.
-        if (sourceHandle === 'done' && inBody) return false;
+        // Rule 2: Loop's `done` output can only connect to vertices that run outside its
+        // body. A step may run in both, for one input fed from either (`loopScopes`).
+        if (sourceHandle === 'done' && !edgeCounts(drawn, nodes, edges)) return false;
 
         // Rule 3: Loop's `item` output can only connect to LoopEnd or to a vertex that
         // becomes part of the body: none that comes after the loop, leads to it, or

@@ -178,6 +178,19 @@ describe('TemplatePickerModal', () => {
     expect(screen.getByText('Loop Context')).toBeInTheDocument();
   });
 
+  it('does not show $loop in a handler that also serves a step before the loop, so runs outside too', () => {
+    render(
+      <TemplatePickerModal
+        {...loopProps}
+        currentNodeId="handler"
+        nodes={[...loopProps.nodes, { id: 'handler', data: { componentId: 'core.a' } }]}
+        edges={[...loopProps.edges, ...['node-1', 'body-node'].map((source) => ({ source, target: 'handler', targetHandle: 'error', data: { kind: 'ERROR' } }))]}
+      />,
+      { wrapper },
+    );
+    expect(screen.queryByText('Loop Context')).toBeNull();
+  });
+
   it('does not show $loop when vertex is outside all loops', () => {
     // node-2 is connected to node-1 but not inside any loop
     render(<TemplatePickerModal {...baseProps} />, { wrapper });

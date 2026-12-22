@@ -295,6 +295,14 @@ describe('buildIsValidConnection — loop routing rules', () => {
     })).toBe(true);
   });
 
+  it('Rule 2 — allows: Loop done connecting to a side branch, which then also runs after the loop', () => {
+    const connections = [...loopEdges, { id: 'side', source: BODY_1_ID, sourceHandle: 'out', target: OUTSIDE_ID, targetHandle: 'inp' }];
+    expect(buildIsValidConnection(loopNodes, loopManifestsById, connections)({
+      source: LOOP_A_ID, sourceHandle: 'done',
+      target: OUTSIDE_ID, targetHandle: 'inp',
+    })).toBe(true);
+  });
+
   // Rule 3: Loop item → anything that may be part of the body
   const item = { source: LOOP_A_ID, sourceHandle: 'item', targetHandle: 'inp' };
   const edge = (source: string, sourceHandle: string, target: string): Edge => ({ id: `${source}-${sourceHandle}-${target}`, source, sourceHandle, target });

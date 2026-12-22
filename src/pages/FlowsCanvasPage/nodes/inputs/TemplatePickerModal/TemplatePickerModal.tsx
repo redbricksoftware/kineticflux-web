@@ -12,14 +12,14 @@ import { ExpressionPreview } from './ExpressionPreview';
 import { NowFormatPane } from './NowFormatPane';
 import { buildExpression } from './buildExpression';
 import { buildNowExpression, effectiveFormat, isValidPreviewZone, type NowFormatState } from './nowExpression';
-import { getUpstreamNodeIds, loopBodyIds } from '../../../loopHelpers';
+import { getUpstreamNodeIds, loopDepth } from '../../../loopHelpers';
 
 interface TemplatePickerModalProps {
   open: boolean;
   onClose: () => void;
   currentNodeId: string;
   nodes: Array<{ id: string; type?: string; data: Record<string, unknown> }>;
-  edges: Array<{ source: string; target: string; sourceHandle?: string | null }>;
+  edges: Parameters<typeof loopDepth>[2];
   manifests: ReadonlyMap<string, ComponentManifestDTO>;
   onInsert: (expression: string) => void;
   orgId: string;
@@ -56,8 +56,7 @@ export function TemplatePickerModal({
     })
     .filter((n): n is { id: string; displayName: string } => n !== null);
 
-  // Detect how many enclosing loops the current node is inside.
-  const loopNestingDepth = [...loopBodyIds(nodes, edges).values()].filter((body) => body.has(currentNodeId)).length;
+  const loopNestingDepth = loopDepth(currentNodeId, nodes, edges);
 
   const isInsideLoop = loopNestingDepth > 0;
 

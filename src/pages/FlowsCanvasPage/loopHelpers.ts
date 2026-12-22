@@ -6,7 +6,8 @@
  * a DOM.
  */
 import type { Edge } from '@xyflow/react';
-import { loopBodies } from '@kineticflux/shared-dto/flow-graph/loopBody';
+import { FlowEdgeKindENUM } from '@kineticflux/shared-dto/enums/index';
+import { loopScopes, type LoopScopes } from '@kineticflux/shared-dto/flow-graph/loopBody';
 
 /** Minimal node shape needed by these helpers. */
 export interface LoopHelperNode {
@@ -65,25 +66,62 @@ export function isLoopPairVertex(
   return findPairedLoopVertex(nodeId, nodes) !== null;
 }
 
-type LoopEdge = Pick<Edge, 'source' | 'target' | 'sourceHandle'>;
+type LoopEdge = Pick<Edge, 'source' | 'target'> & Partial<Pick<Edge, 'sourceHandle' | 'targetHandle' | 'data'>>;
 
-/**
- * The body of every loop, by the ID of its Loop vertex: the steps that run once per
- * item, side branches such as an error handler included. The rule is that of the
- * engine (`loopBodies` in shared-dto). Loop and LoopEnd themselves are not in it.
- */
-export function loopBodyIds(
+/** Where every vertex runs, by the rule of the engine (`loopScopes` in shared-dto). */
+function scopesOfGraph(
   nodes: ReadonlyArray<LoopHelperNode>,
   edges: ReadonlyArray<LoopEdge>,
-): Map<string, ReadonlySet<string>> {
+): { loops: { loopId: string; endId: string }[]; scopes: LoopScopes } {
   const loops = nodes.flatMap(({ id, data }) => {
     const { componentId, endVertexId } = toRecord(data);
     return componentId === 'core.loop' && typeof endVertexId === 'string' && endVertexId
       ? [{ loopId: id, endId: endVertexId }]
       : [];
   });
-  const bodies = loopBodies(loops, edges.map((e) => ({ from: e.source, output: e.sourceHandle ?? '', to: e.target })));
-  return new Map([...bodies].map(([loopId, { steps }]) => [loopId, steps]));
+  const scopes = loopScopes(loops, edges.map((e) => ({
+    from: e.source,
+    output: e.sourceHandle ?? '',
+    to: e.target,
+    input: e.targetHandle ?? '',
+    isError: e.data?.kind === FlowEdgeKindENUM.ERROR,
+  })));
+  return { loops, scopes };
+}
+
+/**
+ * The body of every loop, by the ID of its Loop vertex: the steps that run once per
+ * item, side branches such as an error handler included. Loop and LoopEnd themselves
+ * are not in it. A step can be in the bodies of several loops, and run outside as well.
+ */
+export function loopBodyIds(
+  nodes: ReadonlyArray<LoopHelperNode>,
+  edges: ReadonlyArray<LoopEdge>,
+): Map<string, ReadonlySet<string>> {
+  const { loops, scopes } = scopesOfGraph(nodes, edges);
+  return new Map(loops.map(({ loopId }) => [loopId, scopes.bodyOf(loopId)]));
+}
+
+/** Whether the value of an edge can reach its target: not from behind a loop into its body. */
+export function edgeCounts(
+  edge: LoopEdge,
+  nodes: ReadonlyArray<LoopHelperNode>,
+  edges: ReadonlyArray<LoopEdge>,
+): boolean {
+  const { scopes } = scopesOfGraph(nodes, [...edges, edge]);
+  return scopes.scopesOf(edge.target).some((scope) =>
+    scopes.edgesInto(edge.target, scope).some((e) =>
+      e.from === edge.source && e.output === (edge.sourceHandle ?? '') && e.input === (edge.targetHandle ?? '')));
+}
+
+/** How many loops are around a vertex wherever it runs: 0 if it also runs outside of them. */
+export function loopDepth(
+  vertexId: string,
+  nodes: ReadonlyArray<LoopHelperNode>,
+  edges: ReadonlyArray<LoopEdge>,
+): number {
+  const { scopes } = scopesOfGraph(nodes, edges);
+  return Math.min(...scopes.scopesOf(vertexId).map((scope) => scopes.loopsAround(scope).length));
 }
 
 /** The IDs of all vertices that lead to `vertexId`. */

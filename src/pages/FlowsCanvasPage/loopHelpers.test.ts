@@ -127,8 +127,8 @@ describe('loopBodyIds', () => {
     const edges = [
       ...BASE_EDGES,
       { source: BODY_1, target: 'side' },
-      { source: LOOP_A, sourceHandle: 'done', target: 'after' },
-      { source: BODY_1, target: 'after' },
+      { source: LOOP_A, sourceHandle: 'done', target: 'after', targetHandle: 'items' },
+      { source: BODY_1, target: 'after', targetHandle: 'last' },
     ];
     expect([...loopBodyIds(nodes, edges).get(LOOP_A)!].sort()).toEqual([BODY_1, BODY_2, 'side']);
   });
