@@ -100,4 +100,49 @@ describe('applyUpgrade', () => {
     expect(out.requiresReview).not.toContain('schema');
     expect(out.droppedInputs).not.toContain('schema');
   });
+
+  // web-048-02: what belongs to the step and not to the component stays.
+  it('keeps the error policy, sample outputs and trigger config, and does not call them removed inputs', () => {
+    const kept = {
+      errorPolicy: { retryOnFail: true, maxTries: 4, waitBetweenTriesMs: 500, onError: 'continue' as const },
+      __sampleOutputs: [{ id: 's1', output: { ok: true } }],
+      config: { path: '/hook' },
+    };
+    const out = applyUpgrade({ ...node, data: { ...node.data, ...kept, oldField: 1 } }, liveManifest);
+    expect(out.node.data).toEqual({ componentId: 'test.x', componentVersion: 2, message: 'hi', ...kept });
+    expect(out.droppedInputs).toEqual(['oldField']);
+    expect(out.requiresReview).toEqual([]);
+  });
+
+  it('keeps an array in a DATA input: save and run accept it, and a flow trigger keeps its fields there', () => {
+    const fields = [{ name: 'orderId', type: 'string' }];
+    const manifest: ComponentManifestDTO = {
+      ...liveManifest,
+      inputs: [{ name: '__inputs', type: InputTypeENUM.DATA, required: false, displayName: 'Inputs' }],
+    };
+    const data = { componentId: 'test.x', componentVersion: 1, __inputs: fields };
+    const out = applyUpgrade({ ...node, data }, manifest);
+    expect((out.node.data as Record<string, unknown>).__inputs).toEqual(fields);
+    expect(out.requiresReview).toEqual([]);
+
+    const text = applyUpgrade({ ...node, data: { ...data, __inputs: 'text' } }, manifest);
+    expect(text.requiresReview).toEqual(['__inputs']);
+  });
+
+  it('leaves an input alone that is hidden by activeWhen, as the runner does', () => {
+    const manifest: ComponentManifestDTO = {
+      ...liveManifest,
+      inputs: [
+        { name: 'mode', type: InputTypeENUM.STRING, required: true, displayName: 'Mode' },
+        { name: 'limit', type: InputTypeENUM.INTEGER, required: true, displayName: 'Limit', activeWhen: { mode: 'b' } },
+      ],
+    };
+    const upgrade = (data: Record<string, unknown>) =>
+      applyUpgrade({ ...node, data: { componentId: 'test.x', componentVersion: 1, ...data } }, manifest);
+    const hidden = upgrade({ mode: 'a', limit: '5' });
+    expect((hidden.node.data as Record<string, unknown>).limit).toBe('5');
+    expect(hidden.requiresReview).toEqual([]);
+    expect(upgrade({ mode: 'a' }).requiresReview).toEqual([]);
+    expect(upgrade({ mode: 'b' }).requiresReview).toEqual(['limit']);
+  });
 });
