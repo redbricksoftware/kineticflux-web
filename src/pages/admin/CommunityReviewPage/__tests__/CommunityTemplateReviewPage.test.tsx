@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
-import { Route, Routes } from 'react-router';
+import { Link, Route, Routes } from 'react-router';
 import { server } from '@/mocks/server';
 import { renderWithProviders } from '@/test/renderWithProviders';
 import { useAlertStore } from '@/stores/alertStore';
@@ -40,7 +40,7 @@ function svcHas(contents: object[], approve: () => Response = () => HttpResponse
 const show = () =>
   renderWithProviders(
     <Routes>
-      <Route path="/admin/community-review" element="the queue" />
+      <Route path="/admin/community-review" element={<>the queue<Link to="/admin/community-review/t1">open again</Link></>} />
       <Route path="/admin/community-review/:templateId" element={<CommunityTemplateReviewPage />} />
     </Routes>,
     { initialEntries: ['/admin/community-review/t1'] },
@@ -89,7 +89,7 @@ describe('the review of a community template (svc-107-02)', () => {
     await userEvent.click(await approveButton());
     expect(approvals).toEqual([]);
     await userEvent.click(await approveButton());
-    expect(await screen.findByText('the queue')).toBeInTheDocument();
+    expect(await screen.findByText(/the queue/)).toBeInTheDocument();
     expect(approvals).toEqual([{ contentVersion: 'v1' }]);
   });
 
@@ -150,6 +150,70 @@ describe('the review of a community template (svc-107-02)', () => {
     expect(reads).toBe(1);
   });
 
+  it('shows invisible and lookalike characters wherever text of the publisher stands, and says so (web-905-01)', async () => {
+    const url = 'https://\u202Eni/elpmaxe';
+    svcHas([{
+      ...first, name: 'Slаck', organizationName: 'Ac\u200Bme',
+      current: { nodes: [node('n\u200B1', { componentId: 'http\u200B.request', url })], edges: [edge('n\u200B1', 'n\u200B1')] },
+      scanVerdict: { ...first.scanVerdict, findings: [{ code: 'x', detail: `Sends to ${url}`, nodeId: 'n\u200B1' }] },
+    }]);
+    const { container } = show();
+    expect(await screen.findByRole('heading', { name: 'Sl⟦а U+0430⟧ck' })).toBeInTheDocument();
+    expect(screen.getByText(/"url": "https:\/\/⟦U\+202E⟧ni\/elpmaxe"/)).toBeInTheDocument();
+    expect(screen.getByText(/invisible or lookalike characters/i)).toBeInTheDocument();
+    expect(container.textContent).not.toMatch(/[\u200B\u202E]/);
+  });
+
+  it('says nothing of them when there are none', async () => {
+    svcHas([first]);
+    show();
+    await approveButton();
+    expect(screen.queryByText(/invisible or lookalike characters/i)).not.toBeInTheDocument();
+  });
+
+  it('can be decided on also when its picture cannot be drawn (web-905-02)', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { position: _, ...unplaced } = node('n1', { componentId: 'http.request', body: 'Write to anna' });
+    svcHas([{ ...first, current: { nodes: [unplaced], edges: [] } }]);
+    show();
+    expect(await screen.findByText(/picture cannot be drawn/i)).toBeInTheDocument();
+    expect(screen.getByText(/"body": "Write to anna"/)).toBeInTheDocument();
+    expect(useAlertStore.getState().alerts).toEqual([]);
+    await userEvent.click(await approveButton());
+    expect(await screen.findByText(/the queue/)).toBeInTheDocument();
+  });
+
+  // The next four could be undone unnoticed (web-905-05).
+  it('takes no decision while it reads again', async () => {
+    let answer!: () => void;
+    svcHas([first], conflict({ code: 'TEMPLATE_CONTENT_CHANGED' }));
+    show();
+    const button = await approveButton();
+    server.use(http.get('*/admin/templates/review/t1', () => new Promise((r) => (answer = () => r(HttpResponse.json({ ...first, contentVersion: 'v2' }) as never)))));
+    await userEvent.click(button);
+    await waitFor(() => expect(answer).toBeDefined());
+    expect(await approveButton()).toBeDisabled();
+    expect(screen.getByRole('button', { name: /^reject$/i })).toBeDisabled();
+    answer();
+    await waitFor(async () => expect(await approveButton()).toBeEnabled());
+  });
+
+  it('keeps nothing: who opens it again gets what svc has then', async () => {
+    svcHas([first, { ...first, name: 'Another name' }]);
+    show();
+    await screen.findByRole('heading', { name: 'Slack digest' });
+    await userEvent.click(screen.getByRole('link', { name: /back to the review queue/i }));
+    await userEvent.click(await screen.findByRole('link', { name: 'open again' }));
+    expect(await screen.findByRole('heading', { name: 'Another name' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Slack digest' })).not.toBeInTheDocument();
+  });
+
+  it('shows all that is stored in a connection', async () => {
+    svcHas([{ ...first, current: { ...first.current, edges: [{ ...edge('n1', 'n2'), data: { note: 'hidden in the edge' } }] } }]);
+    show();
+    expect(await screen.findByText(/"note": "hidden in the edge"/)).toBeInTheDocument();
+  });
+
   it('rejects with a reason', async () => {
     svcHas([first]);
     show();
@@ -159,7 +223,7 @@ describe('the review of a community template (svc-107-02)', () => {
     expect(submit).toBeDisabled();
     await userEvent.type(within(dialog).getByLabelText(/reason/i), 'Contains a key');
     await userEvent.click(submit);
-    expect(await screen.findByText('the queue')).toBeInTheDocument();
+    expect(await screen.findByText(/the queue/)).toBeInTheDocument();
     expect(rejections).toEqual([{ reason: 'Contains a key' }]);
   });
 });

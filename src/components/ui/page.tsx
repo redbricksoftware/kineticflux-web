@@ -14,12 +14,13 @@ export function PageHeader({
 }) {
   return (
     <div className="mb-6">
-      <div className="flex items-start justify-between gap-4">
-        <div>
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        {/* Long words break, and actions that have no room beside the title go below it. */}
+        <div className="min-w-0 flex-1 basis-60 wrap-anywhere">
           <Heading>{title}</Heading>
           {description ? <Text className="mt-1">{description}</Text> : null}
         </div>
-        {actions ? <div className="flex items-center gap-2">{actions}</div> : null}
+        {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
       </div>
       <Divider className="mt-4" />
     </div>
