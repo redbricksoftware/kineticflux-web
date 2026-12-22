@@ -24,7 +24,8 @@ import {
 } from './LoopGroupNode';
 import { useCanvasColorMode } from '@/canvas/useCanvasColorMode';
 import { cn } from '@/lib/utils';
-import { iterationPathOf } from './useRunSnapshot';
+import { loopNamesOf } from './loopNames';
+import { loopItemOf } from './useRunSnapshot';
 
 // Module-scope: prevents xyflow remount on every render
 const nodeTypes = {
@@ -119,25 +120,25 @@ function RunInspectCanvasInner({ flowSnapshot, vertexResults, truncated, onInspe
 
     // Create one LoopGroupNode per loopVertexId that has body results
     const loopGroupNodes: Node[] = [];
+    const loopNames = loopNamesOf(flowSnapshot.nodes ?? [], loopGroupMap.keys());
     for (const [loopVertexId, bodyResults] of loopGroupMap.entries()) {
       // Find the loop vertex node in the snapshot to get its position + displayName
       const loopSnapshotNode = (flowSnapshot.nodes ?? []).find((n) => n.id === loopVertexId);
       if (!loopSnapshotNode) continue;
 
-      const displayName =
-        (loopSnapshotNode.data as { componentId?: string } | undefined)?.componentId ??
-        loopVertexId;
+      const displayName = loopNames.get(loopVertexId) ?? loopVertexId;
 
       // Derive aggregate status from body results. Count DISTINCT iterations by
       // path (R2), not by index: a nested loop's rows all carry the innermost
       // index, so counting indices undercounts an outer x inner fan-out to just
       // `inner`. A flat loop's path is the index as a string, so its count is
-      // unchanged; pathless rows still fall back to the index.
+      // unchanged; pathless rows still fall back to the index. loopItemOf leaves out the
+      // tag of a step in several loops, which would count its items twice.
       const uniqueIterations = new Set<string>();
       let failedCount = 0;
       let cancelledCount = 0;
       for (const r of bodyResults) {
-        const iterationKey = iterationPathOf(r) ?? (r.iterationIndex != null ? String(r.iterationIndex) : null);
+        const iterationKey = loopItemOf(r);
         if (iterationKey !== null) uniqueIterations.add(iterationKey);
         if (
           r.status === VertexResultStatusENUM.FAILED ||

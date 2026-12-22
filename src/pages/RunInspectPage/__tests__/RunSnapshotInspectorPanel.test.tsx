@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useAlertStore } from '@/stores/alertStore';
 import { VertexResultStatusENUM } from '@kineticflux/shared-dto/enums/flowRunVertexResult.enum';
@@ -1034,6 +1034,38 @@ describe('RunSnapshotInspectorPanel — iteration addressing + payload failures 
   });
 
   // ── F2: the pill selector is bounded ─────────────────────────────────────
+
+  it('names the loop beside the iteration when it is told one, and stays in that loop', () => {
+    renderWithClient(
+      <RunSnapshotInspectorPanel
+        orgId="o"
+        flowRunId="r"
+        vertexResult={loopRow({ iterationTotal: 3, iterationIndex: 0, loopIterationPath: 'Laaaaaaaaaaaa.2.0' })}
+        displayName="Logger"
+        loopName="Orders"
+        onClose={() => {}}
+      />,
+    );
+    const selector = screen.getByRole('group', { name: 'Iteration in loop Orders' });
+    fireEvent.click(within(selector).getByRole('button', { name: '2' }));
+    expect(useVertexPayloadMock).toHaveBeenLastCalledWith(
+      expect.objectContaining({ iterationIndex: 1, loopIterationPath: 'Laaaaaaaaaaaa.2.1' }),
+    );
+  });
+
+  it('names the loop also when it had a single item', () => {
+    renderWithClient(
+      <RunSnapshotInspectorPanel
+        orgId="o"
+        flowRunId="r"
+        vertexResult={loopRow({ iterationTotal: 1, iterationIndex: 0, loopIterationPath: 'Laaaaaaaaaaaa.0' })}
+        displayName="Logger"
+        loopName="Orders"
+        onClose={() => {}}
+      />,
+    );
+    expect(screen.getByRole('group', { name: 'Iteration in loop Orders' })).toBeInTheDocument();
+  });
 
   it('renders one pill per iteration for a small loop', () => {
     renderWithClient(

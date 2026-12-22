@@ -19,6 +19,7 @@ import { RunInProgressState } from './RunInProgressState';
 import { RunSnapshotToolbar } from './RunSnapshotToolbar';
 import { RunSnapshotInspectorPanel } from './RunSnapshotInspectorPanel';
 import { LoopIterationDrawer } from './LoopIterationDrawer';
+import { loopIdsOf, loopNameOfStep, loopNamesOf } from './loopNames';
 import { useRunSnapshot, isTerminalRunStatus, iterationPathOf } from './useRunSnapshot';
 
 const EMPTY_FLOW_GRAPH: FlowGraph = { nodes: [], edges: [], viewport: { x: 0, y: 0, zoom: 1 } };
@@ -248,8 +249,7 @@ export function RunInspectPage() {
     : '';
 
   const inspectingLoopDisplayName = inspectingLoop
-    ? (flowSnapshot.nodes.find((n) => n.id === inspectingLoop)?.data as { componentId?: string } | undefined)
-        ?.componentId ?? inspectingLoop
+    ? loopNamesOf(flowSnapshot.nodes, loopIdsOf(vertexResults)).get(inspectingLoop) ?? inspectingLoop
     : '';
 
   return (
@@ -334,6 +334,7 @@ export function RunInspectPage() {
             flowRunId={flowRun.flowRunId}
             vertexResult={selectedVertexResult}
             displayName={selectedDisplayName}
+            loopName={loopNameOfStep(flowSnapshot.nodes, vertexResults, selectedVertexResult)}
             vertexNodeData={selectedVertexNode?.data as Record<string, unknown> | undefined}
             onClose={() => setSelectedVertexId(null)}
           />

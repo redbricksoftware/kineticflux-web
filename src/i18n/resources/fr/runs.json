@@ -251,6 +251,7 @@
   "snapshotInspector.payloadNotCaptured": "Charge utile non capturée pour cette exécution.",
   "snapshotInspector.payloadInProgress": "Exécution en cours — données disponibles une fois le sommet terminé.",
   "snapshotInspector.iteration.label": "Itération",
+  "snapshotInspector.iteration.inLoop": "Itération dans la boucle {{name}}",
   "snapshotInspector.iteration.of": "sur {{total}}",
   "snapshotInspector.iteration.prev": "Itération précédente",
   "snapshotInspector.iteration.next": "Itération suivante",

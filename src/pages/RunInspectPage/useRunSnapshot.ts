@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { RunStatusENUM } from '@kineticflux/shared-dto/enums/flowRun.enum';
+import { loopIterationsOf } from '@kineticflux/shared-dto/runs/loopIterationPath';
 import type { FlowRun } from '@kineticflux/shared-dto/runs/flowRun.entity';
 import { useRun } from '@/api/runs/useRun';
 import { isTerminalVertexResultStatus, useVertexResults, type FlowRunVertexResultRow } from '@/api/runs/useVertexResults';
@@ -61,13 +62,23 @@ export function iterationPathOf(r: FlowRunVertexResultRow): string | null {
 }
 
 /**
+ * Which item of its loop a row belongs to, or null outside loops. Use it among the
+ * rows of one loop: a step in several loops has a tag for the loop in its path
+ * (`'L0123456789ab.2.0'`), the other steps of the same item have none.
+ */
+export function loopItemOf(r: FlowRunVertexResultRow): string | null {
+  const path = iterationPathOf(r);
+  return path === null ? (r.iterationIndex?.toString() ?? null) : loopIterationsOf(path);
+}
+
+/**
  * Path of iteration `index` of the SAME loop that produced `path`.
  *
  * Iteration paths are the dot-joined chain of ancestor iteration indices,
  * outermost-first, so two iterations of one loop differ only in their LAST
  * segment — `'1.0'` and `'1.2'` are iterations 0 and 2 of an inner loop running
  * inside outer iteration 1. Replacing that segment therefore names a sibling
- * exactly, which is what lets a caller holding one row address the others
+ * exactly (the tag of a step in several loops stays), which is what lets a caller holding one row address the others
  * without having fetched them.
  *
  * Returns null when there is no path to derive from, so the caller falls back
