@@ -26,7 +26,7 @@ describe('TargetSchemaEditor', () => {
     fireEvent.click(screen.getByLabelText('Remove Name'));
     expect(onChange).toHaveBeenCalledWith(expect.objectContaining({
       fields: {},
-    }));
+    }), { from: '$.Name', to: null });
   });
 
   it('toggles optional', () => {
@@ -64,6 +64,7 @@ describe('TargetSchemaEditor', () => {
       expect.objectContaining({
         fields: expect.objectContaining({ FirstName: expect.anything() }),
       }),
+      { from: '$.Name', to: '$.FirstName' },
     );
     rerender(<TargetSchemaEditor schema={schema} onChange={onChange} />);
     expect((screen.getByTestId('field-name-FirstName') as HTMLInputElement).value).toBe('FirstName');

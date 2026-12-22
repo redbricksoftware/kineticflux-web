@@ -43,3 +43,29 @@ export function readPathUi(value: unknown, path: string): unknown {
   }
   return cur;
 }
+
+const NAME = '(?!(?:__proto__|constructor|prototype)(?![A-Za-z0-9_$]))[A-Za-z_$][A-Za-z0-9_$]*';
+const FIELD_NAME = new RegExp(`^${NAME}$`);
+const READABLE_PATH = new RegExp(`^(?:\\$(?:\\.${NAME}|\\[\\d{1,6}\\])*|\\$dynamic\\.${NAME})$`);
+
+/** Whether a path can lead to a field of this name. svc and the runner refuse others. */
+export const isFieldName = (name: string): boolean => FIELD_NAME.test(name);
+
+/** Where a mapping finds the value of a dynamic field. */
+export const dynamicPath = (name: string): string => `$.$dynamic.${name}`;
+
+/** The paths of the fields that the panes list. */
+export const fieldPaths = (schema: SchemaTreeDTO): string[] =>
+  schema.kind === 'object' ? Object.keys(schema.fields).map((name) => `$.${name}`) : [];
+
+/** `path` after the field `from` became `to`, or was removed (null). */
+export function movedPath(path: string, from: string, to: string | null): string | null {
+  const inside = path === from || path.startsWith(`${from}.`) || path.startsWith(`${from}[`);
+  if (!inside) return path;
+  return to === null ? null : to + path.slice(from.length);
+}
+
+/** The placeholders of a prompt that a run can fill in. It fills in only those that `bindings` lists. */
+export const bindingsOf = (prompt: string): string[] => [
+  ...new Set([...prompt.matchAll(/\{\{([^}]+)\}\}/g)].map((m) => m[1]!.trim()).filter((path) => READABLE_PATH.test(path))),
+];

@@ -4,7 +4,7 @@ import { IconButton, Input, Select, Textarea, Tabs, TabList, Tab, TabPanels, Tab
 import { X } from 'lucide-react';
 import type { DynamicFieldDTO } from '@kineticflux/shared-dto/components/data-mapper/dynamic-field.dto';
 import type { SchemaTreeDTO } from '@kineticflux/shared-dto/components/data-mapper/schema-tree.dto';
-import { DEFAULT_LLM_MODEL } from '../defaults.js';
+import { isFieldName } from '../dmUtils.js';
 import { TemplateTab } from './TemplateTab.js';
 import { LlmTab } from './LlmTab.js';
 
@@ -17,6 +17,8 @@ const OUTPUT_TYPES = ['string', 'number', 'boolean'] as const satisfies Readonly
 interface DynamicFieldEditorProps {
   field: DynamicFieldDTO;
   sourceSchema: SchemaTreeDTO;
+  /** The names of the other dynamic fields. */
+  otherNames: string[];
   onChange: (id: string, patch: Partial<DynamicFieldDTO>) => void;
   onClose: () => void;
 }
@@ -25,12 +27,13 @@ const EMPTY_TEMPLATE = { tokens: [] };
 const EMPTY_LLM = {
   prompt: '',
   bindings: [] as string[],
-  model: DEFAULT_LLM_MODEL,
+  model: '',
 };
 
 export function DynamicFieldEditor({
   field,
   sourceSchema,
+  otherNames,
   onChange,
   onClose,
 }: DynamicFieldEditorProps) {
@@ -86,12 +89,11 @@ export function DynamicFieldEditor({
 
       {/* Name + type row */}
       <div className="flex items-center gap-3 px-4 py-2 border-b border-zinc-100 dark:border-zinc-800">
-        <Input
-          type="text"
-          value={field.name}
-          onChange={(e) => onChange(field.id, { name: e.target.value })}
-          placeholder="fieldName"
-          className="flex-1"
+        <NameInput
+          key={field.id}
+          name={field.name}
+          isValid={(name) => isFieldName(name) && !otherNames.includes(name)}
+          onChange={(name) => onChange(field.id, { name })}
         />
         <Select
           value={field.outputType}
@@ -144,11 +146,36 @@ export function DynamicFieldEditor({
           <TabPanel>
             <LlmTab
               config={field.llm ?? EMPTY_LLM}
+              sourceSchema={sourceSchema}
               onChange={(cfg) => onChange(field.id, { llm: cfg })}
             />
           </TabPanel>
         </TabPanels>
       </Tabs>
+    </div>
+  );
+}
+
+/** Hands on a finished name only: each one in between would be a path of its own, and might be that of another field. */
+function NameInput({ name, isValid, onChange }: { name: string; isValid: (name: string) => boolean; onChange: (name: string) => void }) {
+  const { t } = useTranslation('canvas');
+  const [draft, setDraft] = useState(name);
+  const wrong = draft !== name && !isValid(draft);
+  return (
+    <div className="flex-1">
+      <Input
+        type="text"
+        value={draft}
+        onChange={(e) => setDraft(e.target.value)}
+        onBlur={() => {
+          if (wrong) setDraft(name);
+          else if (draft !== name) onChange(draft);
+        }}
+        onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }}
+        placeholder="fieldName"
+        invalid={wrong}
+      />
+      {wrong && <p role="alert" className="text-xs text-red-700 dark:text-red-400">{t('dataMapper.dynamicField.nameRule')}</p>}
     </div>
   );
 }

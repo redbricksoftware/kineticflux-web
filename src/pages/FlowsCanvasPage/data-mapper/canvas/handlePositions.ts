@@ -4,6 +4,14 @@ export interface PipAnchor {
   y: number;
 }
 
+const rowCenter = (pip: Element, canvas: SVGSVGElement): number => {
+  const r = pip.getBoundingClientRect();
+  return r.top + r.height / 2 - canvas.getBoundingClientRect().top;
+};
+
+/** Where a line from this pip of the source pane starts. */
+export const sourceAnchor = (pip: HTMLElement, path: string, canvas: SVGSVGElement): PipAnchor => ({ path, x: 0, y: rowCenter(pip, canvas) });
+
 /**
  * Find every [data-mapper-pip="true"] inside `paneEl`, returning their viewport
  * positions translated into the canvas SVG's local coordinate space.
@@ -25,11 +33,10 @@ export function collectPipAnchors(
   paneEl.querySelectorAll<HTMLElement>(
     `[data-mapper-pip="true"][data-side="${dataSide}"]`,
   ).forEach((el) => {
-    const r = el.getBoundingClientRect();
     out.push({
       path: el.dataset['fieldPath']!,
       x: side === 'source' ? 0 : canvasRect.width,
-      y: r.top + r.height / 2 - canvasRect.top,
+      y: rowCenter(el, canvasEl),
     });
   });
   return out;

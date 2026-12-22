@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useCallback, type RefObject } from 'react';
 import type { FieldMappingDTO } from '@kineticflux/shared-dto/components/data-mapper/field-mapping.dto';
-import { collectPipAnchors, bezierPath, type PipAnchor } from './handlePositions';
+import { collectPipAnchors, bezierPath, sourceAnchor, type PipAnchor } from './handlePositions';
 import { PillChain } from '../transforms/PillChain';
 
 function anchorsEqual(a: PipAnchor[], b: PipAnchor[]): boolean {
@@ -32,8 +32,8 @@ export function MappingCanvas({
   // rather than on every render. The depless useEffect called setSources/setTargets
   // unconditionally — with the stable anchorsEqual guard that was fine for
   // correctness but still ran a DOM read on every render (layout thrash).
-  // ResizeObserver + a single re-measure callback fire only when either pane
-  // actually changes size, which is the correct trigger.
+  // The panes have a fixed size, so a field that is added, renamed or scrolled
+  // changes nothing for the ResizeObserver. The other two listeners see those.
   const remeasure = useCallback(() => {
     const svg = svgRef.current;
     if (!svg) return;
@@ -56,7 +56,17 @@ export function MappingCanvas({
     const tgt = targetPaneRef.current;
     if (src) observer.observe(src);
     if (tgt) observer.observe(tgt);
-    return () => observer.disconnect();
+    const rows = new MutationObserver(remeasure);
+    const panes = [src, tgt].filter((pane) => pane !== null);
+    for (const pane of panes) {
+      rows.observe(pane, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-field-path'] });
+      pane.addEventListener('scroll', remeasure, { capture: true, passive: true }); // of a list inside: it does not bubble
+    }
+    return () => {
+      observer.disconnect();
+      rows.disconnect();
+      for (const pane of panes) pane.removeEventListener('scroll', remeasure, { capture: true });
+    };
   }, [remeasure, sourcePaneRef, targetPaneRef]);
 
   // Drag start (mousedown on a source pip).
@@ -72,14 +82,14 @@ export function MappingCanvas({
       // R3 finding #8: guard dataset access — don't use `!` on potentially missing attribute
       const path = el.dataset['fieldPath'];
       if (!path) return;
-      const anchor = sources.find(s => s.path === path);
-      if (!anchor) return;
+      if (!svgRef.current) return;
+      const anchor = sourceAnchor(el, path, svgRef.current);
       e.preventDefault();
       setDrag({ from: anchor, to: { x: anchor.x, y: anchor.y } });
     };
     sourcePane.addEventListener('mousedown', onMouseDown);
     return () => { sourcePane.removeEventListener('mousedown', onMouseDown); };
-  }, [sourcePaneRef, sources]);
+  }, [sourcePaneRef]);
 
   // Drag move + drop.
   useEffect(() => {

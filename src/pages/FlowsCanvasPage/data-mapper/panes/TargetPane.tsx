@@ -9,7 +9,7 @@ import { SampleJson } from './SampleJson';
 interface Props {
   target: SchemaConfigDTO;
   computedOutput: unknown;
-  onSchemaChange: (next: SchemaTreeDTO) => void;
+  onSchemaChange: (next: SchemaTreeDTO, moved?: { from: string; to: string | null }) => void;
   /** R3 finding #19: keyboard mapping callbacks. */
   onPipKeyboardActivate?: (path: string) => void;
   hasPickedSource?: boolean;

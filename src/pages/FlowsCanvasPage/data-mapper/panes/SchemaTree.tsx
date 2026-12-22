@@ -88,7 +88,7 @@ interface PipProps {
   isPickedSource?: boolean;
 }
 
-function Pip({ side, path, onKeyboardActivate, isPickedSource }: PipProps) {
+export function Pip({ side, path, onKeyboardActivate, isPickedSource }: PipProps) {
   const { t } = useTranslation('canvas');
   const handleKeyDown = onKeyboardActivate
     ? (e: React.KeyboardEvent) => {

@@ -5,7 +5,8 @@ import type { SchemaTreeDTO, SchemaScalarType } from '@kineticflux/shared-dto/co
 
 interface Props {
   schema: SchemaTreeDTO;
-  onChange: (next: SchemaTreeDTO) => void;
+  /** `moved`: the field that got another path, or none any more. */
+  onChange: (next: SchemaTreeDTO, moved?: { from: string; to: string | null }) => void;
   /** R3 finding #19: keyboard mapping callback — called when a target Pip is keyboard-activated. */
   onPipKeyboardActivate?: (path: string) => void;
   /** Whether a source field is currently "picked up" — highlights available targets. */
@@ -42,7 +43,7 @@ export function TargetSchemaEditor({ schema, onChange, onPipKeyboardActivate, ha
     for (const [k, v] of Object.entries(fields)) {
       next[k === oldName ? trimmed : k] = v;
     }
-    onChange({ ...schema, fields: next });
+    onChange({ ...schema, fields: next }, { from: `$.${oldName}`, to: `$.${trimmed}` });
   };
 
   const setFieldType = (name: string, scalarType: SchemaScalarType) => {
@@ -59,7 +60,7 @@ export function TargetSchemaEditor({ schema, onChange, onPipKeyboardActivate, ha
   const removeField = (name: string) => {
     const { [name]: _removed, ...rest } = fields;
     void _removed;
-    onChange({ ...schema, fields: rest });
+    onChange({ ...schema, fields: rest }, { from: `$.${name}`, to: null });
   };
 
   return (

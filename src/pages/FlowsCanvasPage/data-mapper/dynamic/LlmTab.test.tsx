@@ -1,6 +1,7 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
 import type { LlmFieldConfigDTO } from '@kineticflux/shared-dto/components/data-mapper/dynamic-field.dto';
+import type { SchemaTreeDTO } from '@kineticflux/shared-dto/components/data-mapper/schema-tree.dto';
 import { LlmTab } from './LlmTab';
 
 const config: LlmFieldConfigDTO = {
@@ -10,41 +11,48 @@ const config: LlmFieldConfigDTO = {
   temperature: 0.2,
 };
 
+const source: SchemaTreeDTO = { kind: 'object', optional: false, fields: { description: { kind: 'scalar', scalarType: 'string', optional: false } } };
+
 describe('LlmTab', () => {
   // WEB-XUX-006: the three field labels were unassociated siblings of their
   // controls (no htmlFor/id).
-  it('WEB-XUX-006: prompt, model, and temperature each have a programmatically associated label', () => {
-    render(<LlmTab config={config} onChange={vi.fn()} />);
+  it('WEB-XUX-006: prompt and temperature each have a programmatically associated label', () => {
+    render(<LlmTab config={config} sourceSchema={source} onChange={vi.fn()} />);
     expect(screen.getByLabelText('Prompt')).toBeInTheDocument();
-    expect(screen.getByLabelText('Model')).toBeInTheDocument();
     expect(screen.getByLabelText('Temperature')).toBeInTheDocument();
-  });
-
-  it('offers only the current Claude and GPT models', () => {
-    render(<LlmTab config={config} onChange={vi.fn()} />);
-    const options = within(screen.getByLabelText('Model')).getAllByRole<HTMLOptionElement>('option');
-    expect(options.map((o) => o.value)).toEqual([
-      'claude-fable-5-2',
-      'claude-opus-5-6',
-      'claude-sonnet-5-6',
-      'claude-haiku-5-5',
-      'gpt-6.3-astra',
-      'gpt-6.2-sol',
-      'gpt-6.1-terra',
-      'gpt-6-luna',
-    ]);
-  });
-
-  it('shows a saved model outside the list instead of another one', () => {
-    render(<LlmTab config={{ ...config, model: 'gemini-3.8-flash' }} onChange={vi.fn()} />);
-    expect(screen.getByLabelText('Model')).toHaveValue('gemini-3.8-flash');
   });
 
   it('clearing the temperature leaves it unset', () => {
     const onChange = vi.fn();
-    render(<LlmTab config={config} onChange={onChange} />);
+    render(<LlmTab config={config} sourceSchema={source} onChange={onChange} />);
     fireEvent.change(screen.getByLabelText('Temperature'), { target: { value: '' } });
     expect(onChange).toHaveBeenCalledOnce();
     expect(onChange.mock.lastCall?.[0]).not.toHaveProperty('temperature');
+  });
+
+  it('says whose model it uses instead of offering one, and stores none (web-039-03, runner-191-02)', () => {
+    const onChange = vi.fn();
+    render(<LlmTab config={config} sourceSchema={source} onChange={onChange} />);
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
+    expect(screen.getByText(/connected Language Model step/)).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Prompt'), { target: { value: 'x' } });
+    expect(onChange).toHaveBeenCalledWith({ ...config, prompt: 'x', model: '' });
+  });
+
+  it('sends the fields that the prompt names (web-039-07)', () => {
+    const onChange = vi.fn();
+    render(<LlmTab config={config} sourceSchema={source} onChange={onChange} />);
+    const prompt = screen.getByLabelText('Prompt');
+    fireEvent.change(prompt, { target: { value: '{{$.a}} {{ $.b.c }} {{$dynamic.d}} {{$.a}} {{note}} {{$.no good}}' } });
+    expect(onChange.mock.lastCall![0]).toMatchObject({ bindings: ['$.a', '$.b.c', '$dynamic.d'] });
+  });
+
+  it('writes a placeholder as the run looks for it, and offers the fields of the source (web-039-07)', () => {
+    const onChange = vi.fn();
+    render(<LlmTab config={{ ...config, prompt: 'Sum {{ $.a }}', bindings: ['$.a'] }} sourceSchema={source} onChange={onChange} />);
+    fireEvent.blur(screen.getByLabelText('Prompt'));
+    expect(onChange.mock.lastCall![0]).toMatchObject({ prompt: 'Sum {{$.a}}', bindings: ['$.a'] });
+    fireEvent.click(screen.getByRole('button', { name: 'description' }));
+    expect(onChange.mock.lastCall![0]).toMatchObject({ prompt: 'Sum {{ $.a }}{{$.description}}', bindings: ['$.a', '$.description'] });
   });
 });

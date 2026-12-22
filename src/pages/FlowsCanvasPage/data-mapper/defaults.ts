@@ -4,14 +4,11 @@ import type { AiConfigDTO } from '@kineticflux/shared-dto/components/data-mapper
 // empty-config shape, shared with svc's Assist add_node seeding.
 import { createDefaultDataMapperConfig } from '@kineticflux/shared-dto/components/data-mapper/data-mapper-defaults';
 
-/** Same default as the Language Model step, whose model an AI mapping has to match. */
-export const DEFAULT_LLM_MODEL = 'claude-sonnet-5-6';
-
 // No temperature: current Claude and GPT models do not accept one.
 export const DEFAULT_AI_CONFIG: AiConfigDTO = {
   prompt: '',
   bindings: 'wholePayload',
-  model: DEFAULT_LLM_MODEL,
+  model: '', // that of the connected Language Model step
 };
 
 // Recursively freeze every level so no consumer can accidentally mutate the

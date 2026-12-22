@@ -13,6 +13,7 @@ import { SourcePane } from './panes/SourcePane';
 import { TargetPane } from './panes/TargetPane';
 import { PreviewPane } from './panes/PreviewPane';
 import { MappingCanvas } from './canvas/MappingCanvas';
+import { UndrawnMappings } from './canvas/UndrawnMappings';
 import { ModalToolbar } from './ModalToolbar';
 import { PasteSampleDialog } from './schema/PasteSampleDialog';
 import { SwaggerImportDialog } from './schema/SwaggerImportDialog';
@@ -26,7 +27,7 @@ import { DEFAULT_AI_CONFIG } from './defaults';
 import { KeyboardMappingProvider } from './canvas/KeyboardMappingContext';
 import { useKeyboardMapping } from './canvas/useKeyboardMapping';
 // R3 finding #20: centralized utilities — no duplicate cryptoRandomId/readPathUi
-import { cryptoRandomId, readPathUi } from './dmUtils';
+import { cryptoRandomId, dynamicPath, fieldPaths, readPathUi } from './dmUtils';
 
 interface Props {
   open: boolean;
@@ -179,15 +180,15 @@ function DataMapperModalContent({ open, onOpenChange, initial, onSave, title, wi
   const recordCount = Array.isArray(sampleData) ? sampleData.length : 1;
   const currentRecord = Array.isArray(sampleData) ? sampleData[recordIndex] : sampleData;
   // R3 finding #7: narrow memo deps to just the values previewMapping reads —
-  // `mappings`, `outputMode`, and `currentRecord`. Depending on the whole
+  // `mappings`, `outputMode`, `dynamicFields` and `currentRecord`. Depending on the whole
   // `cfg.draft` means the memo re-runs on every keystroke in any field (e.g.
   // target schema edits, source changes) even when mappings haven't changed.
-  const { mappings, outputMode } = cfg.draft;
+  const { mappings, outputMode, dynamicFields } = cfg.draft;
   const computedOutput = useMemo(
     // Pass only the fields previewMapping actually reads (enforced by its Pick
     // parameter type) so exhaustive-deps is satisfied without any suppression.
-    () => previewMapping(currentRecord, { mappings, outputMode }).output,
-    [currentRecord, mappings, outputMode],
+    () => previewMapping(currentRecord, { mappings, outputMode, dynamicFields }).output,
+    [currentRecord, mappings, outputMode, dynamicFields],
   );
 
   const editingMapping = useMemo(
@@ -345,21 +346,29 @@ function DataMapperModalContent({ open, onOpenChange, initial, onSave, title, wi
                 onChange={cfg.setAiConfig}
               />
             ) : (
-              <MappingCanvas
-                sourcePaneRef={sourcePaneRef}
-                targetPaneRef={targetPaneRef}
-                mappings={cfg.draft.mappings}
-                onCreateMapping={handleCreateMapping}
-                onRemoveMapping={handleRemoveMapping}
-                onOpenTransformEditor={setEditingMappingId}
-              />
+              <>
+                <MappingCanvas
+                  sourcePaneRef={sourcePaneRef}
+                  targetPaneRef={targetPaneRef}
+                  mappings={cfg.draft.mappings}
+                  onCreateMapping={handleCreateMapping}
+                  onRemoveMapping={handleRemoveMapping}
+                  onOpenTransformEditor={setEditingMappingId}
+                />
+                <UndrawnMappings
+                  mappings={cfg.draft.mappings}
+                  sourcePaths={new Set([...fieldPaths(cfg.draft.source.inferred), ...dynamicFields.map((f) => dynamicPath(f.name))])}
+                  targetPaths={new Set(fieldPaths(cfg.draft.target.inferred))}
+                  onRemove={handleRemoveMapping}
+                />
+              </>
             )}
           </div>
           <div ref={targetPaneRef} className="border-l border-border overflow-hidden flex flex-col">
             <TargetPane
               target={cfg.draft.target}
               computedOutput={computedOutput}
-              onSchemaChange={(next: SchemaTreeDTO) => cfg.setTarget({ kind: 'manual', inferred: next })}
+              onSchemaChange={(next: SchemaTreeDTO, moved) => cfg.setTarget({ kind: 'manual', inferred: next }, moved)}
               onPipKeyboardActivate={handleTargetPipKeyboard}
               hasPickedSource={kbd.pickedSourcePath !== null}
             />
@@ -381,6 +390,7 @@ function DataMapperModalContent({ open, onOpenChange, initial, onSave, title, wi
             <DynamicFieldEditor
               field={field}
               sourceSchema={cfg.draft.source.inferred}
+              otherNames={cfg.draft.dynamicFields.filter((f) => f.id !== field.id).map((f) => f.name)}
               onChange={(id, patch) => cfg.updateDynamicField(id, patch)}
               onClose={() => setEditingDynamicId(null)}
             />
