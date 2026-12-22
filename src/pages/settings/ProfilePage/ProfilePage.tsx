@@ -6,7 +6,7 @@ import { useUpdateProfile } from '@/api/auth/useUpdateProfile';
 import { useChangePassword } from '@/api/auth/useChangePassword';
 import { useAuthStore } from '@/auth/authStore';
 import { useAlertStore } from '@/stores/alertStore';
-import { messageFor } from '@/lib/httpError';
+import { httpStatusOf, messageFor } from '@/lib/httpError';
 import { useThemeStore, type ThemePref } from '@/stores/themeStore';
 import {
   SaveButton,
@@ -107,7 +107,8 @@ export function ProfilePage() {
       // server-side policy (complexity, reuse). Use messageFor() for 4xx so the
       // server-provided message is shown (e.g. "new password too similar to old"),
       // rather than always reporting "current password incorrect" for every 400.
-      setPwError(messageFor(e, t));
+      // The 401 of this route means a wrong current password, not a lack of permission.
+      setPwError(httpStatusOf(e) === 401 ? t('password.error.currentIncorrect') : messageFor(e, t));
     }
   });
 

@@ -464,7 +464,7 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
           push({ variant: 'error', title: formatValidationError(e, t) });
         }
       } else {
-        reportError({ id: 'canvas.save', boundary: 'save', error: err });
+        reportError({ id: 'canvas.save', boundary: 'save', error: err, toast: false });
         push({ variant: 'error', title: t('canvas.saveError.generic'), description: refusalReasonOf(err, t) });
       }
       return false;

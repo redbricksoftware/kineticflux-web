@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { makeAxiosError } from '@/test/makeAxiosError';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -199,6 +200,15 @@ describe('ProfilePage change password', () => {
 
     const currentInput = screen.getByLabelText(/password\.field\.current|current password/i) as HTMLInputElement;
     expect(currentInput.value).toBe('');
+  });
+
+  it('says that the current password is wrong, which is what the 401 of this route means', async () => {
+    const mutateAsync = vi.fn().mockRejectedValue(makeAxiosError(401, {}));
+    mocks.useChangePassword.mockReturnValue({ mutateAsync, isPending: false } as never);
+    renderPage();
+    await fillPasswordForm('old-password-1', STRONG_PASSWORD, STRONG_PASSWORD);
+    await userEvent.click(screen.getByRole('button', { name: /^change password$/i }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Current password is incorrect');
   });
 
   it('surfaces the server-provided message when changePassword rejects with a 400', async () => {

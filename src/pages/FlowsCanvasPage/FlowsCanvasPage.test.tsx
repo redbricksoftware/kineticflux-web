@@ -1279,8 +1279,8 @@ describe('FlowsCanvasPage', () => {
 
       await waitFor(() => {
         const alerts = useAlertStore.getState().alerts;
-        // The generic toast must be pushed (canvas.saveError.generic translation key)
-        expect(alerts.some((a) => a.variant === 'error')).toBe(true);
+        // The generic toast must be pushed (canvas.saveError.generic translation key), and it alone
+        expect(alerts.filter((a) => a.variant === 'error')).toHaveLength(1);
         // No FLOW_LOCKED or validation-error specific title
         expect(alerts.some((a) => a.title.includes('FLOW_LOCKED'))).toBe(false);
       });

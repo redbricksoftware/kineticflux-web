@@ -23,15 +23,28 @@ function block(text: string, at: number): string {
   return text.slice(at);
 }
 
+/** The text up to the end of the block it is in. */
+function enclosing(text: string): string {
+  let depth = 0;
+  for (let i = 0; i < text.length; i++) {
+    if (text[i] === '{') depth++;
+    if (text[i] === '}' && --depth < 0) return text.slice(0, i);
+  }
+  return text;
+}
+
 const SHOWS = /variant: ?'error'|toast\.error\(|reportError\(|\bset\w*(Error|Reason|Reported)\w*\((?!null|false|'')|setStep\('commit-failed'|throw /;
 
 /** Per hook around useMutation: the file, and what it does with an error. */
-const hooks = new Map<string, { file: string; onError: 'none' | 'caller' | 'own' }>();
+const hooks = new Map<string, { file: string; onError: 'none' | 'caller' | 'own'; handler: string }>();
 for (const [file, text] of sources) {
   for (const { 1: name, index } of text.matchAll(/function (use[A-Z]\w*)\(/g)) {
     const body = text.slice(index).split(/\n(?:export )?(?:function|const) /, 1)[0]!;
     if (/\buseMutation[<(]/.test(body)) {
-      hooks.set(name!, { file, onError: /onError: shownByCaller/.test(body) ? 'caller' : /\bonError[:(]/.test(body) ? 'own' : 'none' });
+      const at = body.search(/\bonError[:(]/);
+      // `onError: (e) => {…}` or `onError(e) {…}`, up to the end of its line's block.
+      const handler = at < 0 ? '' : /^onError[^\n]*?(?=\{)/.test(body.slice(at)) ? block(body, body.indexOf('{', at)) : body.slice(at).split('\n', 1)[0]!;
+      hooks.set(name!, { file, handler, onError: /onError: shownByCaller/.test(body) ? 'caller' : /\bonError[:(]/.test(body) ? 'own' : 'none' });
     }
   }
 }
@@ -71,6 +84,27 @@ describe('a refused action has exactly one message', () => {
 
   it('is shown by every caller of a hook that leaves it to them', () => {
     expect([...new Set(all.filter((c) => !c.shows && c.onError === 'caller').map((c) => c.where))].sort()).toEqual([]);
+  });
+
+  // Its onError takes the message away from the global alert.
+  it('is shown by the hook that handles the error itself', () => {
+    const own = [...hooks].filter(([, h]) => h.onError === 'own');
+    // These tidy up in it, and give the call or the error to their one caller under
+    // a name that `calls` does not know. Each of those callers shows the error.
+    const seenByEye = ['useAssistUndo', 'useEstimateFlowCost', 'useRevertFlow'];
+    expect(own.filter(([, h]) => !SHOWS.test(h.handler)).map(([name]) => name).sort()).toEqual(seenByEye);
+  });
+
+  it('is not shown by reportError as well as by the handler around it', () => {
+    const reports = sources.filter(([file]) => file !== '/src/lib/reportError.ts').flatMap(([file, text]) =>
+      [...text.matchAll(/\breportError\(/g)].map((call) => {
+        const args = block(text, call.index + call[0].length - 1);
+        const rest = text.slice(call.index + call[0].length - 1 + args.length);
+        return { file, twice: !/toast: false/.test(args) && /variant: ?'error'/.test(enclosing(rest)) };
+      }),
+    );
+    expect(reports.length).toBeGreaterThan(10);
+    expect(reports.filter((r) => r.twice).map((r) => r.file)).toEqual([]);
   });
 
   it('is left to the forms that a package brings', () => {
