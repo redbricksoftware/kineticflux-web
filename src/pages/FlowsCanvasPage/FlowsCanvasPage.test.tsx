@@ -4,6 +4,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { client } from '@/api/client';
 import { axiosResponse } from '@/test/axiosResponse';
+import { forget, keepForCanvas, waitingFor } from '@/canvas/triggerSecretHandover';
+import { useWebhookSecretCache } from '@/canvas/WebhookSecretCacheContext';
 import { FlowsCanvasPage } from './FlowsCanvasPage';
 import { useAssistantStore } from '@/stores/assistantStore';
 import { useAlertStore } from '@/stores/alertStore';
@@ -142,9 +144,11 @@ vi.mock('./runs/RunEventsContext', () => {
 // Mock Palette to avoid nested API calls; capture props for assertions
 // ------------------------------------------------------------------
 let lastPaletteProps: { selectedNodes?: ReadonlyArray<{ id: string }>; manifestsById?: ReadonlyMap<string, unknown> } | null = null;
+let paletteSecrets: ReturnType<typeof useWebhookSecretCache>['get'];
 vi.mock('./Palette/Palette', () => ({
   Palette: (props: { selectedNodes?: ReadonlyArray<{ id: string }>; manifestsById?: ReadonlyMap<string, unknown> }) => {
     lastPaletteProps = props;
+    paletteSecrets = useWebhookSecretCache().get;
     return null;
   },
 }));
@@ -506,6 +510,20 @@ describe('FlowsCanvasPage', () => {
     // A declared reload leaking into the next test would let a version change
     // clobber a dirty canvas there — exactly what these tests check for.
     resetReseedIntents();
+  });
+
+  // The only place that still has the secrets of a new flow's triggers (svc-056-01, web-907-05).
+  it('takes the trigger secrets that wait for its flow, and only for that', async () => {
+    (getFlow as ReturnType<typeof vi.fn>).mockResolvedValue(emptyFlow);
+    setPermissions(['FLOW_EDIT']); // else there is no palette, which reads them here
+    keepForCanvas('f', [{ vertexId: 'hook', signingSecret: 'sign' }]);
+    keepForCanvas('g', [{ vertexId: 'other', signingSecret: 'x' }]);
+    render(wrap(<FlowsCanvasPage />));
+    await screen.findByTestId('pill-container');
+    expect(paletteSecrets('hook')).toEqual({ signing: 'sign' });
+    expect(paletteSecrets('other')).toBeUndefined();
+    expect(waitingFor('f')).toEqual([]);
+    forget('g');
   });
 
   it('shows Save button only when caller has FLOW_EDIT', async () => {

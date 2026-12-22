@@ -316,6 +316,18 @@ describe('ComponentNode', () => {
     expect(badge).toHaveAttribute('aria-label', expect.stringContaining('1'));
   });
 
+  it('nor when an edge supplies the input (svc-059-02, web-907-05)', () => {
+    const edges = [{ id: 'e1', source: 'llm-1', target: 'one', sourceHandle: 'llm', targetHandle: 'token_url' } as Edge];
+    const nodes = [{ id: 'llm-1', position: { x: 0, y: 0 }, data: { componentId: 'kineticflux.llm' } } as Node];
+    render(
+      <IncomingByInputProvider nodes={nodes} edges={edges} manifests={manifestMap}>
+        <ComponentNode {...baseProps} id="one" data={{ componentId: 'test.one_required' }} />
+      </IncomingByInputProvider>,
+      { wrapper },
+    );
+    expect(screen.queryByTestId('node-incompleteness-badge')).not.toBeInTheDocument();
+  });
+
   it('does not render the badge when all required inputs are filled', () => {
     render(
       <ComponentNode {...baseProps} data={{ componentId: 'test.one_required', token_url: 'https://x' }} />,
