@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { isAxiosError } from 'axios';
 import { useTranslation } from 'react-i18next';
 import {
   FormDialog,
@@ -6,11 +7,13 @@ import {
   SecondaryButton,
   CancelButton,
 } from '@/components/ui';
-import { useRecoverVault, type RecoverVaultResponse } from '@/api/orgVault';
+import { useRecoverVault, useVerifyToken, type RecoverVaultResponse } from '@/api/orgVault';
 import { httpStatusOf, messageFor, serverMessageOf } from '@/lib/httpError';
+import { vaultTokenErrorOf } from '@/lib/vaultTokenError';
 import { useAlertStore } from '@/stores/alertStore';
 import { TokenInputWithStrengthMeter, type TokenValidity } from '../components/TokenInputWithStrengthMeter';
 import { ShareCollectorList } from '../components/ShareCollectorList';
+import { LeaveGuard } from '../components/LeaveGuard';
 import { OneTimeSecretsDisplay } from '../components/OneTimeSecretsDisplay';
 
 type Step = 1 | 2 | 3 | 4 | 5 | 6;
@@ -26,17 +29,22 @@ interface Props {
 export function RecoverVaultWizard({ open, orgId, minShares, maxShares, onClose }: Props) {
   const { t } = useTranslation('vault');
   const recover = useRecoverVault(orgId);
+  const verify = useVerifyToken(orgId);
   const [step, setStep] = useState<Step>(1);
   const [shares, setShares] = useState<string[]>(Array.from({ length: minShares }, () => ''));
   const [newSource, setNewSource] = useState<'generated' | 'supplied'>('generated');
   const [newToken, setNewToken] = useState('');
   const [newValidity, setNewValidity] = useState<TokenValidity>({ valid: false, length: 0, score: 0 });
   const [response, setResponse] = useState<RecoverVaultResponse | null>(null);
-  const [sharesError, setSharesError] = useState(false);
+  const [sharesError, setSharesError] = useState<string | null>(null);
   const [otherError, setOtherError] = useState<string | null>(null);
+  const [tokenError, setTokenError] = useState<string | null>(null);
+  // svc may have changed the token without our seeing the new one. For ten minutes it
+  // gives the same answer again, but only to the very same request.
+  const [answerLost, setAnswerLost] = useState(false);
 
   async function submit() {
-    setSharesError(false);
+    setSharesError(null);
     setOtherError(null);
     setStep(5);
     try {
@@ -50,8 +58,12 @@ export function RecoverVaultWizard({ open, orgId, minShares, maxShares, onClose 
     } catch (err) {
       // 422 is svc's answer to shares that do not open the vault, and to nothing else.
       if (httpStatusOf(err) === 422) {
-        setSharesError(true);
+        setSharesError(t(answerLost ? 'wizard.recover.errors.wrongSharesOrTooLate' : 'wizard.recover.errors.wrongShares'));
+        setAnswerLost(false);
         setStep(2);
+      } else if (isAxiosError(err) && (httpStatusOf(err) ?? 500) >= 500) {
+        setAnswerLost(true);
+        setStep(4);
       } else {
         const rotating = serverMessageOf(err) === 'ROTATION_IN_PROGRESS';
         setOtherError(rotating ? t('wizard.common.errors.rotationInProgress') : messageFor(err, t));
@@ -60,8 +72,21 @@ export function RecoverVaultWizard({ open, orgId, minShares, maxShares, onClose 
     }
   }
 
+  async function checkNewToken(orgToken: string): Promise<boolean> {
+    setTokenError(null);
+    try {
+      const { valid } = await verify.mutateAsync({ orgToken });
+      if (!valid) setTokenError(t('wizard.common.errors.canaryMismatch'));
+      return valid;
+    } catch (err) {
+      setTokenError(vaultTokenErrorOf(err, t));
+      return false;
+    }
+  }
+
   function close() {
     if (step === 5 || step === 6) return;
+    if (answerLost && !window.confirm(t('wizard.recover.leaveLost'))) return;
     onClose();
   }
 
@@ -79,7 +104,7 @@ export function RecoverVaultWizard({ open, orgId, minShares, maxShares, onClose 
           <SecondaryButton onClick={() => setStep(1)}>{t('wizard.common.back')}</SecondaryButton>
           <PrimaryButton
             disabled={shares.filter(Boolean).length < minShares}
-            onClick={() => { setSharesError(false); setStep(3); }}
+            onClick={() => { setSharesError(null); setStep(3); }}
           >
             {t('wizard.common.continue')}
           </PrimaryButton>
@@ -98,8 +123,12 @@ export function RecoverVaultWizard({ open, orgId, minShares, maxShares, onClose 
       )}
       {step === 4 && (
         <>
-          <SecondaryButton onClick={() => { setOtherError(null); setStep(3); }}>{t('wizard.common.back')}</SecondaryButton>
-          <PrimaryButton onClick={submit}>{t('wizard.recover.cta')}</PrimaryButton>
+          {answerLost ? (
+            <CancelButton onClick={close}>{t('wizard.common.cancel')}</CancelButton>
+          ) : (
+            <SecondaryButton onClick={() => { setOtherError(null); setStep(3); }}>{t('wizard.common.back')}</SecondaryButton>
+          )}
+          <PrimaryButton onClick={submit}>{t(answerLost ? 'wizard.recover.ctaAgain' : 'wizard.recover.cta')}</PrimaryButton>
         </>
       )}
     </>
@@ -108,6 +137,7 @@ export function RecoverVaultWizard({ open, orgId, minShares, maxShares, onClose 
   return (
     <FormDialog open={open} onClose={close} title={t('wizard.recover.title')} footer={footer}>
       <div className="space-y-3">
+        {(step === 5 || answerLost) && step !== 6 && <LeaveGuard question={t('wizard.recover.leaveLost')} />}
         {step === 1 && (
           <>
             <p className="text-sm font-semibold">{t('wizard.recover.step1.title')}</p>
@@ -125,7 +155,7 @@ export function RecoverVaultWizard({ open, orgId, minShares, maxShares, onClose 
               onChange={setShares}
             />
             {sharesError && (
-              <div className="text-xs text-red-600 dark:text-red-400">{t('wizard.recover.errors.wrongShares')}</div>
+              <div className="text-xs text-red-600 dark:text-red-400">{sharesError}</div>
             )}
           </>
         )}
@@ -167,8 +197,11 @@ export function RecoverVaultWizard({ open, orgId, minShares, maxShares, onClose 
           <>
             <p className="text-sm font-semibold">{t('wizard.recover.step4.title')}</p>
             <p className="text-sm">{t('wizard.recover.step4.warning')}</p>
-            {otherError && (
-              <div role="alert" className="text-xs text-red-600 dark:text-red-400">{otherError}</div>
+            {(answerLost || otherError) && (
+              <div role="alert" className="space-y-1 text-xs text-red-600 dark:text-red-400">
+                {otherError && <div>{otherError}</div>}
+                {answerLost && <div>{t('wizard.recover.errors.answerLost')}</div>}
+              </div>
             )}
           </>
         )}
@@ -210,7 +243,12 @@ export function RecoverVaultWizard({ open, orgId, minShares, maxShares, onClose 
               threshold={displayThreshold}
               totalShares={displayTotal}
               holderHints={hasShares ? new Array(newShares.length).fill('') : []}
-              notice={hasShares ? undefined : t('wizard.recover.warning.noShares')}
+              notice={[
+                newSource === 'supplied' && response.generatedToken && response.generatedToken !== newToken && t('oneTime.notYourToken'),
+                !hasShares && t('wizard.recover.warning.noShares'),
+              ].filter(Boolean).join(' ')}
+              // It also tells svc that the answer arrived and need not be kept any longer.
+              retype={{ verify: checkNewToken, problem: tokenError }}
               onDone={() => {
                 useAlertStore.getState().push({
                   variant: 'success',

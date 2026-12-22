@@ -140,9 +140,13 @@ export interface AddRecoverySharesResponse {
   totalShares: number;
 }
 
+/** react-query keeps what a mutation sent and got: here tokens and shares, so only while its dialog is open. */
+const SECRETS_GC_TIME = 0;
+
 export function useInitializeVault(orgId: string) {
   const qc = useQueryClient();
   return useMutation({
+    gcTime: SECRETS_GC_TIME,
     onError: shownByCaller,
     mutationFn: async (body: InitVaultBody) => {
       const res = await client.post<InitVaultResponse>(
@@ -158,6 +162,7 @@ export function useInitializeVault(orgId: string) {
 export function useVerifyToken(orgId: string) {
   const qc = useQueryClient();
   return useMutation({
+    gcTime: SECRETS_GC_TIME,
     onError: shownByCaller,
     mutationFn: async (body: VerifyTokenBody) => {
       const res = await client.post<VerifyTokenResponse>(
@@ -189,6 +194,7 @@ const LONG_TIMEOUT_MS = 600_000;
 export function useRotateVault(orgId: string) {
   const qc = useQueryClient();
   return useMutation({
+    gcTime: SECRETS_GC_TIME,
     mutationFn: async (body: RotateVaultBody) => {
       const res = await client.post<RotateVaultResponse>(
         `/organizations/${orgId}/vault/rotate`,
@@ -212,6 +218,7 @@ export function useRotateVaultPreview(orgId: string) {
   // queries here so the wizard's success modal can show against the prior
   // status. Commit's onSuccess invalidates.
   return useMutation({
+    gcTime: SECRETS_GC_TIME,
     onError: shownByCaller,
     mutationFn: async (body: RotatePreviewBody) => {
       const res = await client.post<RotatePreviewResponse>(
@@ -231,6 +238,7 @@ export function useRotateVaultPreview(orgId: string) {
  */
 export function useRotateVaultCommit(orgId: string) {
   return useMutation({
+    gcTime: SECRETS_GC_TIME,
     onError: shownByCaller,
     mutationFn: async (body: RotateCommitBody) => {
       const res = await client.post<RotateCommitAcceptedResponse>(
@@ -245,6 +253,7 @@ export function useRotateVaultCommit(orgId: string) {
 export function useResumeRotation(orgId: string) {
   const qc = useQueryClient();
   return useMutation({
+    gcTime: SECRETS_GC_TIME,
     onError: shownByCaller,
     mutationFn: async (body: ResumeRotationBody) => {
       const res = await client.post<RotateVaultResponse>(
@@ -261,6 +270,7 @@ export function useResumeRotation(orgId: string) {
 export function useRecoverVault(orgId: string) {
   const qc = useQueryClient();
   return useMutation({
+    gcTime: SECRETS_GC_TIME,
     onError: shownByCaller,
     mutationFn: async (body: RecoverVaultBody) => {
       const res = await client.post<RecoverVaultResponse>(
@@ -370,6 +380,7 @@ export function useLockedOrgsForBanner(): { orgs: BannerOrg[]; isLoading: boolea
 export function useAddRecoveryShares(orgId: string) {
   const qc = useQueryClient();
   return useMutation({
+    gcTime: SECRETS_GC_TIME,
     onError: shownByCaller,
     mutationFn: async (body: AddRecoverySharesBody) => {
       const res = await client.post<AddRecoverySharesResponse>(

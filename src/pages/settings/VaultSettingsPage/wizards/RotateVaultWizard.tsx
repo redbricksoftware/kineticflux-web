@@ -251,7 +251,12 @@ export function RotateVaultWizard({ open, orgId, onClose }: Props) {
             threshold={previewResp.threshold}
             totalShares={previewResp.totalShares}
             holderHints={previewResp.holderHints}
-            notice={previewResp.warning}
+            notice={[
+              newSource === 'supplied' && previewResp.newToken !== newToken && t('oneTime.notYourToken'),
+              previewResp.warning,
+            ].filter(Boolean).join(' ')}
+            // Commit sends the token, and svc checks it before it encrypts anything.
+            retype={{}}
             onDone={runCommit}
           />
         )}

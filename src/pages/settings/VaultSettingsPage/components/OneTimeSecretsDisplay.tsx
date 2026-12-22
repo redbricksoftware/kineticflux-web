@@ -3,7 +3,7 @@ import { useBlocker } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { useBeforeUnloadGuard } from '@/hooks/useUnsavedChangesGuard';
 import { useAlertStore } from '@/stores/alertStore';
-import { CancelButton, SecondaryButton, PrimaryButton, Checkbox } from '@/components/ui';
+import { CancelButton, SecondaryButton, PrimaryButton, Checkbox, Field, Input, Label } from '@/components/ui';
 
 interface Props {
   token?: string;
@@ -14,6 +14,13 @@ interface Props {
   onDone: () => void;
   /** Optional notice (e.g., recover-no-shares warning). */
   notice?: string;
+  /** Done only with the new token typed in again. */
+  retype?: {
+    /** Asks svc whether it opens the vault. Without it, svc checks the token in what onDone starts. */
+    verify?: (token: string) => Promise<boolean>;
+    /** Why the last `verify` was not a yes. */
+    problem?: string | null;
+  };
 }
 
 export function OneTimeSecretsDisplay({
@@ -24,27 +31,58 @@ export function OneTimeSecretsDisplay({
   holderHints,
   onDone,
   notice,
+  retype,
 }: Props) {
   const { t } = useTranslation('vault');
   const pushAlert = useAlertStore((s) => s.push);
   const [confirmed, setConfirmed] = useState(false);
   const [copiedRow, setCopiedRow] = useState<string | null>(null);
+  const [typed, setTyped] = useState('');
+  const [checking, setChecking] = useState(false);
+  const [isOther, setIsOther] = useState(false);
+  // svc did not confirm the token: there must be a way out that is not a success.
+  const [mayLeaveUnchecked, setMayLeaveUnchecked] = useState(false);
   const hasSecrets = !!token || shares.length > 0;
+  const saved = confirmed || !hasSecrets;
+  const question = saved ? t('oneTime.retype.leave') : t('oneTime.beforeUnload');
 
   // beforeunload warning while this component is mounted
-  useBeforeUnloadGuard(hasSecrets, t('oneTime.beforeUnload'));
+  useBeforeUnloadGuard(hasSecrets || !!retype, question);
 
   // Block in-app navigation while secrets are visible and user has not confirmed.
-  const blocker = useBlocker(() => hasSecrets && !confirmed);
+  const blocker = useBlocker(() => !saved || !!retype);
 
   useEffect(() => {
     if (blocker.state !== 'blocked') return;
-    const ok = window.confirm(t('oneTime.beforeUnload'));
+    const ok = window.confirm(question);
     if (ok) blocker.proceed?.();
     else blocker.reset?.();
-  }, [blocker, t]);
+  }, [blocker, question]);
 
-  if (!hasSecrets) return null;
+  if (!hasSecrets && !retype) return null;
+
+  async function finish() {
+    if (!saved || checking) return;
+    if (retype) {
+      // Compared here first: svc counts each wrong token towards a lockout.
+      const other = !!token && typed !== token;
+      setIsOther(other);
+      if (other) return;
+      if (retype.verify) {
+        setChecking(true);
+        const opens = await retype.verify(typed);
+        setChecking(false);
+        if (!opens) {
+          setMayLeaveUnchecked(true);
+          return;
+        }
+      }
+    }
+    onDone();
+  }
+
+  const checkError = isOther ? t('oneTime.retype.mismatch') : retype?.problem;
+  const canFinish = saved && !checking && (!retype || typed.length > 0);
 
   async function copy(value: string, key: string) {
     try {
@@ -88,10 +126,12 @@ export function OneTimeSecretsDisplay({
 
   return (
     <div className="space-y-4" data-testid="one-time-secrets-display">
-      <div role="alert" className="rounded border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-900">
-        <div className="font-semibold">{t('oneTime.heading')}</div>
-        <div>{t('oneTime.subheading')}</div>
-      </div>
+      {hasSecrets && (
+        <div role="alert" className="rounded border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-900">
+          <div className="font-semibold">{t('oneTime.heading')}</div>
+          <div>{t('oneTime.subheading')}</div>
+        </div>
+      )}
 
       {token && (
         <div className="rounded border border-zinc-200 p-3">
@@ -157,21 +197,38 @@ export function OneTimeSecretsDisplay({
         </div>
       )}
 
-      <label className="flex items-start gap-2 pt-2 text-sm">
-        <Checkbox
-          checked={confirmed}
-          onChange={(checked) => setConfirmed(checked)}
-          className="mt-1"
-        />
-        <span>{t('oneTime.checkboxLabel')}</span>
-      </label>
+      {retype && (
+        <form onSubmit={(e) => { e.preventDefault(); void finish(); }} className="space-y-1">
+          <Field>
+            <Label>{t('oneTime.retype.label')}</Label>
+            <Input type="password" autoComplete="new-password" value={typed} onChange={(e) => setTyped(e.target.value)} />
+          </Field>
+          {checkError && <div role="alert" className="text-xs text-red-600 dark:text-red-400">{checkError}</div>}
+        </form>
+      )}
 
-      <div className="flex justify-end">
+      {hasSecrets && (
+        <label className="flex items-start gap-2 pt-2 text-sm">
+          <Checkbox
+            checked={confirmed}
+            onChange={(checked) => setConfirmed(checked)}
+            className="mt-1"
+          />
+          <span>{t('oneTime.checkboxLabel')}</span>
+        </label>
+      )}
+
+      <div className="flex justify-end gap-2">
+        {mayLeaveUnchecked && (
+          <CancelButton type="button" disabled={checking} onClick={() => { if (window.confirm(question)) onDone(); }}>
+            {t('oneTime.retype.closeUnchecked')}
+          </CancelButton>
+        )}
         <PrimaryButton
           type="button"
-          disabled={!confirmed}
-          aria-disabled={!confirmed}
-          onClick={onDone}
+          disabled={!canFinish}
+          aria-disabled={!canFinish}
+          onClick={() => { void finish(); }}
           className="rounded bg-zinc-900 px-4 py-2 text-sm text-white disabled:bg-zinc-300"
         >
           {t('wizard.common.done')}

@@ -88,6 +88,7 @@ describe('RotateVaultWizard', () => {
     renderWiz(onClose);
     await walkToRotate();
     await waitFor(() => expect(screen.getByTestId('one-time-secrets-display')).toBeInTheDocument());
+    await userEvent.type(screen.getByLabelText(/type the new token in again/i), PREVIEW_OK.newToken);
     await userEvent.click(screen.getByRole('checkbox'));
     await userEvent.click(screen.getByRole('button', { name: /wizard\.common\.done|^done$/i }));
     await waitFor(() => expect(commitCalled).toBe(true));
@@ -143,6 +144,7 @@ describe('RotateVaultWizard', () => {
     expect(commitCalled).toBe(false);
 
     // Tick the gate, then click Done.
+    await userEvent.type(screen.getByLabelText(/type the new token in again/i), PREVIEW_OK.newToken);
     await userEvent.click(screen.getByRole('checkbox'));
     await userEvent.click(doneBtn);
 
@@ -170,6 +172,7 @@ describe('RotateVaultWizard', () => {
     await walkToRotate();
     await waitFor(() => expect(screen.getByTestId('one-time-secrets-display')).toBeInTheDocument());
 
+    await userEvent.type(screen.getByLabelText(/type the new token in again/i), PREVIEW_OK.newToken);
     await userEvent.click(screen.getByRole('checkbox'));
     await userEvent.click(screen.getByRole('button', { name: /wizard\.common\.done|^done$/i }));
 
@@ -178,5 +181,44 @@ describe('RotateVaultWizard', () => {
     ).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: /wizard\.common\.done|^done$/i }));
     expect(onClose).toHaveBeenCalled();
+  });
+
+  // Before anything is encrypted with it. svc checks the typed token once more in the commit.
+  it('starts only with the new token typed in again, and sends that', async () => {
+    const commits: unknown[] = [];
+    server.use(
+      http.post('/organizations/:orgId/vault/rotate/preview', () => HttpResponse.json(PREVIEW_OK)),
+      http.post('/organizations/:orgId/vault/rotate/commit', async ({ request }) => {
+        commits.push(await request.json());
+        return HttpResponse.json({ operationId: 'op' });
+      }),
+    );
+    renderWiz();
+    await walkToRotate();
+    const field = await screen.findByLabelText(/type the new token in again/i);
+    await userEvent.click(screen.getByRole('checkbox'));
+    expect(screen.getByRole('button', { name: 'Done' })).toBeDisabled();
+    await userEvent.type(field, 'x');
+    await userEvent.click(screen.getByRole('button', { name: 'Done' }));
+    expect(await screen.findByText(/not the token shown above/i)).toBeInTheDocument();
+    expect(commits).toEqual([]);
+    await userEvent.clear(field);
+    await userEvent.type(field, PREVIEW_OK.newToken);
+    await userEvent.click(screen.getByRole('button', { name: 'Done' }));
+    await waitFor(() => expect(commits).toEqual([{ currentToken: 'a'.repeat(40), newToken: PREVIEW_OK.newToken }]));
+  });
+
+  it('says so when svc goes on with the token of an earlier attempt instead of the one supplied', async () => {
+    server.use(http.post('/organizations/:orgId/vault/rotate/preview', () => HttpResponse.json(PREVIEW_OK)));
+    renderWiz();
+    const go = () => userEvent.click(screen.getAllByRole('button', { name: /continue/i })[0]!);
+    await go();
+    await userEvent.type(screen.getByLabelText(/current organization vault token/i), 'a'.repeat(40));
+    await go();
+    await userEvent.click(screen.getByLabelText(/supply my own/i));
+    await userEvent.type(screen.getByLabelText(/^organization vault token/i), 'Zq8!vN2#kL5@wR9$tY3%uP7^mX1&bC4*dF6(gH0)jS');
+    await go();
+    await userEvent.click(screen.getByRole('button', { name: /^rotate$/i }));
+    expect(await screen.findByText(/not the token that you supplied/i)).toBeInTheDocument();
   });
 });
