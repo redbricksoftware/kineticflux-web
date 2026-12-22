@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router';
+import { useLocation, useNavigate, useSearchParams } from 'react-router';
 import { useForm, Controller } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { client } from '@/api/client';
@@ -27,14 +27,21 @@ export function ResetPasswordPage() {
   const [params, setParams] = useSearchParams();
   // Kept here only: in the address it would stay in the history and on the screen
   // for as long as it is valid, which a refused attempt does not end.
-  const [token] = useState(() => params.get('token') ?? '');
+  const [token, setToken] = useState('');
+  const [serverError, setServerError] = useState<string | null>(null);
+  // The link has the code in the fragment, which goes to no server. Older links have it in the query.
+  const { hash } = useLocation();
+  const inAddress = new URLSearchParams(hash.slice(1)).get('token') ?? params.get('token');
+  if (inAddress && inAddress !== token) {
+    setToken(inAddress);
+    setServerError(null); // it was about the link before
+  }
   useEffect(() => {
-    if (!params.has('token')) return;
+    if (inAddress === null) return;
     const rest = new URLSearchParams(params);
     rest.delete('token');
-    setParams(rest, { replace: true });
-  }, [params, setParams]);
-  const [serverError, setServerError] = useState<string | null>(null);
+    setParams(rest, { replace: true }); // without the fragment
+  }, [inAddress, params, setParams]);
   const [pwTooWeak, setPwTooWeak] = useState(false);
   const push = useAlertStore((s) => s.push);
 
