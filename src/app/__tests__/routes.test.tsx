@@ -131,6 +131,7 @@ const EXPECTED_PERMISSIONS: Record<string, PermissionENUM[]> = {
   '/admin/templates': [PermissionENUM.PLATFORM_ADMIN],
   '/admin/templates/:templateId/edit': [PermissionENUM.PLATFORM_ADMIN],
   '/admin/community-review': [PermissionENUM.PLATFORM_ADMIN],
+  '/admin/community-review/:templateId': [PermissionENUM.PLATFORM_ADMIN],
   '/admin/assist-config': [PermissionENUM.PLATFORM_ADMIN],
   '/admin/token-svc/*': [PermissionENUM.PLATFORM_ADMIN],
   '/admin/eval/*': [PermissionENUM.PLATFORM_ADMIN],

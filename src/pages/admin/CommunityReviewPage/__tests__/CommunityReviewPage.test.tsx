@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, within, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { MemoryRouter } from 'react-router';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { TemplateReviewStatusENUM } from '@kineticflux/shared-dto/enums/templateReviewStatus.enum';
 import { TemplateAttributionENUM } from '@kineticflux/shared-dto/enums/templateAttribution.enum';
 import {
@@ -118,8 +118,6 @@ const reportsFixture: TemplateReportRowDTO[] = [
   },
 ];
 
-const mockApproveMutate = vi.fn();
-const mockRejectMutate = vi.fn();
 const mockSuspendMutate = vi.fn();
 const mockReinstateMutate = vi.fn();
 const mockResolveMutate = vi.fn();
@@ -127,8 +125,6 @@ const mockPush = vi.fn();
 
 vi.mock('@/api/adminCommunity/useCommunityReview', () => ({
   useCommunityReviewQueue: () => ({ data: queueRows, isLoading: false, isError: false }),
-  useApproveCommunityTemplate: () => ({ mutate: mockApproveMutate, isPending: false }),
-  useRejectCommunityTemplate: () => ({ mutate: mockRejectMutate, isPending: false }),
   useSuspendCommunityTemplate: () => ({ mutate: mockSuspendMutate, isPending: false }),
   useReinstateCommunityTemplate: () => ({ mutate: mockReinstateMutate, isPending: false }),
   useCommunityTemplateReports: (templateId: string | null) => ({
@@ -151,6 +147,8 @@ function withProviders(ui: React.ReactNode) {
     </QueryClientProvider>
   );
 }
+
+const Here = () => useLocation().pathname;
 
 function rowContainerFor(name: string): HTMLElement {
   const cell = screen.getByText(name);
@@ -211,47 +209,11 @@ describe('CommunityReviewPage', () => {
     expect(await within(suspendedRowEl).findByText(/no scan findings recorded/i)).toBeInTheDocument();
   });
 
-  it('approve button calls approve(templateId) after window.confirm', () => {
-    window.confirm = vi.fn().mockReturnValue(true);
-    render(withProviders(<CommunityReviewPage />));
-
-    const pendingRowEl = rowContainerFor('Slack Digest Builder');
-    fireEvent.click(within(pendingRowEl).getByRole('button', { name: /^approve$/i }));
-
-    expect(window.confirm).toHaveBeenCalled();
-    expect(mockApproveMutate).toHaveBeenCalledWith('tpl-pending-1', expect.anything());
-  });
-
-  it('approve does nothing when window.confirm is declined', () => {
-    window.confirm = vi.fn().mockReturnValue(false);
-    render(withProviders(<CommunityReviewPage />));
-
-    const pendingRowEl = rowContainerFor('Slack Digest Builder');
-    fireEvent.click(within(pendingRowEl).getByRole('button', { name: /^approve$/i }));
-
-    expect(mockApproveMutate).not.toHaveBeenCalled();
-  });
-
-  it('reject opens RejectDialog; submit requires a non-empty reason; calls reject({templateId, reason})', async () => {
-    render(withProviders(<CommunityReviewPage />));
-
-    const pendingRowEl = rowContainerFor('Slack Digest Builder');
-    fireEvent.click(within(pendingRowEl).getByRole('button', { name: /^reject$/i }));
-
-    const dialog = await screen.findByRole('dialog');
-    const submitButton = within(dialog).getByRole('button', { name: /^reject$/i });
-    expect(submitButton).toBeDisabled();
-
-    const textarea = within(dialog).getByLabelText(/reason/i);
-    fireEvent.change(textarea, { target: { value: 'Contains a hardcoded API key' } });
-    expect(submitButton).not.toBeDisabled();
-
-    fireEvent.click(submitButton);
-
-    expect(mockRejectMutate).toHaveBeenCalledWith(
-      { templateId: 'tpl-pending-1', body: { reason: 'Contains a hardcoded API key' } },
-      expect.anything(),
-    );
+  it('offers no approval in the list, but the way to the content of the template', async () => {
+    render(withProviders(<Routes><Route path="/" element={<CommunityReviewPage />} /><Route path="/admin/community-review/:templateId" element={<Here />} /></Routes>));
+    expect(screen.queryByRole('button', { name: /^(approve|reject)$/i })).not.toBeInTheDocument();
+    fireEvent.click(within(rowContainerFor('Slack Digest Builder')).getByRole('button', { name: /^review$/i }));
+    expect(await screen.findByText('/admin/community-review/tpl-pending-1')).toBeInTheDocument();
   });
 
   it('suspended row shows Reinstate; pending-update row shows the update-pending badge', () => {

@@ -1,8 +1,8 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { TemplateReviewStatusENUM } from '@kineticflux/shared-dto/enums/templateReviewStatus.enum';
 import { TemplateAttributionENUM } from '@kineticflux/shared-dto/enums/templateAttribution.enum';
-import type { TemplateScanFinding } from '@kineticflux/shared-dto/templates/templateScanVerdict';
 import type { AdminCommunityTemplateRowDTO } from '@kineticflux/shared-dto/templates/communityTemplate.dto';
 import {
   PageHeader,
@@ -22,55 +22,14 @@ import {
 } from '@/components/ui';
 import {
   useCommunityReviewQueue,
-  useApproveCommunityTemplate,
-  useRejectCommunityTemplate,
   useSuspendCommunityTemplate,
   useReinstateCommunityTemplate,
 } from '@/api/adminCommunity/useCommunityReview';
 import { useAlertStore } from '@/stores/alertStore';
 import { messageFor } from '@/lib/httpError';
-import { RejectDialog } from './RejectDialog';
 import { ReportsDialog, type ReportsDialogTarget } from './ReportsDialog';
-
-// Reuses the review-status labels/colors already shipped for the org-facing
-// community catalog (CommunityContent.tsx, 'flows' namespace) rather than
-// duplicating the copy in 'admin' — the label text is identical for admins.
-const STATUS_BADGE_COLOR: Record<TemplateReviewStatusENUM, 'emerald' | 'zinc' | 'amber' | 'red'> = {
-  [TemplateReviewStatusENUM.LIVE]: 'emerald',
-  [TemplateReviewStatusENUM.SCANNING]: 'zinc',
-  [TemplateReviewStatusENUM.PENDING_REVIEW]: 'amber',
-  [TemplateReviewStatusENUM.REJECTED]: 'red',
-  [TemplateReviewStatusENUM.SUSPENDED]: 'red',
-};
-
-const STATUS_LABEL_KEY: Record<TemplateReviewStatusENUM, string> = {
-  [TemplateReviewStatusENUM.LIVE]: 'flows:templates.community.status.LIVE',
-  [TemplateReviewStatusENUM.SCANNING]: 'flows:templates.community.status.SCANNING',
-  [TemplateReviewStatusENUM.PENDING_REVIEW]: 'flows:templates.community.status.PENDING_REVIEW',
-  [TemplateReviewStatusENUM.REJECTED]: 'flows:templates.community.status.REJECTED',
-  [TemplateReviewStatusENUM.SUSPENDED]: 'flows:templates.community.status.SUSPENDED',
-};
-
-/**
- * A row is "awaiting review" (approve/reject apply) either in its initial
- * PENDING_REVIEW state, or when LIVE with a staged update flagged
- * PENDING_REVIEW (pendingReviewStatus). Approve/reject on the latter
- * promotes/discards the staged update rather than the initial publish.
- */
-function isAwaitingReview(row: AdminCommunityTemplateRowDTO): boolean {
-  return (
-    row.reviewStatus === TemplateReviewStatusENUM.PENDING_REVIEW ||
-    row.pendingReviewStatus === TemplateReviewStatusENUM.PENDING_REVIEW
-  );
-}
-
-/** The scan verdict relevant to whatever is currently under review on this row. */
-function relevantFindings(row: AdminCommunityTemplateRowDTO): TemplateScanFinding[] {
-  const verdict = row.pendingReviewStatus === TemplateReviewStatusENUM.PENDING_REVIEW
-    ? (row.pendingScanVerdict ?? row.scanVerdict)
-    : row.scanVerdict;
-  return verdict?.findings ?? [];
-}
+import { ScanFindings } from './ScanFindings';
+import { isUpdateAwaitingReview, STATUS_BADGE_COLOR, STATUS_LABEL_KEY, verdictUnderReview } from './reviewState';
 
 function ScanFindingsRegion({ row, expanded, onToggle }: {
   row: AdminCommunityTemplateRowDTO;
@@ -78,8 +37,6 @@ function ScanFindingsRegion({ row, expanded, onToggle }: {
   onToggle: () => void;
 }) {
   const { t } = useTranslation('admin');
-  const findings = relevantFindings(row);
-
   return (
     <div className="mt-1">
       {/* eslint-disable-next-line no-restricted-syntax -- aria-expanded disclosure toggle for the per-row scan-findings region; no Catalyst intent equivalent */}
@@ -93,23 +50,7 @@ function ScanFindingsRegion({ row, expanded, onToggle }: {
       </button>
       {expanded && (
         <div className="mt-1 max-w-xs rounded border border-dashed border-border p-2 text-xs">
-          {findings.length === 0 ? (
-            <p className="text-muted-fg">{t('communityReview.noFindings')}</p>
-          ) : (
-            <ul className="space-y-1">
-              {findings.map((f, i) => (
-                <li key={`${f.code}-${i}`}>
-                  <span className="font-mono font-medium">{f.code}</span>: {f.detail}
-                  {f.nodeId && (
-                    <span className="text-muted-fg"> {t('communityReview.findingNode', { nodeId: f.nodeId })}</span>
-                  )}
-                  {f.field && (
-                    <span className="text-muted-fg"> {t('communityReview.findingField', { field: f.field })}</span>
-                  )}
-                </li>
-              ))}
-            </ul>
-          )}
+          <ScanFindings verdict={verdictUnderReview(row)} />
         </div>
       )}
     </div>
@@ -119,15 +60,13 @@ function ScanFindingsRegion({ row, expanded, onToggle }: {
 export function CommunityReviewPage() {
   const { t } = useTranslation(['admin', 'flows', 'common', 'errors']);
   const push = useAlertStore((s) => s.push);
+  const navigate = useNavigate();
 
   const queueQuery = useCommunityReviewQueue();
-  const approve = useApproveCommunityTemplate();
-  const reject = useRejectCommunityTemplate();
   const suspend = useSuspendCommunityTemplate();
   const reinstate = useReinstateCommunityTemplate();
 
   const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
-  const [rejectTarget, setRejectTarget] = useState<AdminCommunityTemplateRowDTO | null>(null);
   const [reportsTarget, setReportsTarget] = useState<ReportsDialogTarget | null>(null);
 
   const toggleExpanded = (templateId: string) => {
@@ -137,24 +76,6 @@ export function CommunityReviewPage() {
       else next.add(templateId);
       return next;
     });
-  };
-
-  const handleApprove = (row: AdminCommunityTemplateRowDTO) => {
-    if (!window.confirm(t('communityReview.approveConfirm'))) return;
-    approve.mutate(row.templateId, {
-      onError: (err) => push({ variant: 'error', title: messageFor(err, t) }),
-    });
-  };
-
-  const handleRejectSubmit = (reason: string) => {
-    if (!rejectTarget) return;
-    reject.mutate(
-      { templateId: rejectTarget.templateId, body: { reason } },
-      {
-        onSuccess: () => setRejectTarget(null),
-        onError: (err) => push({ variant: 'error', title: messageFor(err, t) }),
-      },
-    );
   };
 
   const handleSuspend = (row: AdminCommunityTemplateRowDTO) => {
@@ -197,14 +118,11 @@ export function CommunityReviewPage() {
             </TableHead>
             <TableBody>
               {rows.map((row) => {
-                const showUpdatePending =
-                  row.reviewStatus === TemplateReviewStatusENUM.LIVE &&
-                  row.pendingReviewStatus === TemplateReviewStatusENUM.PENDING_REVIEW;
                 return (
                   <TableRow key={row.templateId}>
                     <TableCell className="max-w-[220px]">
                       <div className="font-medium">{row.name}</div>
-                      {showUpdatePending && (
+                      {isUpdateAwaitingReview(row) && (
                         <Badge color="sky" className="mt-1">
                           {t('communityReview.updatePending')}
                         </Badge>
@@ -229,16 +147,12 @@ export function CommunityReviewPage() {
                     <TableCell className="text-muted-fg">{row.openReportOrgCount}</TableCell>
                     <TableCell>
                       <div className="flex flex-wrap items-center gap-1.5">
-                        {isAwaitingReview(row) && (
-                          <>
-                            <PrimaryButton onClick={() => handleApprove(row)} disabled={approve.isPending}>
-                              {t('communityReview.approve')}
-                            </PrimaryButton>
-                            <DeleteButton onClick={() => setRejectTarget(row)} disabled={reject.isPending}>
-                              {t('communityReview.reject')}
-                            </DeleteButton>
-                          </>
-                        )}
+                        {/* Approving and rejecting are on that page, next to the content they are about. */}
+                        <PrimaryButton
+                          onClick={() => void navigate(`/admin/community-review/${encodeURIComponent(row.templateId)}`)}
+                        >
+                          {t('communityReview.review')}
+                        </PrimaryButton>
                         {row.reviewStatus === TemplateReviewStatusENUM.LIVE && (
                           <DeleteButton onClick={() => handleSuspend(row)} disabled={suspend.isPending}>
                             {t('communityReview.suspend')}
@@ -263,13 +177,6 @@ export function CommunityReviewPage() {
           </Table>
         </div>
       )}
-
-      <RejectDialog
-        open={rejectTarget !== null}
-        onClose={() => setRejectTarget(null)}
-        onSubmit={handleRejectSubmit}
-        isSubmitting={reject.isPending}
-      />
 
       <ReportsDialog open={reportsTarget !== null} onClose={() => setReportsTarget(null)} target={reportsTarget} />
     </div>
