@@ -413,8 +413,12 @@ export function CredentialModal({
   if (schema !== prevPrefillSchema || existingInstance !== prevPrefillInstance) {
     setPrevPrefillSchema(schema);
     setPrevPrefillInstance(existingInstance);
-    if (isEdit && schema && existingInstance?.metadata && Object.keys(fieldValues).length === 0) {
-      const metadata = existingInstance.metadata as Record<string, unknown>;
+    if (isEdit && schema && existingInstance && Object.keys(fieldValues).length === 0) {
+      // The auth type is a column of the row, and no part of its metadata.
+      const metadata: Record<string, unknown> = {
+        ...existingInstance.metadata,
+        ...(existingInstance.authType ? { authType: existingInstance.authType } : {}),
+      };
       const prefill: Record<string, string> = {};
       for (const f of schema.fields) {
         if (isSecretField(f)) continue; // never prefill secret fields
@@ -442,6 +446,13 @@ export function CredentialModal({
     }
   }
 
+  // Another auth type needs other credentials, so nothing of the old ones is kept.
+  const authTypeChanged =
+    isEdit &&
+    !!fieldValues['authType'] &&
+    !!existingInstance?.authType &&
+    fieldValues['authType'] !== existingInstance.authType;
+
   const connectorId = useMemo(() => {
     if (existingInstance?.connectorId) return existingInstance.connectorId;
     const cat = catalogQuery.data?.find((c) => c.vendor === vendor);
@@ -465,12 +476,12 @@ export function CredentialModal({
 
       const isRequired = field.required || !!field.requiredWhen;
       if (!isRequired) continue;
-      if (isEdit && isSecretField(field)) continue;
+      if (isEdit && !authTypeChanged && isSecretField(field)) continue;
       const v = fieldValues[field.key];
       if (!v || v.length === 0) return false;
     }
     return true;
-  }, [schema, fieldValues, isEdit]);
+  }, [schema, fieldValues, isEdit, authTypeChanged]);
 
   // CREATE mode resolves connectorId from the catalog query. Until that query
   // settles — and if it settles without an entry for this vendor — connectorId
@@ -546,9 +557,10 @@ export function CredentialModal({
         environment,
       };
 
-      if (anySecretFilled) {
+      if (anySecretFilled || authTypeChanged) {
         // At least one secret was typed → full rotation: send the complete credsJson
-        // so svc re-encrypts the Vault envelope with the new values.
+        // so svc re-encrypts the Vault envelope with the new values. Another auth type is
+        // accepted only this way, also when it has no secret (NONE).
         patch.credsJson = credsJson;
       } else {
         // No secret field was filled → only send non-secret fields the user actually

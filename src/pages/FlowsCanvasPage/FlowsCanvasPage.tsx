@@ -58,10 +58,12 @@ import { CanvasToolbarPill } from './toolbar/pill/CanvasToolbarPill';
 import { PublishFailedContext } from './publishFailedContext';
 import { WebhookSecretCacheProvider } from '@/canvas/WebhookSecretCacheProvider';
 import {
+  assignInstances,
   deriveConnectorInstanceTargets,
   groupConnectorInstanceTargetsByVendor,
+  type ConnectorInstanceTarget,
 } from './connectorInstance/connectorInstanceTargets';
-import { computeAutoInheritUpdates } from './connectorInstance/computeAutoInheritUpdates';
+import { computeAutoInheritUpdates, targetKey } from './connectorInstance/computeAutoInheritUpdates';
 import { ConnectorInstanceSelectionSection } from './connectorInstance/ConnectorInstanceSelectionSection';
 import { useConnectorInstances } from '@/api/connectors/useConnectorInstances';
 import { useCatalog } from '@/api/connectors/useCatalog';
@@ -230,11 +232,11 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
   const latestFlowSnapshot = useAssistantStore((s) => s.latestFlowSnapshot);
   // Auto-inherit consensus state (see the consensus effect below). Declared
   // here so the flow-load effect can re-arm the baseline on each flow load.
-  // `seenTargetNodeIds` tracks already-observed connector-instance targets so we
+  // `seenTargets` tracks already-observed connector-instance targets so we
   // never re-fill a node the user intentionally cleared; the targets present on
   // first load are the baseline, not "new" additions, so loading a flow whose
   // sibling assignments already agree must NOT auto-fill or dirty the canvas.
-  const seenTargetNodeIds = useRef<Set<string>>(new Set());
+  const seenTargets = useRef<Set<string>>(new Set());
   // Set true by the flow-load effect once it has seeded the baseline; gates the
   // consensus effect so first-load targets are never treated as new additions.
   const consensusInitializedRef = useRef(false);
@@ -531,46 +533,22 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
     [connectorCatalog],
   );
 
-  const onAssignAllInstance = useCallback(
-    (vendor: string, connectorInstanceId: string) => {
-      if (isReadOnly) return;
-      const targets = instanceTargets.filter((t) => t.vendor === vendor);
-      if (targets.length === 0) return;
-      const inputName = targets[0]!.inputName;
-      const targetNodeIds = new Set(targets.map((t) => t.nodeId));
-      setNodes((nds) =>
-        nds.map((n) =>
-          targetNodeIds.has(n.id)
-            ? {
-                ...n,
-                data: { ...(n.data as Record<string, unknown>), [inputName]: connectorInstanceId },
-              }
-            : n,
-        ),
-      );
+  const assignInstance = useCallback(
+    (targets: ConnectorInstanceTarget[], instanceId: string) => {
+      if (isReadOnly || targets.length === 0) return;
+      setNodes((nds) => assignInstances(nds, targets.map((t) => ({ ...t, instanceId }))));
       setDirty(true);
     },
-    [instanceTargets, isReadOnly, setNodes, setDirty],
+    [isReadOnly, setNodes, setDirty],
   );
-
+  const onAssignAllInstance = useCallback(
+    (vendor: string, instanceId: string) => assignInstance(instanceTargets.filter((t) => t.vendor === vendor), instanceId),
+    [instanceTargets, assignInstance],
+  );
   const onAssignVertexInstance = useCallback(
-    (vendor: string, nodeId: string, connectorInstanceId: string) => {
-      if (isReadOnly) return;
-      const target = instanceTargets.find((t) => t.nodeId === nodeId && t.vendor === vendor);
-      if (!target) return;
-      setNodes((nds) =>
-        nds.map((n) =>
-          n.id === nodeId
-            ? {
-                ...n,
-                data: { ...(n.data as Record<string, unknown>), [target.inputName]: connectorInstanceId },
-              }
-            : n,
-        ),
-      );
-      setDirty(true);
-    },
-    [instanceTargets, isReadOnly, setNodes, setDirty],
+    (vendor: string, nodeId: string, instanceId: string) =>
+      assignInstance(instanceTargets.filter((t) => t.nodeId === nodeId && t.vendor === vendor), instanceId),
+    [instanceTargets, assignInstance],
   );
 
   // Manifests may resolve AFTER the flow loads. When that happens the load
@@ -581,9 +559,7 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
   // bucket regardless of flow/manifest resolution order.
   useEffect(() => {
     if (dirty || nodes.length === 0) return;
-    const seeded = new Set<string>();
-    for (const t of instanceTargets) seeded.add(t.nodeId);
-    seenTargetNodeIds.current = seeded;
+    seenTargets.current = new Set(instanceTargets.map(targetKey));
     consensusInitializedRef.current = true;
   // Intentionally keyed ONLY on `instanceTargets` (manifest/target arrival).
   // `dirty` and `nodes.length` are read as point-in-time guards, NOT triggers:
@@ -595,8 +571,8 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
   }, [instanceTargets]);
 
   // Auto-inherit sibling-consensus assignment when a NEW connector-instance
-  // target appears. Tracks already-seen nodeIds in a ref so we never re-fill
-  // a node the user intentionally cleared. See computeAutoInheritUpdates.
+  // target appears. Tracks already-seen targets in a ref so we never re-fill
+  // one the user intentionally cleared. See computeAutoInheritUpdates.
   useEffect(() => {
     if (isReadOnly) return;
     // The flow-load effect seeds the baseline (and sets this flag) before the
@@ -604,21 +580,12 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
     // baseline, not new additions, so the canvas must stay clean on open.
     if (!consensusInitializedRef.current) return;
     const { updates, nextSeen } = computeAutoInheritUpdates(
-      seenTargetNodeIds.current,
+      seenTargets.current,
       instanceTargets,
     );
-    seenTargetNodeIds.current = nextSeen;
+    seenTargets.current = nextSeen;
     if (updates.length === 0) return;
-    setNodes((nds) =>
-      nds.map((n) => {
-        const u = updates.find((x) => x.nodeId === n.id);
-        if (!u) return n;
-        return {
-          ...n,
-          data: { ...(n.data as Record<string, unknown>), [u.inputName]: u.instanceId },
-        };
-      }),
-    );
+    setNodes((nds) => assignInstances(nds, updates));
     setDirty(true);
   }, [instanceTargets, isReadOnly, setNodes, setDirty]);
 

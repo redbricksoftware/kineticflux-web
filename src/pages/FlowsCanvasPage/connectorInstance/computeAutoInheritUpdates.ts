@@ -1,9 +1,7 @@
-import type { ConnectorInstanceTarget } from './connectorInstanceTargets';
+import type { ConnectorInstanceTarget, InstanceAssignment } from './connectorInstanceTargets';
 
-export interface AutoInheritUpdate {
-  nodeId: string;
-  inputName: string;
-  instanceId: string;
+export function targetKey(target: Pick<ConnectorInstanceTarget, 'nodeId' | 'inputName'>): string {
+  return JSON.stringify([target.nodeId, target.inputName]);
 }
 
 /**
@@ -11,12 +9,12 @@ export interface AutoInheritUpdate {
  * should inherit a sibling-consensus assignment.
  *
  * For each vendor whose currently-assigned targets ALL agree on one instance
- * ID, any brand-new target (a target whose nodeId is not yet in `seen`) gets
+ * ID, any brand-new target (a target whose key is not yet in `seen`) gets
  * scheduled for that instance. New targets that are already explicitly
  * assigned are left alone.
  *
  * The caller is responsible for updating the seen-set with ALL current target
- * nodeIds (returned as `nextSeen`), even ones that did not get an update. This
+ * keys (returned as `nextSeen`), even ones that did not get an update. This
  * prevents re-fill on later state changes — e.g. a user intentionally clears
  * an assignment in split mode and we must not auto-restore it.
  *
@@ -25,10 +23,10 @@ export interface AutoInheritUpdate {
 export function computeAutoInheritUpdates(
   seen: ReadonlySet<string>,
   instanceTargets: ReadonlyArray<ConnectorInstanceTarget>,
-): { updates: AutoInheritUpdate[]; nextSeen: Set<string> } {
+): { updates: InstanceAssignment[]; nextSeen: Set<string> } {
   const nextSeen = new Set<string>(seen);
-  const newTargets = instanceTargets.filter((t) => !seen.has(t.nodeId));
-  for (const t of instanceTargets) nextSeen.add(t.nodeId);
+  const newTargets = instanceTargets.filter((t) => !seen.has(targetKey(t)));
+  for (const t of instanceTargets) nextSeen.add(targetKey(t));
 
   if (newTargets.length === 0) {
     return { updates: [], nextSeen };
@@ -54,7 +52,7 @@ export function computeAutoInheritUpdates(
     }
   }
 
-  const updates: AutoInheritUpdate[] = newTargets
+  const updates: InstanceAssignment[] = newTargets
     .filter((t) => !t.currentInstanceId && consensusByVendor.has(t.vendor))
     .map((t) => ({
       nodeId: t.nodeId,

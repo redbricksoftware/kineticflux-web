@@ -450,6 +450,42 @@ describe('ConnectorInstanceSelectionSection', () => {
     });
   });
 
+  describe('what saving the modal assigns (web-037-04)', () => {
+    const assigned = (click: () => void, split: boolean) => {
+      const onAssignAll = vi.fn();
+      const onAssignVertex = vi.fn();
+      renderSection({
+        vendor: 'adp',
+        vertices: [
+          { nodeId: 'n1', label: 'Sync', currentInstanceId: 'ci-1' },
+          { nodeId: 'n2', label: 'Upload', currentInstanceId: 'ci-2' },
+        ],
+        availableInstances: ['ci-1', 'ci-2'].map((id) => makeInstance({ connectorInstanceId: id, name: id, connectorVendor: 'adp' })),
+        onAssignAll,
+        onAssignVertex,
+      });
+      if (split) fireEvent.click(screen.getByTestId('connector-instance-split-toggle'));
+      fireEvent.focus(screen.getAllByRole('combobox').at(-1)!);
+      click();
+      fireEvent.click(screen.getByRole('button', { name: 'save' }));
+      return { all: onAssignAll.mock.calls, vertex: onAssignVertex.mock.calls };
+    };
+    const create = () => fireEvent.mouseDown(screen.getByTestId('connector-instance-combobox-create'));
+    const edit = () => fireEvent.mouseDown(screen.getByTestId('connector-instance-combobox-edit-ci-2'));
+
+    it('a new connection of one step goes to that step only', () => {
+      expect(assigned(create, true)).toEqual({ all: [], vertex: [['adp', 'n2', 'new-id']] });
+    });
+
+    it('a new connection of all steps goes to all', () => {
+      expect(assigned(create, false)).toEqual({ all: [['adp', 'new-id']], vertex: [] });
+    });
+
+    it.each([true, false])('an edited connection changes no assignment (split: %s)', (split) => {
+      expect(assigned(edit, split)).toEqual({ all: [], vertex: [] });
+    });
+  });
+
   describe('split per node toggle (multi-vertex)', () => {
     it('does NOT render the split toggle for single-vertex sections', () => {
       renderSection({

@@ -70,7 +70,8 @@ function getConnectorLabel(vendor: string): string {
 
 type ModalState =
   | { open: false }
-  | { open: true; mode: 'create' }
+  /** `nodeId`: the step whose picker it was opened from. Without one the new connection is for all. */
+  | { open: true; mode: 'create'; nodeId?: string }
   | { open: true; mode: 'edit'; instanceId: string };
 
 export function ConnectorInstanceSelectionSection({
@@ -123,7 +124,7 @@ export function ConnectorInstanceSelectionSection({
   // via the toggle below.
   const [split, setSplit] = useState(false);
 
-  const openCreate = () => setModalState({ open: true, mode: 'create' });
+  const openCreate = (nodeId?: string) => setModalState({ open: true, mode: 'create', nodeId });
   const openEdit = (instanceId: string) =>
     setModalState({ open: true, mode: 'edit', instanceId });
   const closeModal = () => setModalState({ open: false });
@@ -149,7 +150,7 @@ export function ConnectorInstanceSelectionSection({
                 <PrimaryButton
                   type="button"
                   disabled={readOnly}
-                  onClick={openCreate}
+                  onClick={() => openCreate()}
                 >
                   {`+ ${t('canvas:auth.instances.createCta', { vendor: vendorLabel })}`}
                 </PrimaryButton>
@@ -205,7 +206,7 @@ export function ConnectorInstanceSelectionSection({
               ariaLabel={t('canvas:auth.instances.connectionLabel')}
               onChange={(id) => onAssignAll(vendor, id)}
               {...(supportsInCanvasCreate
-                ? { onCreate: openCreate, onEdit: openEdit }
+                ? { onCreate: () => openCreate(), onEdit: openEdit }
                 : {})}
             />
           </label>
@@ -226,7 +227,7 @@ export function ConnectorInstanceSelectionSection({
                     ariaLabel={v.label}
                     onChange={(id) => onAssignVertex(vendor, v.nodeId, id)}
                     {...(supportsInCanvasCreate
-                      ? { onCreate: openCreate, onEdit: openEdit }
+                      ? { onCreate: () => openCreate(v.nodeId), onEdit: openEdit }
                       : {})}
                   />
                 </div>
@@ -250,7 +251,10 @@ export function ConnectorInstanceSelectionSection({
           onClose={closeModal}
           onSaved={(inst) => {
             closeModal();
-            onAssignAll(vendor, inst.connectorInstanceId);
+            // Who edits a connection does not choose it for anything.
+            if (modalState.mode === 'edit') return;
+            if (modalState.nodeId === undefined) onAssignAll(vendor, inst.connectorInstanceId);
+            else onAssignVertex(vendor, modalState.nodeId, inst.connectorInstanceId);
           }}
         />
       )}

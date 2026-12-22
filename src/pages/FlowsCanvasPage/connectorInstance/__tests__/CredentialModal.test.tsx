@@ -2414,4 +2414,53 @@ describe('CredentialModal', () => {
       expect(screen.queryByText('cert.pem')).toBeNull();
     });
   });
+
+  describe('a connection whose auth type is a field of the form (web-037-01)', () => {
+    const when = (equals: string) => ({ fieldKey: 'authType', equals });
+    const schema = {
+      vendor: 'generic_http',
+      testable: false,
+      fields: [
+        { key: 'authType', displayName: 'Auth Type', type: 'select' as const, required: true, options: ['NONE', 'BEARER', 'API_KEY'].map((value) => ({ value, label: value })) },
+        { key: 'token', displayName: 'Bearer Token', type: 'password' as const, required: false, requiredWhen: when('BEARER') },
+        { key: 'headerName', displayName: 'Header Name', type: 'text' as const, required: false, requiredWhen: when('API_KEY') },
+        { key: 'value', displayName: 'Key Value', type: 'password' as const, required: false, requiredWhen: when('API_KEY') },
+      ],
+    };
+    const save = () => screen.getByRole('button', { name: /^save/i });
+    async function open() {
+      vi.mocked(fetchCredentialSchema).mockResolvedValueOnce(schema as never);
+      const existing = makeInstance({ connectorVendor: 'generic_http', authType: 'BEARER' as never, metadata: null });
+      vi.mocked(updateConnectorInstanceForVendor).mockResolvedValueOnce(existing);
+      render(<CredentialModal vendor="generic_http" orgId="org-1" mode="edit" existingInstance={existing} onClose={() => {}} onSaved={() => {}} />, { wrapper });
+      return (await screen.findByLabelText(/Auth Type/)) as HTMLSelectElement;
+    }
+    const sent = async () => {
+      fireEvent.click(save());
+      await waitFor(() => expect(updateConnectorInstanceForVendor).toHaveBeenCalled());
+      return vi.mocked(updateConnectorInstanceForVendor).mock.calls[0]!.at(-1);
+    };
+
+    it('shows the type it has, so that it can be renamed without touching the credentials', async () => {
+      expect((await open()).value).toBe('BEARER');
+      fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: 'Other' } });
+      const body = await sent();
+      expect(body).toMatchObject({ name: 'Other' });
+      expect(body).not.toHaveProperty('credsJson');
+      expect(body).not.toHaveProperty('credsJsonPatch');
+    });
+
+    it('can be changed to no authentication: svc takes a new type only with all credentials', async () => {
+      fireEvent.change(await open(), { target: { value: 'NONE' } });
+      expect(await sent()).toMatchObject({ credsJson: { authType: 'NONE' } });
+    });
+
+    it('asks for the secret of the new type, since there is none to keep', async () => {
+      fireEvent.change(await open(), { target: { value: 'API_KEY' } });
+      fireEvent.change(screen.getByLabelText(/Header Name/), { target: { value: 'X-Key' } });
+      expect(save()).toBeDisabled();
+      fireEvent.change(screen.getByLabelText(/Key Value/), { target: { value: 'v' } });
+      expect(await sent()).toMatchObject({ credsJson: { authType: 'API_KEY', headerName: 'X-Key', value: 'v' } });
+    });
+  });
 });
