@@ -1,4 +1,9 @@
 @import "tailwindcss";
+/* React Flow's styles live in `@layer xyflow`, and layers rank in the order
+   they first appear. Import them here, after Tailwind, and nowhere else:
+   imported from a component they can load first in the production build, and
+   Tailwind's reset then overrides the canvas styles. */
+@import "@xyflow/react/style.css";
 
 /* Make dark: utilities respond to the .dark class (set by useTheme hook)
    rather than the default prefers-color-scheme media query. */

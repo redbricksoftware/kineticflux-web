@@ -5,10 +5,9 @@ import {
   ReactFlow, ReactFlowProvider,
   Background, Controls, MiniMap,
   addEdge, useNodesState, useEdgesState,
-  type Connection, type Edge, type IsValidConnection, type Node, type NodeRemoveChange, type OnConnectEnd, type ReactFlowInstance, type Viewport,
+  type Connection, type Edge, type IsValidConnection, type Node, type OnConnectEnd, type ReactFlowInstance, type Viewport,
   ConnectionLineType,
 } from '@xyflow/react';
-import '@xyflow/react/dist/style.css';
 import { X } from 'lucide-react';
 import { DangerConfirmDialog, EmptyState, IconButton, SecondaryButton } from '@/components/ui';
 import { COMPONENT_NODE_TYPE } from '@kineticflux/shared-dto/components/component-node.dto';
@@ -25,7 +24,7 @@ import { ComponentAssistPopover } from '@/modals/ComponentAssistPopover';
 import { useAuthStore } from '@/auth/authStore';
 import { useActiveOrgId } from '@/auth/useActiveOrgId';
 import { useAssistantStore } from '@/stores/assistantStore';
-import { useThemeStore } from '@/stores/themeStore';
+import { useCanvasColorMode } from '@/canvas/useCanvasColorMode';
 import { useAlertStore } from '@/stores/alertStore';
 import { useQueryClient } from '@tanstack/react-query';
 import { useFlow, flowQueryKey } from '@/api/flows/useFlow';
@@ -93,11 +92,7 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
   const canCreatePlatformTemplate = hasPermission(null, PermissionENUM.TEMPLATE_CREATE_PLATFORM);
   const canSubmitProServiceQuote = hasPermission(organizationId, PermissionENUM.PRO_SERVICE_QUOTE_SUBMIT);
 
-  const themePref = useThemeStore((s) => s.pref);
-  const rfColorMode = useMemo((): 'light' | 'dark' | 'system' => {
-    if (themePref === 'system') return 'system';
-    return themePref;
-  }, [themePref]);
+  const canvasColorMode = useCanvasColorMode();
 
   // activeFlowRunId is set by the RunButton via setSearchParams on successful run kickoff.
   const [searchParams, setSearchParams] = useSearchParams();
@@ -320,7 +315,7 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
     // confirmation dialog before deleting both nodes together.
     // Enforce the invariant over the WHOLE change set: if ANY remove in the
     // batch targets a Loop or LoopEnd, we intercept (not just single-removal).
-    const removeChanges = changes.filter((c): c is NodeRemoveChange => c.type === 'remove');
+    const removeChanges = changes.getByType('remove');
     if (removeChanges.length > 0) {
       const deletedIds = new Set(removeChanges.map((c) => c.id));
       // Use the shared canonical predicate (same logic the test exercises).
@@ -344,7 +339,7 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
       }
     }
     onNodesChangeRaw(changes);
-    if (changes.some(c => c.type !== 'select' && c.type !== 'dimensions')) {
+    if (changes.toArray().some(c => c.type !== 'select' && c.type !== 'dimensions')) {
       setDirty(true);
     }
   };
@@ -366,7 +361,7 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
   }, [loopDeletePending, setNodes, setEdges]);
   const onEdgesChange: typeof onEdgesChangeRaw = (changes) => {
     onEdgesChangeRaw(changes);
-    if (changes.some(c => c.type !== 'select')) {
+    if (changes.toArray().some(c => c.type !== 'select')) {
       setDirty(true);
     }
   };
@@ -912,7 +907,7 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
                   edges={styledEdges}
                   defaultEdgeOptions={defaultEdgeOptions}
                   connectionLineType={ConnectionLineType.Bezier}
-                  colorMode={rfColorMode}
+                  forceColorMode={canvasColorMode}
                   onNodesChange={!isReadOnly ? onNodesChange : undefined}
                   onEdgesChange={!isReadOnly ? onEdgesChange : undefined}
                   onConnect={!isReadOnly ? onConnect : undefined}

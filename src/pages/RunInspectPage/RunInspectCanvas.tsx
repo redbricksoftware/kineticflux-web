@@ -9,7 +9,6 @@ import {
   type Node,
   type Edge,
 } from '@xyflow/react';
-import '@xyflow/react/dist/style.css';
 import { VertexResultStatusENUM } from '@kineticflux/shared-dto/enums/flowRunVertexResult.enum';
 import type { FlowGraph } from '@kineticflux/shared-dto/runs/flow.entity';
 import type { FlowRunVertexResultDTO } from '@kineticflux/shared-dto/runs/flowRunVertexResult.dto';
@@ -23,6 +22,7 @@ import {
   type LoopGroupNodeData,
   LoopGroupNode,
 } from './LoopGroupNode';
+import { useCanvasColorMode } from '@/canvas/useCanvasColorMode';
 import { cn } from '@/lib/utils';
 import { iterationPathOf } from './useRunSnapshot';
 
@@ -41,6 +41,7 @@ interface RunInspectCanvasInnerProps {
 
 function RunInspectCanvasInner({ flowSnapshot, vertexResults, truncated, onInspect }: RunInspectCanvasInnerProps) {
   const { t } = useTranslation('runs');
+  const canvasColorMode = useCanvasColorMode();
   const { fitView } = useReactFlow();
 
   // Build status map from vertex results
@@ -205,7 +206,7 @@ function RunInspectCanvasInner({ flowSnapshot, vertexResults, truncated, onInspe
   });
 
   useEffect(() => {
-    const timerId = setTimeout(() => fitViewRef.current({ padding: 0.2, duration: 300 }), 50);
+    const timerId = setTimeout(() => fitViewRef.current({ padding: '8%', duration: 300 }), 50);
     return () => clearTimeout(timerId);
   }, []);
 
@@ -222,6 +223,7 @@ function RunInspectCanvasInner({ flowSnapshot, vertexResults, truncated, onInspe
       )}
 
       <ReactFlow
+        forceColorMode={canvasColorMode}
         nodes={nodes}
         edges={edges}
         nodeTypes={nodeTypes}

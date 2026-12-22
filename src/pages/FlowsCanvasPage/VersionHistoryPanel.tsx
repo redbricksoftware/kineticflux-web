@@ -12,11 +12,11 @@ import {
   type Node,
   type Edge,
 } from '@xyflow/react';
-import '@xyflow/react/dist/style.css';
 import type { FlowVersionRowDTO } from '@kineticflux/shared-dto/runs/flowVersion.entity';
 import { COMPONENT_NODE_TYPE } from '@kineticflux/shared-dto/components/component-node.dto';
 import { useFlowVersions, useFlowVersion, useRevertFlow } from '@/api/flows/useFlowVersions';
 import { ComponentNode } from './nodes/ComponentNode';
+import { useCanvasColorMode } from '@/canvas/useCanvasColorMode';
 import { useAlertStore } from '@/stores/alertStore';
 import { useQueryClient } from '@tanstack/react-query';
 import { flowQueryKey } from '@/api/flows/useFlow';
@@ -109,11 +109,13 @@ function VersionPreviewLoaded({
   nodes: Node[];
   edges: Edge[];
 }) {
+  const canvasColorMode = useCanvasColorMode();
   const [nodes] = useNodesState<Node>(initialNodes);
   const [edges] = useEdgesState<Edge>(initialEdges);
   return (
     <div className="h-64 w-full rounded-md border border-border overflow-hidden">
       <ReactFlow
+        forceColorMode={canvasColorMode}
         nodeTypes={nodeTypes}
         nodes={nodes}
         edges={edges}

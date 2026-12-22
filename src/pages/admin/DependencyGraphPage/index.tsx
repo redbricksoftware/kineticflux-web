@@ -3,12 +3,12 @@ import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router';
 import { ReactFlow, Background, Controls } from '@xyflow/react';
 import type { Edge, Node } from '@xyflow/react';
-import '@xyflow/react/dist/style.css';
 import { EdgeKindENUM } from '@kineticflux/shared-dto/enums/edgeKind.enum';
 import { NodeTypeENUM } from '@kineticflux/shared-dto/enums/nodeType.enum';
 import { PermissionENUM } from '@kineticflux/shared-dto/enums/index';
 import { useDependencyAtlas } from '@/api/dependency-graph/useDependencyAtlas';
 import { useReconcileOrg } from '@/api/dependency-graph/useReconcileOrg';
+import { useCanvasColorMode } from '@/canvas/useCanvasColorMode';
 import { useAuthStore } from '@/auth/authStore';
 import { useAlertStore } from '@/stores/alertStore';
 import { PageHeader, PrimaryButton, ErrorState } from '@/components/ui';
@@ -49,6 +49,7 @@ interface SelectedNode {
 
 export function DependencyGraphPage() {
   const { t } = useTranslation('admin');
+  const canvasColorMode = useCanvasColorMode();
   const { orgId = '' } = useParams<{ orgId: string }>();
 
   const [nodeTypeFilter, setNodeTypeFilter] = useState<NodeTypeENUM[]>(ALL_NODE_TYPES);
@@ -136,6 +137,7 @@ export function DependencyGraphPage() {
 
         <div className="flex-1" data-testid="atlas-canvas">
           <ReactFlow
+            forceColorMode={canvasColorMode}
             nodes={laid.nodes}
             edges={laid.edges}
             nodeTypes={nodeTypes}

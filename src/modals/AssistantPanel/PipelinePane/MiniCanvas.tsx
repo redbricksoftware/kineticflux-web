@@ -6,11 +6,11 @@ import {
   type Node,
   type Edge,
 } from '@xyflow/react';
-import '@xyflow/react/dist/style.css';
 import dagre from 'dagre';
 import type { FlowGraph } from '@kineticflux/shared-dto/runs/flow.entity';
 import type { FlowVersionDetailDTO } from '@kineticflux/shared-dto/runs/flowVersion.entity';
 import { useFlow } from '@/api/flows/useFlow';
+import { useCanvasColorMode } from '@/canvas/useCanvasColorMode';
 import { useAssistantStore } from '@/stores/assistantStore';
 import { MiniCanvasNode, MINI_CANVAS_NODE_TYPE, type MiniCanvasNodeData } from './MiniCanvasNode';
 import { toMiniCanvasEdges } from './miniCanvasEdges';
@@ -67,6 +67,7 @@ interface Props {
 }
 
 function MiniCanvasInner({ orgId, flowId, onSelectVertex }: Props) {
+  const canvasColorMode = useCanvasColorMode();
   const { data: flow } = useFlow(orgId, flowId);
   const latestFlowSnapshot = useAssistantStore((s) => s.latestFlowSnapshot);
 
@@ -101,6 +102,7 @@ function MiniCanvasInner({ orgId, flowId, onSelectVertex }: Props) {
 
   return (
     <ReactFlow
+      forceColorMode={canvasColorMode}
       nodes={nodes}
       edges={edges}
       nodeTypes={nodeTypes}

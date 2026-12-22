@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
-import { ReactFlowProvider, useStoreApi } from '@xyflow/react';
+import { ReactFlowProvider, useReactFlowStoreApi } from '@xyflow/react';
 import { useLayoutEffect, type ReactNode } from 'react';
 import { useVertexAnchorPosition } from './useVertexAnchorPosition';
 
@@ -16,9 +16,9 @@ const NODE_V1 = {
 // "no <ReactFlow> pane mounted" identity fallback it uses when domNode is
 // null — mirrors production, where the canvas pane is always mounted.
 function DomNodeSeed({ children }: { children: ReactNode }) {
-  const storeApi = useStoreApi();
+  const storeApi = useReactFlowStoreApi();
   useLayoutEffect(() => {
-    storeApi.setState({ domNode: document.createElement('div') });
+    storeApi.optionsStore.setState({ domNode: document.createElement('div') });
   }, [storeApi]);
   return <>{children}</>;
 }
@@ -59,7 +59,7 @@ describe('useVertexAnchorPosition', () => {
 
   it('tracks pan/zoom — updates when the viewport transform changes', () => {
     const { result } = renderHook(
-      () => ({ anchor: useVertexAnchorPosition('v-1'), storeApi: useStoreApi() }),
+      () => ({ anchor: useVertexAnchorPosition('v-1'), storeApi: useReactFlowStoreApi() }),
       { wrapper: wrapperWithNodes([NODE_V1]) },
     );
     expect(result.current.anchor).toEqual({ x: 300, y: 50 });
@@ -67,7 +67,7 @@ describe('useVertexAnchorPosition', () => {
     act(() => {
       // Simulate a pan+zoom by writing the transform directly to the xyflow
       // store (setViewport() no-ops without a mounted panZoom instance).
-      result.current.storeApi.setState({ transform: [-50, -20, 2] });
+      result.current.storeApi.viewportStore.setState({ transform: [-50, -20, 2] });
     });
 
     // screen = flow * zoom + translate → (300*2 - 50, 50*2 - 20)
@@ -76,7 +76,7 @@ describe('useVertexAnchorPosition', () => {
 
   it('tracks vertex movement — updates when the node is dragged to a new position', () => {
     const { result } = renderHook(
-      () => ({ anchor: useVertexAnchorPosition('v-1'), storeApi: useStoreApi() }),
+      () => ({ anchor: useVertexAnchorPosition('v-1'), storeApi: useReactFlowStoreApi() }),
       { wrapper: wrapperWithNodes([NODE_V1]) },
     );
     expect(result.current.anchor).toEqual({ x: 300, y: 50 });
@@ -86,7 +86,7 @@ describe('useVertexAnchorPosition', () => {
       // ReactFlowInstance.setNodes batching queue, which only drains via a
       // mounted <ReactFlow> — this exercises the same adoptUserNodes() path
       // a real drag goes through).
-      result.current.storeApi.getState().setNodes([{ ...NODE_V1, position: { x: 400, y: 200 } }]);
+      result.current.storeApi.optionsStore.getState().setNodes([{ ...NODE_V1, position: { x: 400, y: 200 } }]);
     });
 
     expect(result.current.anchor).toEqual({ x: 600, y: 200 });

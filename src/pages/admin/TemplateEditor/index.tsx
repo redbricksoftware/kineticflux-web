@@ -13,15 +13,15 @@ import {
   ConnectionLineType,
   type Connection,
   type Edge,
-  type EdgeChange,
+  type EdgeChangeset,
   type Node,
-  type NodeChange,
+  type NodeChangeset,
 } from '@xyflow/react';
-import '@xyflow/react/dist/style.css';
 
 import { PermissionENUM, TemplateScopeENUM } from '@kineticflux/shared-dto/enums/index';
 
 import { useAuthStore } from '@/auth/authStore';
+import { useCanvasColorMode } from '@/canvas/useCanvasColorMode';
 import { useListOrgs } from '@/api/organizations/useListOrgs';
 import { useTemplateDetailQuery } from './api/useTemplateDetailQuery';
 import { TemplateEditorToolbar } from './TemplateEditorToolbar';
@@ -81,18 +81,19 @@ function TemplateEditorInner({ templateId }: { templateId: string }) {
   }, [template, setNodes, setEdges]);
 
   useUnloadGuard(dirty);
+  const canvasColorMode = useCanvasColorMode();
 
   // Mirror FlowsCanvasPage: ignore xyflow's selection/dimension churn so that
   // simply clicking a node doesn't mark the template dirty.
-  const onNodesChange = (changes: NodeChange<Node>[]) => {
+  const onNodesChange = (changes: NodeChangeset<Node>) => {
     onNodesChangeRaw(changes);
-    if (changes.some((c) => c.type !== 'select' && c.type !== 'dimensions')) {
+    if (changes.toArray().some((c) => c.type !== 'select' && c.type !== 'dimensions')) {
       setDirty(true);
     }
   };
-  const onEdgesChange = (changes: EdgeChange<Edge>[]) => {
+  const onEdgesChange = (changes: EdgeChangeset<Edge>) => {
     onEdgesChangeRaw(changes);
-    if (changes.some((c) => c.type !== 'select')) {
+    if (changes.toArray().some((c) => c.type !== 'select')) {
       setDirty(true);
     }
   };
@@ -159,6 +160,7 @@ function TemplateEditorInner({ templateId }: { templateId: string }) {
       <div className="flex flex-1 overflow-hidden">
         <div className="flex-1">
           <ReactFlow
+            forceColorMode={canvasColorMode}
             nodeTypes={nodeTypes}
             nodes={nodes}
             edges={edges}
