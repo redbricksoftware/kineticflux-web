@@ -38,9 +38,32 @@ describe('showHiddenCharacters (web-905-01)', () => {
     ['⟦ѕсоре⟧', '⟦⟦ѕсоре Cyrillic⟧⟧'],
     ['Отчёт\nрау now', 'Отчёт\n⟦рау Cyrillic⟧ now'],
     ['рay рау', '⟦р U+0440⟧ay ⟦рау Cyrillic⟧'],
+    ['р\u0301ау', '⟦р\u0301ау Cyrillic⟧'],
+    ['ѕсёре', '⟦ѕсёре Cyrillic⟧'],
   ])('names the script of a word that only looks Latin (web-906-02): %s', (text, shown) => {
     expect(show(text)).toBe(shown);
     expect(hasHiddenCharacters(text)).toBe(true);
+  });
+
+  it.each([
+    ['ѕс\u03BFре', '⟦ѕс\u03BFре Greek, Cyrillic⟧'],
+    ['Это ѕс\u03BFре, και αυτή ѕс\u03BFре', 'Это ⟦ѕс\u03BFре Greek, Cyrillic⟧, και αυτή ⟦ѕс\u03BFре Greek, Cyrillic⟧'],
+    ['жοж', '⟦жοж Greek, Cyrillic⟧'],
+    ['Մоօ', '⟦Մоօ Cyrillic, Armenian⟧'],
+    ['ɡооɡ', '⟦ɡооɡ Cyrillic, Latin⟧'],
+    ['ｐауｐа', '⟦ｐауｐа Cyrillic, Latin⟧'],
+    ['𝐩ау', '⟦𝐩ау Cyrillic, Latin⟧'],
+  ])('names the scripts of a word that mixes them, whatever stands beside it (web-908-01): %s', (text, shown) => {
+    expect(show(text)).toBe(shown);
+  });
+
+  it.each([
+    ['log in to ｐａｙｐａｌ now', 'log in to ⟦ｐａｙｐａｌ fullwidth⟧ now'],
+    ['𝐩𝐚𝐲 and 𝒽ℯ𝓁𝓅', '⟦𝐩𝐚𝐲 mathematical⟧ and ⟦𝒽ℯ𝓁𝓅 mathematical⟧'],
+    ['ＡＰＩ連携', '⟦ＡＰＩ fullwidth⟧連携'],
+    ['ｐaypal', '⟦ｐ U+FF50⟧aypal'],
+  ])('shows letters that are ASCII ones in another form (web-908-01): %s', (text, shown) => {
+    expect(show(text)).toBe(shown);
   });
 
   it.each([
@@ -56,6 +79,7 @@ describe('showHiddenCharacters (web-905-01)', () => {
   it.each([
     'می\u200Cخواهم گزارش روزانه', 'क्\u200Dष और क्\u200Cष', 'ශ්\u200Dරී ලංකා', 'Family 👨\u200D👩\u200D👧 and 👩🏽\u200D💻, 🏳️\u200D🌈, ❤️\u200D🔥, 1️⃣',
     'Сухо: он сох, а рука у уха', 'Αναφορά και ποιο', 'а α',
+    'Я сказал: её нет, сухо́', 'Її ім’я Оксана', 'so 𝑥 = 2 in ℝ', 'カタカナ　ｶﾀｶﾅ',
     'Résumé quotidien : « été »\u00A0!\n\tÀ bientôt.', 'Ежедневный отчёт для Slack', 'Slackの通知を送る。', 'تقرير يومي', 'Größe {{ node.body }}', 'Careful ⚠️ 🚀',
   ])('leaves ordinary text alone: %s', (text) => {
     expect(show(text)).toBe(text);
@@ -68,6 +92,9 @@ describe('showHiddenCharacters (web-905-01)', () => {
     show('а'.repeat(500_000) + 'a');
     show('\u202Ea'.repeat(200_000));
     show('рау '.repeat(200_000));
+    show('рοу '.repeat(200_000));
+    show('р\u0301'.repeat(400_000));
+    show('ｐ'.repeat(400_000));
     show('\u200C'.repeat(500_000));
     expect(performance.now() - start).toBeLessThan(3_000);
   });

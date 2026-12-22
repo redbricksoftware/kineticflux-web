@@ -9,6 +9,7 @@ const PIECE = /\\(?:u[\da-f]{4}|["\\/bfnrt])|[^\s"'<>(){}[\]\\]+/gu;
 const IS_ADDRESS = /:\/\/|[\p{L}\p{N}][.@][\p{L}\p{N}]/u;
 const NOT_ASCII = /\P{ASCII}/gu;
 const WORD = /[\p{L}\p{M}]+/gu;
+const MARKS = /\p{M}/gu;
 /**
  * Letters that pass for a Latin one: those with one in Unicode's confusables.txt,
  * without Cyrillic ones that differ to the eye (г, ш), and with к, which it leaves out.
@@ -28,8 +29,15 @@ const SCRIPTS = Object.entries(PASSES_FOR_LATIN).map(([name, letters]) => ({
 }));
 /** An escape or what stands here for a character already, the end of a line, or a word. */
 const TOKEN = /\\u[\da-f]{4}|\\["\\/bft]|⟦(?:\S )?U\+[\dA-F]{4,6}⟧|(?<end>[\r\n]|\\[rn])|(?<word>[\p{L}\p{M}]+)/gu;
+/** ASCII letters in another form: fullwidth, and mathematical with those that Unicode has among its letterlike symbols. */
+const FULLWIDTH = '\\uFF21-\\uFF3A\\uFF41-\\uFF5A';
+const MATHEMATICAL = '\\u{1D400}-\\u{1D7CB}\\u2102\\u210A-\\u2113\\u2115\\u2119-\\u211D\\u2124\\u2128\\u212C\\u212D\\u212F-\\u2134\\u2139\\u2145-\\u2149';
+const OTHER_FORM = new RegExp(`(?<fullwidth>[${FULLWIDTH}]{2,})|[${MATHEMATICAL}]{2,}`, 'gu');
+const HAS_OTHER_FORM = new RegExp(`[${FULLWIDTH}${MATHEMATICAL}]`, 'u');
+/** Mathematical letters belong to no script. */
+const LATIN = new RegExp(`[\\p{Script=Latin}${MATHEMATICAL}]`, 'u');
 /** The scripts with letters that look like Latin ones. */
-const LOOKALIKE = /[\p{Script=Cyrillic}\p{Script=Greek}\p{Script=Armenian}\p{Script=Cherokee}\p{Script=Coptic}\p{Script=Lisu}]/gu;
+const LOOKALIKE = new RegExp(`[${SCRIPTS.map(({ name }) => `\\p{Script=${name}}`).join('')}${FULLWIDTH}${MATHEMATICAL}]`, 'gu');
 /** The scripts whose writing needs joiners: Arabic, also for Persian and Urdu, Syriac, and those of India and Sri Lanka. */
 const JOINS = '[\\p{scx=Arab}\\p{scx=Syrc}\\p{scx=Deva}\\p{scx=Beng}\\p{scx=Guru}\\p{scx=Gujr}\\p{scx=Orya}\\p{scx=Taml}\\p{scx=Telu}\\p{scx=Knda}\\p{scx=Mlym}\\p{scx=Sinh}]';
 /** Shown only by their number: they would combine with the text around them, or reorder it. */
@@ -57,9 +65,11 @@ const INVISIBLE = new RegExp(
  * `⟦ѕсоре Cyrillic⟧` for a word that could be a Latin one, letter by letter. Many
  * words of such a language are like that (сухо, και), so not if the next clear word
  * on the line, before or after it, is of the same script. One letter says nothing.
+ * Accents do not count. A word of more than one script is of no language, and is
+ * always named, as are ASCII letters in another form.
  */
 function showLookalikeWords(text: string): string {
-  if (!SCRIPTS.some(({ letter }) => letter.test(text))) return text;
+  if (!HAS_OTHER_FORM.test(text) && !SCRIPTS.some(({ letter }) => letter.test(text))) return text;
   let shown = '';
   let copied = 0;
   let before: string | undefined;
@@ -77,9 +87,19 @@ function showLookalikeWords(text: string): string {
     const word = groups!.word;
     if (groups!.end) decide(undefined);
     if (!word) continue;
-    const script = SCRIPTS.find(({ letter }) => letter.test(word));
-    if (!script?.looksLatin.test(word)) decide(script?.name);
-    else if ([...word].length > 1) waiting.push({ at: index, word, script: script.name });
+    const scripts = SCRIPTS.filter(({ letter }) => letter.test(word));
+    const [script] = scripts;
+    const names = scripts.map(({ name }) => name).concat(script && LATIN.test(word) ? 'Latin' : []);
+    const letters = script ? word.normalize('NFD').replace(MARKS, '') : word;
+    if (names.length > 1) waiting.push({ at: index, word, script: names.join(', ') });
+    else if (script?.looksLatin.test(letters)) {
+      if (/../u.test(letters)) waiting.push({ at: index, word, script: script.name });
+    } else {
+      decide(script?.name);
+      for (const form of word.matchAll(OTHER_FORM)) {
+        waiting.push({ at: index + form.index, word: form[0], script: form.groups!.fullwidth ? 'fullwidth' : 'mathematical' });
+      }
+    }
   }
   decide(undefined);
   return shown + text.slice(copied);
