@@ -37,7 +37,8 @@ export function Providers({ children }: { children: ReactNode }) {
   return (
     <QueryClientProvider client={queryClient}>
       <TokenSvcProvider config={tokenSvcConfig}>
-        <EvalSvcProvider config={evalSvcConfig}>
+        {/* Without it this provider makes its own client, and every page below would use that one: no alert for a refused action. */}
+        <EvalSvcProvider config={evalSvcConfig} queryClient={queryClient}>
           <TooltipProvider delayDuration={150}>{children}</TooltipProvider>
         </EvalSvcProvider>
       </TokenSvcProvider>

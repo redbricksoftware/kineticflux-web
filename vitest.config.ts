@@ -21,7 +21,9 @@ export default defineConfig({
     // to process it, making it subject to Vitest's normal per-file module
     // isolation. Required by src/i18n/__tests__/documentLang.test.ts, which
     // exercises initI18n()'s uninitialized-singleton contract.
-    server: { deps: { inline: ['i18next'] } },
+    // eval-svc-ui registers its texts on that same singleton, so it has to get
+    // the same copy (src/app/providers.test.tsx renders its provider).
+    server: { deps: { inline: ['i18next', '@kineticflux/eval-svc-ui'] } },
     css: true,
     exclude: ['e2e/**', 'node_modules/**', 'dist/**'],
     coverage: {
