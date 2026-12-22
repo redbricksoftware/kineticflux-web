@@ -2,6 +2,36 @@ import { useEffect, useRef } from 'react';
 import { useBlocker } from 'react-router';
 import { useTranslation } from 'react-i18next';
 
+/** What would be lost if the page were loaded anew now: the question to ask before that. */
+const unsaved = new Map<symbol, string>();
+
+/** For whoever is about to end the session on purpose, which loads the page anew. False: stay. */
+export function confirmLeaving(): boolean {
+  const question = [...unsaved.values()].at(-1);
+  return question === undefined || window.confirm(question);
+}
+
+/**
+ * While `active`, the browser asks before the page is reloaded or closed, and
+ * `confirmLeaving` asks `question`.
+ */
+export function useBeforeUnloadGuard(active: boolean, question: string): void {
+  useEffect(() => {
+    if (!active) return;
+    const id = Symbol();
+    unsaved.set(id, question);
+    const handler = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = ''; // browsers show their own words, not ours
+    };
+    window.addEventListener('beforeunload', handler);
+    return () => {
+      unsaved.delete(id);
+      window.removeEventListener('beforeunload', handler);
+    };
+  }, [active, question]);
+}
+
 /**
  * Wires both `beforeunload` (refresh / tab-close) and react-router's `useBlocker`
  * (in-app navigation) to prompt the user when there are unsaved changes.
@@ -10,17 +40,7 @@ import { useTranslation } from 'react-i18next';
 export function useUnsavedChangesGuard(active: boolean): void {
   const { t } = useTranslation('common');
 
-  useEffect(() => {
-    if (!active) return;
-    const handler = (e: BeforeUnloadEvent) => {
-      e.preventDefault();
-      // Browsers ignore custom strings on the native beforeunload dialog, so we
-      // only set returnValue here; the localized copy drives the in-app confirm.
-      e.returnValue = '';
-    };
-    window.addEventListener('beforeunload', handler);
-    return () => window.removeEventListener('beforeunload', handler);
-  }, [active]);
+  useBeforeUnloadGuard(active, t('unsavedChanges.confirm'));
 
   const blocker = useBlocker(active);
   // web-12-F1: guard against re-entrancy. useBlocker() returns a fresh object

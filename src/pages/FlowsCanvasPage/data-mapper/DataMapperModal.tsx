@@ -1,6 +1,7 @@
 import { useRef, useState, useEffect, useMemo, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Dialog, DialogTitle, DialogDescription, DialogBody, CancelButton, SaveButton, DangerConfirmDialog } from '@/components/ui';
+import { useBeforeUnloadGuard } from '@/hooks/useUnsavedChangesGuard';
 import type { DataMapperConfigDTO } from '@kineticflux/shared-dto/components/data-mapper/data-mapper-config.dto';
 import type { FieldMappingDTO } from '@kineticflux/shared-dto/components/data-mapper/field-mapping.dto';
 import type { SchemaConfigUpstreamDTO } from '@kineticflux/shared-dto/components/data-mapper/schema-config.dto';
@@ -97,15 +98,7 @@ function DataMapperModalContent({ open, onOpenChange, initial, onSave, title, wi
   const [discardOpen, setDiscardOpen] = useState(false);
 
   // beforeunload guard while open + dirty
-  useEffect(() => {
-    if (!open || !cfg.isDirty) return;
-    const handler = (e: BeforeUnloadEvent) => {
-      e.preventDefault();
-      e.returnValue = '';
-    };
-    window.addEventListener('beforeunload', handler);
-    return () => window.removeEventListener('beforeunload', handler);
-  }, [open, cfg.isDirty]);
+  useBeforeUnloadGuard(open && cfg.isDirty, t('common:unsavedChanges.confirm'));
 
   // Auto-fetch upstream sample/schema when the source is bound to an upstream
   // vertex. Cached snapshots are written silently (no dirty) and propagated

@@ -5,6 +5,7 @@ import { PrimaryButton, SecondaryButton } from '@/components/ui/buttons';
 import { useAuthStore } from '@/auth/authStore';
 import { useActiveOrgId } from '@/auth/useActiveOrgId';
 import { usePendingConsents } from '@/api/consent/usePendingConsents';
+import { confirmLeaving } from '@/hooks/useUnsavedChangesGuard';
 import { ConsentModal } from '@/modals/ConsentModal/ConsentModal';
 
 /**
@@ -48,7 +49,9 @@ export function AppWideConsentGate() {
         <DialogTitle>{t('errors:generic')}</DialogTitle>
         <DialogActions>
           <SecondaryButton
-            onClick={() => void logout()}
+            onClick={() => {
+              if (confirmLeaving()) void logout();
+            }}
           >
             {t('common:menu.logout')}
           </SecondaryButton>

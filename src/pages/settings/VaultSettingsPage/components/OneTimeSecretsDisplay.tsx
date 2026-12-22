@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useBlocker } from 'react-router';
 import { useTranslation } from 'react-i18next';
+import { useBeforeUnloadGuard } from '@/hooks/useUnsavedChangesGuard';
 import { useAlertStore } from '@/stores/alertStore';
 import { CancelButton, SecondaryButton, PrimaryButton, Checkbox } from '@/components/ui';
 
@@ -31,15 +32,7 @@ export function OneTimeSecretsDisplay({
   const hasSecrets = !!token || shares.length > 0;
 
   // beforeunload warning while this component is mounted
-  useEffect(() => {
-    if (!hasSecrets) return;
-    const handler = (e: BeforeUnloadEvent) => {
-      e.preventDefault();
-      e.returnValue = t('oneTime.beforeUnload');
-    };
-    window.addEventListener('beforeunload', handler);
-    return () => window.removeEventListener('beforeunload', handler);
-  }, [hasSecrets, t]);
+  useBeforeUnloadGuard(hasSecrets, t('oneTime.beforeUnload'));
 
   // Block in-app navigation while secrets are visible and user has not confirmed.
   const blocker = useBlocker(() => hasSecrets && !confirmed);

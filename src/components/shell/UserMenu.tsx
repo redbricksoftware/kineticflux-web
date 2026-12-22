@@ -2,6 +2,7 @@ import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { ChevronDown } from 'lucide-react';
 import { useAuthStore } from '@/auth/authStore';
+import { confirmLeaving } from '@/hooks/useUnsavedChangesGuard';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import {
   Dropdown,
@@ -40,7 +41,9 @@ export function UserMenu() {
         </DropdownItem>
         <DropdownDivider />
         <DropdownItem
-          onClick={() => void logout()}
+          onClick={() => {
+            if (confirmLeaving()) void logout();
+          }}
         >
           {t('menu.logout')}
         </DropdownItem>
