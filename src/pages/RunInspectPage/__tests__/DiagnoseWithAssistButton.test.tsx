@@ -119,6 +119,14 @@ describe('DiagnoseWithAssistButton', () => {
     expect(useAssistantStore.getState().composerDraft).toBe('');
   });
 
+  it('takes no secret of the error along, for the draft goes to a model vendor', async () => {
+    const error = { message: 'GET /v1?api_key=sk-ant-api03-abcdefghijklmnopqrstuvwxyz0123456789 failed' };
+    renderWithProviders(<DiagnoseWithAssistButton run={{ ...makeRun(), error } as never} orgId="org1" />);
+    await userEvent.click(screen.getByRole('button', { name: /diagnose with assist/i }));
+    await waitFor(() => expect(useAssistantStore.getState().pendingComposerDraft?.text).toContain('GET /v1?api_key=[redacted] failed'));
+    expect(useAssistantStore.getState().pendingComposerDraft?.text).not.toContain('sk-ant-api03');
+  });
+
   // AUTODIAG Task 7 review (round 1 Finding 1, round 2 refinement, round 3
   // final fix) — same mechanism as DiagnosisPanel's equivalent test:
   // setActiveFlow performs ONLY the original, pre-campaign reset

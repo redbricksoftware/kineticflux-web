@@ -38,7 +38,7 @@ vi.mock('@/api/flows/useFlow', () => ({
           nodes: [
             {
               id: 'v-1',
-              data: { componentId: 'http-call', url: 'https://example.com' },
+              data: { componentId: 'http-call', url: 'https://example.com', apiKey: 'k-123' },
               position: { x: 0, y: 0 },
             },
           ],
@@ -154,6 +154,19 @@ describe('VertexInspectorDrawer', () => {
       expect(draft).toContain('connect ECONNREFUSED');
       expect(draft).toContain('"url": "https://example.com"');
     });
+  });
+
+  // The draft goes to a model vendor and into the stored conversation.
+  it('Ask Assist takes no secret along, neither from the error nor from the inputs', async () => {
+    renderDrawer('failed', {
+      vertexError: new Map([['v-1', { errorType: 'HTTPError', code: null, message: 'GET /v1?api_key=sk-ant-api03-abcdefghijklmnopqrstuvwxyz0123456789 failed', retryable: false, userMessage: null }]]),
+    });
+    await userEvent.click(screen.getByTestId('ask-assist-to-fix'));
+    await waitFor(() => expect(useAssistantStore.getState().composerDraft).toContain('GET /v1?api_key=[redacted] failed'));
+    const draft = useAssistantStore.getState().composerDraft;
+    expect(draft).not.toContain('sk-ant-api03');
+    expect(draft).toContain('"apiKey": "[redacted]"');
+    expect(draft).toContain('"url": "https://example.com"');
   });
 
   it('Fix autonomously button is present on failed vertices', () => {

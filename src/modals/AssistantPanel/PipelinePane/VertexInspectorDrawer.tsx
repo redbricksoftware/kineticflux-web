@@ -4,7 +4,7 @@ import { X } from 'lucide-react';
 import { useFlow } from '@/api/flows/useFlow';
 import { useVertexOutput } from '@/api/runs/useVertexOutput';
 import { useTranslatedManifest } from '@/hooks/useTranslatedManifests';
-import { redactRunText } from '@/pages/RunInspectPage/redactRunOutput';
+import { redactRunPayload, redactRunText } from '@/pages/RunInspectPage/redactRunOutput';
 import { JsonTree } from '@/pages/FlowsCanvasPage/runs/JsonTree';
 import { useAssistantStore } from '@/stores/assistantStore';
 import { IconButton, SecondaryButton } from '@/components/ui';
@@ -109,11 +109,12 @@ export function VertexInspectorDrawer({ orgId, flowId, vertexId, onClose }: Prop
   }, [onClose]);
 
   const onAskAssist = () => {
-    const errorMessage = error?.message ?? '';
+    // The draft goes to a model vendor and into the stored conversation.
+    const errorMessage = redactRunText(error?.message ?? '');
     const template = t('pipeline.askAssist.template', {
       vertexName,
       errorMessage,
-      inputJson: JSON.stringify(inputJson ?? {}, null, 2),
+      inputJson: redactRunText(JSON.stringify(redactRunPayload(inputJson ?? {}), null, 2)),
     });
     setComposerDraft(template);
   };

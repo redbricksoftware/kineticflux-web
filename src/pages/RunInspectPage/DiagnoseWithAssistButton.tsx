@@ -6,6 +6,7 @@ import { RunStatusENUM, FlowRunKindENUM } from '@kineticflux/shared-dto/enums/fl
 import { useRunDiagnosis } from '@/api/runs/useRunDiagnosis';
 import { useAssistantStore } from '@/stores/assistantStore';
 import { SecondaryButton } from '@/components/ui';
+import { redactRunText } from './redactRunOutput';
 
 export interface DiagnoseWithAssistButtonProps {
   run: FlowRun;
@@ -54,7 +55,8 @@ export function DiagnoseWithAssistButton({ run, orgId }: DiagnoseWithAssistButto
   if (!eligible || isLoading || data) return null;
 
   function handleClick() {
-    const errorMessage = (run.error as RunTerminalError | null)?.message ?? '';
+    // The draft goes to a model vendor and into the stored conversation.
+    const errorMessage = redactRunText((run.error as RunTerminalError | null)?.message ?? '');
     const template = t('diagnosis.manualButton.prefillTemplate', {
       runId: run.flowRunId,
       errorMessage,
