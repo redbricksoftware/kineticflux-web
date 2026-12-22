@@ -52,7 +52,7 @@ describe('DropdownInput — optionsByDep', () => {
         def={{
           type: InputTypeENUM.DROPDOWN,
           name: 'model',
-          displayName: 'Model',
+          displayName: 'Model', value: 'claude-3',
           options: ['fallback'],
           dependsOn: ['provider'],
           optionsByDep: { anthropic: ['claude-3'], openai: ['gpt-4'] },
@@ -76,7 +76,7 @@ describe('DropdownInput — optionsByDep', () => {
         def={{
           type: InputTypeENUM.DROPDOWN,
           name: 'model',
-          displayName: 'Model',
+          displayName: 'Model', value: 'claude-3',
           options: [],
           dependsOn: ['provider'],
           optionsByDep: { anthropic: ['claude-3'], openai: ['gpt-4'] },
@@ -95,7 +95,7 @@ describe('DropdownInput — optionsByDep', () => {
           def={{
             type: InputTypeENUM.DROPDOWN,
             name: 'model',
-            displayName: 'Model',
+            displayName: 'Model', value: 'claude-3',
             options: [],
             dependsOn: ['provider'],
             optionsByDep: { anthropic: ['claude-3'], openai: ['gpt-4'] },
@@ -109,6 +109,45 @@ describe('DropdownInput — optionsByDep', () => {
       </QueryClientProvider>,
     );
     expect(onChange).toHaveBeenCalledWith('gpt-4');
+  });
+});
+
+// runner-083-01, 120-01, 123-01, 176-01: opening "Update issue" set its priority to "Highest".
+describe('DropdownInput — an optional choice without a default', () => {
+  const def = { type: InputTypeENUM.DROPDOWN as const, name: 'priority', displayName: 'Priority', options: ['Highest', 'Low'] };
+  const show = (over: object, value = '') => {
+    const written = vi.fn();
+    const normalized = vi.fn();
+    render(
+      <DropdownInput def={{ ...def, ...over }} value={value} onChange={written} onNormalize={normalized} nodeData={{}} orgId="o" componentName="jira" />,
+      { wrapper },
+    );
+    return { written, normalized, select: screen.getByRole('combobox') };
+  };
+
+  it('stays empty until somebody chooses, and says so', () => {
+    const { written, normalized, select } = show({});
+    expect(select).toHaveDisplayValue('Not set');
+    expect(normalized).not.toHaveBeenCalled();
+    expect(written).not.toHaveBeenCalled();
+  });
+
+  it('can be emptied again: the field is gone then, for the vendor would get an empty text', () => {
+    const { written, select } = show({}, 'Low');
+    fireEvent.change(select, { target: { value: '' } });
+    expect(written).toHaveBeenCalledExactlyOnceWith(undefined);
+  });
+
+  it('shows a stored value that is not in the list and leaves it, rather than choose another', () => {
+    const { normalized, select } = show({}, 'Blocker');
+    expect(select).toHaveDisplayValue('Blocker');
+    expect(normalized).not.toHaveBeenCalled();
+  });
+
+  it.each([['a required one', { required: true }], ['one with a default', { value: 'Low' }]])('%s cannot be empty', (_, over) => {
+    const { normalized } = show(over);
+    expect(screen.queryByRole('option', { name: 'Not set' })).not.toBeInTheDocument();
+    expect(normalized).toHaveBeenCalledWith('Highest');
   });
 });
 

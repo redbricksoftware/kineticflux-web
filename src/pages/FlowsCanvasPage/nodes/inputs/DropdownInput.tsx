@@ -7,7 +7,8 @@ import { useDropdownOptions } from '@/api/components/useDropdownOptions';
 interface Props {
   def: DropdownInputDTO;
   value: string;
-  onChange: (v: string) => void;
+  /** `undefined`: the person emptied an optional choice. */
+  onChange: (v: string | undefined) => void;
   /**
    * Called instead of `onChange` when the component auto-corrects a value
    * that is not in the current options list (e.g. on first render when the
@@ -77,24 +78,30 @@ export function DropdownInput({ def, value, onChange, onNormalize, nodeData, org
     onNormalizeRef.current = onNormalize;
   }, [onChange, onNormalize]);
 
+  // Unset means something for these, such as "keep unchanged", so nothing is ever
+  // chosen for the person here: a first option would go to the vendor on each run.
+  const mayBeEmpty = !def.required && def.value === undefined;
+
   // If the current value isn't in the options list, reset to the first option.
   // Use `onNormalize` when provided so callers can distinguish auto-corrections
   // from deliberate user edits (e.g. the node inspector panel avoids marking
   // the canvas dirty for this system-driven correction).
   useEffect(() => {
-    if (options.length > 0 && !options.includes(value)) {
+    if (!mayBeEmpty && options.length > 0 && !options.includes(value)) {
       (onNormalizeRef.current ?? onChangeRef.current)(options[0]!);
     }
-  }, [options, value]);
+  }, [mayBeEmpty, options, value]);
 
   return (
     <div className="flex items-center gap-1">
       <select
         value={value}
-        onChange={(e) => onChange(e.target.value)}
+        onChange={(e) => onChange(e.target.value || undefined)}
         className="flex-1 rounded border border-input bg-card-bg text-fg px-1.5 py-1 text-[11px]"
         disabled={loadOpts.isLoading}
       >
+        {mayBeEmpty && <option value="">{t('input.notSet')}</option>}
+        {mayBeEmpty && value !== '' && !options.includes(value) && <option value={value}>{value}</option>}
         {options.map((opt) => (
           <option key={opt} value={opt}>{opt}</option>
         ))}

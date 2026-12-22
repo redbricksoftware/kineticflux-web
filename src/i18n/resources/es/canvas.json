@@ -74,6 +74,7 @@
   "input.copied": "Copiado",
   "input.refreshOptions": "Actualizar opciones",
   "input.failedToLoad": "Error al cargar.",
+  "input.notSet": "Sin definir",
   "input.secretFile.bound": "vinculado (id {{id}}…)",
   "input.secretFile.clear": "Borrar secreto vinculado",
   "input.secretFile.clearLabel": "borrar",

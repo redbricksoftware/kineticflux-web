@@ -75,6 +75,7 @@
   "input.copied": "Copied",
   "input.refreshOptions": "Refresh options",
   "input.failedToLoad": "Failed to load.",
+  "input.notSet": "Not set",
   "input.secretFile.bound": "bound (id {{id}}…)",
   "input.secretFile.clear": "Clear bound secret",
   "input.secretFile.clearLabel": "clear",

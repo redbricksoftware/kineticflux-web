@@ -74,6 +74,7 @@
   "input.copied": "Copié",
   "input.refreshOptions": "Actualiser les options",
   "input.failedToLoad": "Échec du chargement.",
+  "input.notSet": "Non défini",
   "input.secretFile.bound": "lié (id {{id}}…)",
   "input.secretFile.clear": "Supprimer le secret lié",
   "input.secretFile.clearLabel": "effacer",
