@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter } from 'react-router';
 import { PermissionENUM, TemplateScopeENUM } from '@kineticflux/shared-dto/enums/index';
 import type { PendingConsentNoticeDTO } from '@kineticflux/shared-dto/consent/consentNotice.dto';
 
@@ -202,6 +203,7 @@ const { testManifests } = vi.hoisted(() => ({
           { type: 'SECRET', name: 'api_key', displayName: 'API Key' },
           { type: 'SECRET', name: 'db_password', displayName: 'DB Password' },
           { type: 'STRING', name: 'authHeader', displayName: 'Auth Header' },
+          { type: 'STRING', name: 'verifyToken', displayName: 'Verify Token' },
           { type: 'STRING', name: 'path', displayName: 'Path' },
           { type: 'STRING', name: 'channel', displayName: 'Channel' },
         ],
@@ -209,13 +211,15 @@ const { testManifests } = vi.hoisted(() => ({
     ],
   ]),
 }));
+const loaded = vi.hoisted(() => ({ value: true }));
 vi.mock('@/hooks/useComponentManifests', () => ({
-  useManifests: () => testManifests,
+  useManifests: () => (loaded.value ? testManifests : new Map()),
+  useComponentManifests: () => ({ data: loaded.value ? [...testManifests.values()] : undefined, isError: false }),
 }));
 
 // ── Component under test ──────────────────────────────────────────────────────
 
-import { SaveAsTemplateForm } from '../index';
+import { SaveAsTemplateForm, SaveAsTemplateModal } from '../index';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -1138,5 +1142,26 @@ describe('SaveAsTemplateModal', () => {
         expect(screen.queryByText(/Couldn't check community publishing requirements/i)).not.toBeInTheDocument();
       });
     });
+  });
+});
+
+describe('SaveAsTemplateModal before the components are loaded', () => {
+  it('shows no form, and then starts with the suspected secrets ticked', () => {
+    authState.userPermissions = [];
+    loaded.value = false;
+    const flow = { flowId: 'f', name: 'F', organizationId: 'org-1', data: { nodes: [{ id: 'n1', data: { componentId: 'test.node', verifyToken: 'hunter2', channel: 'general' } }], edges: [] } } as never;
+    const ui = () => (
+      <QueryClientProvider client={qc}>
+        <MemoryRouter><SaveAsTemplateModal open onClose={vi.fn()} flow={flow} /></MemoryRouter>
+      </QueryClientProvider>
+    );
+    const qc = makeQC();
+    const { rerender } = render(ui());
+    expect(screen.getByRole('status')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /save/i })).toBeNull();
+    loaded.value = true;
+    rerender(ui());
+    expect(screen.getByRole('button', { name: /save/i })).toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: /Verify Token/, checked: true, hidden: true })).toBeInTheDocument();
   });
 });

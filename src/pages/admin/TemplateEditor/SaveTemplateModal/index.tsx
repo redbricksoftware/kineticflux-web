@@ -14,7 +14,8 @@ import {
 } from '@/components/ui';
 import { ExpandedStripPanel } from '@/modals/shared/ExpandedStripPanel';
 import { scanFields } from '@/modals/shared/scanFields';
-import { useManifests } from '@/hooks/useComponentManifests';
+import { ManifestsGate } from '@/modals/shared/ManifestsGate';
+import { useComponentManifests, useManifests } from '@/hooks/useComponentManifests';
 import { useUpdateTemplateMutation } from '../api/useUpdateTemplateMutation';
 import { ConcurrencyConflictBanner } from './ConcurrencyConflictBanner';
 import { ZodValidationBanner } from './ZodValidationBanner';
@@ -111,6 +112,7 @@ export function SaveTemplateModal(props: SaveTemplateModalProps) {
   // bound secret would be shown and not be blanked. `null` as in the editor. svc blanks
   // them again, so this helps the user and is not the boundary.
   const manifestById = useManifests(null);
+  const manifestsLoaded = useComponentManifests(null).data !== undefined;
   const rows = scanFields(props.currentGraph, manifestById);
 
   const onSubmit = () => {
@@ -206,7 +208,7 @@ export function SaveTemplateModal(props: SaveTemplateModalProps) {
           </CancelButton>
           <SaveButton
             type="button"
-            disabled={mutation.isPending || !meta.name.trim()}
+            disabled={mutation.isPending || !manifestsLoaded || !meta.name.trim()}
             onClick={onSubmit}
           >
             {mutation.isPending ? t('templateEditor.saveModal.saving') : t('templateEditor.saveModal.save')}
@@ -277,11 +279,13 @@ export function SaveTemplateModal(props: SaveTemplateModalProps) {
       </div>
 
       {/* Field scanner */}
-      {rows.length > 0 && (
-        <div className="mt-1">
-          <ExpandedStripPanel rows={rows} blankedSet={blankedSet} onChange={setBlankedSet} />
-        </div>
-      )}
+      <ManifestsGate orgId={null}>
+        {rows.length > 0 && (
+          <div className="mt-1">
+            <ExpandedStripPanel rows={rows} blankedSet={blankedSet} onChange={setBlankedSet} />
+          </div>
+        )}
+      </ManifestsGate>
     </FormDialog>
   );
 }

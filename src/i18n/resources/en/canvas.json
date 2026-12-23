@@ -430,7 +430,7 @@
   "dataMapper.aiWholePayload": "Whole payload",
   "dataMapper.aiBindingsLabel": "Included fields",
   "dataMapper.aiModelNote": "The model is the one of the connected Language Model step.",
-  "dataMapper.undrawn.title": "These mappings have no line, because one of their fields is not in the lists. A run still carries them out.",
+  "dataMapper.undrawn.title": "These mappings have no line, because one of their fields is not in the lists. They still belong to the mapper: a run tries to carry them out, and fails if it cannot read the name of a field. Remove what you do not need.",
   "dataMapper.undrawn.remove": "Remove mapping {{source}} → {{target}}",
   "dataMapper.dynamicField.nameRule": "Use a name of its own, with letters, digits, _ and $ only, and no digit at the start.",
   "dataMapper.unreadableFields": "These fields cannot be used here, because a run reads only names with letters, digits, _ and $: {{fields}}",

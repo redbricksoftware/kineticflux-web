@@ -18,6 +18,7 @@
   "actions.goHome": "Ir al inicio",
   "actions.goBack": "Volver",
   "status.loading": "Cargando…",
+  "status.componentsFailed": "No se pudo cargar la lista de componentes, así que no se sabe qué campos contienen un secreto. {{reason}}",
   "status.disabled": "Desactivado",
   "offline.message": "Estás sin conexión: los cambios no se pueden guardar",
   "label.name": "Nombre",

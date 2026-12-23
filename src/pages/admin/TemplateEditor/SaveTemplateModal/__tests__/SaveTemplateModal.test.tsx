@@ -30,9 +30,10 @@ const { testManifests } = vi.hoisted(() => ({
   ]),
 }));
 // The real one reads the platform's manifests for null, and gives an empty map until they are there.
-const loaded = vi.hoisted(() => ({ value: true }));
+const loaded = vi.hoisted(() => ({ value: true, isError: false, refetch: vi.fn() }));
 vi.mock('@/hooks/useComponentManifests', () => ({
   useManifests: (orgId?: string | null) => (orgId === null && loaded.value ? testManifests : new Map()),
+  useComponentManifests: (orgId: string | null) => ({ data: orgId === null && loaded.value ? [...testManifests.values()] : undefined, isError: loaded.isError, error: new Error('x'), refetch: loaded.refetch }),
 }));
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -124,6 +125,7 @@ describe('SaveTemplateModal', () => {
 
   beforeEach(() => {
     loaded.value = true;
+    loaded.isError = false;
     qc = mkQC();
     vi.clearAllMocks();
   });
@@ -229,19 +231,22 @@ describe('SaveTemplateModal', () => {
     expect(payload.blankedFields).toContainEqual({ nodeId: 'n1', fieldName: 'apiKey' });
   });
 
-  it('empty manifest map: SECRET_LOCKED gate never fires — field not masked, not force-blanked', () => {
+  it('saves nothing before the components are there: which fields are secrets is not known until then', () => {
     loaded.value = false;
     render(<SaveTemplateModal {...secretProps} />, { wrapper: wrapper(qc) });
-    // Without a manifest the type gate can't fire; a canonical UUID is
-    // content-heuristic-exempt, so nothing is masked.
-    expect(screen.queryByText('••••••••')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Save$/i })).toBeDisabled();
+    expect(screen.getByRole('status')).toBeInTheDocument();
+    expect(screen.queryByText(/What gets stored/i)).toBeNull();
+  });
 
-    fireEvent.click(screen.getByRole('button', { name: /^Save$/i }));
-    const [payload] = mutate.mock.calls[0] as [
-      { blankedFields: { nodeId: string; fieldName: string }[] },
-    ];
-    // svc blanks it.
-    expect(payload.blankedFields).not.toContainEqual({ nodeId: 'n1', fieldName: 'apiKey' });
+  it('says so when they cannot be loaded, and tries again', () => {
+    loaded.value = false;
+    loaded.isError = true;
+    render(<SaveTemplateModal {...secretProps} />, { wrapper: wrapper(qc) });
+    expect(screen.getByRole('button', { name: /^Save$/i })).toBeDisabled();
+    expect(screen.getByRole('alert')).toHaveTextContent(/components could not be loaded/);
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(loaded.refetch).toHaveBeenCalled();
   });
 
   // ── index-1-2: malformed 409 / 422 bodies still surface a banner ─────────────

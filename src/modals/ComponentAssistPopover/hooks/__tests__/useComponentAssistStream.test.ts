@@ -64,6 +64,7 @@ function fakeResponse(status: number, contentType = 'text/event-stream') {
   return {
     ok: status >= 200 && status < 300,
     status,
+    json: () => Promise.reject(new SyntaxError('no body')),
     headers: { get: (k: string) => (k === 'content-type' ? contentType : null) },
   };
 }
@@ -109,7 +110,7 @@ describe('useComponentAssistStream', () => {
       void result.current('v-1', 'tweak this');
     });
     const { onopen } = captured[0]!.init;
-    await expect(onopen!(fakeResponse(403))).rejects.toThrow(/SSE rejected: 403/);
+    await expect(onopen!(fakeResponse(403))).rejects.toMatchObject({ code: 'tool_permission_denied' });
     expect(mockRefreshAccessToken).not.toHaveBeenCalled();
   });
 
@@ -119,7 +120,7 @@ describe('useComponentAssistStream', () => {
       void result.current('v-1', 'tweak this');
     });
     const { onopen } = captured[0]!.init;
-    await expect(onopen!(fakeResponse(503))).rejects.toThrow(/SSE non-OK: 503/);
+    await expect(onopen!(fakeResponse(503))).rejects.toMatchObject({ code: 'STREAM_ERROR' });
     expect(mockRefreshAccessToken).not.toHaveBeenCalled();
   });
 });

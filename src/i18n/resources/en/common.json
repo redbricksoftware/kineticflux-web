@@ -18,6 +18,7 @@
   "actions.goHome": "Go to home",
   "actions.goBack": "Go back",
   "status.loading": "Loading…",
+  "status.componentsFailed": "The list of components could not be loaded, so it is not known which fields hold a secret. {{reason}}",
   "status.disabled": "Disabled",
   "offline.message": "You're offline — changes can't be saved",
   "label.name": "Name",

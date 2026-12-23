@@ -429,7 +429,7 @@
   "dataMapper.aiWholePayload": "Carga completa",
   "dataMapper.aiBindingsLabel": "Campos incluidos",
   "dataMapper.aiModelNote": "El modelo es el del paso Language Model conectado.",
-  "dataMapper.undrawn.title": "Estas asignaciones no tienen línea porque uno de sus campos no está en las listas. Una ejecución las realiza igualmente.",
+  "dataMapper.undrawn.title": "Estas asignaciones no tienen línea porque uno de sus campos no está en las listas. Siguen formando parte del mapeador: una ejecución intenta realizarlas y falla si no puede leer el nombre de un campo. Quita las que no necesites.",
   "dataMapper.undrawn.remove": "Quitar la asignación {{source}} → {{target}}",
   "dataMapper.dynamicField.nameRule": "Usa un nombre propio, solo con letras, dígitos, _ y $, y sin dígito al principio.",
   "dataMapper.unreadableFields": "Estos campos no se pueden usar aquí, porque una ejecución solo lee nombres con letras, dígitos, _ y $: {{fields}}",

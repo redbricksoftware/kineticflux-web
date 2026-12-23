@@ -429,7 +429,7 @@
   "dataMapper.aiWholePayload": "Charge complète",
   "dataMapper.aiBindingsLabel": "Champs inclus",
   "dataMapper.aiModelNote": "Le modèle est celui de l'étape Language Model connectée.",
-  "dataMapper.undrawn.title": "Ces correspondances n'ont pas de ligne, car l'un de leurs champs n'est pas dans les listes. Une exécution les applique quand même.",
+  "dataMapper.undrawn.title": "Ces correspondances n'ont pas de ligne, car l'un de leurs champs n'est pas dans les listes. Elles font toujours partie du mappeur : une exécution essaie de les appliquer et échoue si elle ne peut pas lire le nom d'un champ. Supprimez celles dont vous n'avez pas besoin.",
   "dataMapper.undrawn.remove": "Supprimer la correspondance {{source}} → {{target}}",
   "dataMapper.dynamicField.nameRule": "Utilisez un nom unique, avec seulement des lettres, des chiffres, _ et $, sans chiffre au début.",
   "dataMapper.unreadableFields": "Ces champs ne sont pas utilisables ici, car une exécution ne lit que les noms composés de lettres, chiffres, _ et $ : {{fields}}",

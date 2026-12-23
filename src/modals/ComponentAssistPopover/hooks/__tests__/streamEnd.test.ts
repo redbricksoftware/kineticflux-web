@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { renderHook } from '@testing-library/react';
+import i18n from '@/i18n';
 import { useAuthStore } from '@/auth/authStore';
 import { useComponentAssistStore } from '@/stores/componentAssistStore';
 import { useComponentAssistStream } from '../useComponentAssistStream';
@@ -64,4 +65,18 @@ it.each([
 ])('leaves %s as it is', async (_name, body, error) => {
   fetchMock.mockImplementation(sse(body));
   expect((await ask()).error).toEqual(error);
+});
+
+it.each([
+  [403, { code: 'assist_disabled', message: 'm' }, 'assist_disabled'],
+  [503, { code: 'assist_org_not_configured', message: 'm' }, 'assist_org_not_configured'],
+  [503, { code: 'assist_platform_not_configured', message: 'm' }, 'assist_platform_not_configured'],
+  [403, { message: 'Forbidden resource' }, 'tool_permission_denied'],
+  [404, { message: 'vertex v not found' }, 'step_not_found'],
+  [429, { message: 'Too many' }, 'rate_limited'],
+])('names the reason of a refusal with %s and %j', async (code, body, expected) => {
+  fetchMock.mockImplementation(() => Promise.resolve(Response.json(body, { status: code })));
+  expect(await ask()).toMatchObject({ streaming: false, error: { code: expected } });
+  expect(i18n.exists(`assist:error.${expected}`)).toBe(true);
+  expect(fetchMock).toHaveBeenCalledTimes(1);
 });

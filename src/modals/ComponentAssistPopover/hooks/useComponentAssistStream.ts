@@ -40,6 +40,17 @@ class FatalError extends Error {
   }
 }
 
+/** What the codes of a refusal without one of svc's own mean here. A 404 is a step that is not saved yet. */
+const CODE_OF_STATUS: Record<number, string> = { 403: 'tool_permission_denied', 404: 'step_not_found', 429: 'rate_limited' };
+
+/** The refusal with the code of svc, such as `assist_disabled`, for which there is a text. */
+async function refusalOf(res: Response): Promise<FatalError> {
+  const body = (await res.json().catch(() => null)) as { code?: unknown; message?: unknown } | null;
+  const message = typeof body?.message === 'string' ? body.message : `HTTP ${res.status}`;
+  if (typeof body?.code === 'string') return new FatalError(message, body.code);
+  return new FatalError(message, CODE_OF_STATUS[res.status] ?? (res.status < 500 ? `http_${res.status}` : 'STREAM_ERROR'));
+}
+
 /** How often a token that was just refreshed may be refused, as in useAssistStream. */
 const MAX_REFRESH_RETRIES = 3;
 
@@ -126,10 +137,7 @@ export function useComponentAssistStream(orgId: string, flowId: string) {
             if (res.ok) {
               throw new FatalError(`SSE wrong content-type: ${contentType || '(none)'}`);
             }
-            if (res.status >= 400 && res.status < 500) {
-              throw new FatalError(`SSE rejected: ${res.status}`);
-            }
-            throw new FatalError(`SSE non-OK: ${res.status}`);
+            throw await refusalOf(res);
           },
           onclose() {
             if (!answered) throw new FatalError('The stream ended before an answer.');

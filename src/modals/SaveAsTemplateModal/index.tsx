@@ -26,6 +26,8 @@ import { usePublishCommunityTemplate } from '@/api/communityTemplates/usePublish
 import { usePublishCommunityTemplateUpdate } from '@/api/communityTemplates/useCommunityTemplateActions';
 import { useMyCommunityTemplates } from '@/api/communityTemplates/useMyCommunityTemplates';
 import { CATEGORY_PALETTE } from '@/modals/TemplatesCatalogModal/categoryPalette';
+import { useActiveOrgId } from '@/auth/useActiveOrgId';
+import { ManifestsGate } from '@/modals/shared/ManifestsGate';
 import { useManifests } from '@/hooks/useComponentManifests';
 import { ExpandedStripPanel } from '../shared/ExpandedStripPanel';
 import { scanFields } from '../shared/scanFields';
@@ -662,6 +664,7 @@ export interface SaveAsTemplateModalProps {
 
 export function SaveAsTemplateModal({ open, onClose, flow }: SaveAsTemplateModalProps) {
   const { t } = useTranslation('flows');
+  const activeOrgId = useActiveOrgId() ?? '';
   return (
     <FormDialog
       open={open}
@@ -672,12 +675,15 @@ export function SaveAsTemplateModal({ open, onClose, flow }: SaveAsTemplateModal
       size="xl"
     >
       {open ? (
-        <SaveAsTemplateForm
-          key="open"
-          flow={flow}
-          onCancel={onClose}
-          onSaved={onClose}
-        />
+        // The form ticks the fields with a suspected secret when it mounts, so it needs the components by then.
+        <ManifestsGate orgId={flow.organizationId || activeOrgId}>
+          <SaveAsTemplateForm
+            key="open"
+            flow={flow}
+            onCancel={onClose}
+            onSaved={onClose}
+          />
+        </ManifestsGate>
       ) : null}
     </FormDialog>
   );

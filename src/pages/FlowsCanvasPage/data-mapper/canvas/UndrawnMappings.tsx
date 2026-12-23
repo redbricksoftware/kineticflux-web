@@ -10,7 +10,7 @@ interface Props {
   onRemove: (id: string) => void;
 }
 
-/** The mappings that a run carries out although no line can stand for them: one of their fields is in no list. */
+/** The mappings that a run tries to carry out although no line can stand for them: one of their fields is in no list. */
 export function UndrawnMappings({ mappings, sourcePaths, targetPaths, onRemove }: Props) {
   const { t } = useTranslation('canvas');
   const undrawn = mappings.filter((m) => m.scope === '$' && !(sourcePaths.has(m.sourcePath) && targetPaths.has(m.targetPath)));

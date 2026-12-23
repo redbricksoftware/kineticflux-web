@@ -18,6 +18,7 @@
   "actions.goHome": "Aller à l'accueil",
   "actions.goBack": "Revenir en arrière",
   "status.loading": "Chargement…",
+  "status.componentsFailed": "La liste des composants n'a pas pu être chargée ; on ne sait donc pas quels champs contiennent un secret. {{reason}}",
   "status.disabled": "Désactivé",
   "offline.message": "Vous êtes hors ligne — les modifications ne peuvent pas être enregistrées",
   "label.name": "Nom",
