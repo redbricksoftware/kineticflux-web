@@ -94,7 +94,7 @@
   "input.webhookSecret.masked": "•••••• (hidden — click Rotate to reveal a new one)",
   "input.hidden.all": "Hidden. Only people who may edit this flow can see it.",
   "input.hidden.part": "{{mark}} stands for a credential that only people who may edit this flow can see.",
-  "input.hidden.replace": "{{mark}} stands for a value that was hidden and can't be saved here. Enter the value, or load the flow again.",
+  "input.hidden.replace": "{{mark}} stands for a hidden value. Where it was hidden, the value is kept when you save. In any other place, enter the value itself.",
   "input.signingSecret.label": "Signing secret",
   "input.signingSecret.info": "Configure this as the shared secret in your provider's event-notification settings. Shown once — click Rotate to mint a new one.",
   "input.pollingKey.label": "Polling API key",

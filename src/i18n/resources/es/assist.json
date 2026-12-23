@@ -138,6 +138,7 @@
   "error.auth_retry_exhausted": "No pudimos mantener tu sesión iniciada tras varios intentos. Inicia sesión de nuevo.",
   "error.generic": "Error del asistente: {{code}}",
   "warning.generic": "Advertencia del asistente: {{code}}",
+  "warning.unwired_multi_node_flow": "Los pasos de este flujo no están conectados, así que no se puede ejecutar. Pide al asistente que los conecte o traza las conexiones en el lienzo.",
   "panel.confirmation.confirm": "Confirmar",
   "panel.confirmation.cancel": "Cancelar",
   "panel.confirmation.ariaLabel": "Se requiere confirmación de acción",

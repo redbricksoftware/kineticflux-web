@@ -278,6 +278,19 @@ describe('RunSnapshotInspectorPanel', () => {
     expect(screen.getByText('boom')).toBeInTheDocument();
   });
 
+  it.each([[true, 'Yes'], [false, 'No'], [undefined, null]])('says whether an error can be retried only when it is known: %s (web-916-06)', (retryable, shown) => {
+    renderWithClient(
+      <RunSnapshotInspectorPanel
+        orgId="o"
+        flowRunId="r"
+        vertexResult={makeResult({ status: VertexResultStatusENUM.FAILED, error: { errorType: 'E', code: null, message: 'boom', retryable, userMessage: null } as never })}
+        displayName="Logger"
+        onClose={() => {}}
+      />,
+    );
+    expect(screen.queryByText('Retryable:')?.parentElement?.textContent ?? null).toBe(shown && `Retryable: ${shown}`);
+  });
+
   it.each([
     ['shows what the step says to the user', 'Not repeated automatically: the step may already have changed something.', 'Not repeated automatically: the step may already have changed something.'],
     ['redacts a secret in it', 'Not repeated automatically: the step may already have changed something. key=sk-ant-api03-abcdefghijklmnopqrstuvwxyz0123456789', '[redacted]'],

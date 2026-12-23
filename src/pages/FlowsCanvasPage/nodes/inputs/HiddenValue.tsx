@@ -14,8 +14,8 @@ export function HiddenValue({ value, children }: { value: unknown; children: Rea
   );
 }
 
-/** For who may edit the flow: svc does not save the mark in another place than the value it stands for. */
+/** For who may edit the flow: svc puts the value back where it was hidden, and refuses the mark in any other place. */
 export function HiddenValueToReplace() {
   const { t } = useTranslation('canvas');
-  return <p role="alert" className="text-xs text-red-600 dark:text-red-400">{t('input.hidden.replace', { mark: HIDDEN_BY_SVC })}</p>;
+  return <p role="alert" className="text-xs text-amber-700 dark:text-amber-300">{t('input.hidden.replace', { mark: HIDDEN_BY_SVC })}</p>;
 }

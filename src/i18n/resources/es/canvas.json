@@ -93,7 +93,7 @@
   "input.webhookSecret.masked": "•••••• (oculto — haz clic en Rotar para revelar uno nuevo)",
   "input.hidden.all": "Oculto. Solo pueden verlo quienes pueden editar este flujo.",
   "input.hidden.part": "{{mark}} sustituye a una credencial que solo pueden ver quienes pueden editar este flujo.",
-  "input.hidden.replace": "{{mark}} sustituye a un valor oculto y no se puede guardar aquí. Introduce el valor o vuelve a cargar el flujo.",
+  "input.hidden.replace": "{{mark}} sustituye a un valor oculto. Donde estaba oculto, el valor se conserva al guardar. En cualquier otro lugar, introduce el valor.",
   "input.signingSecret.label": "Secreto de firma",
   "input.signingSecret.info": "Configúralo como el secreto compartido en la configuración de notificaciones de eventos de tu proveedor. Se muestra una vez — haz clic en Rotar para generar uno nuevo.",
   "input.pollingKey.label": "Clave de API de sondeo",

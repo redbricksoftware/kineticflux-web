@@ -782,10 +782,13 @@ export function RunSnapshotInspectorPanel({
                   <dd className="inline">{redactRunText(vertexResult.error.userMessage)}</dd>
                 </div>
               )}
-              <div>
-                <dt className="inline text-muted-fg">{t('snapshotInspector.errorDetail.retryable')}:</dt>{' '}
-                <dd className="inline">{String(vertexResult.error.retryable)}</dd>
-              </div>
+              {/* Older rows, and errors that svc writes itself, do not say it. */}
+              {typeof vertexResult.error.retryable === 'boolean' && (
+                <div>
+                  <dt className="inline text-muted-fg">{t('snapshotInspector.errorDetail.retryable')}:</dt>{' '}
+                  <dd className="inline">{vertexResult.error.retryable ? t('snapshotInspector.errorDetail.yes') : t('snapshotInspector.errorDetail.no')}</dd>
+                </div>
+              )}
             </dl>
           </Section>
         )}

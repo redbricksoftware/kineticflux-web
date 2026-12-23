@@ -138,6 +138,7 @@
   "error.auth_retry_exhausted": "We couldn't keep your session signed in after several tries. Please sign in again.",
   "error.generic": "Assistant error: {{code}}",
   "warning.generic": "Assistant warning: {{code}}",
+  "warning.unwired_multi_node_flow": "The steps of this flow are not connected, so it can't run. Ask the assistant to connect them, or draw the connections on the canvas.",
   "panel.confirmation.confirm": "Confirm",
   "panel.confirmation.cancel": "Cancel",
   "panel.confirmation.ariaLabel": "Action confirmation required",

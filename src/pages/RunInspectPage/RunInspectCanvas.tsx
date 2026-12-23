@@ -22,6 +22,7 @@ import {
   type LoopGroupNodeData,
   LoopGroupNode,
 } from './LoopGroupNode';
+import { useTranslatedManifests } from '@/hooks/useTranslatedManifests';
 import { useCanvasColorMode } from '@/canvas/useCanvasColorMode';
 import { cn } from '@/lib/utils';
 import { loopNamesOf } from './loopNames';
@@ -44,6 +45,7 @@ interface RunInspectCanvasInnerProps {
 function RunInspectCanvasInner({ flowSnapshot, vertexResults, truncated, capped, onInspect }: RunInspectCanvasInnerProps) {
   const { t } = useTranslation('runs');
   const canvasColorMode = useCanvasColorMode();
+  const manifests = useTranslatedManifests();
   const { fitView } = useReactFlow();
 
   // Build status map from vertex results
@@ -121,7 +123,7 @@ function RunInspectCanvasInner({ flowSnapshot, vertexResults, truncated, capped,
 
     // Create one LoopGroupNode per loopVertexId that has body results
     const loopGroupNodes: Node[] = [];
-    const loopNames = loopNamesOf(flowSnapshot.nodes ?? [], loopGroupMap.keys());
+    const loopNames = loopNamesOf(flowSnapshot.nodes ?? [], loopGroupMap.keys(), manifests);
     for (const [loopVertexId, bodyResults] of loopGroupMap.entries()) {
       // Find the loop vertex node in the snapshot to get its position + displayName
       const loopSnapshotNode = (flowSnapshot.nodes ?? []).find((n) => n.id === loopVertexId);
@@ -153,15 +155,24 @@ function RunInspectCanvasInner({ flowSnapshot, vertexResults, truncated, capped,
     }
 
     return [...flatNodes, ...loopGroupNodes];
-  }, [flowSnapshot.nodes, vertexStatusMap, vertexErrorMap, onInspect, vertexResults, capped, loopGroupMap, collapsedVertexIds]);
+  }, [flowSnapshot.nodes, vertexStatusMap, vertexErrorMap, onInspect, vertexResults, capped, loopGroupMap, collapsedVertexIds, manifests]);
 
   const edges = useMemo((): Edge[] => {
-    return (flowSnapshot.edges ?? [])
-      .filter((e) => !collapsedVertexIds.has(e.source) && !collapsedVertexIds.has(e.target))
-      .map((e) => ({
-        ...e,
-      }));
-  }, [flowSnapshot.edges, collapsedVertexIds]);
+    const all = flowSnapshot.edges ?? [];
+    // A loop in another loop has a card of its own, although it is a step of the outer one.
+    const isShown = (id: string) => loopGroupMap.has(id) || !collapsedVertexIds.has(id);
+    const shown = all.filter((e) => isShown(e.source) && isShown(e.target));
+    // Between the two loops there can be steps that are in no card. Then a line of our own says what is in what (web-916-06).
+    for (const inner of loopGroupMap.keys()) {
+      const outers = new Set(vertexResults.flatMap((r) => (r.vertexId === inner && r.loopVertexId != null ? [r.loopVertexId] : [])));
+      for (const outer of outers) {
+        if (shown.some((e) => e.source === outer && e.target === inner)) continue;
+        const targetHandle = all.find((e) => e.target === inner)?.targetHandle;
+        shown.push({ id: `loop:${outer}:${inner}`, source: outer, target: inner, sourceHandle: 'item', targetHandle });
+      }
+    }
+    return shown;
+  }, [flowSnapshot.edges, collapsedVertexIds, loopGroupMap, vertexResults]);
 
   // web-29-F1: xyflow types OnInit as `(instance) => void` — the return value
   // is discarded, so the cleanup closure pattern doesn't work. Move the timer

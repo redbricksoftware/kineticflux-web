@@ -186,10 +186,10 @@ describe('renderInput dispatcher', () => {
     });
   });
 
-  it('says at a field that can be changed that the mark of svc cannot be saved there, and keeps the focus (svc-941-03)', () => {
+  it('says at a field that can be changed what the mark of svc does there, and keeps the focus (svc-941-03, web-916-06)', () => {
     const field = (value: string) => <>{renderInput({ name: 'x', displayName: 'X', type: InputTypeENUM.STRING } as never, value, vi.fn(), 'org-1')}</>;
     const { rerender } = render(field('[REDACTED]'), { wrapper });
-    expect(screen.getByRole('alert')).toHaveTextContent('[REDACTED] stands for a value that was hidden');
+    expect(screen.getByRole('alert')).toHaveTextContent('[REDACTED] stands for a hidden value. Where it was hidden, the value is kept when you save.');
     screen.getByRole('textbox').focus();
     rerender(field('mine'));
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();

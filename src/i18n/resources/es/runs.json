@@ -117,6 +117,8 @@
   "snapshotInspector.errorDetail.message": "Mensaje",
   "snapshotInspector.errorDetail.userMessage": "Nota",
   "snapshotInspector.errorDetail.retryable": "Reintentable",
+  "snapshotInspector.errorDetail.yes": "Sí",
+  "snapshotInspector.errorDetail.no": "No",
   "snapshotToolbar.requestProServices": "Solicitar servicios profesionales",
   "snapshotToolbar.settings": "Configuración",
   "inspect.inProgress.title": "Ejecución en curso",

@@ -2,9 +2,12 @@ import { AlertTriangle } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { FLOW_CHANGED_MEANWHILE, unsavedChangesIn } from '../lib/unsavedChanges';
 import { humanizeAssistError } from '../humanizeAssistError';
+import { WarningBlock } from './WarningBlock';
 
 export function ErrorBlock({ code, message }: { code: string; message: string }) {
   const { t } = useTranslation('assist');
+  // svc has only this kind of block for it, but the turn did not fail, and our text says all of it.
+  if (code === 'unwired_multi_node_flow') return <WarningBlock code={code} />;
   const unsaved = code === FLOW_CHANGED_MEANWHILE ? unsavedChangesIn(message, t) : undefined;
   return (
     <div className="rounded-md border border-destructive/40 bg-destructive/10 p-2.5 text-xs text-destructive">

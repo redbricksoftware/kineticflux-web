@@ -85,16 +85,21 @@ describe('a step in the bodies of several loops', () => {
 
 describe('the names of loops', () => {
   const nodes = [loop(A, { label: 'Orders' }), loop(B)];
+  const none = new Map<string, { displayName: string }>();
 
   it('are the label or component, with the id only when two are the same', () => {
-    expect([...loopNamesOf(nodes, [A, B])]).toEqual([[A, 'Orders'], [B, 'core.loop']]);
-    expect([...loopNamesOf([loop(A), loop(B)], [A, B]).values()]).toEqual(['core.loop (aaaaaaaa)', 'core.loop (bbbbbbbb)']);
-    expect(loopNamesOf([loop(A), loop(B)], [A]).get(A)).toBe('core.loop');
+    expect([...loopNamesOf(nodes, [A, B], none)]).toEqual([[A, 'Orders'], [B, 'core.loop']]);
+    expect([...loopNamesOf([loop(A), loop(B)], [A, B], none).values()]).toEqual(['core.loop (aaaaaaaa)', 'core.loop (bbbbbbbb)']);
+    expect(loopNamesOf([loop(A), loop(B)], [A], none).get(A)).toBe('core.loop');
+  });
+
+  it('are as on the canvas: the label, or what the component is called (web-916-06)', () => {
+    expect([...loopNamesOf(nodes, [A, B], new Map([['core.loop', { displayName: 'Bucle' }]])).values()]).toEqual(['Orders', 'Bucle']);
   });
 
   it('are told for a step only when it has rows of more than one loop', () => {
-    expect(loopNameOfStep(nodes, rows, rows.at(-1)!)).toBe('core.loop');
-    expect(loopNameOfStep(nodes, rows, rows.find((r) => r.vertexId === 'shared')!)).toBe('Orders');
-    expect(loopNameOfStep(nodes, rows, rows.find((r) => r.vertexId === 'own')!)).toBeUndefined();
+    expect(loopNameOfStep(nodes, rows, rows.at(-1)!, none)).toBe('core.loop');
+    expect(loopNameOfStep(nodes, rows, rows.find((r) => r.vertexId === 'shared')!, none)).toBe('Orders');
+    expect(loopNameOfStep(nodes, rows, rows.find((r) => r.vertexId === 'own')!, none)).toBeUndefined();
   });
 });

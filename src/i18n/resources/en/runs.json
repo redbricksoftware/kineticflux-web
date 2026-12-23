@@ -117,6 +117,8 @@
   "snapshotInspector.errorDetail.message": "Message",
   "snapshotInspector.errorDetail.userMessage": "Note",
   "snapshotInspector.errorDetail.retryable": "Retryable",
+  "snapshotInspector.errorDetail.yes": "Yes",
+  "snapshotInspector.errorDetail.no": "No",
   "snapshotToolbar.requestProServices": "Request pro services",
   "snapshotToolbar.settings": "Settings",
   "inspect.inProgress.title": "Run still in progress",

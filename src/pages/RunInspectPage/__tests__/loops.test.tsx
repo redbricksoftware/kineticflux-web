@@ -29,6 +29,7 @@ vi.mock('@xyflow/react', async (importOriginal) => ({
   },
 }));
 vi.mock('@/hooks/useTranslatedManifests', () => ({
+  useTranslatedManifests: () => new Map(),
   useTranslatedManifest: (id: string) => ({
     name: id, displayName: id, category: 'LOGIC', inputs: [{ name: 'in' }], outputs: id === 'core.loop' ? [{ name: 'item' }, { name: 'done' }] : [{ name: 'out' }],
   }),
@@ -111,6 +112,37 @@ describe('the card of a loop', () => {
     for (const handle of ['target:in', 'source:item', 'source:done']) expect(card).toContainElement(screen.getAllByTestId(handle).find((h) => card.contains(h))!);
     fireEvent.click(screen.getByRole('button', { name: /Click to inspect iterations/ }));
     expect(onInspect).toHaveBeenCalledWith('loop');
+  });
+});
+
+describe('a loop in another loop (web-916-06)', () => {
+  const nested = (edges: object[]) => {
+    const innerRows = ['0.0', '0.1'].map((p) => row('step', p, { loopVertexId: 'inner' }));
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter>
+          <RunInspectCanvas
+            flowSnapshot={{ nodes: [node('loop', 'core.loop'), node('body'), node('inner', 'core.loop'), node('step'), node('after')], edges, viewport: { x: 0, y: 0, zoom: 1 } } as unknown as FlowGraph}
+            vertexResults={[own(), row('body', '0'), row('inner', '0'), ...innerRows]}
+            truncated={false}
+            capped={false}
+            onInspect={onInspect}
+          />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    return graph.edges.map(({ source, target, ...e }) => ({ source, target, ...e })).filter((e) => e.source === 'loop');
+  };
+  const toAfter = { id: 'done', source: 'loop', target: 'after', sourceHandle: 'done' };
+
+  it('keeps the line between the two', () => {
+    const line = { id: 'a', source: 'loop', target: 'inner', sourceHandle: 'item', targetHandle: 'in' };
+    expect(nested([line, toAfter, { id: 'b', source: 'inner', target: 'step', sourceHandle: 'item' }])).toEqual([line, toAfter]);
+  });
+
+  it('has a line although steps that are not shown are between the two', () => {
+    const lines = nested([{ id: 'a', source: 'loop', target: 'body', sourceHandle: 'item' }, { id: 'b', source: 'body', target: 'inner', targetHandle: 'in' }, toAfter]);
+    expect(lines).toEqual([toAfter, { id: 'loop:loop:inner', source: 'loop', target: 'inner', sourceHandle: 'item', targetHandle: 'in' }]);
   });
 });
 

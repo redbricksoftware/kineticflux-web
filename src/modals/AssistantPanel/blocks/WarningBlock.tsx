@@ -7,7 +7,7 @@ import { humanizeAssistWarning } from '../humanizeAssistError';
  * Deliberately amber rather than `destructive` so it reads as "heads up", not
  * "your request failed"; `ErrorBlock` owns the terminal case.
  */
-export function WarningBlock({ code, message }: { code: string; message: string }) {
+export function WarningBlock({ code, message }: { code: string; message?: string }) {
   const { t } = useTranslation('assist');
   return (
     <div
@@ -19,9 +19,11 @@ export function WarningBlock({ code, message }: { code: string; message: string 
         <AlertTriangle size={12} aria-hidden="true" />
         <span>{humanizeAssistWarning(code, t)}</span>
       </div>
-      <div className="mt-1 text-[10px] opacity-80">
-        {code}: {message}
-      </div>
+      {message !== undefined && (
+        <div className="mt-1 text-[10px] opacity-80">
+          {code}: {message}
+        </div>
+      )}
     </div>
   );
 }

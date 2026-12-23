@@ -138,6 +138,7 @@
   "error.auth_retry_exhausted": "Nous n'avons pas pu maintenir votre session connectée après plusieurs tentatives. Veuillez vous reconnecter.",
   "error.generic": "Erreur de l'assistant : {{code}}",
   "warning.generic": "Avertissement de l'assistant : {{code}}",
+  "warning.unwired_multi_node_flow": "Les étapes de ce flux ne sont pas reliées : il ne peut donc pas s'exécuter. Demandez à l'assistant de les relier ou tracez les connexions sur le canevas.",
   "panel.confirmation.confirm": "Confirmer",
   "panel.confirmation.cancel": "Annuler",
   "panel.confirmation.ariaLabel": "Confirmation d'action requise",

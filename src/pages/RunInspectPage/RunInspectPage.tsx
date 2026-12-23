@@ -8,7 +8,7 @@ import { RunStatusENUM } from '@kineticflux/shared-dto/enums/flowRun.enum';
 import { useListFlows } from '@/api/flows/useListFlows';
 import { useFlow } from '@/api/flows/useFlow';
 import { useFlowVersions } from '@/api/flows/useFlowVersions';
-import { useComponentManifests } from '@/hooks/useComponentManifests';
+import { useTranslatedManifests } from '@/hooks/useTranslatedManifests';
 import { LoadingState, ErrorState, AppLink, Banner, IconButton, SecondaryButton } from '@/components/ui';
 import { RUN_FAILURE_NAMESPACES, runFailureOf } from '@/modals/shared/runErrors';
 import { DiagnosisPanel } from '@/components/runs/DiagnosisPanel';
@@ -20,7 +20,7 @@ import { RunInProgressState } from './RunInProgressState';
 import { RunSnapshotToolbar } from './RunSnapshotToolbar';
 import { RunSnapshotInspectorPanel } from './RunSnapshotInspectorPanel';
 import { LoopIterationDrawer } from './LoopIterationDrawer';
-import { loopIdsOf, loopNameOfStep, loopNamesOf } from './loopNames';
+import { loopIdsOf, loopNameOfStep, loopNamesOf, nameOfStep } from './loopNames';
 import { useRunSnapshot, isTerminalRunStatus, iterationPathOf } from './useRunSnapshot';
 
 const UNSUCCESSFUL: ReadonlySet<RunStatusENUM> = new Set([RunStatusENUM.FAILED, RunStatusENUM.TIMED_OUT]);
@@ -94,7 +94,7 @@ export function RunInspectPage() {
   const { orgId = '', flowRunId = '' } = useParams<{ orgId: string; flowRunId: string }>();
   const { t } = useTranslation(RUN_FAILURE_NAMESPACES);
 
-  const { data: manifests } = useComponentManifests(orgId);
+  const manifests = useTranslatedManifests();
 
   const [selectedVertexId, setSelectedVertexId] = useState<string | null>(null);
   // WEB-BUG-008: which loop iteration's row was clicked. Non-loop vertices
@@ -229,15 +229,13 @@ export function RunInspectPage() {
   const selectedVertexNode = selectedVertexId
     ? flowSnapshot.nodes.find((n) => n.id === selectedVertexId)
     : undefined;
-  const selectedDisplayName = selectedVertexId
-    ? (selectedVertexNode?.data as { componentId?: string } | undefined)?.componentId ?? selectedVertexId
-    : '';
+  const selectedDisplayName = selectedVertexId ? nameOfStep(flowSnapshot.nodes, selectedVertexId, manifests) : '';
 
-  const failure = UNSUCCESSFUL.has(flowRun.status) ? runFailureOf(flowRun.error, t, flowSnapshot.nodes, manifests) : null;
+  const failure = UNSUCCESSFUL.has(flowRun.status) ? runFailureOf(flowRun.error, t, flowSnapshot.nodes, [...manifests.values()]) : null;
   // A step that failed says why itself, if its result has arrived.
   const failureOfRun = failure && !vertexResults.some((r) => r.vertexId === failure.vertexId && r.error) ? failure : null;
   const inspectingLoopDisplayName = inspectingLoop
-    ? loopNamesOf(flowSnapshot.nodes, loopIdsOf(vertexResults)).get(inspectingLoop) ?? inspectingLoop
+    ? loopNamesOf(flowSnapshot.nodes, loopIdsOf(vertexResults), manifests).get(inspectingLoop) ?? inspectingLoop
     : '';
 
   return (
@@ -339,7 +337,7 @@ export function RunInspectPage() {
             vertexResult={selectedVertexResult}
             vertexResults={vertexResults}
             displayName={selectedDisplayName}
-            loopName={loopNameOfStep(flowSnapshot.nodes, vertexResults, selectedVertexResult)}
+            loopName={loopNameOfStep(flowSnapshot.nodes, vertexResults, selectedVertexResult, manifests)}
             vertexNodeData={selectedVertexNode?.data as Record<string, unknown> | undefined}
             onClose={() => setSelectedVertexId(null)}
           />
