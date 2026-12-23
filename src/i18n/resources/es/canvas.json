@@ -658,6 +658,7 @@
   "todos.row.dragHandle": "Reordenar",
   "todos.row.addedBy": "Añadido por {{name}}",
   "todos.row.completedBy": "Completado por {{name}}",
+  "todos.someone": "alguien",
   "todos.editor.itemLabel": "Elemento",
   "todos.editor.typeLabel": "Tipo",
   "todos.editor.activityLabel": "Actividad",

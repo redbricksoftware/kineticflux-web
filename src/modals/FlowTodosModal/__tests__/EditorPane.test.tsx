@@ -3,6 +3,7 @@ import { screen, fireEvent } from '@testing-library/react';
 import { renderWithProviders } from '@/test/renderWithProviders';
 import type { FlowTodoItemRead } from '@/api/flow-todos';
 import { EditorPane } from '../EditorPane';
+import { TodoRow } from '../TodoRow';
 
 const item: FlowTodoItemRead = {
   flowTodoItemId: 'i1', flowId: 'f1', text: 'wire the trigger', kind: 'TODO' as FlowTodoItemRead['kind'],
@@ -38,6 +39,17 @@ describe('EditorPane', () => {
     );
     expect(screen.getByTestId('todos-editor-added-line').textContent).toContain('Bryce');
     expect(screen.getByTestId('todos-editor-completed-line').textContent).toContain('Jordan');
+  });
+
+  it('says "someone" for a person svc does not name (svc-937-01)', () => {
+    const unnamed = { ...item, createdByName: '', completedAt: '2026-07-16T12:00:00.000Z', completedByUserId: 'u2' };
+    renderWithProviders(<EditorPane item={unnamed} canEdit onSave={vi.fn()} onDelete={vi.fn()} onAssist={vi.fn()} assistEnabled onClose={vi.fn()} />);
+    expect(screen.getByTestId('todos-editor-added-line')).toHaveTextContent(/^Added by someone · /);
+    expect(screen.getByTestId('todos-editor-completed-line')).toHaveTextContent(/^Completed by someone · /);
+    renderWithProviders(
+      <TodoRow item={unnamed} canEdit selected={false} sortable={false} onSelect={vi.fn()} onToggle={vi.fn()} onDelete={vi.fn()} onAssist={vi.fn()} assistEnabled />,
+    );
+    expect(screen.getByTitle('Completed by someone')).toHaveTextContent('someone');
   });
 
   it('read-only: inputs disabled, no save/delete/assist', () => {

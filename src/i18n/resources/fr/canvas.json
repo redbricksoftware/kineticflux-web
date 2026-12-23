@@ -658,6 +658,7 @@
   "todos.row.dragHandle": "Réordonner",
   "todos.row.addedBy": "Ajouté par {{name}}",
   "todos.row.completedBy": "Terminé par {{name}}",
+  "todos.someone": "quelqu'un",
   "todos.editor.itemLabel": "Élément",
   "todos.editor.typeLabel": "Type",
   "todos.editor.activityLabel": "Activité",

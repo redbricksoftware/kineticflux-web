@@ -122,11 +122,11 @@ export function EditorPane({ item, canEdit, assistEnabled, onSave, onDelete, onA
       <div>
         <div className="mb-1 text-xs font-medium tracking-wide text-muted-foreground uppercase">{t('todos.editor.activityLabel')}</div>
         <p data-testid="todos-editor-added-line" className="text-xs text-muted-foreground">
-          {t('todos.editor.addedLine', { name: item.createdByName, date: fmtDate(item.createdAt) })}
+          {t('todos.editor.addedLine', { name: item.createdByName || t('todos.someone'), date: fmtDate(item.createdAt) })}
         </p>
         {item.completedAt ? (
           <p data-testid="todos-editor-completed-line" className="text-xs text-muted-foreground">
-            {t('todos.editor.completedLine', { name: item.completedByName ?? '', date: fmtDate(item.completedAt) })}
+            {t('todos.editor.completedLine', { name: item.completedByName || t('todos.someone'), date: fmtDate(item.completedAt) })}
           </p>
         ) : (
           <p className="text-xs text-muted-foreground">{t('todos.editor.notCompleted')}</p>

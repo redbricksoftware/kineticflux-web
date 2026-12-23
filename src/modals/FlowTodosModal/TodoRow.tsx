@@ -21,6 +21,8 @@ export interface TodoRowProps {
 export function TodoRow({ item, canEdit, selected, sortable, onSelect, onToggle, onDelete, onAssist, assistEnabled }: TodoRowProps) {
   const { t } = useTranslation('canvas');
   const done = item.completedAt !== null;
+  // svc names only people of the organization who have a name.
+  const who = (done ? item.completedByName : item.createdByName) || t('todos.someone');
   const KindIcon = item.kind === FlowTodoKindENUM.IDEA ? Lightbulb : ListChecks;
   const { attributes, listeners, setNodeRef, transform, transition } = useSortable({
     id: item.flowTodoItemId,
@@ -68,15 +70,9 @@ export function TodoRow({ item, canEdit, selected, sortable, onSelect, onToggle,
       >
         {item.text}
       </button>
-      {done && item.completedByName ? (
-        <span className="shrink-0 text-xs text-muted-foreground" title={t('todos.row.completedBy', { name: item.completedByName })}>
-          {item.completedByName}
-        </span>
-      ) : (
-        <span className="shrink-0 text-xs text-muted-foreground" title={t('todos.row.addedBy', { name: item.createdByName })}>
-          {item.createdByName}
-        </span>
-      )}
+      <span className="shrink-0 text-xs text-muted-foreground" title={t(done ? 'todos.row.completedBy' : 'todos.row.addedBy', { name: who })}>
+        {who}
+      </span>
       {canEdit && (
         <span className="flex shrink-0 items-center gap-1 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
           {assistEnabled && !done && (
