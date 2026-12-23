@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { RUN_FAILURE_NAMESPACES, runFailureOf } from '@/modals/shared/runErrors';
-import { Link, useNavigate, useSearchParams } from 'react-router';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { useQueryClient } from '@tanstack/react-query';
@@ -12,7 +12,7 @@ import { FlowRunKindENUM, RunStatusENUM, RunTriggerENUM } from '@kineticflux/sha
 import { PermissionENUM } from '@kineticflux/shared-dto/enums/index';
 import { useActiveOrgId } from '@/auth/useActiveOrgId';
 import { useAuthStore } from '@/auth/authStore';
-import { useListRuns, runsQueryKey } from '@/api/runs/useListRuns';
+import { useListRuns, runListsFilter } from '@/api/runs/useListRuns';
 import { useListFlows } from '@/api/flows/useListFlows';
 import { useFlowFilterOptions } from '@/api/flows/useFlowFilterOptions';
 import { isTerminalRunStatus } from '@/api/runs/runStatus';
@@ -25,17 +25,18 @@ import type { Alert } from '@/stores/alertStore';
 import { client } from '@/api/client';
 import { reportError } from '@/lib/reportError';
 import { cn } from '@/lib/utils';
+import { isUuid } from '@/lib/uuid';
 import { formatRelativeTime } from '@/lib/format/relativeTime';
 import { formatDuration } from '@/lib/format/duration';
 import { formatUsdMicros } from '@/lib/formatUsdMicros';
-import { IconButton, IconLink, Input, Select, SecondaryButton, CancelButton, ErrorState } from '@/components/ui';
+import { IconButton, IconLink, Input, Select, SecondaryButton, CancelButton, ConfirmDialog, ErrorState } from '@/components/ui';
 import { escapeCsvCell } from '@/lib/csvExport';
 import { RowRerunButton } from './RowRerunButton';
 
 const CANCELLABLE_STATUSES: ReadonlySet<RunStatusENUM> = new Set([RunStatusENUM.QUEUED, RunStatusENUM.RUNNING]);
 
 /**
- * Wire shape of svc's `BulkRerunResponseDTO` (POST .../rerun-failed): both
+ * Wire shape of svc's `BulkRerunResponseDTO` (POST .../rerun-bulk): both
  * fields are lists, not counts.
  */
 interface BulkRerunResponse {
@@ -61,11 +62,14 @@ function rerunAlertFor(accepted: number, rejected: number, t: TFunction): Omit<A
   return { variant: 'warning', title: t('runs:rerunAllFailed.partial', { accepted, rejected }) };
 }
 
-// svc caps the runs list at 200 (ListRunsQueryDTO @Max(200)); all filter/sort/
-// search below is client-side over this window. When the raw result hits the cap,
-// older runs aren't loaded and client-side filters can miss matches beyond it, so
-// we surface a banner (ST-UX-1). Real server-side pagination is a tracked follow-up.
+// svc caps the runs list at 200 (ListRunsQueryDTO @Max(200)). It filters by flow
+// and by one status; search, trigger, several statuses and sorting are client-side
+// over this window. When the raw result hits the cap, those can miss older runs,
+// so we surface a banner (ST-UX-1). Real server-side pagination is a tracked follow-up.
 const RUN_LIMIT = 200;
+
+// svc refuses more than ORG_RUN_RATE_LIMIT_PER_MIN (60) new runs of an organization in a minute, and then starts none of them.
+const RERUN_LIMIT = 50;
 
 function parseStatusParam(raw: string | null): Set<RunStatusENUM> {
   if (!raw) return new Set();
@@ -218,7 +222,6 @@ function FailureLine({ error }: { error: FlowRun['error'] | undefined }) {
 export function LogsPage() {
   const { t } = useTranslation(['runs', 'common']);
   const orgId = useActiveOrgId() ?? '';
-  const { data: runs, isLoading, isError } = useListRuns(orgId, RUN_LIMIT, { staleTime: 15_000 });
   const { data: flows } = useListFlows(orgId);
   const { data: flowOptions } = useFlowFilterOptions(orgId);
   const statusLabels = useStatusLabels();
@@ -265,18 +268,26 @@ export function LogsPage() {
     key: parseSortKeyParam(searchParams.get('sortKey')),
     dir: parseSortDirParam(searchParams.get('sortDir')),
   }));
+  // svc filters before it cuts the list off, so older runs are found too. It takes one status; the rest is filtered below.
+  const { data: runs, isLoading, isError, isPlaceholderData } = useListRuns(orgId, RUN_LIMIT, {
+    staleTime: 15_000,
+    flowId: isUuid(filterFlowId) ? filterFlowId : undefined,
+    status: filterStatuses.size === 1 ? [...filterStatuses][0] : undefined,
+  });
+  /** The runs that "rerun all failed" asks about. */
+  const [rerunTargets, setRerunTargets] = useState<string[] | null>(null);
   const [cancelTarget, setCancelTarget] = useState<FlowRun | null>(null);
 
   const handleRerunFailed = async () => {
-    if (!filterFlowId) return;
+    if (!rerunTargets) return;
     setRerunPending(true);
     try {
       // svc's BulkRerunResponseDTO returns ARRAYS, not counts — interpolating
       // them straight into the toast rendered the accepted ids and a literal
       // "[object Object]" for the rejections.
       const resp = await client.post<BulkRerunResponse>(
-        `/organizations/${orgId}/runs/flows/${filterFlowId}/rerun-failed`,
-        {},
+        `/organizations/${orgId}/runs/rerun-bulk`,
+        { flowRunIds: rerunTargets.slice(0, RERUN_LIMIT) },
       );
       // Defensive `?.`: the route answered 202, so runs WERE enqueued. A body
       // that ever drifts from the DTO should cost us the counts, not turn a
@@ -284,11 +295,8 @@ export function LogsPage() {
       const accepted = resp.data.accepted?.length ?? 0;
       const rejected = resp.data.rejected?.length ?? 0;
       push(rerunAlertFor(accepted, rejected, t));
-      // The rerun enqueues brand-new QUEUED runs, but this list is exactly the
-      // case where polling is OFF (runsRefetchInterval returns false once every
-      // cached run is terminal, which is what "all failed" implies), so without
-      // an explicit invalidation they never appear until a manual reload.
-      await queryClient.invalidateQueries({ queryKey: runsQueryKey(orgId, RUN_LIMIT) });
+      // The new runs are to appear at once, and not only with the next poll.
+      await queryClient.invalidateQueries(runListsFilter(orgId));
     } catch {
       push({
         variant: 'error',
@@ -296,15 +304,20 @@ export function LogsPage() {
       });
     } finally {
       setRerunPending(false);
+      setRerunTargets(null);
     }
   };
 
-  // Param string this page last saw *settled* — either because it wrote it, or
-  // because it just adopted it into state. Anything else can only have come
-  // from outside (a navigation while we stayed mounted). Seeded from the
-  // mount-time params so the `useState` initializers above — including the
+  // The router applies what this page writes in a transition, so newer input can
+  // come first, and an own write is not to be taken for a navigation from outside
+  // (web-049-02). So each write carries a mark in the state of its history entry.
+  const location = useLocation();
+  // Seeded from the mount, so the `useState` initializers above — including the
   // `runId` alias — remain the source of truth for a fresh mount.
-  const lastSyncedParams = useRef(searchParams.toString());
+  const seenLocation = useRef(location.key);
+  const openWrites = useRef(new Set<string>());
+  /** What the params are, or are going to be. */
+  const targetParams = useRef(searchParams.toString());
 
   // ONE effect owns both directions of the URL ⇄ state sync. It used to only
   // ever write state → params while still listing `searchParams` in its deps,
@@ -318,22 +331,26 @@ export function LogsPage() {
     // ── params → state ──────────────────────────────────────────────────
     // An external change is the newer intent, so it wins over whatever the
     // user had selected here (same as if they had arrived on a fresh mount).
-    if (current !== lastSyncedParams.current) {
-      lastSyncedParams.current = current;
-      setSearch(searchParams.get('q') ?? searchParams.get('runId') ?? '');
-      setFilterStatuses(parseStatusParam(searchParams.get('status')));
-      setFilterTrigger(parseTriggerParam(searchParams.get('trigger')));
-      setFilterFlowId(searchParams.get('flowId') ?? '');
-      setSort({
-        key: parseSortKeyParam(searchParams.get('sortKey')),
-        dir: parseSortDirParam(searchParams.get('sortDir')),
-      });
-      // Those setState calls re-run this effect with `current` already
-      // recorded, and that pass takes the write-back branch below — which is
-      // what normalizes the URL (consumes the `runId` alias, drops values that
-      // failed validation). No loop: the write-back records what it wrote, so
-      // the pass after it finds the params unchanged and stops.
-      return;
+    if (location.key !== seenLocation.current) {
+      seenLocation.current = location.key;
+      const mark = (location.state as { logsFilters?: string } | null)?.logsFilters;
+      if (!mark || !openWrites.current.delete(mark)) {
+        targetParams.current = current;
+        setSearch(searchParams.get('q') ?? searchParams.get('runId') ?? '');
+        setFilterStatuses(parseStatusParam(searchParams.get('status')));
+        setFilterTrigger(parseTriggerParam(searchParams.get('trigger')));
+        setFilterFlowId(searchParams.get('flowId') ?? '');
+        setSort({
+          key: parseSortKeyParam(searchParams.get('sortKey')),
+          dir: parseSortDirParam(searchParams.get('sortDir')),
+        });
+        // Those setState calls re-run this effect with the location already
+        // recorded, and that pass takes the write-back branch below — which is
+        // what normalizes the URL (consumes the `runId` alias, drops values that
+        // failed validation). No loop: the write-back records what it wrote, so
+        // the pass after it takes that for its own.
+        return;
+      }
     }
 
     // ── state → params ──────────────────────────────────────────────────
@@ -369,11 +386,13 @@ export function LogsPage() {
       next.delete('sortKey');
       next.delete('sortDir');
     }
-    if (next.toString() !== current) {
-      lastSyncedParams.current = next.toString();
-      setSearchParams(next, { replace: true });
+    if (next.toString() !== targetParams.current) {
+      targetParams.current = next.toString();
+      const mark = Math.random().toString(36);
+      openWrites.current.add(mark);
+      setSearchParams(next, { replace: true, state: { logsFilters: mark } });
     }
-  }, [filterStatuses, filterFlowId, filterTrigger, search, sort, searchParams, setSearchParams]);
+  }, [filterStatuses, filterFlowId, filterTrigger, search, sort, searchParams, setSearchParams, location]);
 
   function toggleStatus(s: RunStatusENUM) {
     setFilterStatuses((prev) => {
@@ -457,6 +476,14 @@ export function LogsPage() {
     });
   }, [runs, filterStatuses, filterTrigger, filterFlowId, search, sort, flowsById]);
 
+  function askRerunFailed() {
+    const failed = filtered
+      .filter((r) => (r.status === RunStatusENUM.FAILED || r.status === RunStatusENUM.TIMED_OUT) && r.kind !== FlowRunKindENUM.PARTIAL)
+      .sort((a, b) => new Date(b.enqueuedAt).getTime() - new Date(a.enqueuedAt).getTime());
+    if (failed.length === 0) push(rerunAlertFor(0, 0, t));
+    else setRerunTargets(failed.map((r) => r.flowRunId));
+  }
+
   function toggleSort(key: SortKey) {
     setSort((s) => s.key === key ? { key, dir: s.dir === 'asc' ? 'desc' : 'asc' } : { key, dir: 'desc' });
   }
@@ -464,6 +491,9 @@ export function LogsPage() {
   const hasActiveFilters = filterStatuses.size > 0 || filterTrigger || filterFlowId || search;
   // The raw result hit the svc 200-row cap → older runs aren't loaded (ST-UX-1).
   const atRunCap = (runs?.length ?? 0) >= RUN_LIMIT;
+
+  /** The list still is that of the filter before, and nothing in it matches this one. */
+  const awaitingOther = isPlaceholderData && filtered.length === 0;
 
   return (
     <div className="flex h-full flex-col overflow-hidden">
@@ -556,7 +586,7 @@ export function LogsPage() {
 
         {filterFlowId && canExecute && (
           <SecondaryButton
-            onClick={() => void handleRerunFailed()}
+            onClick={askRerunFailed}
             disabled={rerunPending}
           >
             <RotateCcw size={12} /> {t('runs:rerunAllFailed.button')}
@@ -582,7 +612,7 @@ export function LogsPage() {
 
       <div className="flex min-h-0 flex-1 overflow-hidden">
         <div className="min-w-0 flex-1 overflow-auto">
-          {isLoading && (
+          {(isLoading || awaitingOther) && (
             <p className="px-4 py-8 text-sm text-muted-fg">{t('common:status.loading')}</p>
           )}
           {!isLoading && isError && (
@@ -590,7 +620,7 @@ export function LogsPage() {
               <ErrorState title={t('runs:list.errorLoad')} />
             </div>
           )}
-          {!isLoading && !isError && filtered.length === 0 && (
+          {!isLoading && !isError && !awaitingOther && filtered.length === 0 && (
             <p className="px-4 py-8 text-sm text-muted-fg">{t('runs:list.noMatch')}</p>
           )}
           {!isLoading && !isError && filtered.length > 0 && (
@@ -644,6 +674,8 @@ export function LogsPage() {
                       tabIndex={0}
                       onClick={() => navigate(`/organizations/${orgId}/runs/${run.flowRunId}/inspect`)}
                       onKeyDown={(e) => {
+                        // A key on a button or link in the row is for that one.
+                        if (e.target !== e.currentTarget) return;
                         if (e.key === 'Enter' || e.key === ' ') {
                           e.preventDefault();
                           navigate(`/organizations/${orgId}/runs/${run.flowRunId}/inspect`);
@@ -766,6 +798,20 @@ export function LogsPage() {
           )}
         </div>
       </div>
+
+      <ConfirmDialog
+        open={rerunTargets !== null}
+        onClose={() => setRerunTargets(null)}
+        title={t('runs:rerunAllFailed.confirmTitle')}
+        description={[
+          t('runs:rerunAllFailed.confirm', { count: Math.min(rerunTargets?.length ?? 0, RERUN_LIMIT) }),
+          ...((rerunTargets?.length ?? 0) > RERUN_LIMIT ? [t('runs:rerunAllFailed.confirmLimit', { limit: RERUN_LIMIT, total: rerunTargets?.length })] : []),
+        ].join(' ')}
+        confirmLabel={t('runs:rerunAllFailed.confirmButton')}
+        cancelLabel={t('common:actions.cancel')}
+        onConfirm={() => void handleRerunFailed()}
+        busy={rerunPending}
+      />
 
       <CancelRunModal
         open={cancelTarget !== null}

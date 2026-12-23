@@ -1,3 +1,4 @@
+import { isUuid } from '@/lib/uuid';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { messageFor } from '@/lib/httpError';
@@ -43,7 +44,6 @@ export interface StartImpersonationFormProps {
   prefilledOrg?: ImpersonationTargetOrg | null;
 }
 
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 interface UserComboItem {
   id: string;
@@ -200,8 +200,8 @@ export function StartImpersonationForm(props: StartImpersonationFormProps) {
   const advancedValuesOrphaned =
     !advancedOpen && (!!rawUserId.trim() || !!rawOrgId.trim()) && (!selectedUser || !selectedOrg);
 
-  const userValid = UUID_RE.test(targetUserId);
-  const orgValid = UUID_RE.test(targetOrgId);
+  const userValid = isUuid(targetUserId);
+  const orgValid = isUuid(targetOrgId);
   // Gate on the trimmed length so a whitespace-only reason can't pass the 10-char
   // floor; the trimmed value is also what gets submitted, below.
   const trimmedReason = reason.trim();

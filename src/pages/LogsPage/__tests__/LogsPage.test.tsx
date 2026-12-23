@@ -1,16 +1,15 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import i18n from 'i18next';
 import { escapeCsvCell } from '@/lib/csvExport';
-import { render, screen, fireEvent, within, waitFor } from '@testing-library/react';
+import { act, render, screen, fireEvent, within, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter, useLocation, useNavigationType, useSearchParams } from 'react-router';
+import { createMemoryRouter, MemoryRouter, RouterProvider, useLocation, useNavigationType, useSearchParams } from 'react-router';
 import type * as ReactRouter from 'react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { FlowRunKindENUM, RunStatusENUM, RunTriggerENUM } from '@kineticflux/shared-dto/enums/flowRun.enum';
 import { PermissionENUM } from '@kineticflux/shared-dto/enums/index';
 import * as useListRunsModule from '@/api/runs/useListRuns';
-import { runsQueryKey } from '@/api/runs/useListRuns';
 import type { RerunOptionsDTO, RunChainEntryDTO } from '@kineticflux/shared-dto/runs/rerunOptions.dto';
 import { client } from '@/api/client';
 import { useAlertStore } from '@/stores/alertStore';
@@ -235,6 +234,55 @@ describe('LogsPage', () => {
     expect(within(screen.getByTestId('run-row-step')).getByText('Check the URL')).toHaveAttribute('title', 'Check the URL');
     expect(screen.getByTestId('run-row-old')).toBeInTheDocument();
     expect(screen.queryByText('handled by the flow')).not.toBeInTheDocument();
+  });
+
+  it('a key on a control in a row is for that control (web-049-01, web-050-01)', async () => {
+    const user = userEvent.setup();
+    render(<LogsPage />, { wrapper });
+    const cancel = within(screen.getByTestId('run-row-run-bbb')).getByRole('button', { name: 'Cancel run' });
+    const rerun = within(screen.getByTestId('run-row-run-aaa')).getByRole('button', { name: /rerun/i });
+    for (const button of [cancel, rerun]) {
+      const clicked = vi.fn();
+      button.addEventListener('click', clicked);
+      button.focus();
+      await user.keyboard('{Enter}');
+      expect(clicked).toHaveBeenCalledOnce();
+    }
+    expect(navigateMock).not.toHaveBeenCalled();
+    screen.getByTestId('run-row-run-bbb').focus();
+    await user.keyboard('{Enter}');
+    expect(navigateMock).toHaveBeenCalledWith('/organizations/org-1/runs/run-bbb/inspect');
+  });
+
+  it('asks svc for the runs of the chosen flow and status, so older ones are found (web-049-03)', () => {
+    const flowId = '6f2c7e1a-7b1d-4e1d-9f2e-2a8b1c4d6e10';
+    const at = (url: string) => {
+      vi.mocked(useListRunsModule.useListRuns).mockClear();
+      const { unmount } = render(<MemoryRouter initialEntries={[url]}><QueryClientProvider client={queryClient}><LogsPage /></QueryClientProvider></MemoryRouter>);
+      unmount();
+      return vi.mocked(useListRunsModule.useListRuns).mock.calls.at(-1)![2];
+    };
+    expect(at(`/logs?flowId=${flowId}&status=FAILED`)).toMatchObject({ flowId, status: 'FAILED' });
+    // svc takes one status, and refuses what is not the id of a flow.
+    expect(at('/logs?flowId=nonsense&status=FAILED,TIMED_OUT')).toMatchObject({ flowId: undefined, status: undefined });
+  });
+
+  it('does not say that nothing matches while the runs of another flow are on their way', () => {
+    vi.mocked(useListRunsModule.useListRuns).mockReturnValue({ data: [], isLoading: false, isError: false, isPlaceholderData: true } as unknown as RunsQueryResult);
+    render(<LogsPage />, { wrapper });
+    expect(screen.queryByText(/no runs match/i)).not.toBeInTheDocument();
+  });
+
+  it('keeps what is typed before the router has applied the letter before (web-049-02)', async () => {
+    const router = createMemoryRouter([{ path: '*', element: <QueryClientProvider client={queryClient}><LogsPage /></QueryClientProvider> }]);
+    render(<RouterProvider router={router} />);
+    const box = screen.getByRole('searchbox');
+    act(() => {
+      fireEvent.change(box, { target: { value: 'w' } });
+      fireEvent.change(box, { target: { value: 'we' } });
+    });
+    await waitFor(() => expect(router.state.location.search).toBe('?q=we'));
+    expect(box).toHaveValue('we');
   });
 
   it('navigates to /inspect when a row is clicked', () => {
@@ -730,6 +778,27 @@ describe('LogsPage', () => {
   describe('rerun all failed', () => {
     const alerts = () => useAlertStore.getState().alerts;
 
+    beforeEach(() => {
+      const run = (flowRunId: string, status: RunStatusENUM, more: object = {}) => ({ ...mockRuns[0]!, flowRunId, status, ...more });
+      vi.mocked(useListRunsModule.useListRuns).mockReturnValue({
+        data: [
+          run('failed', RunStatusENUM.FAILED),
+          run('late', RunStatusENUM.TIMED_OUT, { enqueuedAt: '2026-05-08T15:00:00Z' }),
+          run('cancelled', RunStatusENUM.CANCELLED),
+          run('good', RunStatusENUM.SUCCEEDED),
+          run('step', RunStatusENUM.FAILED, { kind: FlowRunKindENUM.PARTIAL }),
+          run('other', RunStatusENUM.FAILED, { flowId: 'flow-2' }),
+        ],
+        isLoading: false,
+        isError: false,
+      } as unknown as RunsQueryResult);
+    });
+
+    async function confirmRerun(user: ReturnType<typeof userEvent.setup>) {
+      await user.click(screen.getByRole('button', { name: /rerun all failed/i }));
+      await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Rerun' }));
+    }
+
     async function pickFlowFilter(user: ReturnType<typeof userEvent.setup>) {
       await user.selectOptions(screen.getByDisplayValue('All flows'), 'flow-1');
     }
@@ -753,32 +822,59 @@ describe('LogsPage', () => {
     });
 
     it('invalidates the runs list on success so the enqueued runs appear', async () => {
-      // Polling is off exactly here (every cached run is terminal → refetchInterval
-      // false), so without an explicit invalidation the new QUEUED runs never show.
       const invalidateSpy = vi.spyOn(queryClient, 'invalidateQueries');
       vi.mocked(client.post).mockResolvedValue({ data: { accepted: ['new-run-1'], rejected: [] } });
       const user = userEvent.setup();
       renderPage();
 
       await pickFlowFilter(user);
-      await user.click(screen.getByRole('button', { name: /rerun all failed/i }));
+      await confirmRerun(user);
 
       await waitFor(() =>
-        expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: runsQueryKey('org-1', 200) }),
+        expect(invalidateSpy).toHaveBeenCalledWith({ predicate: expect.any(Function) as unknown }),
       );
     });
 
-    it('POSTs to the flow-scoped rerun-failed route', async () => {
-      vi.mocked(client.post).mockResolvedValue({ data: { accepted: [], rejected: [] } });
+    it('asks first, and reruns the failed and timed-out runs of the list, but no cancelled one (web-049-04)', async () => {
+      vi.mocked(client.post).mockResolvedValue({ data: { accepted: ['a', 'b'], rejected: [] } });
       const user = userEvent.setup();
       renderPage();
 
       await pickFlowFilter(user);
       await user.click(screen.getByRole('button', { name: /rerun all failed/i }));
+      expect(await screen.findByRole('dialog')).toHaveTextContent(/2 failed or timed-out runs.*Cancelled runs are left out/);
+      expect(client.post).not.toHaveBeenCalled();
+      await user.click(screen.getByRole('button', { name: 'Rerun' }));
 
-      await waitFor(() =>
-        expect(client.post).toHaveBeenCalledWith('/organizations/org-1/runs/flows/flow-1/rerun-failed', {}),
-      );
+      await waitFor(() => expect(client.post).toHaveBeenCalledWith('/organizations/org-1/runs/rerun-bulk', { flowRunIds: ['late', 'failed'] }));
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    });
+
+    it('starts no more at once than svc allows, and says so', async () => {
+      vi.mocked(useListRunsModule.useListRuns).mockReturnValue({
+        data: Array.from({ length: 60 }, (_, i) => ({ ...mockRuns[0]!, flowRunId: `r${i}`, status: RunStatusENUM.FAILED })),
+        isLoading: false,
+        isError: false,
+      } as unknown as RunsQueryResult);
+      vi.mocked(client.post).mockResolvedValue({ data: { accepted: ['a'], rejected: [] } });
+      const user = userEvent.setup();
+      renderPage();
+
+      await pickFlowFilter(user);
+      await user.click(screen.getByRole('button', { name: /rerun all failed/i }));
+      expect(await screen.findByRole('dialog')).toHaveTextContent(/At most 50 can be started at once: these are the most recent of 60/);
+      await user.click(screen.getByRole('button', { name: 'Rerun' }));
+      await waitFor(() => expect((vi.mocked(client.post).mock.calls[0]![1] as { flowRunIds: string[] }).flowRunIds).toHaveLength(50));
+    });
+
+    it('says so when no run in the list has failed', async () => {
+      vi.mocked(useListRunsModule.useListRuns).mockReturnValue({ data: mockRuns, isLoading: false, isError: false } as unknown as RunsQueryResult);
+      const user = userEvent.setup();
+      renderPage();
+      await pickFlowFilter(user);
+      await user.click(screen.getByRole('button', { name: /rerun all failed/i }));
+      await waitFor(() => expect(alerts()[0]?.title).toBe('No failed runs to rerun.'));
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
 
     it('reports COUNTS from the {accepted: string[], rejected: object[]} wire shape', async () => {
@@ -791,7 +887,7 @@ describe('LogsPage', () => {
       renderPage();
 
       await pickFlowFilter(user);
-      await user.click(screen.getByRole('button', { name: /rerun all failed/i }));
+      await confirmRerun(user);
 
       await waitFor(() => expect(alerts()).toHaveLength(1));
       const title = alerts()[0]!.title;
@@ -807,7 +903,7 @@ describe('LogsPage', () => {
       renderPage();
 
       await pickFlowFilter(user);
-      await user.click(screen.getByRole('button', { name: /rerun all failed/i }));
+      await confirmRerun(user);
 
       await waitFor(() => expect(alerts()).toHaveLength(1));
       expect(alerts()[0]!.variant).toBe('success');
@@ -821,7 +917,7 @@ describe('LogsPage', () => {
       renderPage();
 
       await pickFlowFilter(user);
-      await user.click(screen.getByRole('button', { name: /rerun all failed/i }));
+      await confirmRerun(user);
 
       await waitFor(() => expect(alerts()).toHaveLength(1));
       expect(alerts()[0]!.variant).toBe('warning');
@@ -835,7 +931,7 @@ describe('LogsPage', () => {
       renderPage();
 
       await pickFlowFilter(user);
-      await user.click(screen.getByRole('button', { name: /rerun all failed/i }));
+      await confirmRerun(user);
 
       await waitFor(() => expect(alerts()).toHaveLength(1));
       expect(alerts()[0]!.variant).toBe('error');
@@ -847,7 +943,7 @@ describe('LogsPage', () => {
       renderPage();
 
       await pickFlowFilter(user);
-      await user.click(screen.getByRole('button', { name: /rerun all failed/i }));
+      await confirmRerun(user);
 
       await waitFor(() => expect(alerts()).toHaveLength(1));
       expect(alerts()[0]!.variant).toBe('info');
@@ -862,7 +958,7 @@ describe('LogsPage', () => {
       renderPage();
 
       await pickFlowFilter(user);
-      await user.click(screen.getByRole('button', { name: /rerun all failed/i }));
+      await confirmRerun(user);
 
       await waitFor(() => expect(alerts()).toHaveLength(1));
       expect(alerts()[0]!.variant).not.toBe('error');
@@ -877,12 +973,13 @@ describe('LogsPage', () => {
       renderPage();
 
       await pickFlowFilter(user);
-      const button = screen.getByRole('button', { name: /rerun all failed/i });
-      await user.click(button);
+      await confirmRerun(user);
+      const button = within(screen.getByRole('dialog')).getByRole('button', { name: 'Rerun' });
 
-      await waitFor(() => expect(button).toBeDisabled());
+      expect(button).toBeDisabled();
       resolvePost({ data: { accepted: ['a'], rejected: [] } });
-      await waitFor(() => expect(button).toBeEnabled());
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+      expect(screen.getByRole('button', { name: /rerun all failed/i })).toBeEnabled();
     });
 
     it('shows an error toast and does not invalidate when the POST fails', async () => {
@@ -892,12 +989,12 @@ describe('LogsPage', () => {
       renderPage();
 
       await pickFlowFilter(user);
-      await user.click(screen.getByRole('button', { name: /rerun all failed/i }));
+      await confirmRerun(user);
 
       await waitFor(() => expect(alerts()).toHaveLength(1));
       expect(alerts()[0]!.variant).toBe('error');
       expect(alerts()[0]!.title).toMatch(/failed to rerun/i);
-      expect(invalidateSpy).not.toHaveBeenCalledWith({ queryKey: runsQueryKey('org-1', 200) });
+      expect(invalidateSpy).not.toHaveBeenCalled();
     });
   });
 
@@ -919,7 +1016,7 @@ describe('LogsPage', () => {
       mockRunCount(200);
       render(wrapper({ children: <LogsPage /> }));
 
-      expect(screen.getByRole('status')).toHaveTextContent(/showing the 200 most recent runs/i);
+      expect(screen.getByRole('status')).toHaveTextContent(/the 200 most recent runs are loaded/i);
     });
 
     it('does not render below the cap', () => {

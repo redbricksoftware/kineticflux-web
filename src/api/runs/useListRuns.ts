@@ -1,12 +1,19 @@
 import { useQuery, keepPreviousData, type QueryFilters } from '@tanstack/react-query';
+import type { RunStatusENUM } from '@kineticflux/shared-dto/enums/flowRun.enum';
 import type { FlowRun } from '@kineticflux/shared-dto/runs/flowRun.entity';
 import { client } from '@/api/client';
 import { runsRefetchInterval } from './runStatus';
 
-export const runsQueryKey = (orgId: string, limit?: number) =>
-  ['runs', orgId, limit] as const;
+export const runsQueryKey = (orgId: string, limit?: number, filter?: RunsFilter) =>
+  [...['runs', orgId, limit] as const, ...(filter?.flowId || filter?.status ? [filter] : [])] as const;
 
-export interface UseListRunsOptions {
+/** What svc can filter by, before it cuts the list off at the limit. */
+export interface RunsFilter {
+  flowId?: string;
+  status?: RunStatusENUM;
+}
+
+export interface UseListRunsOptions extends RunsFilter {
   /** Minimum age of cached data (ms) before a background refetch is triggered. */
   staleTime?: number;
 }
@@ -17,11 +24,12 @@ export const runListsFilter = (orgId: string): QueryFilters => ({
 });
 
 export function useListRuns(orgId: string, limit = 50, options?: UseListRunsOptions) {
+  const filter: RunsFilter = { flowId: options?.flowId, status: options?.status };
   return useQuery({
-    queryKey: runsQueryKey(orgId, limit),
+    queryKey: runsQueryKey(orgId, limit, filter),
     queryFn: async (): Promise<FlowRun[]> => {
       const res = await client.get<FlowRun[]>(`/organizations/${orgId}/runs`, {
-        params: { limit },
+        params: { limit, ...filter },
       });
       return res.data;
     },
