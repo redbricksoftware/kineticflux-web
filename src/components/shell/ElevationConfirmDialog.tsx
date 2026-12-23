@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { setImpersonationActiveMirror } from '@/api/client';
 import { useImpersonationCurrent } from '@/api/platform/useImpersonationCurrent';
 import { registerElevationPromptListener } from '@/auth/impersonation/elevationPrompt';
 import { setCachedElevationReason, ELEVATION_REASON_DISPLAY_TTL_MS } from '@/auth/impersonation/elevationCache';
@@ -17,9 +18,14 @@ import {
   Text,
 } from '@/components/ui';
 
+/**
+ * Everything that a page needs so that its writes work during an impersonation. A page
+ * outside of the app shell has to bring it along (web-008-03).
+ */
 export function ElevationConfirmDialog() {
   const { t } = useTranslation('platform');
   const { data: current } = useImpersonationCurrent();
+  useEffect(() => { setImpersonationActiveMirror(!!current); }, [current]);
   const [open, setOpen] = useState(false);
   const [action, setAction] = useState<string>('');
   const [reason, setReason] = useState('');

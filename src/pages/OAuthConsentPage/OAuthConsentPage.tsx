@@ -22,6 +22,8 @@ import {
   useApproveConsentRequest,
   useDenyConsentRequest,
 } from '@/api/oauth/useConsentRequest';
+import { useImpersonationCurrent } from '@/api/platform/useImpersonationCurrent';
+import { isElevationCanceled } from '@/api/queryClient';
 import { destinationOf } from './destination';
 
 /**
@@ -54,6 +56,9 @@ export function OAuthConsentPage() {
   const approveMutation = useApproveConsentRequest(ticket);
   const denyMutation = useDenyConsentRequest(ticket);
 
+  // Until this is known, a write would go without the reason that svc asks for.
+  const { isLoading: isImpersonationUnknown } = useImpersonationCurrent();
+
   const redirectHost = data?.redirectHost;
   const destination = redirectHost === undefined ? undefined : destinationOf(redirectHost);
   const isRefused = destination === 'refused';
@@ -63,13 +68,13 @@ export function OAuthConsentPage() {
   // Strict Mode's dev double-invoke (mirrors CostEstimateModal's fire-once).
   const autoFired = useRef(false);
   useEffect(() => {
-    if (!data?.autoApprovable || isRefused) return;
+    if (!data?.autoApprovable || isRefused || isImpersonationUnknown) return;
     if (autoFired.current) return;
     autoFired.current = true;
     approveMutation.mutate(undefined, {
       onSuccess: (result) => window.location.assign(result.redirectTo),
     });
-  }, [data?.autoApprovable, isRefused, approveMutation]);
+  }, [data?.autoApprovable, isRefused, isImpersonationUnknown, approveMutation]);
 
   const handleApprove = () => {
     denyMutation.reset();
@@ -94,7 +99,8 @@ export function OAuthConsentPage() {
   // stranded (review finding, program C Task 14).
   const autoApproveFailed = data?.autoApprovable === true && approveMutation.isError;
 
-  const refusal = denyMutation.error ?? (autoApproveFailed ? null : approveMutation.error);
+  const failure = denyMutation.error ?? (autoApproveFailed ? null : approveMutation.error);
+  const refusal = isElevationCanceled(failure) ? null : failure;
 
   let content: ReactNode;
   if (isLoading) {
@@ -176,11 +182,11 @@ export function OAuthConsentPage() {
           </div>
         )}
         <div className="mt-5 flex justify-end gap-2">
-          <SecondaryButton onClick={handleDeny} disabled={isBusy}>
+          <SecondaryButton onClick={handleDeny} disabled={isBusy || isImpersonationUnknown}>
             {denyMutation.isPending ? t('denying') : t('deny')}
           </SecondaryButton>
           {data.eligible && (
-            <PrimaryButton onClick={handleApprove} disabled={isBusy}>
+            <PrimaryButton onClick={handleApprove} disabled={isBusy || isImpersonationUnknown}>
               {approveMutation.isPending ? t('approving') : t('approve')}
             </PrimaryButton>
           )}

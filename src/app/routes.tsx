@@ -8,6 +8,7 @@ import {
 } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { PermissionENUM } from '@kineticflux/shared-dto/enums/index';
+import { ElevationConfirmDialog } from '@/components/shell/ElevationConfirmDialog';
 import { LoadingState } from '@/components/ui/page';
 import { LoginPage } from '@/pages/LoginPage/LoginPage';
 import { ForgotPasswordPage } from '@/pages/ForgotPasswordPage/ForgotPasswordPage';
@@ -349,7 +350,7 @@ export const router = createBrowserRouter(
           AppShell branch (its own RequireAuth, no :orgId) — the ticket carries
           its own client/org/server/scope context resolved server-side, and
           eligibility (not RBAC) gates the Approve action. */}
-      <Route path="/oauth/consent" element={<RequireAuth><OAuthConsentPage /></RequireAuth>} />
+      <Route path="/oauth/consent" element={<RequireAuth>{suspended(<><ElevationConfirmDialog /><OAuthConsentPage /></>)}</RequireAuth>} />
       <Route element={<RequireAuth><RequirePasswordChanged><AppShell /></RequirePasswordChanged></RequireAuth>}>
         {/* Pathless layout route carrying errorElement so a render throw in any
             child page renders RouteErrorPage inside AppShell's Outlet, preserving

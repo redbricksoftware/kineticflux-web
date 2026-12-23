@@ -1,4 +1,4 @@
-import { Suspense, useEffect } from 'react';
+import { Suspense } from 'react';
 import { Outlet } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { Topbar } from './Topbar';
@@ -12,16 +12,11 @@ import { ImpersonationBanner } from './ImpersonationBanner';
 import { ElevationConfirmDialog } from './ElevationConfirmDialog';
 import { AppWideConsentGate } from './AppWideConsentGate';
 import { useTheme } from '@/hooks/useTheme';
-import { setImpersonationActiveMirror } from '@/api/client';
-import { useImpersonationCurrent } from '@/api/platform/useImpersonationCurrent';
 import { LoadingState } from '@/components/ui/page';
 
 export function AppShell() {
   useTheme();
   const { t } = useTranslation();
-
-  const { data: imp } = useImpersonationCurrent();
-  useEffect(() => { setImpersonationActiveMirror(!!imp); }, [imp]);
 
   return (
     // Outer safety-net boundary (final review I1): the chrome below (Sidebar,

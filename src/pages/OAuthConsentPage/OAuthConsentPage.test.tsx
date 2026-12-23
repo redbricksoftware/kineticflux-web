@@ -1,9 +1,14 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import type { ReactElement } from 'react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
-import { MemoryRouter } from 'react-router';
+import { MemoryRouter, Route, Routes } from 'react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { PermissionENUM } from '@kineticflux/shared-dto/enums/index';
+import { setImpersonationActiveMirror } from '@/api/client';
+import { router } from '@/app/routes';
+import { useAuthStore } from '@/auth/authStore';
 import { server } from '@/mocks/server';
 import { OAuthConsentPage } from './OAuthConsentPage';
 
@@ -81,7 +86,7 @@ describe('OAuthConsentPage', () => {
       expect(screen.getByText(new RegExp(`you trust ${redirectHost.replaceAll('.', '\\.')}`))).toBeInTheDocument();
     });
 
-    it.each(['127.0.0.1:53999', 'localhost:3000', '[::1]:8080', 'myapp:', 'com.example.app:'])('%s is an app on this computer', async (redirectHost) => {
+    it.each(['127.0.0.1:53999', 'localhost:3000', '[::1]:8080', 'myapp:', 'com.example.app:', 'feedly:', 'operator:', 'touchdesigner:'])('%s is an app on this computer', async (redirectHost) => {
       await show({ redirectHost, clientVerified: false });
       expect(screen.getByText(redirectHost)).toBeInTheDocument();
       expect(screen.getByText(/^An app on this computer/)).toBeInTheDocument();
@@ -98,6 +103,9 @@ describe('OAuthConsentPage', () => {
 
     it.each([
       'ftp://evil.example', 'wss://evil.example', 'view-source:', 'blob:', 'intent://evil.example', 'INTENT://evil.example', 'file:', 'web+app://evil.example', 'ms-msdt:', 'chrome-extension://abc',
+      // They only wrap a web address (svc-980-01).
+      'x-safari-https://evil.example', 'googlechrome://evil.example', 'googlechromes://evil.example', 'googlechrome-x-callback://x-callback-url', 'firefox://open-url', 'firefox-focus://open-url',
+      'opera-https://evil.example', 'touch-https://evil.example', 'feed://evil.example', 'feed:', 'webcals://evil.example', 'cifs://evil.example',
     ])('%s is no app: the request cannot be approved, not even by itself (web-919-01)', async (redirectHost) => {
       let approved = false;
       server.use(
@@ -243,5 +251,63 @@ describe('OAuthConsentPage', () => {
     // Recovery surface: the user can still act manually instead of being stranded.
     expect(screen.getByRole('button', { name: /approve/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /^deny$/i })).toBeInTheDocument();
+  });
+
+  // The page is outside of the app shell, which brought the dialog that asks for the reason (web-008-03).
+  describe('during an impersonation', () => {
+    const start = (more: object) => {
+      const sent: (string | null)[] = [];
+      const enc = (o: unknown) => btoa(JSON.stringify(o));
+      useAuthStore.setState({ accessToken: `${enc({ alg: 'HS256' })}.${enc({ sub: 'u-1', username: 'admin@example.com', iat: 1, exp: Math.floor(Date.now() / 1000) + 3600, userPermissions: [] })}.${enc('sig')}`, isAuthenticated: true, user: { userId: 'u-1', emailOrUserName: 'admin@example.com', name: 'Admin', preferredLanguage: 'en', preferredTheme: 'light', mustChangePassword: false }, userPermissions: [{ organizationId: null, permissions: [PermissionENUM.PLATFORM_ADMIN] }] });
+      server.use(
+        http.get(`/oauth/consent-requests/${TICKET}`, () => HttpResponse.json({ ...NORMAL_RESPONSE, ...more })),
+        http.get('/platform/impersonate/current', async () => {
+          await new Promise((r) => setTimeout(r, 50));
+          return HttpResponse.json({ session: { id: 's-1' }, targetUser: { name: 'Ada', emailOrUserName: 'ada@example.com' }, targetOrg: { name: 'Acme', externalOrgId: null } });
+        }),
+        http.post(`/oauth/consent-requests/${TICKET}/approve`, ({ request }) => {
+          sent.push(request.headers.get('X-Impersonation-Elevate'));
+          return HttpResponse.json({ redirectTo: 'https://x.example' });
+        }),
+      );
+      const qc = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+      const route = router.routes.flatMap(function all(r): typeof router.routes { return [r, ...(r.children ?? []).flatMap(all)]; }).find((r) => r.path === '/oauth/consent');
+      render(
+        <QueryClientProvider client={qc}>
+          <MemoryRouter initialEntries={[`/oauth/consent?ticket=${TICKET}`]}>
+            <Routes><Route path="/oauth/consent" element={(route as { element?: ReactElement }).element} /></Routes>
+          </MemoryRouter>
+        </QueryClientProvider>,
+      );
+      return sent;
+    };
+    const giveReason = async () => {
+      await userEvent.type(await screen.findByRole('textbox'), 'Ticket 4711, asked by the customer');
+      const dialog = screen.getByRole('dialog');
+      await userEvent.click(within(dialog).getAllByRole('button').at(-1)!);
+    };
+
+    afterEach(() => {
+      setImpersonationActiveMirror(false);
+      useAuthStore.setState({ accessToken: null, isAuthenticated: false, user: null, userPermissions: [] });
+    });
+
+    it('asks for the reason before it approves', async () => {
+      const sent = start({});
+      const approve = await screen.findByRole('button', { name: /approve/i });
+      expect(approve).toBeDisabled(); // svc has not said yet whether a reason is needed
+      await waitFor(() => expect(approve).toBeEnabled());
+      await userEvent.click(approve);
+      await giveReason();
+      await waitFor(() => expect(assignMock).toHaveBeenCalledWith('https://x.example'));
+      expect(sent).toEqual(['1']);
+    });
+
+    it('does so also for a request that approves itself', async () => {
+      const sent = start({ autoApprovable: true });
+      await giveReason();
+      await waitFor(() => expect(assignMock).toHaveBeenCalledWith('https://x.example'));
+      expect(sent).toEqual(['1']);
+    });
   });
 });

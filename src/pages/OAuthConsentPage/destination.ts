@@ -13,13 +13,15 @@ export type Destination = 'web' | 'app' | 'scheme' | 'refused';
 /** The whole host is compared: `localhost.evil.example` is a host on the internet. */
 const LOOPBACK = /^(localhost|127(\.\d{1,3}){3}|\[::1\])(:\d+)?$/i;
 
+/** The same list as in svc, src/oauth/redirectAddress.ts: what svc refuses at /register is refused here too. */
 const NOT_AN_APP = new RegExp(
   `^(${[
-    'https?|wss?|ftps?|sftp|tftp|gopher|nntp|news|telnet|ssh|ldaps?|smb|nfs|afp|webdavs?|davs?|rtsp|rtmp|mms|ircs?|git|svn|magnet|ipfs|ipns',
+    'https?|wss?|ftps?|sftp|tftp|gopher|nntp|news|telnet|ssh|ldaps?|smb|cifs|nfs|afp|webdavs?|davs?|rtsp|rtmp|mms|ircs?|git|svn|magnet|ipfs|ipns',
     'blob|data|javascript|vbscript|file|filesystem|about|view-source|content|resource|jar|cid|mid|urn',
-    'chrome(-.+)?|devtools|edge|brave|opera|moz-extension|safari-.+|microsoft-edge(-.+)?',
+    'chrome(-.+)?|devtools|edge|brave|opera(-.+)?|moz-extension|safari-.+|microsoft-edge(-.+)?',
+    'x-safari-.+|googlechromes?(-.+)?|firefox.*|touch-.+', // opens the address behind it in that browser
     'intent|android-app|market|itms(-.+)?|x-apple.+|ms-.+|search|search-ms|shell|res|hcp|mk',
-    'mailto|tel|sms|smsto|sips?|facetime(-.+)?|callto|geo|webcal|xmpp',
+    'mailto|tel|sms|smsto|sips?|facetime(-.+)?|callto|geo|webcals?|feed|xmpp',
     'web\\+.+|ext\\+.+', // handled by a website or an extension
   ].join('|')}):`,
   'i',

@@ -20,7 +20,7 @@ import { useAlertStore } from '@/stores/alertStore';
 
 const MAX_QUERY_RETRIES = 1;
 
-function isElevationCanceled(error: unknown): boolean {
+export function isElevationCanceled(error: unknown): boolean {
   return (error as { code?: string } | null | undefined)?.code === 'ELEVATION_CANCELED';
 }
 
