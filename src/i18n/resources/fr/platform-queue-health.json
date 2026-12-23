@@ -8,7 +8,8 @@
     "active": "Actifs",
     "delayed": "Retardés",
     "failed": "Échoués",
-    "completedOneHour": "Terminés (1h)"
+    "completedOneHour": "Terminés (1h)",
+    "heading": "Files"
   },
   "workers": {
     "heading": "Workers actifs",
@@ -39,5 +40,6 @@
     "heading": "Échecs récents",
     "viewAll": "Tout voir →",
     "empty": "Aucun échec récent."
-  }
+  },
+  "unavailable": "Lecture impossible pour le moment. Cela ne dit rien de l'état des files ni des workers."
 }

@@ -1,8 +1,10 @@
+import type { ReactNode } from 'react';
 import { AppLink } from '@/components/ui';
 import { useTranslation } from 'react-i18next';
 import type { RecentFailureRowDTO } from '@/api/platform/platformQueueHealth.types';
 
-export function RecentFailuresStrip({ failures }: { failures: RecentFailureRowDTO[] }) {
+/** `unread` takes the place of the list when the failures could not be read. */
+export function RecentFailuresStrip({ failures, unread }: { failures: RecentFailureRowDTO[]; unread?: ReactNode }) {
   const { t } = useTranslation('platform-queue-health');
   return (
     <section>
@@ -12,7 +14,7 @@ export function RecentFailuresStrip({ failures }: { failures: RecentFailureRowDT
           {t('failures.viewAll')}
         </AppLink>
       </header>
-      {failures.length === 0 ? (
+      {unread ?? (failures.length === 0 ? (
         <div className="text-sm text-zinc-500">{t('failures.empty')}</div>
       ) : (
         <ul className="space-y-1 text-sm">
@@ -27,7 +29,7 @@ export function RecentFailuresStrip({ failures }: { failures: RecentFailureRowDT
             </li>
           ))}
         </ul>
-      )}
+      ))}
     </section>
   );
 }

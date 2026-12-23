@@ -7,7 +7,7 @@ import { LiveWorkersTable } from './LiveWorkersTable';
 import { WedgedWorkerBanner } from './WedgedWorkerBanner';
 import { WedgedWorkerDrawer } from './WedgedWorkerDrawer';
 import { RecentFailuresStrip } from './RecentFailuresStrip';
-import { PageHeader, LoadingState, LoadFailed, RefreshFailed } from '@/components/ui';
+import { Banner, PageHeader, LoadingState, LoadFailed, RefreshFailed } from '@/components/ui';
 
 export function PlatformQueueHealthPage() {
   const { t } = useTranslation('platform-queue-health');
@@ -21,6 +21,9 @@ export function PlatformQueueHealthPage() {
 
   if (isLoading) return <LoadingState label={t('loading')} />;
   if (!data) return <LoadFailed query={query} title={t('loadError')} />;
+
+  // Empty or zero parts that could not be read must not pass for a quiet system.
+  const unread = <Banner intent="warning">{t('unavailable')}</Banner>;
 
   return (
     <div className="max-w-6xl space-y-6">
@@ -36,18 +39,22 @@ export function PlatformQueueHealthPage() {
 
       <WedgedWorkerBanner count={data.wedgedCount} onClick={() => setDrawerOpen(true)} triggerRef={bannerRef} />
 
-      <section className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        {data.queues.map((q) => (
-          <QueueDepthCard key={q.name} queue={q} />
-        ))}
-      </section>
+      {data.unavailable?.queues ? (
+        <section aria-label={t('depth.heading')}>{unread}</section>
+      ) : (
+        <section aria-label={t('depth.heading')} className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          {data.queues.map((q) => (
+            <QueueDepthCard key={q.name} queue={q} />
+          ))}
+        </section>
+      )}
 
       <section>
         <h2 className="mb-2 text-base font-semibold">{t('workers.heading')}</h2>
-        <LiveWorkersTable workers={data.workers} />
+        {data.unavailable?.workers ? unread : <LiveWorkersTable workers={data.workers} />}
       </section>
 
-      <RecentFailuresStrip failures={data.recentFailures} />
+      <RecentFailuresStrip failures={data.recentFailures} unread={data.unavailable?.recentFailures ? unread : undefined} />
 
       <WedgedWorkerDrawer
         open={drawerOpen}

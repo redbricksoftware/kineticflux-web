@@ -8,7 +8,8 @@
     "active": "Activos",
     "delayed": "Retrasados",
     "failed": "Fallidos",
-    "completedOneHour": "Completados (1h)"
+    "completedOneHour": "Completados (1h)",
+    "heading": "Colas"
   },
   "workers": {
     "heading": "Workers activos",
@@ -39,5 +40,6 @@
     "heading": "Fallos recientes",
     "viewAll": "Ver todos →",
     "empty": "Sin fallos recientes."
-  }
+  },
+  "unavailable": "No se pudo leer en este momento. Eso no dice nada sobre el estado de las colas ni de los workers."
 }

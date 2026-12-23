@@ -8,7 +8,8 @@
     "active": "Active",
     "delayed": "Delayed",
     "failed": "Failed",
-    "completedOneHour": "Completed (1h)"
+    "completedOneHour": "Completed (1h)",
+    "heading": "Queues"
   },
   "workers": {
     "heading": "Live workers",
@@ -39,5 +40,6 @@
     "heading": "Recent failures",
     "viewAll": "View all →",
     "empty": "No recent failures."
-  }
+  },
+  "unavailable": "This could not be read just now. That says nothing about the state of the queues or the workers."
 }
