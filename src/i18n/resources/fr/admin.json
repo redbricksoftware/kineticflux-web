@@ -539,7 +539,6 @@
   "quotes.detail.saving": "Enregistrement…",
   "quotes.detail.saveAdminNotes": "Enregistrer les notes d'administration",
   "quotes.list.error": "Impossible de charger les devis. Veuillez réessayer.",
-  "quotes.list.loadMore": "Charger plus",
   "quotes.detail.notFound": "Devis introuvable.",
   "quotes.detail.error": "Impossible de charger ce devis. Veuillez réessayer.",
   "quotes.detail.back": "Retour aux devis",

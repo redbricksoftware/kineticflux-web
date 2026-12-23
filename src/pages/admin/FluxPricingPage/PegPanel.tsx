@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Field, Label, Input, SaveButton, Banner, Text, RefreshFailed } from '@/components/ui';
+import { Field, Label, Input, SaveButton, Banner, Text, LoadFailed, RefreshFailed } from '@/components/ui';
 import { usePeg, useSetPeg } from '@/api/flux/useFluxPricing';
 import { useAuthStore } from '@/auth/authStore';
 import { useAlertStore } from '@/stores/alertStore';
@@ -50,7 +50,7 @@ export function PegPanel() {
 
       <RefreshFailed query={query} />
       {isError && !peg ? (
-        <Banner intent="danger">{t('pricing.peg.couldNotLoad')}</Banner>
+        <LoadFailed query={query} title={t('pricing.peg.couldNotLoad')} />
       ) : (
         <div>
           <span className="text-xs text-muted-fg">{t('pricing.peg.current')}</span>

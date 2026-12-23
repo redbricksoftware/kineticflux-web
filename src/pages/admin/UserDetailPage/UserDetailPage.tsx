@@ -13,6 +13,7 @@ import {
   Avatar,
   AvatarFallback,
   AppLink,
+  LoadFailed,
   RefreshFailed,
 } from '@/components/ui';
 import { useGetUser } from '@/api/admin-users/useGetUser';
@@ -87,7 +88,7 @@ export function UserDetailPage() {
         <AppLink href="/admin/users">
           {t('userDetail.backToUsers')}
         </AppLink>
-        <p className="text-sm text-muted-fg">{t('userDetail.couldNotLoad')}</p>
+        <LoadFailed query={query} title={t('userDetail.couldNotLoad')} />
       </div>
     );
   }

@@ -538,7 +538,6 @@
   "quotes.detail.saving": "Guardando…",
   "quotes.detail.saveAdminNotes": "Guardar notas del administrador",
   "quotes.list.error": "No se pudieron cargar las cotizaciones. Inténtalo de nuevo.",
-  "quotes.list.loadMore": "Cargar más",
   "quotes.detail.notFound": "Cotización no encontrada.",
   "quotes.detail.error": "No se pudo cargar esta cotización. Inténtalo de nuevo.",
   "quotes.detail.back": "Volver a cotizaciones",

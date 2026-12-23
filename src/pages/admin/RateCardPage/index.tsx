@@ -1,7 +1,7 @@
 import { useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import type { CreditRateCardItemDTO } from '@kineticflux/shared-dto/credit/creditRateCard.dto';
-import { PageHeader, DataTable, type DataTableColumn, ErrorState, RefreshFailed } from '@/components/ui';
+import { PageHeader, DataTable, type DataTableColumn, LoadFailed, RefreshFailed } from '@/components/ui';
 import { useCreditRateCard } from '@/api/flux/useFluxPricing';
 
 /**
@@ -35,7 +35,7 @@ export function RateCardPage() {
       <PageHeader title={t('rateCard.title')} description={t('rateCard.pageSubtitle')} />
       <RefreshFailed query={query} />
       {isError && !data ? (
-        <ErrorState title={t('rateCard.couldNotLoad')} />
+        <LoadFailed query={query} title={t('rateCard.couldNotLoad')} />
       ) : (
         <DataTable<CreditRateCardItemDTO>
           columns={columns}

@@ -18,7 +18,7 @@ import {
   TableCell,
   LoadingState,
   EmptyState,
-  ErrorState,
+  LoadFailed,
   RefreshFailed,
 } from '@/components/ui';
 import {
@@ -104,7 +104,7 @@ export function CommunityReviewPage() {
       {queueQuery.isLoading ? (
         <LoadingState label={t('common:status.loading')} />
       ) : queueQuery.isError && !queueQuery.data ? (
-        <ErrorState title={messageFor(queueQuery.error, t)} />
+        <LoadFailed query={queueQuery} title={messageFor(queueQuery.error, t)} />
       ) : rows.length === 0 ? (
         <EmptyState title={t('communityReview.empty')} />
       ) : (

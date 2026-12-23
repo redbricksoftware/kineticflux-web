@@ -19,7 +19,7 @@ import {
   Badge,
   LoadingState,
   EmptyState,
-  ErrorState,
+  LoadFailed,
   RefreshFailed,
 } from '@/components/ui';
 import { useListTemplates } from '@/api/templates/useListTemplates';
@@ -245,7 +245,7 @@ export function TemplatesAdminPage() {
       {listQuery.isLoading ? (
         <LoadingState label={t('templates.loadingTemplates')} />
       ) : listQuery.isError && !listQuery.data ? (
-        <ErrorState title={t('templates.failedToLoad')} />
+        <LoadFailed query={listQuery} title={t('templates.failedToLoad')} />
       ) : visible.length === 0 ? (
         <EmptyState title={t('templates.noMatch')} />
       ) : (

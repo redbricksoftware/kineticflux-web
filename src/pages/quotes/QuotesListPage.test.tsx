@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router';
 import { QuotesListPage } from './QuotesListPage';
@@ -61,5 +61,16 @@ describe('QuotesListPage', () => {
     await waitFor(() =>
       expect(screen.getByText('My quote')).toBeInTheDocument(),
     );
+  });
+
+  it('goes on after the first page (web-005-07)', async () => {
+    const quote = (id: string) => ({ id, headlineSummary: `Quote ${id}`, status: 'OPEN', submittedAt: new Date().toISOString(), estimatedMinutesLow: 1, estimatedMinutesHigh: 2 });
+    listMock.mockImplementation((_org: string, { cursor }: { cursor?: string }) =>
+      Promise.resolve(cursor === 'c-2' ? { items: [quote('51')], nextCursor: null } : { items: [quote('1')], nextCursor: 'c-2' }));
+    render(wrap());
+    fireEvent.click(await screen.findByRole('button', { name: 'Load more' }));
+    expect(await screen.findByText('Quote 51')).toBeInTheDocument();
+    expect(screen.getByText('Quote 1')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Load more' })).toBeNull();
   });
 });

@@ -14,6 +14,7 @@ import {
   PageHeader,
   LoadingState,
   ErrorState,
+  LoadFailed,
   AppLink,
   DeleteButton,
   Heading,
@@ -54,12 +55,8 @@ export function QuoteDetailPage() {
     const notFound = httpStatusOf(error) === 404;
     return (
       <div className="p-6">
-        <ErrorState
-          title={notFound ? t('quotes.detail.notFound') : t('quotes.detail.error')}
-          action={
-            <AppLink href="/quotes">{t('quotes.detail.back')}</AppLink>
-          }
-        />
+        {notFound ? <ErrorState title={t('quotes.detail.notFound')} /> : <LoadFailed query={query} title={t('quotes.detail.error')} />}
+        <AppLink href="/quotes" className="mt-2 inline-block text-sm">{t('quotes.detail.back')}</AppLink>
       </div>
     );
   }

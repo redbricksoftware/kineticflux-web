@@ -7,7 +7,8 @@ import { useProServiceQuotes } from '@/api/proServiceQuotes/useProServiceQuotes'
 import {
   PageHeader,
   LoadingState,
-  ErrorState,
+  LoadFailed,
+  LoadMore,
   EmptyState,
   DataTable,
   AppLink,
@@ -37,7 +38,7 @@ export function QuotesListPage() {
 
   const query = useProServiceQuotes(orgId, status);
   const { data, isLoading: loading, isError } = query;
-  const items: ProServiceQuoteRead[] = data ?? [];
+  const items: ProServiceQuoteRead[] = data?.pages.flatMap((p) => p.items) ?? [];
 
   const columns: DataTableColumn<ProServiceQuoteRead>[] = [
     {
@@ -95,16 +96,21 @@ export function QuotesListPage() {
 
       <RefreshFailed query={query} />
       {isError && !data ? (
-        <ErrorState title={t('quotes.list.error')} />
+        <LoadFailed query={query} title={t('quotes.list.error')} />
       ) : loading ? (
         <LoadingState label={t('quotes.list.loading')} />
       ) : (
-        <DataTable
-          columns={columns}
-          rows={items}
-          rowKey={(q) => q.id}
-          emptyState={<EmptyState title={t('quotes.list.noQuotes')} />}
-        />
+        <>
+          <DataTable
+            columns={columns}
+            rows={items}
+            rowKey={(q) => q.id}
+            emptyState={<EmptyState title={t('quotes.list.noQuotes')} />}
+          />
+          <div className="mt-4">
+            <LoadMore query={query} />
+          </div>
+        </>
       )}
     </div>
   );

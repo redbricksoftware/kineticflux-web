@@ -27,7 +27,8 @@ import {
   TableCell,
   EmptyState,
   LoadingState,
-  ErrorState,
+  LoadFailed,
+  RefreshFailed,
   Text,
 } from '@/components/ui';
 
@@ -45,7 +46,7 @@ export function ProServiceQuoteSettingsPage() {
   const [saving, setSaving] = useState(false);
   const [testing, setTesting] = useState(false);
 
-  const { data, isPending: queryPending, isError: queryError, refetch } = useQuery({
+  const query = useQuery({
     queryKey: SETTINGS_QUERY_KEY,
     queryFn: async () => {
       const [s, m] = await Promise.all([
@@ -55,6 +56,7 @@ export function ProServiceQuoteSettingsPage() {
       return { settings: s, components: m.items };
     },
   });
+  const { data, isPending: queryPending } = query;
   const settings = data?.settings ?? null;
   const components: ComponentIntegrationMinutesRead[] = data?.components ?? [];
 
@@ -110,11 +112,12 @@ export function ProServiceQuoteSettingsPage() {
   };
 
   if (queryPending) return <LoadingState label={t('quoteSettings.loading')} />;
-  if (queryError || !settings) return <ErrorState title={t('quoteSettings.loadError')} action={<SecondaryButton type="button" onClick={() => void refetch()}>{t('common:actions.retry')}</SecondaryButton>} />;
+  if (!settings) return <LoadFailed query={query} title={t('quoteSettings.loadError')} />;
 
   return (
     <div className="p-6 max-w-3xl space-y-8">
       <PageHeader title={t('quoteSettings.page.title')} />
+      <RefreshFailed query={query} />
 
       <Section title={t('quoteSettings.singletonConfig.title')}>
         <div className="space-y-3">

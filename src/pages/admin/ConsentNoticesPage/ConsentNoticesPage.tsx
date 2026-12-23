@@ -15,6 +15,7 @@ import {
   DropdownItem,
   DataTable,
   type DataTableColumn,
+  LoadFailed,
   RefreshFailed,
 } from '@/components/ui';
 import {
@@ -132,9 +133,7 @@ export function ConsentNoticesPage() {
 
       <RefreshFailed query={query} />
       {isError && !data ? (
-        <div role="alert" className="rounded-md border border-border bg-bg p-4 text-sm text-muted-fg">
-          {t('admin.couldNotLoad')}
-        </div>
+        <LoadFailed query={query} title={t('admin.couldNotLoad')} />
       ) : (
         <DataTable<ConsentNotice>
           columns={columns}

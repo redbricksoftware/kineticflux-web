@@ -12,8 +12,9 @@ import {
   Switch,
   AppLink,
   CancelButton,
+  LoadFailed,
+  RefreshFailed,
   LoadingState,
-  Banner,
 } from '@/components/ui';
 import { useAuthStore } from '@/auth/authStore';
 import { useActiveOrgId } from '@/auth/useActiveOrgId';
@@ -56,7 +57,8 @@ export function McpServerDetail() {
   const selectedIndex = TAB_VALUES.indexOf(tab);
 
   const canManage = has(orgId, PermissionENUM.MCP_SERVER_MANAGE);
-  const { data: server, isLoading, isError } = useMcpServer(orgId, id);
+  const query = useMcpServer(orgId, id);
+  const { data: server, isLoading } = query;
   const updateMutation = useUpdateMcpServer(orgId);
 
   const [copied, setCopied] = useState(false);
@@ -100,7 +102,7 @@ export function McpServerDetail() {
     return (
       <div className="space-y-4">
         <AppLink href={`/organizations/${orgId}/settings/mcp-servers`}>{t('title')}</AppLink>
-        <p className="text-sm text-zinc-500 dark:text-zinc-400">{t('detail.couldNotLoad')}</p>
+        <LoadFailed query={query} title={t('detail.couldNotLoad')} />
       </div>
     );
   }
@@ -108,7 +110,7 @@ export function McpServerDetail() {
   return (
     <div className="space-y-6">
       {/* Never instead of the page: it may hold a client secret that is shown once, or unsaved edits. */}
-      {isError && <Banner intent="warning" role="status">{t('detail.mayBeOutdated')}</Banner>}
+      <RefreshFailed query={query}>{t('detail.mayBeOutdated')}</RefreshFailed>
       <nav className="text-xs text-zinc-500 dark:text-zinc-400">
         <AppLink href={`/organizations/${orgId}/settings/mcp-servers`}>{t('title')}</AppLink>
         <span className="mx-1">/</span>

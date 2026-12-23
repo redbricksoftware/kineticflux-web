@@ -6,7 +6,7 @@ import { useAuthStore } from '@/auth/authStore';
 import { useActiveOrgId } from '@/auth/useActiveOrgId';
 import { useAlertStore } from '@/stores/alertStore';
 import { messageFor } from '@/lib/httpError';
-import { PrimaryButton, SecondaryButton, PageHeader, EmptyState, ErrorState, LoadingState, DangerConfirmDialog } from '@/components/ui';
+import { PrimaryButton, PageHeader, EmptyState, LoadFailed, LoadingState, RefreshFailed, DangerConfirmDialog } from '@/components/ui';
 import { useMcpServers } from '@/api/mcp-servers/useMcpServers';
 import { useUpdateMcpServer, useDeleteMcpServer } from '@/api/mcp-servers/useMcpServerMutations';
 import type { McpServerResponseDTO } from '@/api/mcp-servers';
@@ -21,7 +21,8 @@ export function McpServersPage() {
   const pushAlert = useAlertStore((s) => s.push);
   const navigate = useNavigate();
 
-  const { data: servers, isLoading, isError, refetch } = useMcpServers(orgId);
+  const query = useMcpServers(orgId);
+  const { data: servers, isLoading, isError } = query;
   const updateMutation = useUpdateMcpServer(orgId);
   const deleteMutation = useDeleteMcpServer(orgId);
 
@@ -62,12 +63,7 @@ export function McpServersPage() {
   }
 
   if (isError && !servers) {
-    return (
-      <ErrorState
-        title={t('couldNotLoad')}
-        action={<SecondaryButton type="button" onClick={() => void refetch()}>{t('settings:state.retry')}</SecondaryButton>}
-      />
-    );
+    return <LoadFailed query={query} title={t('couldNotLoad')} />;
   }
 
   return (
@@ -81,6 +77,8 @@ export function McpServersPage() {
           ) : undefined
         }
       />
+
+      <RefreshFailed query={query} />
 
       {sorted.length === 0 && (
         <EmptyState

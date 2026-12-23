@@ -13,6 +13,7 @@ import {
   PrimaryButton,
   RoleBadge,
   StatusBadge,
+  LoadFailed,
   RefreshFailed,
 } from '@/components/ui';
 import { useListUsers } from '@/api/admin-users/useListUsers';
@@ -185,9 +186,7 @@ export function UsersPage() {
 
       <RefreshFailed query={query} />
       {isError && !data ? (
-        <div role="alert" className="rounded-md border border-border bg-bg p-4 text-sm text-muted-fg">
-          {t('users.couldNotLoad')}
-        </div>
+        <LoadFailed query={query} title={t('users.couldNotLoad')} />
       ) : (
         <DataTable<AdminUserSummary>
           columns={columns}

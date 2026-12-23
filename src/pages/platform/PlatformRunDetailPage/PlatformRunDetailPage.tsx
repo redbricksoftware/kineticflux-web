@@ -7,7 +7,7 @@ import { httpStatusOf } from '@/lib/httpError';
 import {
   PageHeader,
   LoadingState,
-  ErrorState,
+  LoadFailed,
   EmptyState,
   AppLink,
   RefreshFailed,
@@ -169,7 +169,7 @@ export function PlatformRunDetailPage() {
     if (status === 404) {
       return <EmptyState title={t('runDetail.notFound')} description={flowRunId} />;
     }
-    return <ErrorState title={t('common.error')} />;
+    return <LoadFailed query={query} title={t('common.error')} />;
   }
 
   if (!data) return <EmptyState title={t('runDetail.notFound')} description={flowRunId} />;

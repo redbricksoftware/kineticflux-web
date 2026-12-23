@@ -539,7 +539,6 @@
   "quotes.detail.saving": "Saving…",
   "quotes.detail.saveAdminNotes": "Save admin notes",
   "quotes.list.error": "Couldn't load quotes. Please try again.",
-  "quotes.list.loadMore": "Load more",
   "quotes.detail.notFound": "Quote not found.",
   "quotes.detail.error": "Couldn't load this quote. Please try again.",
   "quotes.detail.back": "Back to quotes",

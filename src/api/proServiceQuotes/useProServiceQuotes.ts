@@ -39,14 +39,15 @@ export const proServiceQuoteAdminDetailQueryKey = (id: string | undefined) =>
 export function useProServiceQuotes(
   orgId: string | null | undefined,
   status: QuoteStatusENUM | undefined,
-): UseQueryResult<ProServiceQuoteRead[], Error> {
-  return useQuery({
+) {
+  return useInfiniteQuery({
     queryKey: proServiceQuotesQueryKey(orgId, status),
-    queryFn: async () => {
+    initialPageParam: null as string | null,
+    queryFn: ({ pageParam }) => {
       if (!orgId) throw new Error('useProServiceQuotes: orgId is required');
-      const res = await proServiceQuotesApi.list(orgId, { status });
-      return res.items;
+      return proServiceQuotesApi.list(orgId, { status, cursor: pageParam ?? undefined });
     },
+    getNextPageParam: (last) => last.nextCursor,
     enabled: Boolean(orgId),
     refetchOnWindowFocus: true,
   });

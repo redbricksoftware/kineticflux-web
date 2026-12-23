@@ -8,6 +8,7 @@ import {
   PageHeader,
   SecondaryButton,
   TablePagination,
+  LoadFailed,
   RefreshFailed,
 } from '@/components/ui';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
@@ -113,9 +114,7 @@ export function ConnectedAppsPage() {
       <p className="text-sm text-muted-fg">{t('connectedApps.unverified')}</p>
       <RefreshFailed query={query} />
       {isError && !data ? (
-        <div role="alert" className="rounded-md border border-border bg-bg p-4 text-sm text-muted-fg">
-          {t('connectedApps.loadError')}
-        </div>
+        <LoadFailed query={query} title={t('connectedApps.loadError')} />
       ) : (
         <DataTable<ConnectedApp>
           columns={columns}

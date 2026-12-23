@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { CreditReconciliationRowDTO } from '@kineticflux/shared-dto/credit/creditReconciliation.dto';
-import { PageHeader, DataTable, type DataTableColumn, Field, Label, Select, Input, ErrorState, RefreshFailed } from '@/components/ui';
+import { PageHeader, DataTable, type DataTableColumn, Field, Label, Select, Input, LoadFailed, RefreshFailed } from '@/components/ui';
 import { useReconciliation, type ReconciliationParams } from '@/api/flux/useFluxPricing';
 import { formatUsdCents } from '@/lib/format/money';
 
@@ -89,7 +89,7 @@ export function FluxReconDashboard() {
 
       <RefreshFailed query={query} />
       {isError && !data ? (
-        <ErrorState title={t('recon.couldNotLoad')} />
+        <LoadFailed query={query} title={t('recon.couldNotLoad')} />
       ) : (
         <DataTable<CreditReconciliationRowDTO>
           columns={columns}

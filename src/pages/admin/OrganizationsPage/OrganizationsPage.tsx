@@ -11,6 +11,7 @@ import {
   TablePagination,
   PrimaryButton,
   StatusBadge,
+  LoadFailed,
   RefreshFailed,
 } from '@/components/ui';
 import { useListOrgs } from '@/api/organizations/useListOrgs';
@@ -158,9 +159,7 @@ export function OrganizationsPage() {
 
       <RefreshFailed query={query} />
       {isError && !data ? (
-        <div role="alert" className="rounded-md border border-border bg-bg p-4 text-sm text-muted-fg">
-          {t('orgs.couldNotLoad')}
-        </div>
+        <LoadFailed query={query} title={t('orgs.couldNotLoad')} />
       ) : (
         <DataTable<OrganizationSummary>
           columns={columns}

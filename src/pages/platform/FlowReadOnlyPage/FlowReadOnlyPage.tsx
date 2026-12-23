@@ -1,7 +1,7 @@
 import { useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { usePlatformFlow } from '@/api/platform/usePlatformFlow';
-import { LoadingState, ErrorState, AppLink, Banner, Text, RefreshFailed } from '@/components/ui';
+import { LoadingState, LoadFailed, AppLink, Banner, Text, RefreshFailed } from '@/components/ui';
 
 /**
  * Platform-admin read-only view of a single org's flow.
@@ -38,7 +38,7 @@ export function FlowReadOnlyPage() {
   if (!data) {
     return (
       <div className="flex h-screen items-center justify-center">
-        <ErrorState title={t('common.error')} />
+        <LoadFailed query={query} title={t('common.error')} />
       </div>
     );
   }

@@ -19,7 +19,7 @@ import {
   Field,
   Label,
   LoadingState,
-  ErrorState,
+  LoadFailed,
   Heading,
   Text,
   RefreshFailed,
@@ -82,7 +82,7 @@ export function AdminQuoteDetailPage() {
   if (!quote) {
     return (
       <div className="p-6">
-        <ErrorState title={t('quotes.detail.error')} />
+        <LoadFailed query={query} title={t('quotes.detail.error')} />
         <AppLink href="/admin/quotes" className="mt-2 inline-block text-sm">
           {t('quotes.detail.back')}
         </AppLink>

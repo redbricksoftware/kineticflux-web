@@ -8,6 +8,7 @@ import {
   TabPanel,
   StatusBadge,
   AppLink,
+  LoadFailed,
   RefreshFailed,
 } from '@/components/ui';
 import { useGetOrg } from '@/api/organizations/useGetOrg';
@@ -50,7 +51,7 @@ export function OrganizationDetailPage() {
         <AppLink href="/admin/organizations">
           {t('orgDetail.backToOrgs')}
         </AppLink>
-        <p className="text-sm text-muted-fg">{t('orgDetail.couldNotLoad')}</p>
+        <LoadFailed query={query} title={t('orgDetail.couldNotLoad')} />
       </div>
     );
   }

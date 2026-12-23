@@ -4,7 +4,7 @@ import {
   Input,
   PageHeader,
   LoadingState,
-  ErrorState,
+  LoadFailed,
   RefreshFailed,
 } from '@/components/ui';
 import { useListComponentAIMetadata } from '@/api/component-ai-metadata/useListComponentAIMetadata';
@@ -65,7 +65,7 @@ export function ComponentAIMetadataPage() {
       {list.isLoading ? (
         <LoadingState label={t('componentAi.loadingComponents')} />
       ) : list.isError && !list.data ? (
-        <ErrorState title={t('componentAi.failedToLoad')} />
+        <LoadFailed query={list} title={t('componentAi.failedToLoad')} />
       ) : (
         <div className="flex flex-col gap-2">
           {visible.map((row) => (
