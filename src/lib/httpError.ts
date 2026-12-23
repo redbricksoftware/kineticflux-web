@@ -121,6 +121,14 @@ const LOCALIZED_SERVER_ERROR_KEYS: Readonly<Record<string, string>> = {
   TEAM_SUBSCRIPTION_EXISTS: 'teamSubscriptionExists',
   ENTERPRISE_PLAN: 'enterprisePlan',
   SUBSCRIPTION_CHANGED: 'subscriptionChanged',
+  VAULT_LOCKED: 'vaultLocked',
+  // Why a run on an on-prem agent does not start (D16).
+  AGENT_SECRETS_UNAVAILABLE: 'agentSecretsUnavailable',
+  AGENT_SECRETS_OFF: 'agentSecretsOff',
+  AGENT_NOT_ENROLLED: 'agentNotEnrolled',
+  SECRET_NOT_ALLOWED: 'secretNotAllowed',
+  SECRET_UNAVAILABLE: 'secretUnavailable',
+  PARTIAL_RUN_NEEDS_MASKED_OUTPUT: 'partialRunNeedsMaskedOutput',
 };
 
 /**
@@ -130,6 +138,14 @@ const LOCALIZED_SERVER_ERROR_KEYS: Readonly<Record<string, string>> = {
 export function invalidSecretRefIdsOf(err: unknown): string[] {
   const ids = isAxiosError(err) ? (err.response?.data as { invalidSecretRefIds?: unknown } | null | undefined)?.invalidSecretRefIds : undefined;
   return Array.isArray(ids) ? ids.filter((id): id is string => typeof id === 'string') : [];
+}
+
+/** Codes for which svc names the step, the secret or the agent in its message only. */
+const NAMED_IN_MESSAGE: ReadonlySet<string | undefined> = new Set(['AGENT_NOT_ENROLLED', 'SECRET_NOT_ALLOWED', 'SECRET_UNAVAILABLE', 'PARTIAL_RUN_NEEDS_MASKED_OUTPUT']);
+
+/** The message of svc (English) to go under the translated one, if only it says which step, secret or agent is meant. */
+export function detailWithNamesOf(err: unknown): string | undefined {
+  return NAMED_IN_MESSAGE.has(structuredServerCodeOf(err)) ? structuredServerMessageOf(err) : undefined;
 }
 
 /** The translated copy for a code we have words for; undefined for every other error. */
