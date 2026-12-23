@@ -33,7 +33,7 @@ function enclosing(text: string): string {
   return text;
 }
 
-const SHOWS = /variant: ?'error'|toast\.error\(|reportError\(|\bset\w*(Error|Reason|Reported)\w*\((?!null|false|'')|setStep\('commit-failed'|throw /;
+const SHOWS = /variant: ?'error'|toast\.error\(|reportError\(|\bset\w*(Error|Problem|Reason|Reported)\w*\((?!null|false|'')|setStep\('commit-failed'|throw /;
 
 /** Per hook around useMutation: the file, and what it does with an error. */
 const hooks = new Map<string, { file: string; onError: 'none' | 'caller' | 'own'; handler: string }>();
