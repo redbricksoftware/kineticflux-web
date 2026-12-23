@@ -23,6 +23,7 @@ vi.mock('@/api/client', () => ({
   },
 }));
 
+import { AxiosError, AxiosHeaders } from 'axios';
 import { client } from '@/api/client';
 import { useRunStepsTrace } from '../useRunStepsTrace';
 
@@ -49,34 +50,21 @@ function makeTextBlock(text = 'hello'): VertexContentBlockEvent {
 }
 
 /**
- * RES-WEB-3b: useRunEvents now ALSO calls client.get on its own (the REST
- * resync fallback, gated on connectionStatus !== 'connected' — which the
- * mocked, never-opening SSE stream in this file always satisfies). Those
- * calls interleave with the "real" artifact-fetch calls this file exercises,
- * so a plain FIFO mockResolvedValueOnce() chain is no longer safe — a resync
- * call can steal a slot meant for the artifact list/single-GET. Route by URL
- * instead: resync's two endpoints get a safe, static default; the
- * artifact-flow endpoints get the per-test payload.
+ * useRunEvents asks for the run itself too, as long as its stream is not open (RES-WEB-3b), so the answers
+ * go by the address. The run is over there: one that runs would lead to the live path.
  */
-function mockClientGet(opts: { artifactList?: unknown[]; artifactSingle?: unknown } = {}) {
+function mockClientGet(trace: () => string) {
   vi.mocked(client.get).mockImplementation((async (url: string) => {
-    if (url.includes('/vertex-results')) {
-      return { data: [] };
-    }
-    if (url.endsWith('/artifacts')) {
-      return { data: opts.artifactList ?? [] };
-    }
-    if (url.includes('/artifacts/')) {
-      return { data: opts.artifactSingle };
-    }
-    // GET /organizations/:orgId/runs/:flowRunId (resync's own run fetch).
-    // SUCCEEDED (terminal), not RUNNING: every test in this file is
-    // exercising the REPLAY path (a finished run being viewed after the
-    // fact) — a RUNNING resync response would flip useRunStepsTrace's own
-    // `isActive` gate and wrongly route it down the live-SSE path instead.
+    if (url.endsWith('/step-trace')) return { data: trace() };
+    if (url.includes('/vertex-results')) return { data: [] };
     return { data: { flowRunId: 'run-1', status: 'SUCCEEDED' } };
   }) as typeof client.get);
 }
+const refuse = (status: number) => () => {
+  throw new AxiosError('refused', undefined, undefined, undefined, { status, data: '', statusText: '', headers: {}, config: { headers: new AxiosHeaders() } });
+};
+const linesOf = (...blocks: unknown[]) => () => blocks.map((b) => `${typeof b === 'string' ? b : JSON.stringify(b)}\n`).join('');
+const show = (...args: [vertexId?: string, liveExpected?: boolean]) => renderHook(() => useRunStepsTrace('org-1', 'run-1', ...args), { wrapper: makeWrapper() }).result;
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -87,264 +75,51 @@ beforeEach(() => {
 // ---------------------------------------------------------------------------
 
 describe('useRunStepsTrace', () => {
-  it('returns status=loading then status=unavailable when no step-trace artifact exists', async () => {
-    // The run is NOT active (useRunEvents stays idle with no real SSE).
-    // List endpoint returns rows with no step-trace.
-    mockClientGet({
-      artifactList: [
-        {
-          runArtifactId: 'art-1', filename: 'output.csv', metadataJson: null,
-          vertexId: 'v1', destinationKind: 'S3', signedUrl: null,
-          sizeBytes: 100, mimeType: 'text/csv',
-        },
-      ],
-    });
-
-    const { result } = renderHook(() => useRunStepsTrace('org-1', 'run-1'), {
-      wrapper: makeWrapper(),
-    });
-
+  it('says that there is no trace when svc has none, or none any more', async () => {
+    mockClientGet(refuse(404));
+    const result = show();
     await waitFor(() => expect(result.current.status).toBe('unavailable'));
-    expect(result.current.blocks).toHaveLength(0);
-    expect(result.current.malformedLineCount).toBe(0);
+    expect(result.current.blocks).toEqual([]);
   });
 
-  it('returns parsed blocks when artifact + signed URL + JSONL fetch all succeed', async () => {
-    const block1 = makeTextBlock('hello');
-    const block2 = makeTextBlock('world');
+  it('says that it could not be loaded when the store does not answer', async () => {
+    mockClientGet(refuse(502));
+    const result = show();
+    await waitFor(() => expect(result.current.status).toBe('error'));
+  });
 
-    mockClientGet({
-      artifactList: [
-        {
-          runArtifactId: 'trace-1',
-          filename: 'steps.jsonl',
-          metadataJson: { kind: 'step-trace', schemaVersion: 1 },
-          vertexId: 'run',
-          destinationKind: 'S3',
-          signedUrl: 'https://bucket.s3.amazonaws.com/signed',
-          sizeBytes: 200,
-          mimeType: 'application/x-ndjson',
-        },
-      ],
-      artifactSingle: {
-        runArtifactId: 'trace-1',
-        signedUrl: 'https://bucket.s3.amazonaws.com/signed-fresh',
-        metadataJson: { kind: 'step-trace', schemaVersion: 1 },
-      },
-    });
-
-    // Mock fetch for JSONL
-    global.fetch = vi.fn().mockResolvedValueOnce({
-      text: () => Promise.resolve(
-        JSON.stringify(block1) + '\n' + JSON.stringify(block2) + '\n',
-      ),
-    }) as typeof fetch;
-
-    const { result } = renderHook(() => useRunStepsTrace('org-1', 'run-1'), {
-      wrapper: makeWrapper(),
-    });
-
+  it('reads the trace of a finished run through svc, the only origin that the content security policy allows', async () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch');
+    mockClientGet(linesOf(makeTextBlock('hello'), makeTextBlock('world')));
+    const result = show();
     await waitFor(() => expect(result.current.status).toBe('replay'));
-    expect(result.current.blocks).toHaveLength(2);
+    expect(result.current.blocks.map(({ block }) => block)).toEqual([{ type: 'text-delta', text: 'hello' }, { type: 'text-delta', text: 'world' }]);
     expect(result.current.malformedLineCount).toBe(0);
-    expect(result.current.blocks[0]!.block).toEqual({ type: 'text-delta', text: 'hello' });
-  });
-
-  it('passes react-query AbortSignal to the replay fetch (W19)', async () => {
-    mockClientGet({
-      artifactList: [
-        {
-          runArtifactId: 'trace-sig',
-          filename: 'steps.jsonl',
-          metadataJson: { kind: 'step-trace', schemaVersion: 1 },
-          vertexId: 'run',
-          destinationKind: 'S3',
-          signedUrl: 'https://bucket.s3.amazonaws.com/signed',
-          sizeBytes: 200,
-          mimeType: 'application/x-ndjson',
-        },
-      ],
-      artifactSingle: {
-        runArtifactId: 'trace-sig',
-        signedUrl: 'https://bucket.s3.amazonaws.com/signed-fresh',
-        metadataJson: { kind: 'step-trace', schemaVersion: 1 },
-      },
-    });
-
-    const fetchSpy = vi.fn().mockResolvedValueOnce({
-      text: () => Promise.resolve(JSON.stringify(makeTextBlock('x')) + '\n'),
-    });
-    global.fetch = fetchSpy as unknown as typeof fetch;
-
-    const { result } = renderHook(() => useRunStepsTrace('org-1', 'run-1'), {
-      wrapper: makeWrapper(),
-    });
-
-    await waitFor(() => expect(result.current.status).toBe('replay'));
-    expect(fetchSpy).toHaveBeenCalledWith(
-      'https://bucket.s3.amazonaws.com/signed-fresh',
-      expect.objectContaining({ signal: expect.any(AbortSignal) }),
-    );
-  });
-
-  it('refuses a signed URL that is not safe before it asks for it', async () => {
-    mockClientGet({
-      artifactList: [
-        {
-          runArtifactId: 'trace-evil',
-          filename: 'steps.jsonl',
-          metadataJson: { kind: 'step-trace', schemaVersion: 1 },
-          vertexId: 'run',
-          destinationKind: 'S3',
-          signedUrl: 'https://bucket.s3.amazonaws.com/signed',
-          sizeBytes: 200,
-          mimeType: 'application/x-ndjson',
-        },
-      ],
-      artifactSingle: {
-        runArtifactId: 'trace-evil',
-        signedUrl: 'http://bucket.s3.amazonaws.com/signed',
-        metadataJson: { kind: 'step-trace', schemaVersion: 1 },
-      },
-    });
-
-    const fetchSpy = vi.fn();
-    global.fetch = fetchSpy as unknown as typeof fetch;
-
-    const { result } = renderHook(() => useRunStepsTrace('org-1', 'run-1'), {
-      wrapper: makeWrapper(),
-    });
-
-    await waitFor(() => expect(result.current.status).toBe('unavailable'));
+    // As text: a trace of one line would be read as JSON otherwise. With the signal, so that leaving the page ends it (W19).
+    expect(client.get).toHaveBeenCalledWith('/organizations/org-1/runs/run-1/step-trace', { signal: expect.any(AbortSignal), responseType: 'text' });
     expect(fetchSpy).not.toHaveBeenCalled();
+    fetchSpy.mockRestore();
   });
 
-  it('refuses a non-https signed URL and never fetches it (W18 guard)', async () => {
-    mockClientGet({
-      artifactList: [
-        {
-          runArtifactId: 'trace-x',
-          filename: 'steps.jsonl',
-          metadataJson: { kind: 'step-trace', schemaVersion: 1 },
-          vertexId: 'run',
-          destinationKind: 'S3',
-          signedUrl: 'https://bucket.s3.amazonaws.com/signed',
-          sizeBytes: 200,
-          mimeType: 'application/x-ndjson',
-        },
-      ],
-      artifactSingle: {
-        runArtifactId: 'trace-x',
-        // A tampered / downgraded URL — must be rejected before any network read.
-        signedUrl: 'http://evil.example.com/signed',
-        metadataJson: { kind: 'step-trace', schemaVersion: 1 },
-      },
-    });
-
-    const fetchSpy = vi.fn();
-    global.fetch = fetchSpy as unknown as typeof fetch;
-
-    const { result } = renderHook(() => useRunStepsTrace('org-1', 'run-1'), {
-      wrapper: makeWrapper(),
-    });
-
-    await waitFor(() => expect(result.current.status).toBe('unavailable'));
-    expect(fetchSpy).not.toHaveBeenCalled();
-  });
-
-  it('increments malformedLineCount when JSONL has malformed lines', async () => {
-    const block1 = makeTextBlock('good');
-
-    mockClientGet({
-      artifactList: [
-        {
-          runArtifactId: 'trace-2',
-          filename: 'steps.jsonl',
-          metadataJson: { kind: 'step-trace', schemaVersion: 1 },
-          vertexId: 'run',
-          destinationKind: 'S3',
-          signedUrl: 'https://bucket.s3.amazonaws.com/signed2',
-          sizeBytes: 50,
-          mimeType: 'application/x-ndjson',
-        },
-      ],
-      artifactSingle: {
-        runArtifactId: 'trace-2',
-        signedUrl: 'https://bucket.s3.amazonaws.com/signed2',
-        metadataJson: { kind: 'step-trace', schemaVersion: 1 },
-      },
-    });
-
-    global.fetch = vi.fn().mockResolvedValueOnce({
-      text: () => Promise.resolve(
-        JSON.stringify(block1) + '\n' + 'NOT_VALID_JSON' + '\n',
-      ),
-    }) as typeof fetch;
-
-    const { result } = renderHook(() => useRunStepsTrace('org-1', 'run-1'), {
-      wrapper: makeWrapper(),
-    });
-
+  it('counts the lines that are no JSON', async () => {
+    mockClientGet(linesOf(makeTextBlock('good'), 'NOT_VALID_JSON'));
+    const result = show();
     await waitFor(() => expect(result.current.status).toBe('replay'));
     expect(result.current.blocks).toHaveLength(1);
     expect(result.current.malformedLineCount).toBe(1);
   });
 
   it('does not open a second SSE when liveExpected=false (W27b)', async () => {
-    // RunInspectPage only mounts this hook after its terminal-status guard, so
-    // the run is always finished — no live SSE should be opened. The replay
-    // path still resolves (here: no trace artifact → unavailable).
-    mockClientGet({ artifactList: [] });
-
-    const { result } = renderHook(
-      () => useRunStepsTrace('org-1', 'run-1', undefined, false),
-      { wrapper: makeWrapper() },
-    );
-
+    mockClientGet(refuse(404));
+    const result = show(undefined, false);
     await waitFor(() => expect(result.current.status).toBe('unavailable'));
     expect(fetchEventSourceMock).not.toHaveBeenCalled();
   });
 
   it('filters blocks by vertexId when provided', async () => {
-    const blockAgent1 = makeTextBlock('agent1 text');
-    const blockAgent2: VertexContentBlockEvent = {
-      ...makeTextBlock('agent2 text'),
-      vertexId: 'agent-2',
-    };
-
-    mockClientGet({
-      artifactList: [
-        {
-          runArtifactId: 'trace-3',
-          filename: 'steps.jsonl',
-          metadataJson: { kind: 'step-trace', schemaVersion: 1 },
-          vertexId: 'run',
-          destinationKind: 'S3',
-          signedUrl: 'https://bucket.s3.amazonaws.com/signed3',
-          sizeBytes: 300,
-          mimeType: 'application/x-ndjson',
-        },
-      ],
-      artifactSingle: {
-        runArtifactId: 'trace-3',
-        signedUrl: 'https://bucket.s3.amazonaws.com/signed3',
-        metadataJson: { kind: 'step-trace', schemaVersion: 1 },
-      },
-    });
-
-    global.fetch = vi.fn().mockResolvedValueOnce({
-      text: () => Promise.resolve(
-        JSON.stringify(blockAgent1) + '\n' + JSON.stringify(blockAgent2) + '\n',
-      ),
-    }) as typeof fetch;
-
-    const { result } = renderHook(
-      () => useRunStepsTrace('org-1', 'run-1', 'agent-1'),
-      { wrapper: makeWrapper() },
-    );
-
+    mockClientGet(linesOf(makeTextBlock('agent1 text'), { ...makeTextBlock('agent2 text'), vertexId: 'agent-2' }));
+    const result = show('agent-1');
     await waitFor(() => expect(result.current.status).toBe('replay'));
-    expect(result.current.blocks).toHaveLength(1);
-    expect(result.current.blocks[0]!.vertexId).toBe('agent-1');
+    expect(result.current.blocks.map(({ vertexId }) => vertexId)).toEqual(['agent-1']);
   });
 });

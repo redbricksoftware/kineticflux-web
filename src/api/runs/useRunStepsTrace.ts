@@ -2,8 +2,7 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import type { VertexContentBlockEvent } from '@kineticflux/shared-dto/runs/runEvent.dto';
 import { client } from '@/api/client';
-import { isSafeSignedUrl } from '@/lib/isSafeSignedUrl';
-import type { RunArtifactResponseDTO } from '@kineticflux/shared-dto/run-artifact/dto/run-artifact.response.dto';
+import { httpStatusOf } from '@/lib/httpError';
 import { useRunEvents } from '@/api/runs/useRunEvents';
 
 // ---------------------------------------------------------------------------
@@ -35,8 +34,7 @@ type ReplayData = {
  *
  * - Live (RUNNING) runs: reads from the useRunEvents SSE accumulator (contentBlocks).
  *   No separate SSE connection is opened.
- * - Finished runs: fetches the step-trace artifact JSONL from S3 via the signed-URL
- *   pattern used by §1.9 ArtifactsTab.
+ * - Finished runs: reads the JSONL of the trace from svc, which has it in its store.
  *
  * The optional `vertexId` filters blocks to a single vertex; callers can
  * toggle this filter via the returned `toggleShowAll` / `showAllVertices` pair.
@@ -74,39 +72,17 @@ export function useRunStepsTrace(
   const replayQuery = useQuery<ReplayData>({
     queryKey: ['runStepsTrace', orgId, flowRunId],
     enabled: Boolean(orgId && flowRunId) && !isActive,
-    staleTime: 15 * 60 * 1000, // 15 min — signed URLs have typical 15-min TTL
+    staleTime: 15 * 60 * 1000, // the trace of a finished run does not change
     queryFn: async ({ signal }): Promise<ReplayData> => {
-      // 1. List artifacts for the run.
-      const listRes = await client.get<RunArtifactResponseDTO[]>(
-        `/organizations/${orgId}/runs/${flowRunId}/artifacts`,
-      );
-      const rows: RunArtifactResponseDTO[] = Array.isArray(listRes.data) ? listRes.data : [];
-
-      // 2. Find the step-trace row (kind='step-trace').
-      const traceRow = rows.find(
-        (r) => (r.metadataJson as { kind?: string } | null)?.kind === 'step-trace',
-      );
-      if (!traceRow) {
-        return { blocks: [], malformedLineCount: 0, status: 'unavailable' };
+      // Through svc and not from the store: the content security policy of web allows no other origin.
+      let text: string;
+      try {
+        text = (await client.get<string>(`/organizations/${orgId}/runs/${flowRunId}/step-trace`, { signal, responseType: 'text' })).data;
+      } catch (err) {
+        // None was written, or it has expired.
+        if (httpStatusOf(err) === 404) return { blocks: [], malformedLineCount: 0, status: 'unavailable' };
+        throw err;
       }
-
-      // 3. Re-mint signed URL via the single-GET endpoint (§1.9 pattern).
-      const singleRes = await client.get<RunArtifactResponseDTO>(
-        `/organizations/${orgId}/artifacts/${traceRow.runArtifactId}`,
-      );
-      const signedUrl = singleRes.data.signedUrl;
-      if (!signedUrl) {
-        return { blocks: [], malformedLineCount: 0, status: 'unavailable' };
-      }
-
-      // 4. Fetch JSONL and parse line-by-line. Reject anything but an https
-      // signed URL before touching the network (W18 / web-findings HIGH-1).
-      if (!isSafeSignedUrl(signedUrl)) {
-        return { blocks: [], malformedLineCount: 0, status: 'unavailable' };
-      }
-      // Thread react-query's AbortSignal so unmounting / re-keying mid-download
-      // cancels the in-flight read instead of leaking it (W19).
-      const text = await fetch(signedUrl, { signal }).then((r) => r.text());
       const lines = text.split('\n').filter((l) => l.trim().length > 0);
 
       const blocks: VertexContentBlockEvent[] = [];

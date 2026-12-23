@@ -43,7 +43,8 @@
       "titleEdit": "Editar el borrador de {{tier}} {{version}}",
       "draftIsFixed": "El nivel y la versión de un borrador no cambian.",
       "asNewVersion": "Crear otra versión",
-      "draftGone": "Este borrador ya no existe. Guarda para crearlo de nuevo con lo que hay en pantalla."
+      "draftGone": "Este borrador ya no existe. Guarda para crearlo de nuevo con lo que hay en pantalla.",
+      "draftReloaded": "Este borrador ha cambiado mientras tanto y no se ha publicado nada. Se muestran sus nuevos valores: revíselos y vuelva a publicar."
     },
     "margin": {
       "input": "Entrada",

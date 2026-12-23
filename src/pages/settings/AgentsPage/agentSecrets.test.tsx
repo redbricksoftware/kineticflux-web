@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -108,6 +108,24 @@ describe('the key of an agent (D16)', () => {
     agents = [{ ...agent, keyFingerprint: 'SHA256:new' }];
     await confirm("Done — I've copied the code");
     expect(await screen.findByText('SHA256:new')).toBeInTheDocument();
+    expect(document.body).not.toHaveTextContent(CODE);
+  });
+
+  it('makes one code for two clicks, keeps it on the screen until it is confirmed, and nowhere afterwards', async () => {
+    const { queryClient } = show();
+    const replace = await screen.findByRole('button', { name: 'Replace key' });
+    act(() => { replace.click(); replace.click(); });
+    const dialog = await screen.findByRole('dialog');
+    await userEvent.keyboard('{Escape}');
+    await userEvent.click(document.body);
+    fireEvent.pointerDown(document.body);
+    fireEvent.mouseDown(document.body);
+    fireEvent.click(document.body);
+    expect(dialog).toBeInTheDocument();
+    expect(dialog).toHaveTextContent(CODE);
+    expect(calls.filter((call) => call.includes('enrolment-code'))).toHaveLength(1);
+    await confirm("Done — I've copied the code");
+    await waitFor(() => expect(JSON.stringify(queryClient.getMutationCache().getAll().map((m) => m.state))).not.toContain(CODE));
     expect(document.body).not.toHaveTextContent(CODE);
   });
 

@@ -52,14 +52,14 @@ export function applyBuiltinInBrowser(op: BuiltinOpENUM, value: unknown, args: A
     case BuiltinOpENUM.PARSE_DATE: {
       const fmt = args?.['format'];
       if (typeof fmt === 'string' && fmt.trim() !== '') return parseDate(toStringSafe(value), fmt).toISOString();
-      const d = new Date(String(value));
+      const d = parseInUtc(String(value));
       if (Number.isNaN(d.getTime())) throw new Error(`PARSE_DATE: invalid date — ${String(value)}`);
       return d.toISOString();
     }
     case BuiltinOpENUM.FORMAT_DATE: {
       const fmt = args?.['format'];
       if (typeof fmt !== 'string') throw new Error('FORMAT_DATE requires args.format: string');
-      const d = new Date(String(value));
+      const d = parseInUtc(String(value));
       if (Number.isNaN(d.getTime())) throw new Error(`FORMAT_DATE: invalid date — ${String(value)}`);
       return formatDate(d, fmt);
     }
@@ -91,6 +91,17 @@ export function applyBuiltinInBrowser(op: BuiltinOpENUM, value: unknown, args: A
     }
     default: { const _ex: never = op; throw new Error(`unhandled op ${_ex}`); }
   }
+}
+
+// A run reads a date without a time zone in UTC, for that is the zone of the runner. The browser
+// reads it in the zone of the person. A date alone in ISO form is in UTC everywhere.
+const HAS_ZONE = /\d\s*z\b|\b(?:utc?|gmt|[ecmp][sd]t)\b|:\d+(?:[.,:]\d+)*\s*(?:[ap]m\s*)?[+-]\s*\d/i;
+const ISO_DATE = String.raw`^(?:\d{4}|[+-]\d{6})(?:-\d\d(?:-\d\d)?)?`;
+
+function parseInUtc(text: string): Date {
+  const date = new Date(text);
+  if (Number.isNaN(date.getTime()) || HAS_ZONE.test(text.replace(/\([^)]*\)/g, '')) || new RegExp(`${ISO_DATE}$`).test(text)) return date;
+  return new Date(new RegExp(`${ISO_DATE}T[\\d:.,]+$`).test(text) ? `${text}Z` : `${text} UTC`);
 }
 
 // The two below are the runner's, word for word.

@@ -30,6 +30,7 @@ import { CreateAgentModal } from './CreateAgentModal';
 import { OttRevealModal } from './OttRevealModal';
 import { ConfirmActionModal } from './ConfirmActionModal';
 import { DeliveredSecretsDialog, type DeliveredTo } from './DeliveredSecretsDialog';
+import { useOneAtATime } from '@/lib/useOneAtATime';
 import { EnrolmentCodeDialog } from './EnrolmentCodeDialog';
 import { SecretDelivery } from './SecretDelivery';
 
@@ -56,6 +57,7 @@ export function AgentsPage() {
   const [rotateResult, setRotateResult] = useState<string | null>(null);
   const [enrolment, setEnrolment] = useState<AgentEnrolmentCode | null>(null);
   const [deliveredTo, setDeliveredTo] = useState<DeliveredTo | null>(null);
+  const oneAtATime = useOneAtATime();
   const enrolMutation = useCreateEnrolmentCode(orgId);
   const removeKeyMutation = useRemoveAgentKey(orgId);
 
@@ -85,12 +87,13 @@ export function AgentsPage() {
     });
   };
 
-  const handleEnrol = (agentId: string) => {
+  const handleEnrol = (agentId: string) => oneAtATime((done) => {
     enrolMutation.mutate(agentId, {
       onSuccess: setEnrolment,
+      onSettled: done,
       onError: (err: unknown) => pushAlert({ variant: 'error', title: httpStatusOf(err) === 409 ? t('agents.error.enrolNotActive') : messageFor(err, t) }),
     });
-  };
+  });
 
   const handleConfirm = () => {
     if (!confirmAction) return;
@@ -187,6 +190,7 @@ export function AgentsPage() {
           data={enrolment}
           onClose={() => {
             setEnrolment(null);
+            enrolMutation.reset();
             void refetch();
           }}
         />
@@ -262,6 +266,7 @@ export function AgentsPage() {
             onRevoke={(id) => setConfirmAction({ type: 'revoke', agentId: id })}
             onDelete={(id) => setConfirmAction({ type: 'delete', agentId: id })}
             onEnrol={handleEnrol}
+            isEnrolling={enrolMutation.isPending}
             onRemoveKey={(id) => setConfirmAction({ type: 'removeKey', agentId: id })}
             onShowDelivered={({ agentId, name }) => setDeliveredTo({ agentId, name })}
           />

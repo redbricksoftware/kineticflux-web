@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -25,7 +25,7 @@ const row = {
 };
 const refuse = (status: number, code?: string) => HttpResponse.json({ code, message: 'raw' }, { status });
 
-let drafts: (typeof row)[];
+let drafts: (typeof row & { revision?: number })[];
 let sent: { method: string; path: string; body?: unknown }[];
 
 beforeEach(() => {
@@ -109,20 +109,107 @@ describe('drafts of tier rates (web-032-02)', () => {
     await waitFor(() => expect(input()).toHaveValue(440));
   });
 
-  it('is not published when it was changed meanwhile, until it is saved or opened again', async () => {
-    server.use(http.post(`${RATES}/d-1/publish`, () => {
-      drafts = [{ ...row, inPerCredit: 999 }];
-      return refuse(409, 'TIER_DRAFT_CHANGED');
+  describe('somebody else at the same draft', () => {
+    const publishBodies: unknown[] = [];
+    const answerPublish = (answer: () => Response) =>
+      server.use(http.post(`${RATES}/d-1/publish`, async ({ request }) => {
+        publishBodies.push(await request.json());
+        return answer();
+      }));
+    const changed = (current?: object | null) => HttpResponse.json({ code: 'TIER_DRAFT_CHANGED', message: 'raw', current }, { status: 409 });
+    beforeEach(() => {
+      publishBodies.length = 0;
+      drafts = drafts.map((d) => ({ ...d, revision: 3 }));
+    });
+
+    it('is published only as it was looked at: the new values are shown, and it is asked again', async () => {
+      const now = { ...row, inPerCredit: 999, revision: 4 };
+      answerPublish(() => (publishBodies.length === 1 ? changed(now) : HttpResponse.json({ marginReadout: { costPerCreditMicroCents: { input: 1, output: 1, cacheRead: 1, cacheWrite: 1 }, blendedMarginBps: 1 } })));
+      show();
+      await click('Edit draft Deep 1.0');
+      await userEvent.click(publish());
+      expect(await screen.findByText(/changed meanwhile, and nothing was published\. Its new values are shown/)).toBeInTheDocument();
+      expect(input()).toHaveValue(999);
+      expect(publishBodies).toEqual([{ publishedBy: 'u-1', expectedRevision: 3 }]);
+      await userEvent.click(publish());
+      await waitFor(() => expect(publishBodies[1]).toEqual({ publishedBy: 'u-1', expectedRevision: 4 }));
+    });
+
+    it('is published with the revision that the save has made', async () => {
+      server.use(http.patch(`${RATES}/d-1`, async ({ request }) => HttpResponse.json({ ...row, ...((await request.json()) as object), revision: 8 })));
+      answerPublish(() => refuse(500));
+      show();
+      await click('Edit draft Deep 1.0');
+      await click('Save draft');
+      await waitFor(() => expect(publish()).toBeEnabled());
+      await userEvent.click(publish());
+      await waitFor(() => expect(publishBodies).toEqual([{ publishedBy: 'u-1', expectedRevision: 8 }]));
+    });
+
+    it.each([
+      ['deleted it', null, /no longer exists/],
+      ['published it', { ...row, status: 'PUBLISHED', inPerCredit: 999, revision: 4 }, /published already and cannot be changed/],
+    ])('says it when somebody else has %s', async (_what, current, text) => {
+      answerPublish(() => changed(current));
+      show();
+      await click('Edit draft Deep 1.0');
+      await userEvent.click(publish());
+      expect(await screen.findByText(text)).toBeInTheDocument();
+      expect(publish()).toBeDisabled();
+      expect(screen.getByLabelText('Version')).toBeEnabled();
+    });
+
+    it('with an older token-svc it is published after it was saved or opened again', async () => {
+      drafts = [row];
+      answerPublish(() => {
+        drafts = [{ ...row, inPerCredit: 999 }];
+        return changed();
+      });
+      show();
+      await click('Edit draft Deep 1.0');
+      await userEvent.click(publish());
+      expect(await screen.findByText(/changed meanwhile, and nothing was published/)).toBeInTheDocument();
+      expect(publishBodies).toEqual([{ publishedBy: 'u-1' }]);
+      expect(publish()).toBeDisabled();
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Edit draft Deep 1.0' })).toBeEnabled());
+      await click('Edit draft Deep 1.0');
+      await waitFor(() => expect(input()).toHaveValue(999));
+      expect(publish()).toBeEnabled();
+    });
+  });
+
+  it('nothing else is opened, typed, saved or published while a save runs, and two clicks save once', async () => {
+    let answer = () => {};
+    server.use(http.patch(`${RATES}/:id`, async ({ request, params }) => {
+      sent.push({ method: 'PATCH', path: String(params.id) });
+      const body = (await request.json()) as object;
+      await new Promise<void>((resolve) => { answer = resolve; });
+      return HttpResponse.json({ ...row, ...body });
     }));
     show();
     await click('Edit draft Deep 1.0');
-    await userEvent.click(publish());
-    expect(await screen.findByText(/changed meanwhile, and nothing was published/)).toBeInTheDocument();
-    expect(publish()).toBeDisabled();
-    await waitFor(() => expect(screen.queryByRole('button', { name: 'Edit draft Deep 2.0' })).not.toBeInTheDocument());
+    fireEvent.change(input(), { target: { value: '450' } });
+    const save = screen.getByRole('button', { name: 'Save draft' });
+    act(() => { save.click(); save.click(); });
+    await waitFor(() => expect(sent).toHaveLength(1));
+    for (const name of ['Edit draft Deep 2.0', 'Delete draft Deep 1.0', 'Make another version', 'Publish']) expect(screen.getByRole('button', { name })).toBeDisabled();
+    expect(input()).toBeDisabled();
+    expect(screen.getByRole('checkbox', { name: /notify tenants/i })).toHaveAttribute('aria-disabled', 'true');
+    answer();
+    await waitFor(() => expect(publish()).toBeEnabled());
+    expect(sent).toHaveLength(1);
+    expect(input()).toHaveValue(450);
+  });
+
+  it('asks before another draft replaces what is left of one that is gone', async () => {
+    server.use(http.patch(`${RATES}/d-1`, () => refuse(404)));
+    show();
     await click('Edit draft Deep 1.0');
-    expect(input()).toHaveValue(999);
-    expect(publish()).toBeEnabled();
+    await click('Save draft');
+    await screen.findByText(/no longer exists/);
+    await click('Edit draft Deep 2.0');
+    expect(await screen.findByRole('dialog')).toHaveTextContent('Replace what is in the form?');
+    expect(screen.getByLabelText('Version')).toHaveValue('1.0');
   });
 
   it.each([[404, undefined, /no longer exists\. Save to make it again/], [409, 'TIER_NOT_A_DRAFT', /published already and cannot be changed/]])(

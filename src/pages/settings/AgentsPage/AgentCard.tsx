@@ -17,6 +17,7 @@ interface Props {
   onRevoke: (agentId: string) => void;
   onDelete: (agentId: string) => void;
   onEnrol: (agentId: string) => void;
+  isEnrolling: boolean;
   onRemoveKey: (agentId: string) => void;
   onShowDelivered: (agent: AgentResponseDto) => void;
 }
@@ -46,6 +47,7 @@ export function AgentCard({
   onRevoke,
   onDelete,
   onEnrol,
+  isEnrolling,
   onRemoveKey,
   onShowDelivered,
 }: Props) {
@@ -167,7 +169,7 @@ export function AgentCard({
             </>
           )}
           {canChangeKey && (
-            <SecondaryButton onClick={() => onEnrol(agent.agentId)}>{t(agent.keyFingerprint ? 'agents.actions.replaceKey' : 'agents.actions.enrolKey')}</SecondaryButton>
+            <SecondaryButton disabled={isEnrolling} onClick={() => onEnrol(agent.agentId)}>{t(agent.keyFingerprint ? 'agents.actions.replaceKey' : 'agents.actions.enrolKey')}</SecondaryButton>
           )}
           {canChangeKey && agent.keyFingerprint && (
             <SecondaryButton onClick={() => onRemoveKey(agent.agentId)}>{t('agents.actions.removeKey')}</SecondaryButton>

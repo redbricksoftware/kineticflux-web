@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { TierCreditRateDTO } from '@kineticflux/shared-dto/credit/tierCreditRate.dto';
-import { useDeleteTierRateDraft, useTierRateDrafts } from '@/api/flux/useFluxPricing';
+import { useDeleteTierRateDraft, useTierRateDrafts, type TierRateDraft } from '@/api/flux/useFluxPricing';
 import {
   DangerConfirmDialog,
   LoadFailed,
@@ -23,20 +22,22 @@ import { useAlertStore } from '@/stores/alertStore';
 interface Props {
   /** The draft that is in the form. */
   editingId: string | undefined;
-  onEdit: (draft: TierCreditRateDTO) => void;
+  /** While the draft in the form is saved or published. */
+  disabled: boolean;
+  onEdit: (draft: TierRateDraft) => void;
   onDeleted: (id: string) => void;
 }
 
 /** The rate cards that are saved and not published: to go on with one, or to free its version (web-032-02). */
-export function TierRateDrafts({ editingId, onEdit, onDeleted }: Props) {
+export function TierRateDrafts({ editingId, disabled, onEdit, onDeleted }: Props) {
   const { t } = useTranslation('flux');
   const pushAlert = useAlertStore((s) => s.push);
   const drafts = useTierRateDrafts();
   const remove = useDeleteTierRateDraft();
-  const [asked, setAsked] = useState<TierCreditRateDTO | null>(null);
-  const nameOf = (draft: TierCreditRateDTO) => ({ tier: t(`tierKey.${draft.tierKey}`), version: draft.version });
+  const [asked, setAsked] = useState<TierRateDraft | null>(null);
+  const nameOf = (draft: TierRateDraft) => ({ tier: t(`tierKey.${draft.tierKey}`), version: draft.version });
 
-  function handleDelete(draft: TierCreditRateDTO) {
+  function handleDelete(draft: TierRateDraft) {
     remove.mutate(draft.id, {
       onSuccess: () => onDeleted(draft.id),
       onError: (err) => {
@@ -81,11 +82,12 @@ export function TierRateDrafts({ editingId, onEdit, onDeleted }: Props) {
                       type="button"
                       aria-label={t('pricing.drafts.editNamed', nameOf(draft))}
                       aria-current={draft.id === editingId || undefined}
+                      disabled={disabled}
                       onClick={() => onEdit(draft)}
                     >
                       {t('pricing.drafts.edit')}
                     </SecondaryButton>
-                    <SecondaryButton type="button" aria-label={t('pricing.drafts.deleteNamed', nameOf(draft))} onClick={() => setAsked(draft)}>
+                    <SecondaryButton type="button" disabled={disabled} aria-label={t('pricing.drafts.deleteNamed', nameOf(draft))} onClick={() => setAsked(draft)}>
                       {t('pricing.drafts.delete')}
                     </SecondaryButton>
                   </div>

@@ -2,12 +2,12 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useCatalogLlms, useCatalogModels } from '@kineticflux/token-svc-ui';
 import { TierKeyENUM } from '@kineticflux/shared-dto/enums/tierKey.enum';
-import type { TierCreditRateDTO } from '@kineticflux/shared-dto/credit/tierCreditRate.dto';
 import type { MarginReadoutDTO } from '@kineticflux/shared-dto/credit/marginReadout.dto';
 import {
   ConfirmDialog,
   Description,
   Field,
+  Fieldset,
   Label,
   Select,
   Input,
@@ -23,6 +23,7 @@ import {
   usePublishTierRate,
   useUpdateTierRateDraft,
   type CreateTierRateBody,
+  type TierRateDraft,
 } from '@/api/flux/useFluxPricing';
 import {
   costPerCreditMicroCents,
@@ -34,6 +35,7 @@ import {
 } from '@/lib/fluxMargin';
 import { useAuthStore } from '@/auth/authStore';
 import { useAlertStore } from '@/stores/alertStore';
+import { useOneAtATime } from '@/lib/useOneAtATime';
 import { httpStatusOf, messageFor, structuredServerCodeOf } from '@/lib/httpError';
 import { MarginColumn } from './MarginColumn';
 import { formatMicroCentsUsd } from './formatMicroCentsUsd';
@@ -61,6 +63,12 @@ const bodyOf = (rate: Omit<CreateTierRateBody, 'rateChangeNote'> & { rateChangeN
   rateChangeNote: rate.rateChangeNote || undefined,
   notifyTenants: rate.notifyTenants,
 });
+
+/** The draft as it is now, or null when it was deleted, from the refusal to publish another one than was looked at. */
+function currentDraftOf(err: unknown): TierRateDraft | null | undefined {
+  if (structuredServerCodeOf(err) !== 'TIER_DRAFT_CHANGED') return undefined;
+  return (err as { response?: { data?: { current?: TierRateDraft | null } } }).response?.data?.current;
+}
 
 export interface TierRateFormProps {
   /** The currently-effective peg's credit value, in micro-cents, or null while unset/loading. */
@@ -92,7 +100,7 @@ export function TierRateForm({ creditValueMicroCents }: TierRateFormProps) {
   // draft no longer describes what's on screen — Publish must re-gate to stop
   // it shipping a stale rate card (FIX 1-1). Mirrors the `publishedReadout`
   // signature pattern below.
-  const [draft, setDraft] = useState<{ id: string; signature: string } | null>(null);
+  const [draft, setDraft] = useState<{ id: string; revision?: number; signature: string } | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   // The server-confirmed readout is snapshotted at publish, together with the
   // exact set of authoring inputs it describes. We derive its visibility from
@@ -128,6 +136,9 @@ export function TierRateForm({ creditValueMicroCents }: TierRateFormProps) {
   const updateDraft = useUpdateTierRateDraft();
   const isSaving = createTierRate.isPending || updateDraft.isPending;
   const publishTierRate = usePublishTierRate();
+  // The answer is about the draft in the form: until it is there, no other one gets there, nor other values.
+  const isBusy = isSaving || publishTierRate.isPending;
+  const oneAtATime = useOneAtATime();
 
   const selectedModel = models.data?.items.find((m) => m.slug === modelSlug);
   const modelPrice: ModelPrice | null = selectedModel?.currentPrice
@@ -211,8 +222,8 @@ export function TierRateForm({ creditValueMicroCents }: TierRateFormProps) {
   // covers only the fields the server readout describes.
   const draftBodySignature = JSON.stringify(buildBody());
   /** What is saved or published already, or was there at first: to load a draft over it loses nothing. */
-  const [keptSignature, setKeptSignature] = useState(draftBodySignature);
-  const [draftToLoad, setDraftToLoad] = useState<TierCreditRateDTO | null>(null);
+  const [keptSignature, setKeptSignature] = useState<string | null>(draftBodySignature);
+  const [draftToLoad, setDraftToLoad] = useState<TierRateDraft | null>(null);
   const draftMatchesInputs = draft !== null && draft.signature === draftBodySignature;
 
   // `!publishedBy` is part of the disabled condition so the button's affordance
@@ -220,9 +231,9 @@ export function TierRateForm({ creditValueMicroCents }: TierRateFormProps) {
   // a missing publisher while the button stayed enabled, so a click no-op'd with
   // no feedback (FIX 1-4).
   const publishDisabled =
-    !hasPrice || !draftMatchesInputs || publishTierRate.isPending || isSaving || !publishedBy;
+    !hasPrice || !draftMatchesInputs || isBusy || !publishedBy;
 
-  function loadDraft(rate: TierCreditRateDTO) {
+  function loadDraft(rate: TierRateDraft) {
     const signature = JSON.stringify(bodyOf(rate));
     setTierKey(rate.tierKey);
     setVersion(rate.version);
@@ -236,40 +247,59 @@ export function TierRateForm({ creditValueMicroCents }: TierRateFormProps) {
     setMarginFloorBps(rate.marginFloorBps);
     setRateChangeNote(rate.rateChangeNote ?? '');
     setNotifyTenants(rate.notifyTenants);
-    setDraft({ id: rate.id, signature });
+    setDraft({ id: rate.id, revision: rate.revision, signature });
     setKeptSignature(signature);
     setDraftToLoad(null);
     setFormError(null);
     setPublishedReadout(null);
   }
 
+  /** The saved draft is there no more: what is on the screen stays, is saved nowhere, and can be saved as a new one. */
+  function forgetDraft() {
+    setDraft(null);
+    setKeptSignature(null);
+  }
+
   /** What to say about a refusal. */
   function draftProblem(err: unknown): string {
+    if (draft !== null && httpStatusOf(err) === 404) {
+      forgetDraft();
+      return t('pricing.form.draftGone');
+    }
     const code = structuredServerCodeOf(err);
-    const isGone = draft !== null && httpStatusOf(err) === 404;
-    // What is on the screen stays, and can be saved as a new draft.
-    if (isGone || code === 'TIER_NOT_A_DRAFT') setDraft(null);
+    if (code === 'TIER_NOT_A_DRAFT') setDraft(null);
     // Not published before it is saved from here or loaded again.
     if (code === 'TIER_DRAFT_CHANGED') setDraft((prev) => prev && { ...prev, signature: '' });
-    return isGone ? t('pricing.form.draftGone') : messageFor(err, t);
+    return messageFor(err, t);
   }
 
   function handleSaveDraft() {
-    setFormError(null);
-    setPublishedReadout(null);
-    const body = buildBody();
-    const onSuccess = (saved: { id: string }) => {
-      // Tag the draft with the body it was created from so a later edit
-      // re-gates Publish (FIX 1-1).
-      setDraft({ id: saved.id, signature: draftBodySignature });
-      setKeptSignature(draftBodySignature);
-      pushAlert({ variant: 'success', title: t('pricing.form.draftSaved') });
-    };
-    if (draft === null) createTierRate.mutate(body, { onSuccess, onError: (err) => setFormError(draftProblem(err)) });
-    else {
-      const { tierKey: _tierKey, version: _version, rateChangeNote: note, ...fields } = body;
-      updateDraft.mutate({ id: draft.id, body: { ...fields, rateChangeNote: note ?? null } }, { onSuccess, onError: (err) => setFormError(draftProblem(err)) });
-    }
+    oneAtATime((done) => {
+      setFormError(null);
+      setPublishedReadout(null);
+      const body = buildBody();
+      const onSuccess = (saved: TierRateDraft) => {
+        // Tag the draft with the body it was created from so a later edit
+        // re-gates Publish (FIX 1-1).
+        setDraft({ id: saved.id, revision: saved.revision, signature: draftBodySignature });
+        setKeptSignature(draftBodySignature);
+        pushAlert({ variant: 'success', title: t('pricing.form.draftSaved') });
+      };
+      if (draft === null) createTierRate.mutate(body, { onSuccess, onError: (err) => setFormError(draftProblem(err)), onSettled: done });
+      else {
+        const { tierKey: _tierKey, version: _version, rateChangeNote: note, ...fields } = body;
+        updateDraft.mutate({ id: draft.id, body: { ...fields, rateChangeNote: note ?? null } }, { onSuccess, onError: (err) => setFormError(draftProblem(err)), onSettled: done });
+      }
+    });
+  }
+
+  /** Somebody else has saved, published or deleted the draft: shows what it is now, to be looked at before it is published. */
+  function showChanged(now: TierRateDraft | null) {
+    if (now) loadDraft(now);
+    else forgetDraft();
+    const isPublished = now?.status === 'PUBLISHED';
+    if (isPublished) setDraft(null);
+    setFormError(t(isPublished ? 'errors:tierNotADraft' : now ? 'pricing.form.draftReloaded' : 'pricing.form.draftGone'));
   }
 
   function handlePublish() {
@@ -283,34 +313,43 @@ export function TierRateForm({ creditValueMicroCents }: TierRateFormProps) {
       setFormError(t('pricing.form.publisherMissing'));
       return;
     }
-    setFormError(null);
-    publishTierRate.mutate(
-      { id: draft.id, publishedBy },
-      {
-        onSuccess: (res) => {
-          // Snapshot the readout AGAINST the inputs it describes (FIX 2), so an
-          // edit afterward derives it away instead of leaving a stale block.
-          setPublishedReadout({ readout: res.marginReadout, signature: inputSignature });
-          // A PUBLISHED rate is immutable, so this draft can never be published
-          // again. Clearing it flips `publishDisabled` back on (it requires a
-          // matching draft), so a stray re-click can't re-POST publish for an
-          // already-published id — the admin must Save a fresh draft to publish
-          // again. The confirmed readout keeps displaying for the rate that was
-          // just published (signature still matches).
-          setDraft(null);
-          pushAlert({ variant: 'success', title: t('pricing.form.published') });
+    oneAtATime((done) => {
+      setFormError(null);
+      publishTierRate.mutate(
+        // What was looked at, for a published rate is final (web-032-02).
+        { id: draft.id, publishedBy, expectedRevision: draft.revision },
+        {
+          onSuccess: (res) => {
+            // Snapshot the readout AGAINST the inputs it describes (FIX 2), so an
+            // edit afterward derives it away instead of leaving a stale block.
+            setPublishedReadout({ readout: res.marginReadout, signature: inputSignature });
+            // A PUBLISHED rate is immutable, so this draft can never be published
+            // again. Clearing it flips `publishDisabled` back on (it requires a
+            // matching draft), so a stray re-click can't re-POST publish for an
+            // already-published id — the admin must Save a fresh draft to publish
+            // again. The confirmed readout keeps displaying for the rate that was
+            // just published (signature still matches).
+            setDraft(null);
+            pushAlert({ variant: 'success', title: t('pricing.form.published') });
+          },
+          onError: (err) => {
+            const now = currentDraftOf(err);
+            if (now === undefined) setFormError(draftProblem(err));
+            else showChanged(now);
+          },
+          onSettled: done,
         },
-        onError: (err) => setFormError(draftProblem(err)),
-      },
-    );
+      );
+    });
   }
 
   return (
     <div className="space-y-4 rounded-lg border border-zinc-950/10 p-4 dark:border-white/10">
       <TierRateDrafts
         editingId={draft?.id}
+        disabled={isBusy}
         onEdit={(rate) => (draftBodySignature === keptSignature ? loadDraft(rate) : setDraftToLoad(rate))}
-        onDeleted={(id) => setDraft((prev) => (prev?.id === id ? null : prev))}
+        onDeleted={(id) => id === draft?.id && forgetDraft()}
       />
       <ConfirmDialog
         open={draftToLoad !== null}
@@ -323,6 +362,7 @@ export function TierRateForm({ creditValueMicroCents }: TierRateFormProps) {
       />
       <Text className="font-medium text-fg">{draft ? t('pricing.form.titleEdit', { tier: t(`tierKey.${tierKey}`), version }) : t('pricing.form.title')}</Text>
 
+      <Fieldset disabled={isBusy} className="space-y-4">
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Field>
           <Label htmlFor="rate-tierKey">{t('pricing.form.tierKey')}</Label>
@@ -514,6 +554,7 @@ export function TierRateForm({ creditValueMicroCents }: TierRateFormProps) {
         />
         {t('pricing.form.notifyTenants')}
       </span>
+      </Fieldset>
 
       {formError && (
         <div role="alert">
@@ -537,11 +578,11 @@ export function TierRateForm({ creditValueMicroCents }: TierRateFormProps) {
       )}
 
       <div className="flex items-center gap-2">
-        <SecondaryButton type="button" onClick={handleSaveDraft} disabled={isSaving}>
+        <SecondaryButton type="button" onClick={handleSaveDraft} disabled={isBusy}>
           {isSaving ? t('pricing.form.saving') : t('pricing.form.saveDraft')}
         </SecondaryButton>
         {draft && (
-          <SecondaryButton type="button" onClick={() => setDraft(null)} disabled={isSaving || publishTierRate.isPending}>
+          <SecondaryButton type="button" onClick={() => setDraft(null)} disabled={isBusy}>
             {t('pricing.form.asNewVersion')}
           </SecondaryButton>
         )}

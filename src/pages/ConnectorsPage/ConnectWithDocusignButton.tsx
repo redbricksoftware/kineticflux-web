@@ -6,6 +6,7 @@ import { useDocusignOauthStatus, useStartDocusignOauth } from '@/api/connectors/
 import { connectorInstancesQueryKey } from '@/api/connectors/useConnectorInstances';
 import { PrimaryButton } from '@/components/ui';
 import { isSafeSignedUrl } from '@/lib/isSafeSignedUrl';
+import { useOneAtATime } from '@/lib/useOneAtATime';
 import { useOauthPopup } from './useOauthPopup';
 
 interface ConnectWithDocusignButtonProps {
@@ -25,6 +26,7 @@ export function ConnectWithDocusignButton({ orgId, onConnected }: ConnectWithDoc
   const queryClient = useQueryClient();
   const { data: statusData, isLoading: statusLoading } = useDocusignOauthStatus(orgId);
   const startMutation = useStartDocusignOauth(orgId);
+  const oneAtATime = useOneAtATime();
   const [error, setError] = useState<string | null>(null);
 
   const handleSuccess = useCallback(
@@ -58,7 +60,7 @@ export function ConnectWithDocusignButton({ orgId, onConnected }: ConnectWithDoc
     return null;
   }
 
-  async function onClick() {
+  async function start() {
     setError(null);
     try {
       const { authorizeUrl } = await startMutation.mutateAsync();
@@ -77,7 +79,7 @@ export function ConnectWithDocusignButton({ orgId, onConnected }: ConnectWithDoc
 
   return (
     <div className="flex flex-col gap-2">
-      <PrimaryButton type="button" onClick={() => void onClick()} disabled={startMutation.isPending} data-testid="connect-with-docusign-button">
+      <PrimaryButton type="button" onClick={() => oneAtATime((done) => void start().finally(done))} disabled={startMutation.isPending} data-testid="connect-with-docusign-button">
         {startMutation.isPending ? t('settings:connectors.form.docusign.oauth.connecting') : t('settings:connectors.form.docusign.oauth.connectButton')}
       </PrimaryButton>
       {error && (

@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { afterAll, beforeAll, describe, it, expect } from 'vitest';
 import { BuiltinOpENUM } from '@kineticflux/shared-dto/components/data-mapper/builtin-op.enum';
 import { applyBuiltinInBrowser as apply } from './applyBuiltinInBrowser';
 
@@ -41,6 +41,29 @@ describe('applyBuiltinInBrowser parity', () => {
       .toBe('2026-05-03T00:00:00.000Z');
     expect(applyBuiltinInBrowser(BuiltinOpENUM.FORMAT_DATE, '2026-05-03T00:00:00Z', { format: 'YYYY-MM-DD' }))
       .toBe('2026-05-03');
+  });
+
+  describe.each(['America/New_York', 'Asia/Kolkata', 'UTC'])('a date without a time zone, for a person in %s', (zone) => {
+    const own = process.env.TZ;
+    beforeAll(() => { process.env.TZ = zone; });
+    afterAll(() => { if (own === undefined) delete process.env.TZ; else process.env.TZ = own; });
+
+    it.each([
+      ['2026-05-03T10:00', '2026-05-03T10:00:00.000Z'],
+      ['2026-05-03 23:00', '2026-05-03T23:00:00.000Z'],
+      ['2026-03-08T02:30:00.5', '2026-03-08T02:30:00.500Z'],
+      ['May 3, 2026', '2026-05-03T00:00:00.000Z'],
+      ['05/03/2026 10:00 PM', '2026-05-03T22:00:00.000Z'],
+      ['2026-05-03', '2026-05-03T00:00:00.000Z'],
+      ['2026-05-03T10:00:00+02:00', '2026-05-03T08:00:00.000Z'],
+      ['Sun, 03 May 2026 10:00:00 -0500', '2026-05-03T15:00:00.000Z'],
+      ['Sun May 03 2026 10:00:00 GMT+0200 (CEST)', '2026-05-03T08:00:00.000Z'],
+      ['May 3, 2026 10:00 EST', '2026-05-03T15:00:00.000Z'],
+    ])('%s is read in UTC, as the runner does', (text, utc) => {
+      if (zone !== 'UTC') expect(new Date(2026, 0, 1).getTimezoneOffset()).not.toBe(0);
+      expect(applyBuiltinInBrowser(BuiltinOpENUM.PARSE_DATE, text, undefined)).toBe(utc);
+      expect(applyBuiltinInBrowser(BuiltinOpENUM.FORMAT_DATE, text, { format: 'YYYY-MM-DD HH:mm' })).toBe(utc.slice(0, 16).replace('T', ' '));
+    });
   });
 
   it('PARSE_NUMBER NaN throws', () => {

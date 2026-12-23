@@ -49,8 +49,10 @@ export function useSetAgentSecretDelivery(orgId: string) {
   });
 }
 
+/** react-query keeps the answer of a mutation: call `reset()` when the code has been shown, and it is gone (`gcTime`). */
 export function useCreateEnrolmentCode(orgId: string) {
   return useMutation({
+    gcTime: 0,
     onError: shownByCaller,
     mutationFn: async (agentId: string) => (await client.post<AgentEnrolmentCode>(`${base(orgId)}/${encodeURIComponent(agentId)}/enrolment-code`)).data,
   });

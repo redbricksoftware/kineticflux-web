@@ -78,10 +78,15 @@ export interface CreateTierRateBody {
 /** PATCH /admin/token-svc/credit/tier-rates/:id request body; null takes the note away. */
 export type UpdateTierRateBody = Omit<CreateTierRateBody, 'tierKey' | 'version' | 'rateChangeNote'> & { rateChangeNote: string | null };
 
+/** A tier rate card that is not published. An older token-svc does not count its changes. */
+export type TierRateDraft = TierCreditRateDTO & { revision?: number };
+
 /** POST /admin/token-svc/credit/tier-rates/:id/publish args — mirrors token-svc's `PublishTierRateDTO` + the path param. */
 export interface PublishTierRateArgs {
   id: string;
   publishedBy: string;
+  /** That of the draft on the screen: 409 TIER_DRAFT_CHANGED, with the draft as it is now, when it has another one. */
+  expectedRevision?: number;
 }
 
 /** GET /admin/token-svc/credit/reconciliation query params. */
@@ -148,10 +153,10 @@ export function useSetPeg() {
 
 /** The tier rate cards that are not published yet, newest first. */
 export function useTierRateDrafts() {
-  return useQuery<TierCreditRateDTO[]>({
+  return useQuery<TierRateDraft[]>({
     queryKey: FLUX_TIER_RATE_DRAFTS_KEY,
     queryFn: async () =>
-      (await client.get<{ items: TierCreditRateDTO[] }>('/admin/token-svc/credit/tier-rates/drafts')).data.items,
+      (await client.get<{ items: TierRateDraft[] }>('/admin/token-svc/credit/tier-rates/drafts')).data.items,
   });
 }
 
@@ -163,21 +168,21 @@ function useReloadDrafts() {
 
 /** Create a DRAFT tier rate card. */
 export function useCreateTierRate() {
-  return useMutation<TierCreditRateDTO, unknown, CreateTierRateBody>({
+  return useMutation<TierRateDraft, unknown, CreateTierRateBody>({
     onError: shownByCaller,
     onSettled: useReloadDrafts(),
     mutationFn: async (body) =>
-      (await client.post<TierCreditRateDTO>('/admin/token-svc/credit/tier-rates', body)).data,
+      (await client.post<TierRateDraft>('/admin/token-svc/credit/tier-rates', body)).data,
   });
 }
 
 /** Change a DRAFT. Its tier and version stay: for others, delete it and make a new one. */
 export function useUpdateTierRateDraft() {
-  return useMutation<TierCreditRateDTO, unknown, { id: string; body: UpdateTierRateBody }>({
+  return useMutation<TierRateDraft, unknown, { id: string; body: UpdateTierRateBody }>({
     onError: shownByCaller,
     onSettled: useReloadDrafts(),
     mutationFn: async ({ id, body }) =>
-      (await client.patch<TierCreditRateDTO>(`/admin/token-svc/credit/tier-rates/${encodeURIComponent(id)}`, body)).data,
+      (await client.patch<TierRateDraft>(`/admin/token-svc/credit/tier-rates/${encodeURIComponent(id)}`, body)).data,
   });
 }
 
@@ -203,10 +208,11 @@ export function usePublishTierRate() {
   return useMutation<PublishTierRateResponseDTO, unknown, PublishTierRateArgs>({
     onError: shownByCaller,
     onSettled: useReloadDrafts(),
-    mutationFn: async ({ id, publishedBy }) =>
+    mutationFn: async ({ id, publishedBy, expectedRevision }) =>
       (
         await client.post<PublishTierRateResponseDTO>(`/admin/token-svc/credit/tier-rates/${id}/publish`, {
           publishedBy,
+          expectedRevision,
         })
       ).data,
     onSuccess: (_data, { id }) => {

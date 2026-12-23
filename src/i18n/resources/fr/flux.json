@@ -43,7 +43,8 @@
       "titleEdit": "Modifier le brouillon de {{tier}} {{version}}",
       "draftIsFixed": "Le niveau et la version d'un brouillon sont fixes.",
       "asNewVersion": "Créer une autre version",
-      "draftGone": "Ce brouillon n'existe plus. Enregistrez pour le recréer à partir de ce qui est à l'écran."
+      "draftGone": "Ce brouillon n'existe plus. Enregistrez pour le recréer à partir de ce qui est à l'écran.",
+      "draftReloaded": "Ce brouillon a été modifié entre-temps et rien n'a été publié. Ses nouvelles valeurs sont affichées : vérifiez-les, puis publiez à nouveau."
     },
     "margin": {
       "input": "Entrée",

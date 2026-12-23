@@ -206,8 +206,9 @@ describe('FluxPricingPage', () => {
   });
 
   it('enables Publish once useCreateTierRate() has saved a draft for a priced model', () => {
-    mockCreateTierRateMutate.mockImplementation((_body, opts: { onSuccess: (r: { id: string }) => void }) => {
+    mockCreateTierRateMutate.mockImplementation((_body, opts: { onSuccess: (r: { id: string }) => void; onSettled: () => void }) => {
       opts.onSuccess({ id: 'draft-1' });
+      opts.onSettled();
     });
     render(withProviders(<FluxPricingPage />));
     selectModel(OPUS_MODEL.slug);
@@ -234,11 +235,12 @@ describe('FluxPricingPage', () => {
   // assertions (readout shown, re-publish blocked, readout cleared on edit)
   // share one setup.
   function mockPublishHappyPath() {
-    mockCreateTierRateMutate.mockImplementation((_body, opts: { onSuccess: (r: { id: string }) => void }) => {
+    mockCreateTierRateMutate.mockImplementation((_body, opts: { onSuccess: (r: { id: string }) => void; onSettled: () => void }) => {
       opts.onSuccess({ id: 'draft-1' });
+      opts.onSettled();
     });
     mockPublishTierRateMutate.mockImplementation(
-      (_args: unknown, opts: { onSuccess: (r: unknown) => void }) => {
+      (_args: unknown, opts: { onSuccess: (r: unknown) => void; onSettled: () => void }) => {
         opts.onSuccess({
           rate: { id: 'draft-1', status: 'PUBLISHED' },
           marginReadout: {
@@ -248,6 +250,7 @@ describe('FluxPricingPage', () => {
             hasPrice: true,
           },
         });
+        opts.onSettled();
       },
     );
   }
@@ -302,8 +305,9 @@ describe('FluxPricingPage', () => {
   // the edited one.
   it('re-disables Publish when an authoring input changes after a draft is saved (no stale draft ships)', () => {
     mockCreateTierRateMutate.mockImplementation(
-      (_body: unknown, opts: { onSuccess: (r: { id: string }) => void }) => {
+      (_body: unknown, opts: { onSuccess: (r: { id: string }) => void; onSettled: () => void }) => {
         opts.onSuccess({ id: 'draft-1' });
+        opts.onSettled();
       },
     );
     render(withProviders(<FluxPricingPage />));
@@ -340,8 +344,9 @@ describe('FluxPricingPage', () => {
   it('keeps Publish disabled when no publisher is signed in, even after a draft is saved', () => {
     state.authUserId = null;
     mockCreateTierRateMutate.mockImplementation(
-      (_body: unknown, opts: { onSuccess: (r: { id: string }) => void }) => {
+      (_body: unknown, opts: { onSuccess: (r: { id: string }) => void; onSettled: () => void }) => {
         opts.onSuccess({ id: 'draft-1' });
+        opts.onSettled();
       },
     );
     render(withProviders(<FluxPricingPage />));
@@ -356,8 +361,9 @@ describe('FluxPricingPage', () => {
   // models.isError banner, and the ∞ blended-margin branch were never exercised.
   it('surfaces an alert Banner when saving a draft fails (onError path)', () => {
     mockCreateTierRateMutate.mockImplementation(
-      (_body: unknown, opts: { onError: (e: unknown) => void }) => {
+      (_body: unknown, opts: { onError: (e: unknown) => void; onSettled: () => void }) => {
         opts.onError(new Error('boom'));
+        opts.onSettled();
       },
     );
     render(withProviders(<FluxPricingPage />));
@@ -372,13 +378,15 @@ describe('FluxPricingPage', () => {
 
   it('surfaces an alert Banner when publishing fails (onError path)', () => {
     mockCreateTierRateMutate.mockImplementation(
-      (_body: unknown, opts: { onSuccess: (r: { id: string }) => void }) => {
+      (_body: unknown, opts: { onSuccess: (r: { id: string }) => void; onSettled: () => void }) => {
         opts.onSuccess({ id: 'draft-1' });
+        opts.onSettled();
       },
     );
     mockPublishTierRateMutate.mockImplementation(
-      (_args: unknown, opts: { onError: (e: unknown) => void }) => {
+      (_args: unknown, opts: { onError: (e: unknown) => void; onSettled: () => void }) => {
         opts.onError(new Error('boom'));
+        opts.onSettled();
       },
     );
     render(withProviders(<FluxPricingPage />));
