@@ -173,6 +173,10 @@ describe('previewMapping', () => {
         .toEqual({ output: { second: 'B', first: { sku: 'A' }, list: [undefined, { count: 5 }] }, diagnostics: [expect.objectContaining({ mappingId: '4', level: 'error' })] });
     });
 
+    it('finds nothing at a name in an array, or at an index in an object', () => {
+      expect(previewMapping(sample, cfg(map(['$.items.length', '$.count'], ['$.items[0][0]', '$.first']))).output).toEqual({});
+    });
+
     it.each([['$.n', 'a number'], ['$.s', 'a string'], ['$.no', 'empty'], ['$.missing', 'empty']])('refuses to write below what holds a value already: %s', (source, what) => {
       const out = previewMapping(sample, cfg(map([source, '$.a'], ['$.s', '$.a.b'])));
       expect(out.diagnostics).toEqual([{ mappingId: '2', level: 'error', message: `'$.a' is ${what} already, so nothing can be written to '$.a.b'` }]);

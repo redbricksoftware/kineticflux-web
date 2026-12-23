@@ -273,6 +273,20 @@ export function TierRateForm({ creditValueMicroCents }: TierRateFormProps) {
     return messageFor(err, t);
   }
 
+  /** What was typed stays, unlike on a refused publish: it is saved over the other change only if that is asked for once more. */
+  function saveProblem(err: unknown): string {
+    const now = currentDraftOf(err);
+    if (now === undefined) return draftProblem(err);
+    if (now === null) {
+      forgetDraft();
+      return t('pricing.form.draftGone');
+    }
+    const isPublished = now.status === 'PUBLISHED';
+    setDraft(isPublished ? null : { id: now.id, revision: now.revision, signature: '' });
+    setKeptSignature(null);
+    return t(isPublished ? 'errors:tierNotADraft' : 'pricing.form.draftNotSaved');
+  }
+
   function handleSaveDraft() {
     oneAtATime((done) => {
       setFormError(null);
@@ -288,7 +302,7 @@ export function TierRateForm({ creditValueMicroCents }: TierRateFormProps) {
       if (draft === null) createTierRate.mutate(body, { onSuccess, onError: (err) => setFormError(draftProblem(err)), onSettled: done });
       else {
         const { tierKey: _tierKey, version: _version, rateChangeNote: note, ...fields } = body;
-        updateDraft.mutate({ id: draft.id, body: { ...fields, rateChangeNote: note ?? null } }, { onSuccess, onError: (err) => setFormError(draftProblem(err)), onSettled: done });
+        updateDraft.mutate({ id: draft.id, body: { ...fields, rateChangeNote: note ?? null, expectedRevision: draft.revision } }, { onSuccess, onError: (err) => setFormError(saveProblem(err)), onSettled: done });
       }
     });
   }

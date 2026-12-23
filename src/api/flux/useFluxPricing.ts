@@ -76,7 +76,11 @@ export interface CreateTierRateBody {
 }
 
 /** PATCH /admin/token-svc/credit/tier-rates/:id request body; null takes the note away. */
-export type UpdateTierRateBody = Omit<CreateTierRateBody, 'tierKey' | 'version' | 'rateChangeNote'> & { rateChangeNote: string | null };
+export type UpdateTierRateBody = Omit<CreateTierRateBody, 'tierKey' | 'version' | 'rateChangeNote'> & {
+  rateChangeNote: string | null;
+  /** As in `PublishTierRateArgs`: nothing is saved over a draft that somebody else has changed. */
+  expectedRevision?: number;
+};
 
 /** A tier rate card that is not published. An older token-svc does not count its changes. */
 export type TierRateDraft = TierCreditRateDTO & { revision?: number };

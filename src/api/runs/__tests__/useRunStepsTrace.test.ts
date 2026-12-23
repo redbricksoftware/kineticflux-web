@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { VertexContentBlockEvent } from '@kineticflux/shared-dto/runs/runEvent.dto';
 import type React from 'react';
@@ -95,10 +95,27 @@ describe('useRunStepsTrace', () => {
     await waitFor(() => expect(result.current.status).toBe('replay'));
     expect(result.current.blocks.map(({ block }) => block)).toEqual([{ type: 'text-delta', text: 'hello' }, { type: 'text-delta', text: 'world' }]);
     expect(result.current.malformedLineCount).toBe(0);
-    // As text: a trace of one line would be read as JSON otherwise. With the signal, so that leaving the page ends it (W19).
-    expect(client.get).toHaveBeenCalledWith('/organizations/org-1/runs/run-1/step-trace', { signal: expect.any(AbortSignal), responseType: 'text' });
+    // Longer than svc takes at the most, not the 20 s of other requests. As text: a trace of one line would be read as JSON otherwise. With the signal, so that leaving the page ends it (W19).
+    expect(client.get).toHaveBeenCalledWith('/organizations/org-1/runs/run-1/step-trace', { signal: expect.any(AbortSignal), responseType: 'text', timeout: 310_000 });
     expect(fetchSpy).not.toHaveBeenCalled();
     fetchSpy.mockRestore();
+  });
+
+  it.each([[refuse(404), 'unavailable', 2], [linesOf(makeTextBlock('hello')), 'replay', 1]] as const)('asks again soon only when there was none, which may not be stored yet (%#)', async (answer, status, asked) => {
+    mockClientGet(answer);
+    const wrapper = makeWrapper();
+    const open = () => renderHook(() => useRunStepsTrace('org-1', 'run-1'), { wrapper });
+    const first = open();
+    await waitFor(() => expect(first.result.current.status).toBe(status));
+    first.unmount();
+    vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 11_000 });
+    try {
+      open();
+      await act(async () => { await new Promise((resolve) => setTimeout(resolve, 20)); });
+      expect(vi.mocked(client.get).mock.calls.filter(([url]) => url.endsWith('/step-trace'))).toHaveLength(asked);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('counts the lines that are no JSON', async () => {

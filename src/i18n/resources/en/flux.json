@@ -43,6 +43,7 @@
       "titleEdit": "Edit the draft of {{tier}} {{version}}",
       "draftIsFixed": "The tier and version of a draft are fixed.",
       "asNewVersion": "Make another version",
+      "draftNotSaved": "Somebody else has changed this draft meanwhile, so nothing was saved. Save again to replace their values with those on the screen, or open the draft from the list to see theirs.",
       "draftGone": "This draft no longer exists. Save to make it again from what is on the screen.",
       "draftReloaded": "This draft was changed meanwhile, and nothing was published. Its new values are shown: check them, then publish again."
     },

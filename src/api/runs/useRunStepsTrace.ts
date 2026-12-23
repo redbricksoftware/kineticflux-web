@@ -19,6 +19,9 @@ export interface StepsTraceResult {
   toggleShowAll: () => void;
 }
 
+/** For the whole download. svc breaks it off after 5 minutes. */
+const TRACE_TIMEOUT_MS = 310_000;
+
 type ReplayData = {
   blocks: VertexContentBlockEvent[];
   malformedLineCount: number;
@@ -72,12 +75,13 @@ export function useRunStepsTrace(
   const replayQuery = useQuery<ReplayData>({
     queryKey: ['runStepsTrace', orgId, flowRunId],
     enabled: Boolean(orgId && flowRunId) && !isActive,
-    staleTime: 15 * 60 * 1000, // the trace of a finished run does not change
+    // The trace of a finished run does not change, but it is stored a moment after the end of the run.
+    staleTime: ({ state }) => (state.data?.status === 'unavailable' ? 10_000 : 15 * 60_000),
     queryFn: async ({ signal }): Promise<ReplayData> => {
       // Through svc and not from the store: the content security policy of web allows no other origin.
       let text: string;
       try {
-        text = (await client.get<string>(`/organizations/${orgId}/runs/${flowRunId}/step-trace`, { signal, responseType: 'text' })).data;
+        text = (await client.get<string>(`/organizations/${orgId}/runs/${flowRunId}/step-trace`, { signal, responseType: 'text', timeout: TRACE_TIMEOUT_MS })).data;
       } catch (err) {
         // None was written, or it has expired.
         if (httpStatusOf(err) === 404) return { blocks: [], malformedLineCount: 0, status: 'unavailable' };

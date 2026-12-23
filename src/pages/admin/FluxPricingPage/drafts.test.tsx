@@ -96,6 +96,9 @@ describe('drafts of tier rates (web-032-02)', () => {
     expect(input()).toHaveValue(440);
     expect(screen.getByLabelText('Version')).toBeEnabled();
     expect(publish()).toBeDisabled();
+    // It is saved nowhere now, so it is not replaced without a question.
+    await click('Edit draft Deep 2.0');
+    expect(await screen.findByRole('dialog')).toHaveTextContent('Replace what is in the form?');
   });
 
   it('asks before it replaces what is not saved', async () => {
@@ -136,12 +139,17 @@ describe('drafts of tier rates (web-032-02)', () => {
     });
 
     it('is published with the revision that the save has made', async () => {
-      server.use(http.patch(`${RATES}/d-1`, async ({ request }) => HttpResponse.json({ ...row, ...((await request.json()) as object), revision: 8 })));
+      let answer = () => {};
+      server.use(http.patch(`${RATES}/d-1`, async ({ request }) => {
+        await new Promise<void>((resolve) => { answer = resolve; });
+        return HttpResponse.json({ ...row, ...((await request.json()) as object), revision: 8 });
+      }));
       answerPublish(() => refuse(500));
       show();
       await click('Edit draft Deep 1.0');
       await click('Save draft');
-      await waitFor(() => expect(publish()).toBeEnabled());
+      await waitFor(() => expect(publish()).toBeDisabled()); // although the form shows what is saved
+      await waitFor(() => { answer(); expect(publish()).toBeEnabled(); });
       await userEvent.click(publish());
       await waitFor(() => expect(publishBodies).toEqual([{ publishedBy: 'u-1', expectedRevision: 8 }]));
     });
@@ -157,6 +165,79 @@ describe('drafts of tier rates (web-032-02)', () => {
       expect(await screen.findByText(text)).toBeInTheDocument();
       expect(publish()).toBeDisabled();
       expect(screen.getByLabelText('Version')).toBeEnabled();
+    });
+
+    it('says it when it is published already, and offers no second try', async () => {
+      answerPublish(() => refuse(409, 'TIER_NOT_A_DRAFT'));
+      show();
+      await click('Edit draft Deep 1.0');
+      await userEvent.click(publish());
+      expect(await screen.findByText(/published already and cannot be changed/)).toBeInTheDocument();
+      expect(publish()).toBeDisabled();
+    });
+
+    describe('is not saved over it (928-02)', () => {
+      const saves: { inPerCredit: number; expectedRevision?: number }[] = [];
+      const answerSave = (current: object | null) => {
+        saves.length = 0;
+        server.use(http.patch(`${RATES}/d-1`, async ({ request }) => {
+          const body = (await request.json()) as (typeof saves)[number];
+          saves.push(body);
+          return saves.length === 1 ? changed(current) : HttpResponse.json({ ...row, ...body, revision: 5 });
+        }));
+      };
+      const typeAndSave = async () => {
+        show();
+        await click('Edit draft Deep 1.0');
+        fireEvent.change(input(), { target: { value: '451' } });
+        await click('Save draft');
+      };
+
+      it('but only when that is asked for once more, and what was typed stays', async () => {
+        answerSave({ ...row, inPerCredit: 999, revision: 4 });
+        await typeAndSave();
+        expect(await screen.findByText(/Somebody else has changed this draft meanwhile, so nothing was saved/)).toBeInTheDocument();
+        expect(input()).toHaveValue(451);
+        expect(publish()).toBeDisabled();
+        await click('Save draft');
+        await waitFor(() => expect(publish()).toBeEnabled());
+        expect(saves).toEqual([3, 4].map((expectedRevision) => expect.objectContaining({ inPerCredit: 451, expectedRevision }) as unknown));
+      });
+
+      it('and their values are opened from the list only after a question', async () => {
+        answerSave({ ...row, inPerCredit: 999, revision: 4 });
+        await typeAndSave();
+        await screen.findByText(/nothing was saved/);
+        await click('Edit draft Deep 1.0');
+        expect(await screen.findByRole('dialog')).toHaveTextContent('Replace what is in the form?');
+      });
+
+      it.each([
+        ['deleted', null, /no longer exists/],
+        ['published', { ...row, status: 'PUBLISHED', revision: 4 }, /published already and cannot be changed/],
+      ])('and one that is %s can be saved as a new one', async (_what, current, text) => {
+        answerSave(current);
+        await typeAndSave();
+        expect(await screen.findByText(text)).toBeInTheDocument();
+        expect(input()).toHaveValue(451);
+        expect(screen.getByLabelText('Version')).toBeEnabled();
+      });
+    });
+
+    it('locks the form until a publish is answered', async () => {
+      let answer = () => {};
+      server.use(http.post(`${RATES}/d-1/publish`, async () => {
+        await new Promise<void>((resolve) => { answer = resolve; });
+        return refuse(500);
+      }));
+      show();
+      await click('Edit draft Deep 1.0');
+      await userEvent.click(publish());
+      await waitFor(() => expect(input()).toBeDisabled());
+      for (const name of ['Edit draft Deep 2.0', 'Delete draft Deep 1.0', 'Make another version', 'Save draft', /^Publish/]) expect(screen.getByRole('button', { name })).toBeDisabled();
+      answer();
+      await waitFor(() => expect(publish()).toBeEnabled());
+      expect(input()).toBeEnabled();
     });
 
     it('with an older token-svc it is published after it was saved or opened again', async () => {

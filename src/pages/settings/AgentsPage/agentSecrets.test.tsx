@@ -129,6 +129,24 @@ describe('the key of an agent (D16)', () => {
     expect(document.body).not.toHaveTextContent(CODE);
   });
 
+  it('waits for the answer, and can be asked for again after a refusal', async () => {
+    let answer = () => {};
+    let asked = 0;
+    server.use(http.post(`${ALL}/a-1/enrolment-code`, async () => {
+      asked += 1;
+      await new Promise<void>((resolve) => { answer = resolve; });
+      return HttpResponse.json({ message: 'x' }, { status: 503 });
+    }));
+    show();
+    for (const times of [1, 2]) {
+      await click('Replace key');
+      await waitFor(() => expect(asked).toBe(times));
+      expect(screen.getByRole('button', { name: 'Replace key' })).toBeDisabled();
+      answer();
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Replace key' })).toBeEnabled());
+    }
+  });
+
   it('says that only an active agent can enrol one', async () => {
     agents = [{ ...agent, keyFingerprint: null }];
     server.use(http.post(`${ALL}/a-1/enrolment-code`, () => HttpResponse.json({ message: 'Only an active agent can be enrolled.' }, { status: 409 })));

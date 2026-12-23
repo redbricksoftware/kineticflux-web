@@ -211,6 +211,20 @@ describe('the signing secret of a trigger (web-922-01)', () => {
         expect(screen.queryByText(/needs a new trigger step/)).toBeNull();
       });
 
+      it('is asked for again while one can still come', async () => {
+        vi.useFakeTimers({ shouldAdvanceTime: true });
+        try {
+          answer({ awaitsSecret: false, takesTokens: true, handshakes: [] });
+          show(stored);
+          expect(await screen.findByText(/No token has arrived yet/)).toBeInTheDocument();
+          answer({ awaitsSecret: false, takesTokens: true, handshakes: [{ token: TOKENS[0], receivedAt: '2026-12-23T10:00:00.000Z' }] });
+          await act(() => vi.advanceTimersByTimeAsync(5_000));
+          expect(await tokenField(TOKENS[0]!)).toHaveValue(TOKENS[0]);
+        } finally {
+          vi.useRealTimers();
+        }
+      });
+
       it.each([['by an event', { awaitsSecret: false, takesTokens: false, handshakes: [] }], ['on an older svc', { awaitsSecret: false, handshakes: [] }]])('is over %s', async (_how, body) => {
         answer(body);
         show(stored);
