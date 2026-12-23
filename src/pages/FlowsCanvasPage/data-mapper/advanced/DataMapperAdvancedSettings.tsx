@@ -74,16 +74,6 @@ export function DataMapperAdvancedSettings({ value, onChange, onClose, readOnly 
             )}
           </Setting>
         )}
-
-        <Setting label={t('dataMapper.advanced.cacheMode.label')} hint={t('dataMapper.advanced.cacheMode.hint')}>
-          <Select
-            value={value.cacheMode}
-            onChange={e => set('cacheMode', e.target.value as 'always' | 'byHash')}
-          >
-            <option value="always">{t('dataMapper.advanced.cacheMode.always')}</option>
-            <option value="byHash">{t('dataMapper.advanced.cacheMode.byHash')}</option>
-          </Select>
-        </Setting>
       </fieldset>
     </aside>
   );

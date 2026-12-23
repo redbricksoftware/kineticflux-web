@@ -181,6 +181,16 @@ describe('previewMapping', () => {
     expect(out.diagnostics).toEqual([expect.objectContaining({ mappingId: 'ai', level: 'info' })]);
   });
 
+  it('writes into a copy of an object that comes from the sample, as a run does (runner-009-05)', () => {
+    const record = { person: { name: 'Ann', home: { city: 'Rome' } } };
+    const out = previewMapping(record, cfg([
+      { id: '1', scope: '$', sourcePath: '$.person', targetPath: '$.who', transforms: [] },
+      { id: '2', scope: '$', sourcePath: '$.person.name', targetPath: '$.who.home.owner', transforms: [] },
+    ]));
+    expect(out.output).toEqual({ who: { name: 'Ann', home: { city: 'Rome', owner: 'Ann' } } });
+    expect(record).toEqual({ person: { name: 'Ann', home: { city: 'Rome' } } });
+  });
+
   it('leaves out only the field whose regular expression has no result yet, or none at all (web-040-05)', () => {
     const regex = { kind: 'builtin' as const, op: BuiltinOpENUM.REGEX_REPLACE, args: { pattern: '(a+)+$', replacement: '' } };
     const config = cfg([

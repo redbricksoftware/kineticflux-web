@@ -159,15 +159,12 @@ function writePath(target: Record<string, unknown>, path: string, value: unknown
   let cur: Record<string, unknown> = target;
   for (let i = 0; i < segs.length - 1; i++) {
     const s = segs[i]!;
-    // Only descend into a plain own object; otherwise create a fresh
-    // prototype-less intermediate so a colliding inherited key can't be reached.
-    if (
-      !Object.prototype.hasOwnProperty.call(cur, s) ||
-      typeof cur[s] !== 'object' ||
-      cur[s] === null
-    ) {
-      cur[s] = {};
-    }
+    // Only descend into an own object; otherwise create a fresh intermediate, so
+    // that a colliding inherited key can't be reached. An object that is there can
+    // be the sample's own, which must not change: what is written into is a copy.
+    const child = Object.prototype.hasOwnProperty.call(cur, s) ? cur[s] : undefined;
+    if (typeof child !== 'object' || child === null) cur[s] = {};
+    else cur[s] = Array.isArray(child) ? [...(child as unknown[])] : { ...child };
     cur = cur[s] as Record<string, unknown>;
   }
   cur[segs[segs.length - 1]!] = value;
