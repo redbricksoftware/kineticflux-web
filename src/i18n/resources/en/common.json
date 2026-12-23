@@ -20,6 +20,7 @@
   "status.loading": "Loading…",
   "queryState.error": "Something went wrong loading this view.",
   "queryState.refused": "You may not see this any more, or it no longer exists.",
+  "queryState.refusedWithWork": "You can no longer open this: your access has ended, or it was deleted. What you entered is still here, but it can't be saved. If you get access again, choose Retry before you leave this page.",
   "queryState.refreshFailed": "The latest data couldn't be loaded. What you see was loaded earlier.",
   "queryState.loadMore": "Load more",
   "queryState.loadMoreFailed": "The next rows couldn't be loaded.",

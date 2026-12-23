@@ -23,6 +23,8 @@ import {
   Heading,
   Text,
   RefreshFailed,
+  EditsOf,
+  UnsavedWork,
 } from '@/components/ui';
 
 export function AdminQuoteDetailPage() {
@@ -95,6 +97,7 @@ export function AdminQuoteDetailPage() {
   return (
     <div className="p-6 max-w-3xl">
       <RefreshFailed query={query} />
+      <UnsavedWork active={adminNotes !== (quote.adminNotes ?? '')} />
       <PageHeader title={quote.headlineSummary} />
       <Text className="mb-1">
         {t('quotes.detail.status')} <strong>{t(`quoteStatus.${quote.status}`)}</strong>
@@ -150,14 +153,16 @@ export function AdminQuoteDetailPage() {
           rows={4}
         />
       </Field>
-      <SaveButton
-        type="button"
-        className="mt-2"
-        onClick={saveAdminNotes}
-        disabled={saving}
-      >
-        {saving ? t('quotes.detail.saving') : t('quotes.detail.saveAdminNotes')}
-      </SaveButton>
+      <EditsOf query={query}>
+        <SaveButton
+          type="button"
+          className="mt-2"
+          onClick={saveAdminNotes}
+          disabled={saving}
+        >
+          {saving ? t('quotes.detail.saving') : t('quotes.detail.saveAdminNotes')}
+        </SaveButton>
+      </EditsOf>
     </div>
   );
 }

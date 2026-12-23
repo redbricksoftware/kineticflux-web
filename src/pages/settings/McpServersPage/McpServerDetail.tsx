@@ -15,6 +15,7 @@ import {
   LoadFailed,
   RefreshFailed,
   LoadingState,
+  EditsOf,
 } from '@/components/ui';
 import { useAuthStore } from '@/auth/authStore';
 import { useActiveOrgId } from '@/auth/useActiveOrgId';
@@ -167,7 +168,7 @@ export function McpServerDetail() {
         </TabList>
         <TabPanels>
           <TabPanel>
-            <FlowsTab orgId={orgId} server={server} canManage={canManage} />
+            <EditsOf query={query}><FlowsTab orgId={orgId} server={server} canManage={canManage} /></EditsOf>
           </TabPanel>
           <TabPanel>
             <ClientsTab orgId={orgId} server={server} canManage={canManage} />
@@ -176,7 +177,7 @@ export function McpServerDetail() {
             <ConnectionTab server={server} />
           </TabPanel>
           <TabPanel>
-            <SettingsTab orgId={orgId} server={server} canManage={canManage} />
+            <EditsOf query={query}><SettingsTab orgId={orgId} server={server} canManage={canManage} /></EditsOf>
           </TabPanel>
         </TabPanels>
       </Tabs>

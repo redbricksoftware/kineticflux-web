@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { Link, Route, Routes } from 'react-router';
@@ -252,5 +252,15 @@ describe('the review of a community template (svc-107-02)', () => {
     show();
     expect(await screen.findByRole('row', { name: 'Icon bolt cloud' })).toBeInTheDocument();
     expect(screen.getByRole('row', { name: 'Color — from-red' })).toBeInTheDocument();
+  });
+
+  it.each([404, 500])('keeps the reason for a rejection that is being typed after a %i (web-924-05)', async (status) => {
+    svcHas([first]);
+    const { queryClient } = show();
+    await userEvent.click(await screen.findByRole('button', { name: /^reject/i }));
+    await userEvent.type(await screen.findByRole('textbox'), 'Has an email address');
+    server.use(http.get('*/admin/templates/review/t1', () => new HttpResponse(null, { status })));
+    await act(() => queryClient.refetchQueries());
+    expect(screen.getByRole('textbox')).toHaveValue('Has an email address');
   });
 });

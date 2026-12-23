@@ -12,6 +12,7 @@ import {
   SecondaryButton,
   StatusBadge,
   Text,
+  UnsavedWork,
 } from '@/components/ui';
 import { formatDate } from '@/i18n/formatters';
 
@@ -148,6 +149,7 @@ export function ConnectorAppCard({
         </div>
       </div>
 
+      <UnsavedWork active={dirty} />
       <div className="mt-4 grid gap-4 sm:grid-cols-2">
         <Field>
           <Label htmlFor={`client-id-${vendor}`}>{t('connectorApps.clientIdLabel')}</Label>

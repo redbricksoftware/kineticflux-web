@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { DndContext, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core';
 import { SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy } from '@dnd-kit/sortable';
-import { Dialog, DialogDescription, DialogTitle } from '@/components/ui';
+import { Dialog, DialogDescription, DialogTitle, UnsavedWork, RefusedBanner } from '@/components/ui';
 import { FlowTodoKindENUM } from '@kineticflux/shared-dto/enums/flowTodoKind.enum';
 import type { FlowTodoItemRead } from '@/api/flow-todos';
 import { useFlowTodos } from '@/api/flow-todos/useFlowTodos';
@@ -36,6 +36,8 @@ export function FlowTodosModal({ open, onClose, orgId, flowId, canEdit }: FlowTo
   if (!open) return null;
   return (
     <Dialog open={open} onClose={onClose} size="5xl">
+      <UnsavedWork />
+      <RefusedBanner />
       <DialogTitle className="sr-only">{t('todos.modalTitle')}</DialogTitle>
       <DialogDescription className="sr-only">{t('todos.modalDescription')}</DialogDescription>
       <div className="flex h-[80vh] flex-col overflow-hidden p-0">

@@ -11,7 +11,7 @@ import {
 } from '@xyflow/react';
 import { X } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { DangerConfirmDialog, EmptyState, IconButton, LoadFailed, RefreshFailed, RetryBanner, SecondaryButton } from '@/components/ui';
+import { DangerConfirmDialog, EmptyState, IconButton, LoadFailed, RefreshFailed, SecondaryButton } from '@/components/ui';
 import { InputTypeENUM } from '@kineticflux/shared-dto/enums/index';
 import { COMPONENT_NODE_TYPE } from '@kineticflux/shared-dto/components/component-node.dto';
 import { PermissionENUM, FlowEdgeKindENUM } from '@kineticflux/shared-dto/enums/index';
@@ -47,7 +47,8 @@ import { countLoopBodyVertices, missingLoopPartners } from './loopHelpers';
 import { applyUpstreamFlipOnConnect } from './data-mapper/applyUpstreamFlipOnConnect';
 import { applyUpstreamFlipOnLoad } from './data-mapper/applyUpstreamFlipOnLoad';
 import { reportError } from '@/lib/reportError';
-import { httpStatusOf, invalidSecretRefIdsOf, refusalReasonOf } from '@/lib/httpError';
+import { httpStatusOf, invalidSecretRefIdsOf, isRefusal, refusalReasonOf } from '@/lib/httpError';
+import { useUnsavedWork } from '@/lib/unsavedWork';
 import { normalizeFlowForSave } from './normalizeFlowForSave';
 import { formatValidationError } from '@/lib/saveErrors';
 import { stepNames } from '@/lib/stepNames';
@@ -145,12 +146,10 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
     setDirty(isMigrated);
     setHasOwnEdits(false);
   }, [setDirty]);
-  // The flow that is, or was, on the canvas: this component stays when the address names another one.
-  const [shownFlowId, setShownFlowId] = useState<string>();
-  if (flow && shownFlowId !== flowId) setShownFlowId(flowId);
-  // svc no longer gives this flow to this person (web-924-05), but what they did since the last save
-  // is their own. It stays, for a refusal can pass, and nothing can be done with it until then.
-  const isRefusedWithEdits = hasOwnEdits && !flow && shownFlowId === flowId;
+  // svc no longer gives this flow to this person (web-924-05). It is still here because of what they did
+  // since the last save, which is their own; nothing can be done with it until the refusal passes.
+  useUnsavedWork(hasOwnEdits);
+  const isRefusedWithEdits = !!flow && isRefusal(error);
 
   const canEdit = !isRefusedWithEdits && hasPermission(organizationId, PermissionENUM.FLOW_EDIT);
   const canExecute = !isRefusedWithEdits && hasPermission(organizationId, PermissionENUM.FLOW_EXECUTE);
@@ -894,11 +893,11 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
     [nodes, edges],
   );
 
-  if (isLoading && !isRefusedWithEdits) return <div className="p-4 text-sm text-muted-foreground">{t('canvas.loading')}</div>;
+  if (isLoading) return <div className="p-4 text-sm text-muted-foreground">{t('canvas.loading')}</div>;
   // A flow on the canvas, with what was typed since, stays in an outage (web-920-01). One that this
   // person may not see any more, or that is gone, does not, unless there are
   // unsaved changes: the query has no data then (web-924-05).
-  if (error && !flow && !isRefusedWithEdits) {
+  if (error && !flow) {
     // A 404 is the ordinary case — a deleted flow, a stale bookmark, or a link
     // to another org's flow (svc scopes every read by :orgId, so a foreign id
     // is simply not found). The QA sweep hit exactly that and got no state at
@@ -971,13 +970,9 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
             </div>
           )}
 
-          {(error || isRefusedWithEdits) && (
+          {error && !isRefusedWithEdits && (
             <div className={cn('absolute left-1/2 z-30 w-max max-w-[90%] -translate-x-1/2 rounded-lg bg-bg shadow', isLockedByOther ? 'top-28' : 'top-16')}>
-              {isRefusedWithEdits ? (
-                <RetryBanner query={flowQuery}>{t('canvas.refusedWithEdits')}</RetryBanner>
-              ) : (
-                <RefreshFailed query={flowQuery}>{t('canvas.reloadFailed')}</RefreshFailed>
-              )}
+              <RefreshFailed query={flowQuery}>{t('canvas.reloadFailed')}</RefreshFailed>
             </div>
           )}
 

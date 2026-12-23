@@ -1,6 +1,7 @@
-import { forwardRef } from 'react'
+import { forwardRef, useContext } from 'react'
 import type { AnchorHTMLAttributes, ButtonHTMLAttributes } from 'react'
 import { Button as CatalystButton } from '@/components/catalyst/button'
+import { SavingRefusedContext } from './saving-refused'
 
 // Full prop type of the CatalystButton component (includes discriminated union).
 type CatalystButtonAllProps = React.ComponentPropsWithRef<typeof CatalystButton>
@@ -34,10 +35,11 @@ export const PrimaryButton = forwardRef<HTMLElement, IntentButtonProps>(function
 })
 
 export const SaveButton = forwardRef<HTMLElement, IntentButtonProps>(function SaveButton(
-  { type = 'submit', ...props },
+  { type = 'submit', disabled, ...props },
   ref,
 ) {
-  const p = { ...props, type, color: 'green' } as SolidProps
+  const isRefused = useContext(SavingRefusedContext)
+  const p = { ...props, type, disabled: disabled || isRefused, color: 'green' } as SolidProps
   return <CatalystButton ref={ref} {...p} />
 })
 

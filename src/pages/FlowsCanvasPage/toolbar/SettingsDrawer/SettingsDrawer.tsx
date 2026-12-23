@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Dialog, DialogTitle, DialogBody } from '@/components/ui';
+import { Dialog, DialogTitle, DialogBody, UnsavedWork, RefusedBanner } from '@/components/ui';
 import { Tabs, TabList, Tab, TabPanels, TabPanel } from '@/components/ui';
 import type { FlowGraph } from '@kineticflux/shared-dto/runs/flow.entity';
 import { InfoTab } from './tabs/InfoTab';
@@ -59,6 +59,8 @@ export function SettingsDrawer(props: SettingsDrawerProps) {
 
   return (
     <Dialog open={open} onClose={onClose} size="lg">
+      <UnsavedWork />
+      <RefusedBanner />
       <DialogTitle>{t('settings.title')}</DialogTitle>
       <DialogBody className="p-0 flex flex-col min-h-0">
         <Tabs selectedIndex={activeIdx} onChange={setActiveIdx} className="flex flex-1 flex-col min-h-0">

@@ -20,6 +20,9 @@ import {
   Switch,
   Banner,
   Text,
+  EditsOf,
+  UnsavedWork,
+  RefreshFailed,
 } from '@/components/ui';
 import { TierBadge } from '@/components/common/TierBadge';
 
@@ -55,26 +58,20 @@ export function TierPolicyPage() {
   // during render and sync local state in one shot when it changes, instead
   // of a useEffect + setState (flagged by react-hooks/set-state-in-effect).
   // https://react.dev/learn/you-might-not-need-an-effect#adjusting-some-state-when-a-prop-changes
-  // The sentinel is a literal `0`, NOT derived from `cfg.dataUpdatedAt` at
-  // mount — react-query's `dataUpdatedAt` starts at 0 before the first fetch
-  // but can already be a real (non-zero) cached timestamp on mount if this
-  // query was warm from a prior navigation. Seeding the sentinel from
-  // `cfg.dataUpdatedAt` itself would make that warm-cache case equal its own
-  // starting value and skip the very sync it's meant to trigger.
-  const [prevDataUpdatedAt, setPrevDataUpdatedAt] = useState(0);
-  if (cfg.dataUpdatedAt !== prevDataUpdatedAt) {
-    setPrevDataUpdatedAt(cfg.dataUpdatedAt);
-    if (cfg.data) {
-      setAllowlist(new Set(cfg.data.providerAllowlist));
-      setAllowAll(cfg.data.providerAllowlist.length === 0);
-      setDisclosure(cfg.data.modelDisclosure);
-    }
+  // By reference, which react-query keeps while the answer is the same: a reload that brings nothing new
+  // must not take away what was changed here. It starts undefined, so that cached data is shown too.
+  const [syncedConfig, setSyncedConfig] = useState<typeof cfg.data>(undefined);
+  if (cfg.data && cfg.data !== syncedConfig) {
+    setSyncedConfig(cfg.data);
+    setAllowlist(new Set(cfg.data.providerAllowlist));
+    setAllowAll(cfg.data.providerAllowlist.length === 0);
+    setDisclosure(cfg.data.modelDisclosure);
   }
 
   if (cfg.isPending || llms.isLoading) {
     return <LoadingState label={t('state.loading')} />;
   }
-  if (cfg.isError) {
+  if (!cfg.data) {
     return (
       <ErrorState
         title={t('state.networkError')}
@@ -132,7 +129,9 @@ export function TierPolicyPage() {
 
   return (
     <div className="max-w-3xl space-y-8">
+      <UnsavedWork active={!isUnchanged} />
       <PageHeader title={t('tierPolicy.title')} description={t('tierPolicy.description')} />
+      <RefreshFailed query={cfg} />
 
       <Section title={t('tierPolicy.providers.title')}>
         <Text className="mb-3">{t('tierPolicy.providers.subtitle')}</Text>
@@ -212,13 +211,15 @@ export function TierPolicyPage() {
       )}
 
       <div className="flex items-center gap-2">
-        <SaveButton
-          type="button"
-          disabled={belowMinimum || isUnchanged || update.isPending || !allowlist}
-          onClick={() => void handleSave()}
-        >
-          {t('tierPolicy.save')}
-        </SaveButton>
+        <EditsOf query={cfg}>
+          <SaveButton
+            type="button"
+            disabled={belowMinimum || isUnchanged || update.isPending || !allowlist}
+            onClick={() => void handleSave()}
+          >
+            {t('tierPolicy.save')}
+          </SaveButton>
+        </EditsOf>
       </div>
     </div>
   );

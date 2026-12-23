@@ -19,6 +19,7 @@ import {
   Label,
   Banner,
   ErrorMessage,
+  UnsavedWork,
 } from '@/components/ui';
 
 interface Props {
@@ -115,6 +116,7 @@ export function OrgKeyForm({ initial, onSubmit, isPending = false }: Props) {
       }}
       className="space-y-4"
     >
+      <UnsavedWork active={dirty} />
       {!initial.hasApiKey && !isOllama && (
         <Banner intent="warning">
           {t('assist.orgConfig.form.noKeyWarning')}

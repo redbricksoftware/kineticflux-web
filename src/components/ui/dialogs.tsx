@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { Dialog, DialogTitle, DialogDescription, DialogBody, DialogActions } from '@/components/catalyst/dialog'
+import { RefusedBanner, UnsavedWork } from './unsaved-work'
 import { CancelButton, PrimaryButton, DeleteButton } from './buttons'
 
 interface ConfirmDialogProps {
@@ -67,6 +68,8 @@ export function FormDialog({
     <Dialog open={open} onClose={onClose} size={size}>
       <DialogTitle>{title}</DialogTitle>
       {description ? <DialogDescription>{description}</DialogDescription> : null}
+      <UnsavedWork />
+      <RefusedBanner />
       <DialogBody>{children}</DialogBody>
       <DialogActions>{footer}</DialogActions>
     </Dialog>

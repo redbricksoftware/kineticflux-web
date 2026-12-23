@@ -166,7 +166,6 @@
   "canvas.loading": "Cargando flujo…",
   "canvas.failedToLoad": "Error al cargar el flujo.",
   "canvas.reloadFailed": "No se pudo volver a cargar el flujo. Lo que ves, con tus cambios, sigue aquí.",
-  "canvas.refusedWithEdits": "Ya no puedes abrir este flujo: tu acceso terminó o se eliminó el flujo. Tus cambios sin guardar siguen aquí, pero no se puede guardar nada. Si recuperas el acceso, elige Reintentar antes de salir de esta página.",
   "canvas.notFound.title": "Este flujo no está disponible",
   "canvas.notFound.body": "Puede que se haya eliminado, o el enlace apunta a un flujo de otra organización.",
   "canvas.notFound.backToFlows": "Volver a los flujos",

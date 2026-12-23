@@ -13,6 +13,7 @@ import { ElevationConfirmDialog } from './ElevationConfirmDialog';
 import { AppWideConsentGate } from './AppWideConsentGate';
 import { useTheme } from '@/hooks/useTheme';
 import { LoadingState } from '@/components/ui/page';
+import { RefusedBanner } from '@/components/ui/unsaved-work';
 
 export function AppShell() {
   useTheme();
@@ -33,6 +34,7 @@ export function AppShell() {
         <OfflineBanner />
         <ImpersonationBanner />
         <VaultLockBanner />
+        <RefusedBanner />
         <div className="flex min-h-0 flex-1">
           <Sidebar />
           <main className="flex-1 overflow-auto bg-bg">

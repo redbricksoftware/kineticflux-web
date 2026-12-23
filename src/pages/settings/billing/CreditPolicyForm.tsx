@@ -22,6 +22,8 @@ import {
   LoadingState,
   ErrorState,
   SecondaryButton,
+  EditsOf,
+  UnsavedWork,
 } from '@/components/ui';
 
 export interface CreditPolicyFormProps {
@@ -63,7 +65,7 @@ export function CreditPolicyForm({ orgId }: CreditPolicyFormProps) {
   const isPlatformAdmin = hasPermission(orgId, PermissionENUM.PLATFORM_ADMIN);
   const canManageThresholds = isPlatformAdmin || hasPermission(orgId, PermissionENUM.ORG_BUDGET_MANAGE);
 
-  const { data, isLoading, isError, refetch } = useCreditPolicy(orgId);
+  const { data, isLoading, isError, error, refetch } = useCreditPolicy(orgId);
   const update = useUpdateCreditPolicy(orgId);
   const pushAlert = useAlertStore((s) => s.push);
 
@@ -73,7 +75,7 @@ export function CreditPolicyForm({ orgId }: CreditPolicyFormProps) {
     reset,
     setError,
     clearErrors,
-    formState: { errors },
+    formState: { errors, isDirty },
   } = useForm<FormValues>({ defaultValues: emptyValues });
 
   useEffect(() => {
@@ -154,6 +156,7 @@ export function CreditPolicyForm({ orgId }: CreditPolicyFormProps) {
 
   return (
     <Section title={t('settings:credits.policy.title')}>
+      <UnsavedWork active={isDirty} />
       <Text className="mb-3">{t('settings:credits.policy.subtitle')}</Text>
       {!isPlatformAdmin && (
         <Text className="mb-3 text-xs text-zinc-500 dark:text-zinc-400">
@@ -246,7 +249,7 @@ export function CreditPolicyForm({ orgId }: CreditPolicyFormProps) {
 
         {canManageThresholds && (
           <div className="flex items-center gap-2">
-            <SaveButton disabled={update.isPending}>{t('settings:credits.policy.save')}</SaveButton>
+            <EditsOf query={{ error }}><SaveButton disabled={update.isPending}>{t('settings:credits.policy.save')}</SaveButton></EditsOf>
             {update.isSuccess && (
               <span className="text-xs text-green-600 dark:text-green-400">
                 {t('settings:credits.policy.saved')}

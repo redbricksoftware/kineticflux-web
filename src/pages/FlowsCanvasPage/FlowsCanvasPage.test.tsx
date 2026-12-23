@@ -20,6 +20,7 @@ import type { InputDefinitionDTO } from '@kineticflux/shared-dto/components/comp
 import type * as CanvasHelpers from './canvasHelpers';
 import { makeAxiosError } from '@/test/makeAxiosError';
 import { newQueryCache } from '@/api/queryClient';
+import { RefusedBanner } from '@/components/ui/unsaved-work';
 import { markReseedIntent, resetReseedIntents } from '@/lib/canvasReseedIntent';
 
 // ------------------------------------------------------------------
@@ -1663,12 +1664,13 @@ describe('FlowsCanvasPage', () => {
     const RELOAD_FAILED = "The flow couldn't be loaded again. What you see, with your changes, is still here.";
     const version = (id: string, nodes: unknown[]) => ({ ...flowWithNode, draftVersionId: id, draftVersion: { flowVersionId: id, versionNumber: 2, data: { nodes, edges: [], viewport: { x: 0, y: 0, zoom: 1 } } } });
 
-    const load = async (flow: unknown = flowWithNode) => {
-      setPermissions(['FLOW_EDIT']);
+    const load = async (flow: unknown = flowWithNode, permissions = ['FLOW_EDIT']) => {
+      setPermissions(permissions);
       getFlowMock.mockResolvedValue(flow);
       const qc = new QueryClient({ queryCache: newQueryCache(), defaultOptions: { queries: { retry: false } } });
       render(
         <QueryClientProvider client={qc}>
+          <RefusedBanner />
           <MemoryRouter initialEntries={['/flows/f']}>
             <Routes>
               <Route path="/flows/:id" element={<FlowsCanvasPage />} />
@@ -1720,18 +1722,17 @@ describe('FlowsCanvasPage', () => {
     });
 
     describe('with unsaved changes, after a refusal', () => {
-      const REFUSED = /You can no longer open this flow.*Your unsaved changes are still here, but nothing can be saved/;
+      const REFUSED = /You can no longer open this.*What you entered is still here, but it can't be saved/;
       const refused = async (status: number) => {
         const { reload } = await load();
         await edit(2);
         getFlowMock.mockRejectedValue(makeAxiosError(status));
         await reload();
         await screen.findByText(REFUSED);
-        return reload;
       };
 
       it.each([403, 404])('says so after a %i, and keeps the canvas, on which nothing can be changed or saved', async (status) => {
-        const reload = await refused(status);
+        await refused(status);
         const canvas = screen.getByTestId('react-flow');
         expect(screen.getAllByTestId(/^mock-node-/)).toHaveLength(2);
         expect(screen.queryByTestId('save-button')).not.toBeInTheDocument();
@@ -1740,19 +1741,18 @@ describe('FlowsCanvasPage', () => {
         expect(updateFlowMutateAsync).not.toHaveBeenCalled();
         expect(window.dispatchEvent(new Event('beforeunload', { cancelable: true }))).toBe(false);
 
-        // While it is asked for again there is neither data nor an error.
         let answer!: (error: unknown) => void;
         getFlowMock.mockReturnValue(new Promise((_, reject) => { answer = reject; }));
-        const asked = reload();
+        fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
         await waitFor(() => expect(screen.getByRole('button', { name: /retry/i })).toBeDisabled());
         expect(screen.getByTestId('react-flow')).toBe(canvas);
-        answer(makeAxiosError(status));
-        await asked;
+        await act(async () => answer(makeAxiosError(status)));
+        expect(screen.getByRole('button', { name: 'Retry' })).toBeEnabled();
         expect(screen.getAllByTestId(/^mock-node-/)).toHaveLength(2);
       });
 
-      it('does not take what an older flow is migrated to for a change of the person', async () => {
-        const { reload } = await load(flowEligibleForUpstreamFlip);
+      it('does not take what an older flow is migrated to for a change of somebody who may only read it', async () => {
+        const { reload } = await load(flowEligibleForUpstreamFlip, []);
         getFlowMock.mockRejectedValue(makeAxiosError(403));
         await reload();
         expect(await screen.findByText('Failed to load flow.')).toBeInTheDocument();

@@ -5,7 +5,7 @@ import { Paperclip } from 'lucide-react';
 import { SecretKindENUM } from '@kineticflux/shared-dto/enums/index';
 import { isForFlows } from '@/lib/secretRefs';
 import { useCreateSecretRef, useSecretRefs } from '@/api/secret-refs/useSecretRefs';
-import { SaveButton, SecondaryButton, CancelButton, Select, Input, Field, ErrorMessage } from '@/components/ui';
+import { SaveButton, SecondaryButton, CancelButton, Select, Input, Field, ErrorMessage, UnsavedWork } from '@/components/ui';
 
 interface Props {
   organizationId: string;
@@ -58,6 +58,7 @@ export function SecretPicker({ organizationId, kind, value, disabled = false, on
     };
     return (
       <div className="flex flex-col gap-2">
+        <UnsavedWork active={newName !== '' || newValue !== ''} />
         <Input
           placeholder={t('common:label.name')}
           value={newName}

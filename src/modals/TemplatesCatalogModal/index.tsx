@@ -9,7 +9,7 @@ import type { CreateFlowDTO, FlowGraph } from '@kineticflux/shared-dto/runs/flow
 import { useAlertStore } from '@/stores/alertStore';
 import { useAssistantStore } from '@/stores/assistantStore';
 import { useCreateFlow } from '@/api/flows/useCreateFlow';
-import { Dialog, DialogTitle, DialogDescription, IconButton, Banner, LoadingState, SecondaryButton } from '@/components/ui';
+import { Dialog, DialogTitle, DialogDescription, IconButton, Banner, LoadingState, SecondaryButton, UnsavedWork, RefusedBanner } from '@/components/ui';
 import { Sidebar } from './Sidebar';
 import { GetStartedContent } from './GetStartedContent';
 import { AllTemplatesContent } from './AllTemplatesContent';
@@ -233,6 +233,8 @@ export function TemplatesCatalogModal({ open, onClose }: TemplatesCatalogModalPr
   if (!open) return null;
   return (
     <Dialog open={open} onClose={onClose} size="5xl">
+      <UnsavedWork />
+      <RefusedBanner />
       {/* Visually hidden title satisfies Radix a11y requirement; visible title is in the header */}
       <DialogTitle className="sr-only">{t('templates.modal.catalogTitle')}</DialogTitle>
       <DialogDescription className="sr-only">

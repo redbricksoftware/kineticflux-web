@@ -45,8 +45,8 @@ export function LoadFailed({ query, title }: { query: Query; title?: ReactNode }
 /** Above data that is still shown although it could not be loaded again. */
 export function RefreshFailed({ query, children }: { query: Query & Partial<PagedQuery>; children?: ReactNode }) {
   const { t } = useTranslation('common');
-  // `LoadMore` says it when it was only the next page.
-  if (!query.isError || query.data === undefined || query.isFetchNextPageError) return null;
+  // `LoadMore` says it when it was only the next page, and `RefusedBanner` a refusal.
+  if (!query.isError || query.data === undefined || query.isFetchNextPageError || isRefusal(query.error)) return null;
   return <RetryBanner query={query}>{children ?? t('queryState.refreshFailed')}</RetryBanner>;
 }
 

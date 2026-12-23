@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useMyAssistConfig, useMyAssistModels, useUpdateMyAssistConfig, useDeleteMyAssistConfig } from '@/api/assistConfig';
 import { messageFor } from '@/lib/httpError';
 import { useAlertStore } from '@/stores/alertStore';
-import { PageHeader, Section, LoadingState, ErrorState, SecondaryButton } from '@/components/ui';
+import { PageHeader, Section, LoadingState, ErrorState, SecondaryButton, EditsOf, RefreshFailed } from '@/components/ui';
 import { MyAssistKeyForm } from './MyAssistKeyForm';
 
 export function MyAssistConfigPage() {
@@ -16,7 +16,7 @@ export function MyAssistConfigPage() {
   const pushAlert = useAlertStore((s) => s.push);
 
   if (cfg.isPending) return <LoadingState label={t('settings:state.loading')} />;
-  if (cfg.isError)
+  if (!cfg.data)
     return (
       <ErrorState
         title={t('settings:state.networkError')}
@@ -31,8 +31,9 @@ export function MyAssistConfigPage() {
   return (
     <div className="space-y-8">
       <PageHeader title={t('title')} description={t('description')} />
+      <RefreshFailed query={cfg} />
       <Section>
-        <MyAssistKeyForm
+        <EditsOf query={cfg}><MyAssistKeyForm
           initial={cfg.data}
           models={models.data ?? []}
           isPending={update.isPending}
@@ -59,7 +60,7 @@ export function MyAssistConfigPage() {
               pushAlert({ variant: 'error', title: messageFor(err, t) });
             }
           }}
-        />
+        /></EditsOf>
       </Section>
     </div>
   );

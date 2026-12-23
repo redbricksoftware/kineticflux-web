@@ -16,6 +16,9 @@ import {
   Select,
   SaveButton,
   SecondaryButton,
+  EditsOf,
+  UnsavedWork,
+  RefreshFailed,
 } from '@/components/ui';
 import { formatPricePerMTok } from '@/i18n/formatters';
 
@@ -59,7 +62,7 @@ export function AssistConfigPage() {
   }
 
   if (cfg.isLoading || models.isLoading) return <div className="p-6 text-sm text-muted-fg">{t('assist.loading')}</div>;
-  if (cfg.isError) return <div className="p-6 text-sm text-destructive">{t('assist.failedToLoad')}</div>;
+  if (!cfg.data) return <div className="p-6 text-sm text-destructive">{t('assist.failedToLoad')}</div>;
 
   const hasKey = Boolean(cfg.data?.hasApiKey);
   const dirty =
@@ -77,10 +80,12 @@ export function AssistConfigPage() {
 
   return (
     <div className="flex flex-col gap-6 p-6">
+      <UnsavedWork active={dirty} />
       <PageHeader
         title={t('assist.title')}
         description={t('assist.subtitle')}
       />
+      <RefreshFailed query={cfg} />
 
       <form
         onSubmit={async (e) => {
@@ -211,12 +216,14 @@ export function AssistConfigPage() {
           </div>
         )}
 
-        <SaveButton
-          type="submit"
-          disabled={!dirty || incompleteSwitch || update.isPending}
-        >
-          {update.isPending ? t('assist.saving') : t('common:actions.save')}
-        </SaveButton>
+        <EditsOf query={cfg}>
+          <SaveButton
+            type="submit"
+            disabled={!dirty || incompleteSwitch || update.isPending}
+          >
+            {update.isPending ? t('assist.saving') : t('common:actions.save')}
+          </SaveButton>
+        </EditsOf>
       </form>
     </div>
   );

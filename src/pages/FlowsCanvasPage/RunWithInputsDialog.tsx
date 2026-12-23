@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Dialog, DialogTitle, DialogBody, DialogActions, Field, Label, Description, Input, Select, Textarea, PrimaryButton, CancelButton } from '@/components/ui';
+import { Dialog, DialogTitle, DialogBody, DialogActions, Field, Label, Description, Input, Select, Textarea, PrimaryButton, CancelButton, UnsavedWork, RefusedBanner } from '@/components/ui';
 import type { FlowIoFieldDTO } from '@kineticflux/shared-dto/runs/flowInterface.dto';
 import { FlowIoTypeENUM } from '@kineticflux/shared-dto/enums/index';
 
@@ -69,6 +69,8 @@ export function RunWithInputsDialog({ open, fields, onSubmit, onClose }: Props) 
 
   return (
     <Dialog open={open} onClose={onClose}>
+      <UnsavedWork />
+      <RefusedBanner />
       <DialogTitle>{t('run.title')}</DialogTitle>
       <DialogBody>
         <div className="flex flex-col gap-4">

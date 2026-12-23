@@ -20,6 +20,7 @@ import {
   RadioGroup,
   Radio,
   Banner,
+  UnsavedWork,
 } from '@/components/ui';
 import { useAlertStore } from '@/stores/alertStore';
 import { messageFor } from '@/lib/httpError';
@@ -168,6 +169,7 @@ export function SettingsTab({ orgId, server, canManage }: Props) {
 
   return (
     <div className="space-y-8">
+      <UnsavedWork active={generalDirty || slugDirty} />
       <Section title={t('detail.settings.generalTitle')}>
         <div className="space-y-4">
           <Field>

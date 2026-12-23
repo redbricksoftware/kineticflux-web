@@ -1,3 +1,4 @@
+import { UnsavedWork, RefusedBanner } from '@/components/ui';
 import { useState } from 'react';
 import { X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -136,6 +137,8 @@ export function TemplatePickerModal({
 
   return (
     <Dialog open={open} onClose={onClose} size="4xl">
+      <UnsavedWork />
+      <RefusedBanner />
       {/* Custom inner layout — Dialog provides focus trap, Escape handling, and
           backdrop. We render our own header/body/footer to keep the precise
           two-pane 720×520 design. */}

@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { isElevationCanceled } from '@/api/queryClient';
 import { isSigningSecret, useFlowTriggers, useSetTriggerSigningSecret, vendorSecretOf } from '@/api/triggers';
 import { useWebhookSecret } from '@/canvas/WebhookSecretCacheContext';
-import { CompactDescription, CompactField, CompactLabel, Input, LoadFailed, SecondaryButton } from '@/components/ui';
+import { CompactDescription, CompactField, CompactLabel, Input, LoadFailed, SecondaryButton, UnsavedWork } from '@/components/ui';
 import { messageFor } from '@/lib/httpError';
 import { RotateApiKeyButton } from '../RotateApiKeyButton';
 import { InputRow } from './inputs/InputRow';
@@ -96,6 +96,7 @@ function VendorSecretField({ orgId, flowId, triggerId, isStored, componentId, re
 
   return (
     <CompactField className="text-[11px]">
+      <UnsavedWork active={typed !== ''} />
       <CompactLabel className="font-medium text-fg">
         {t('input.signingSecret.label')}
       </CompactLabel>

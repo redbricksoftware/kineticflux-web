@@ -1,7 +1,8 @@
-import { QueryClient, MutationCache, QueryCache } from '@tanstack/react-query';
+import { QueryClient, MutationCache, QueryCache, type Query } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 import i18n from '@/i18n';
 import { isRefusal, messageFor } from '@/lib/httpError';
+import { forgetRefusal, hasUnsavedWork, keepAfterRefusal, type KeptAfterRefusal } from '@/lib/unsavedWork';
 import { useAlertStore } from '@/stores/alertStore';
 
 // Many pages in this app are SSE-paired: a live EventSource pushes the
@@ -70,13 +71,34 @@ function globalMutationOnError(error: unknown, _variables: unknown, _context: un
 /**
  * A query keeps its data when a later request fails. That is of use in an outage, but what svc
  * refuses, or no longer has, may not stay on the screen or in the cache: the page then shows the
- * error, as after a first load (web-924-05). `meta.keepWhenRefused` for a query that needs the last
- * answer for itself.
+ * error, as after a first load (web-924-05). Not while a person has typed something on the page and
+ * not saved it: then it stays until that is done (`useUnsavedWork`). `meta.keepWhenRefused` for a
+ * query that needs the last answer for itself.
  */
 export function newQueryCache(): QueryCache {
+  const refused = new WeakMap<Query<unknown, unknown, unknown>, KeptAfterRefusal>();
   return new QueryCache({
     onError: (error, query) => {
-      if (query.state.data !== undefined && !query.meta?.keepWhenRefused && isRefusal(error)) query.setState({ data: undefined });
+      if (query.state.data === undefined || query.meta?.keepWhenRefused) return;
+      let entry = refused.get(query);
+      if (!entry) {
+        // An outage does not take it away, but after a refusal it does not bring it back either.
+        if (!isRefusal(error)) return;
+        entry = {
+          retry: () => query.fetch(),
+          // When it is being asked for again (after a save), the answer decides.
+          drop: () => { if (query.state.fetchStatus === 'idle') query.setState({ data: undefined }); },
+        };
+        refused.set(query, entry);
+      }
+      if (hasUnsavedWork() && query.getObserversCount() > 0) keepAfterRefusal(entry);
+      else query.setState({ data: undefined });
+    },
+    onSuccess: (_data, query) => {
+      const entry = refused.get(query);
+      if (!entry) return;
+      refused.delete(query);
+      forgetRefusal(entry);
     },
   });
 }
