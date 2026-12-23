@@ -26,10 +26,26 @@ describe('summarizeError', () => {
   });
 
   it('truncates Error.message to 120 chars', () => {
-    const long = 'x'.repeat(300);
+    const long = 'word '.repeat(60);
     const summary = summarizeError(new Error(long), 'save');
     expect(summary.length).toBeLessThanOrEqual(123); // 120 + ellipsis
     expect(summary.endsWith('…')).toBe(true);
+  });
+
+  it('shows no part of a credential, wherever the text is cut', () => {
+    const key = `ghp_${'aB3dE6gH9k'.repeat(4).slice(0, 36)}`;
+    for (const words of [0, 5, 16, 20, 23]) expect(summarizeError(new Error(`${'word '.repeat(words)}${key} was refused`), 'save')).not.toContain('ghp_');
+    expect(summarizeError({ message: `${'word '.repeat(23)}postgres://app:hunter2pw9@db.invalid/x` }, 'save')).toBe(`${'word '.repeat(23)}…`);
+  });
+
+  it('is not slow for a long word before the cut', () => {
+    const url = `https://db.invalid/${'orders/'.repeat(12)}`;
+    expect(summarizeError(new Error(`${url} ${'word '.repeat(20)}`), 'save')).toBe(`${url} ${'word '.repeat(3)}…`);
+  });
+
+  it('keeps a text without spaces, but no part of a word with a letter that is not ASCII', () => {
+    expect(summarizeError({ message: `${'word '.repeat(22)}geheimö2pw9 x` }, 'save')).toBe(`${'word '.repeat(22)}…`);
+    expect(summarizeError(new Error('接続できませんでした。'.repeat(20)), 'save')).toBe(`${'接続できませんでした。'.repeat(20).slice(0, 120)}…`);
   });
 
   it('falls back to "unknown" for non-error inputs', () => {

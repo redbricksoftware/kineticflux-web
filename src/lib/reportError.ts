@@ -1,4 +1,5 @@
 import i18n from '@/i18n';
+import { redactRunText } from '@/lib/redactRunOutput';
 import { useAlertStore } from '@/stores/alertStore';
 import {
   useErrorConsoleStore,
@@ -30,9 +31,17 @@ function asAxiosLike(err: unknown): AxiosLikeError | null {
   return null;
 }
 
-function truncate(message: string): string {
-  if (message.length <= SUMMARY_MAX) return message;
-  return `${message.slice(0, SUMMARY_MAX)}…`;
+/** Up to where a word ends, by the rule of `cleanAndCut` in svc: scripts without spaces can be cut anywhere. The two halves must not overlap, or a long word takes for ever. */
+const SPLIT_WORD = /(?:[!-~]|(?![!-~\p{P}\p{scx=Han}\p{scx=Hiragana}\p{scx=Katakana}\p{scx=Thai}\p{scx=Lao}\p{scx=Khmer}\p{scx=Myanmar}])\S)+$/u;
+
+/**
+ * Without credentials, and then cut: a part of a credential has no longer the form of one. The word that
+ * the cut splits is left out, since not every form is known.
+ */
+function shorten(message: string): string {
+  const clean = redactRunText(message);
+  if (clean.length <= SUMMARY_MAX) return clean;
+  return `${clean.slice(0, SUMMARY_MAX).replace(SPLIT_WORD, '')}…`;
 }
 
 export function summarizeError(error: unknown, boundary: ErrorBoundary): string {
@@ -69,14 +78,14 @@ export function summarizeError(error: unknown, boundary: ErrorBoundary): string 
     if (SENSITIVE_MESSAGE_PATTERN.test(error.message)) {
       return i18n.t('unknown', { ns: 'errors' });
     }
-    return truncate(error.message);
+    return shorten(error.message);
   }
 
   if (typeof ax?.message === 'string' && ax.message) {
     if (SENSITIVE_MESSAGE_PATTERN.test(ax.message)) {
       return i18n.t('unknown', { ns: 'errors' });
     }
-    return truncate(ax.message);
+    return shorten(ax.message);
   }
 
   return i18n.t('unknown', { ns: 'errors' });

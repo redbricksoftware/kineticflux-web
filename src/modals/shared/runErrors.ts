@@ -3,7 +3,7 @@ import type { ComponentManifestDTO } from '@kineticflux/shared-dto/components/co
 import type { ValidationError } from '@kineticflux/shared-dto/validators/types';
 import { formatValidationError } from '@/lib/saveErrors';
 import { stepNames } from '@/lib/stepNames';
-import { redactRunText } from '@/pages/RunInspectPage/redactRunOutput';
+import { redactRunText } from '@/lib/redactRunOutput';
 
 /** `FlowRun.error`, as the runner and svc write it. */
 interface RunError {

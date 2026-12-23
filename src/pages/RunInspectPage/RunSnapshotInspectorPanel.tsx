@@ -22,7 +22,7 @@ import { IconButton, Input } from '@/components/ui';
 import { TierBadge } from '@/components/common/TierBadge';
 import { ArtifactsTab } from './ArtifactsTab';
 import { StepsTab } from './StepsTab';
-import { redactRunPayload, redactRunText } from './redactRunOutput';
+import { redactRunPayload, redactRunText } from '@/lib/redactRunOutput';
 import { iterationPathOf, siblingIterationPath } from './useRunSnapshot';
 
 const SHOW_IO: ReadonlySet<VertexResultStatusENUM> = new Set([

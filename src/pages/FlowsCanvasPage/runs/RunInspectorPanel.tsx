@@ -7,7 +7,7 @@ import type { RunErrorSummary, VertexOutputSummary } from '@kineticflux/shared-d
 import { useVertexOutput } from '@/api/runs/useVertexOutput';
 import { CANVAS_TERMINAL_RUN_STATUSES } from '@/lib/runStatus';
 import { useRunError } from '@/api/runs/useRunError';
-import { redactRunText } from '@/pages/RunInspectPage/redactRunOutput';
+import { redactRunText } from '@/lib/redactRunOutput';
 import { useRunNodeStatusContext } from './RunEventsContext';
 import { buildInputRows, type InputRow } from './inputDisplay';
 import { JsonTree } from './JsonTree';

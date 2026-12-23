@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { redactRunPayload, redactToolPayload, redactRunText } from '../redactRunOutput';
+import { redactRunPayload, redactToolPayload, redactRunText } from '@/lib/redactRunOutput';
 
 const ANTHROPIC_KEY = 'sk-ant-api03-abcdefghijklmnopqrstuvwxyz0123456789';
 const SLACK_TOKEN = 'xoxb-1234567890abcdefghij';

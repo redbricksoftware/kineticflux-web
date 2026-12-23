@@ -4,7 +4,7 @@ import { X } from 'lucide-react';
 import { useVertexOutput } from '@/api/runs/useVertexOutput';
 import { CANVAS_TERMINAL_RUN_STATUSES } from '@/lib/runStatus';
 import { useTranslatedManifest } from '@/hooks/useTranslatedManifests';
-import { redactRunPayload, redactRunText } from '@/pages/RunInspectPage/redactRunOutput';
+import { redactRunPayload, redactRunText } from '@/lib/redactRunOutput';
 import { JsonTree } from '@/pages/FlowsCanvasPage/runs/JsonTree';
 import { useAssistantStore } from '@/stores/assistantStore';
 import { IconButton, SecondaryButton } from '@/components/ui';

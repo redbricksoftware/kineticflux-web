@@ -19,21 +19,21 @@
  *    false positives on ordinary high-entropy config (hashes, digests,
  *    tokens/ids) with no corresponding gain — WEB-SEC-005 review.
  *  - `redactToolPayload` — key-based AND value-shape (`looksLikeSecretValue`,
- *    reused from `scanFields.ts`'s identical DiD heuristic). For step-trace
+ *    reused from `looksLikeSecretValue.ts`'s identical DiD heuristic). For step-trace
  *    tool-use/tool-result blocks: the keys are vendor- or LLM-controlled,
  *    not ours to name, so key-based alone isn't enough there — WEB-SEC-019.
  */
 import { redactCredentials, isPlainObject } from '@/lib/redactCredentials';
-import { looksLikeSecretValue } from '@/modals/shared/scanFields';
-import { redactMarkedSecrets } from './redactMarkedSecrets';
+import { looksLikeSecretValue } from '@/lib/looksLikeSecretValue';
+import { redactMarkedSecrets } from '@/lib/redactMarkedSecrets';
 
 const REDACTED = '[redacted]';
 
 /**
  * Fixed-length pure-hex token classes that are NOT secrets in run-trace
  * content — dashless UUID (32), git/SHA-1 (40), SHA-256/Docker digest (64).
- * Mirrors `scanFields.ts`'s own CANONICAL_UUID exemption but is a LOCAL
- * exemption scoped to this module only: `scanFields.ts` is shared with the
+ * Mirrors `looksLikeSecretValue.ts`'s own CANONICAL_UUID exemption but is a LOCAL
+ * exemption scoped to this module only: `looksLikeSecretValue.ts` is shared with the
  * template-blanking review UI, which must keep flagging these as
  * SECRET_SUSPECTED (a config field holding a bare high-entropy hex blob is
  * exactly the class that scanner exists to catch), so that file is not
@@ -87,12 +87,12 @@ export function redactToolPayload(value: unknown): unknown {
   return redactSecretShapedValues(redactCredentials(value));
 }
 
-// Mirrors scanFields.ts's SECRET_VALUE_PATTERNS vendor-prefix list, but
+// Mirrors looksLikeSecretValue.ts's SECRET_VALUE_PATTERNS vendor-prefix list, but
 // UNANCHORED (no ^...$) and global, so each can be substring-matched
 // anywhere inside a larger string — e.g. an API key embedded in a URL query
 // string ("...?api_key=sk-ant-..."), which an anchored whole-token match
 // would miss entirely since the token boundary there is punctuation, not
-// whitespace. Kept in lockstep by hand (scanFields.ts is shared with other
+// whitespace. Kept in lockstep by hand (looksLikeSecretValue.ts is shared with other
 // callers and is not touched here); duplication mirrors that file's own
 // documented rationale for hand-syncing against svc's detector.
 const SECRET_SUBSTRING_PATTERNS: RegExp[] = [

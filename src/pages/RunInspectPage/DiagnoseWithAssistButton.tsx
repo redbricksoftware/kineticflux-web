@@ -6,7 +6,7 @@ import { RunStatusENUM, FlowRunKindENUM } from '@kineticflux/shared-dto/enums/fl
 import { useRunDiagnosis } from '@/api/runs/useRunDiagnosis';
 import { useAssistantStore } from '@/stores/assistantStore';
 import { SecondaryButton } from '@/components/ui';
-import { redactRunText } from './redactRunOutput';
+import { redactRunText } from '@/lib/redactRunOutput';
 
 export interface DiagnoseWithAssistButtonProps {
   run: FlowRun;

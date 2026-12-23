@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { redactRunText } from '../../redactRunOutput';
+import { redactRunText } from '@/lib/redactRunOutput';
 import type { ContentBlockRendererProps } from './types';
 
 export const ErrorRenderer: React.FC<ContentBlockRendererProps> = ({ block }) => {

@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import type { ContentBlockRendererProps } from './types';
-import { redactRunText } from '../../redactRunOutput';
+import { redactRunText } from '@/lib/redactRunOutput';
 
 export const TextDeltaRenderer: React.FC<ContentBlockRendererProps> = ({ block }) => {
   const { t } = useTranslation('runs');

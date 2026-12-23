@@ -4,7 +4,7 @@ import type { RunEventsState } from '@/api/runs/useRunEvents';
 import { useComponentManifests } from '@/hooks/useComponentManifests';
 import { CANVAS_TERMINAL_RUN_STATUSES, type RunStatus } from '@/lib/runStatus';
 import { stepNames } from '@/lib/stepNames';
-import { redactRunText } from '@/pages/RunInspectPage/redactRunOutput';
+import { redactRunText } from '@/lib/redactRunOutput';
 
 interface Props {
   run: Pick<RunEventsState, 'runStatus' | 'connectionStatus' | 'vertexErrors'>;

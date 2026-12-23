@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import type { ContentBlockRendererProps } from './types';
-import { redactToolPayload } from '../../redactRunOutput';
+import { redactToolPayload } from '@/lib/redactRunOutput';
 
 /**
  * Rendered when the block.type is not one of the 5 first-class types.

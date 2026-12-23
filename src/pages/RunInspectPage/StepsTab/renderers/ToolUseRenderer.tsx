@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import type { ContentBlockRendererProps } from './types';
-import { redactToolPayload } from '../../redactRunOutput';
+import { redactToolPayload } from '@/lib/redactRunOutput';
 
 export const ToolUseRenderer: React.FC<ContentBlockRendererProps> = ({ block }) => {
   const { t } = useTranslation('runs');

@@ -1,5 +1,5 @@
 import { holdsWrittenCredential } from '@kineticflux/shared-dto/templates/writtenCredential';
-import { redactRunPayload } from '@/pages/RunInspectPage/redactRunOutput';
+import { redactRunPayload } from '@/lib/redactRunOutput';
 import { useRef, useState, useEffect, useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
