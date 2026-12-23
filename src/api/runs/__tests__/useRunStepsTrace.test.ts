@@ -187,9 +187,7 @@ describe('useRunStepsTrace', () => {
     );
   });
 
-  // WEB-SEC-024: isSafeSignedUrl's host allowlist must actually be wired in
-  // here — a valid https URL on a non-S3 host must still be refused.
-  it('refuses a signed URL on a non-allowlisted host even though it is https (WEB-SEC-024)', async () => {
+  it('refuses a signed URL that is not safe before it asks for it', async () => {
     mockClientGet({
       artifactList: [
         {
@@ -205,9 +203,7 @@ describe('useRunStepsTrace', () => {
       ],
       artifactSingle: {
         runArtifactId: 'trace-evil',
-        // Valid https, but not the S3 domain family — a compromised or
-        // misconfigured svc response.
-        signedUrl: 'https://evil.com/signed',
+        signedUrl: 'http://bucket.s3.amazonaws.com/signed',
         metadataJson: { kind: 'step-trace', schemaVersion: 1 },
       },
     });

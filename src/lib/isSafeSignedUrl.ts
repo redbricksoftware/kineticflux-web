@@ -1,35 +1,17 @@
 /**
- * Host allowlist (WEB-SEC-024) for artifact/step-trace signed URLs — svc's
- * artifact store is AWS S3 (see svc's s3-artifact-store.service.ts, which
- * builds signed URLs via the AWS SDK S3 client), so every legitimate signed
- * URL resolves under the `amazonaws.com` domain family. Pass to
- * `isSafeSignedUrl` at every artifact/step-trace call site — an unwired
- * `allowedHostSuffixes` parameter is zero protection, so this constant exists
- * specifically to be reused rather than redeclared ad hoc per call site.
- */
-export const ARTIFACT_SIGNED_URL_ALLOWED_HOST_SUFFIXES: readonly string[] = ['amazonaws.com'];
-
-/**
  * https-only guard for server-supplied artifact signed URLs before they are
  * handed to `window.open` / `fetch`. Signed S3 URLs are always https; anything
  * else (http downgrade, javascript:/data: smuggling, a malformed URL) must be
  * refused so a tampered/mis-minted URL cannot yield a one-click navigation to
  * an attacker scheme.
  *
- * `allowedHostSuffixes` (WEB-SEC-024) is an optional host allowlist layered on
- * top of the scheme check: when given (non-empty), `url`'s hostname must
- * equal, or be a dot-anchored subdomain of, one of the listed suffixes —
- * matching is case-insensitive and never a raw substring match (so
- * "notamazonaws.com" does not match suffix "amazonaws.com"). Pass it wherever
- * the expected signed-URL origin is known (e.g. the S3 artifact store — see
- * svc's s3-artifact-store.service.ts); omit it (default: unrestricted host,
- * unchanged prior behavior) for a caller that must legitimately accept an
- * arbitrary https host, such as an OAuth authorizeUrl — that case is bound by
- * a separate postMessage-origin check instead (see useOauthPopup.ts).
+ * Not limited to certain hosts: an organization can keep its artifacts in any storage that speaks
+ * S3 (Cloudflare R2, MinIO), and only svc knows which. svc signs only for the storage of the
+ * connector, or for AWS (web-022-01).
  *
  * Audit ref: 2026-05-28-web-findings.md HIGH-1.
  */
-export function isSafeSignedUrl(url: string, allowedHostSuffixes?: readonly string[]): boolean {
+export function isSafeSignedUrl(url: string): boolean {
   if (typeof url !== 'string' || url.length === 0) return false;
   let parsed: URL;
   try {
@@ -37,13 +19,8 @@ export function isSafeSignedUrl(url: string, allowedHostSuffixes?: readonly stri
   } catch {
     return false;
   }
-  if (parsed.protocol !== 'https:') return false;
-  if (!allowedHostSuffixes || allowedHostSuffixes.length === 0) return true;
-  const host = parsed.hostname.toLowerCase();
-  return allowedHostSuffixes.some((suffix) => {
-    const s = suffix.toLowerCase();
-    return host === s || host.endsWith(`.${s}`);
-  });
+  // An address with a name in front of the host is meant to be misread.
+  return parsed.protocol === 'https:' && parsed.username === '' && parsed.password === '';
 }
 
 /**

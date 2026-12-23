@@ -93,9 +93,6 @@ describe('useRunArtifacts', () => {
   });
 });
 
-// WEB-SEC-024: isSafeSignedUrl's host allowlist must actually be wired in
-// here, not just available as a parameter — an unused parameter is zero
-// protection.
 describe('useDownloadArtifact', () => {
   const openSpy = vi.fn();
 
@@ -107,12 +104,15 @@ describe('useDownloadArtifact', () => {
     openSpy.mockReset();
   });
 
-  it('opens a real S3 signed URL', async () => {
+  it.each([
+    ['AWS', 'https://my-bucket.s3.us-east-1.amazonaws.com/obj?sig=x'],
+    ['another storage that speaks S3 (web-022-01)', 'https://my-bucket.0123.r2.cloudflarestorage.com/obj?sig=x'],
+  ])('opens the signed URL of %s', async (_name, signedUrl) => {
     vi.mocked(client.get).mockResolvedValue({
       data: {
         runArtifactId: 'a-1',
         destinationKind: 'S3',
-        signedUrl: 'https://my-bucket.s3.us-east-1.amazonaws.com/obj?sig=x',
+        signedUrl,
       },
     });
 
@@ -124,20 +124,18 @@ describe('useDownloadArtifact', () => {
 
     expect(outcome).toEqual({ kind: 'opened' });
     expect(openSpy).toHaveBeenCalledWith(
-      'https://my-bucket.s3.us-east-1.amazonaws.com/obj?sig=x',
+      signedUrl,
       '_blank',
       'noopener,noreferrer',
     );
   });
 
-  it('refuses a signed URL on a non-allowlisted host even though it is https', async () => {
+  it('refuses a signed URL that has a name in front of its host', async () => {
     vi.mocked(client.get).mockResolvedValue({
       data: {
         runArtifactId: 'a-2',
         destinationKind: 'S3',
-        // A compromised/misconfigured svc returning an attacker host — valid
-        // https, but not the S3 domain family (WEB-SEC-024).
-        signedUrl: 'https://evil.com/steal',
+        signedUrl: 'https://my-bucket.s3.amazonaws.com@evil.example/steal',
       },
     });
 
