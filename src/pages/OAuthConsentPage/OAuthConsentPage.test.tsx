@@ -64,6 +64,43 @@ describe('OAuthConsentPage', () => {
     expect(screen.getByRole('button', { name: /approve/i })).toBeInTheDocument();
   });
 
+  // Anybody can register an application, under any name: what a person can check is where the access goes.
+  describe('says where the access goes (web-917-01)', () => {
+    const show = (more: object) => {
+      server.use(http.get(`/oauth/consent-requests/${TICKET}`, () => HttpResponse.json({ ...NORMAL_RESPONSE, ...more })));
+      renderPage();
+      return screen.findByText('Acme MCP Client');
+    };
+
+    it.each(['evil.example:8443', 'localhost.evil.example', '127.0.0.1.evil.example', 'xn--clude-4ve.example'])('%s is a host on the internet', async (redirectHost) => {
+      await show({ redirectHost, clientVerified: false });
+      expect(screen.getByText('Access goes to')).toBeInTheDocument();
+      expect(screen.getByText(redirectHost)).toBeInTheDocument();
+      expect(screen.queryByText(/an app on this computer/i)).not.toBeInTheDocument();
+      expect(screen.getByText('This application is not verified')).toBeInTheDocument();
+      expect(screen.getByText(new RegExp(`you trust ${redirectHost.replaceAll('.', '\\.')}`))).toBeInTheDocument();
+    });
+
+    it.each(['127.0.0.1:53999', 'localhost:3000', '[::1]:8080', 'myapp://claude.ai', 'com.example.app:'])('%s is an app on this computer', async (redirectHost) => {
+      await show({ redirectHost, clientVerified: false });
+      expect(screen.getByText(redirectHost)).toBeInTheDocument();
+      expect(screen.getByText(/^An app on this computer/)).toBeInTheDocument();
+      expect(screen.getByText(/just started this request in an app on this computer/)).toBeInTheDocument();
+    });
+
+    it('does not warn about a verified application', async () => {
+      await show({ redirectHost: 'app.example.com', clientVerified: true });
+      expect(screen.getByText('app.example.com')).toBeInTheDocument();
+      expect(screen.queryByText('This application is not verified')).not.toBeInTheDocument();
+    });
+
+    it('claims nothing when svc does not say it', async () => {
+      await show({});
+      expect(screen.queryByText('Access goes to')).not.toBeInTheDocument();
+      expect(screen.queryByText('This application is not verified')).not.toBeInTheDocument();
+    });
+  });
+
   it('approve calls the approve endpoint then redirects to redirectTo', async () => {
     server.use(
       http.get(`/oauth/consent-requests/${TICKET}`, () => HttpResponse.json(NORMAL_RESPONSE)),

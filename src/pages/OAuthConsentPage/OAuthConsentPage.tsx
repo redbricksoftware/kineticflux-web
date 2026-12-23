@@ -38,6 +38,9 @@ function Spinner({ label }: { label: string }) {
   );
 }
 
+/** The whole host is compared: `localhost.evil.example` is a host on the internet. The schemes are those of installed apps. */
+const LOCAL_APP = /^((localhost|127(\.\d{1,3}){3}|\[::1\])(:\d+)?|[a-z][a-z\d+.-]*:(\/\/.*)?)$/i;
+
 /**
  * OAuth 2.1 consent screen (MCP program C, Task 14). Reached from an
  * authorization-server-issued link carrying a one-time `ticket` query param;
@@ -91,6 +94,9 @@ export function OAuthConsentPage() {
 
   const refusal = denyMutation.error ?? (autoApproveFailed ? null : approveMutation.error);
 
+  const redirectHost = data?.redirectHost;
+  const isLocalApp = redirectHost !== undefined && LOCAL_APP.test(redirectHost);
+
   let content: ReactNode;
   if (isLoading) {
     content = <Spinner label={t('loading')} />;
@@ -107,9 +113,27 @@ export function OAuthConsentPage() {
         <Text className="mb-5 text-center text-sm">
           {t('subtitle', { clientName: data.clientName, organizationName: data.organizationName })}
         </Text>
+        {data.clientVerified === false && (
+          <div className="mb-4">
+            <Banner intent="warning" title={t('unverified.title')}>
+              {isLocalApp
+                ? t('unverified.descriptionLocal')
+                : t('unverified.description', { host: redirectHost ?? data.clientName })}
+            </Banner>
+          </div>
+        )}
         <DescriptionList>
           <DescriptionTerm>{t('field.client')}</DescriptionTerm>
           <DescriptionDetails>{data.clientName}</DescriptionDetails>
+          {redirectHost !== undefined && (
+            <>
+              <DescriptionTerm>{t('field.redirectHost')}</DescriptionTerm>
+              <DescriptionDetails>
+                {isLocalApp && <>{t('localApp')} </>}
+                <Code className="break-all">{redirectHost}</Code>
+              </DescriptionDetails>
+            </>
+          )}
           <DescriptionTerm>{t('field.organization')}</DescriptionTerm>
           <DescriptionDetails>{data.organizationName}</DescriptionDetails>
           <DescriptionTerm>{t('field.server')}</DescriptionTerm>

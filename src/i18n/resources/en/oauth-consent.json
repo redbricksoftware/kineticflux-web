@@ -4,9 +4,16 @@
   "subtitle": "{{clientName}} is requesting access to the \"{{organizationName}}\" organization.",
   "field": {
     "client": "Application",
+    "redirectHost": "Access goes to",
     "organization": "Organization",
     "server": "MCP server",
     "scopes": "Requested permissions"
+  },
+  "localApp": "An app on this computer",
+  "unverified": {
+    "title": "This application is not verified",
+    "description": "It registered itself and chose its own name. Approve only if you started this request yourself and you trust {{host}}.",
+    "descriptionLocal": "It registered itself and chose its own name. Approve only if you have just started this request in an app on this computer."
   },
   "noScopes": "No specific permissions requested.",
   "approve": "Approve",

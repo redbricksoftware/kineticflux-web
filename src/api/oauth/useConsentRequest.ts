@@ -5,7 +5,12 @@ import { shownByCaller } from '@/api/shownByCaller';
 // No shared-dto DTO exists for the OAuth 2.1 consent surface yet (svc program
 // C, Task 10) — defined locally per the fixed contract in the task brief.
 export interface ConsentRequestDTO {
+  /** What the application calls itself. Anybody can register one, under any name. */
   clientName: string;
+  /** Where the access goes: a host, or a scheme (`myapp://…`, `myapp:`) for an installed app. An older svc does not send it. */
+  redirectHost?: string;
+  /** False when the application registered itself. */
+  clientVerified?: boolean;
   organizationName: string;
   serverName: string;
   serverSlug: string;

@@ -4,9 +4,16 @@
   "subtitle": "{{clientName}} demande l'accès à l'organisation « {{organizationName}} ».",
   "field": {
     "client": "Application",
+    "redirectHost": "L'accès est envoyé à",
     "organization": "Organisation",
     "server": "Serveur MCP",
     "scopes": "Autorisations demandées"
+  },
+  "localApp": "Une application sur cet ordinateur",
+  "unverified": {
+    "title": "Cette application n'est pas vérifiée",
+    "description": "Elle s'est enregistrée elle-même et a choisi son propre nom. N'approuvez que si vous avez lancé cette demande vous-même et si vous faites confiance à {{host}}.",
+    "descriptionLocal": "Elle s'est enregistrée elle-même et a choisi son propre nom. N'approuvez que si vous venez de lancer cette demande dans une application de cet ordinateur."
   },
   "noScopes": "Aucune autorisation spécifique demandée.",
   "approve": "Approuver",
