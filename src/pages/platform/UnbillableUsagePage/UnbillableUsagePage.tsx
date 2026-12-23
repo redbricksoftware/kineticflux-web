@@ -7,7 +7,6 @@ import type { RunsWindow } from '@/api/platform/useFailedRuns';
 import {
   PageHeader,
   LoadingState,
-  ErrorState,
   EmptyState,
   Table,
   TableHead,
@@ -19,6 +18,7 @@ import {
   Field,
   Label,
 } from '@/components/ui';
+import { LoadFailed, RefreshFailed } from '../queryStates';
 
 const WINDOW_HOURS: Record<RunsWindow, number> = { '24h': 24, '7d': 24 * 7, '30d': 24 * 30 };
 const SOURCE_FILTER_OPTIONS: Array<DroppedUsageSource> = ['RUNNER_DROP', 'TOKEN_SVC_REJECT'];
@@ -58,12 +58,8 @@ export function UnbillableUsagePage() {
   const [selectedWindow, setSelectedWindow] = useState<RunsWindow>('24h');
   const [source, setSource] = useState<DroppedUsageSource | ''>('');
   const { from, to } = useMemo(() => windowToRange(selectedWindow), [selectedWindow]);
-  const { data, isLoading, isError } = useUnbillableUsage({ from, to, source: source || undefined });
-
-  if (isLoading) return <LoadingState label={t('common.loading')} />;
-  if (isError) return <ErrorState title={t('common.error')} />;
-
-  const rows = data ?? [];
+  const query = useUnbillableUsage({ from, to, source: source || undefined });
+  const rows = query.data;
 
   return (
     <div className="space-y-4">
@@ -96,7 +92,10 @@ export function UnbillableUsagePage() {
         }
       />
 
-      {rows.length === 0 ? (
+      <RefreshFailed query={query} />
+      {rows === undefined ? (
+        query.isError ? <LoadFailed query={query} /> : <LoadingState label={t('common.loading')} />
+      ) : rows.length === 0 ? (
         <EmptyState title={t('unbillableUsage.empty')} />
       ) : (
         <div className="overflow-x-auto rounded-lg border border-zinc-200 dark:border-white/10">

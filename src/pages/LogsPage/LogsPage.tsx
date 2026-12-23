@@ -247,6 +247,17 @@ export function LogsPage() {
   const [rerunTargets, setRerunTargets] = useState<{ runIds: string[]; rerunAlready: number } | null>(null);
   const [cancelTarget, setCancelTarget] = useState<FlowRun | null>(null);
 
+  /** One is opened. Several are in the list, unless a filter hides them; that of the flow does not. */
+  const showNewerRuns = (runIds: string[]) => {
+    if (runIds.length === 1) {
+      void navigate(`/organizations/${orgId}/runs/${runIds[0]!}/inspect`);
+      return;
+    }
+    setSearch('');
+    setFilterStatuses(new Set());
+    setFilterTrigger('');
+  };
+
   const handleRerunFailed = async () => {
     if (!rerunTargets) return;
     setRerunPending(true);
@@ -255,7 +266,7 @@ export function LogsPage() {
         `/organizations/${orgId}/runs/rerun-bulk`,
         { flowRunIds: rerunTargets.runIds.slice(0, RERUN_LIMIT) },
       );
-      push(rerunAlertFor(resp.data, t));
+      push(rerunAlertFor(resp.data, t, showNewerRuns));
     } catch (err) {
       push(rerunErrorAlertFor(err, t));
     } finally {

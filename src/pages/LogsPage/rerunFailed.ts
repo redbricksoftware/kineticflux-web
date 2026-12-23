@@ -11,7 +11,7 @@ export const RERUN_LIMIT = 50;
 /** svc's `BulkRerunResponseDTO`: lists, not counts. An older svc sends no `code`. */
 export interface BulkRerunResponse {
   accepted?: string[];
-  rejected?: Array<{ flowRunId: string; reason: string; code?: string }>;
+  rejected?: Array<{ flowRunId: string; reason: string; code?: string; rerunFlowRunId?: string }>;
 }
 
 const REASON_KEYS: Readonly<Record<string, string>> = {
@@ -38,13 +38,19 @@ function reasonsOf(rejected: NonNullable<BulkRerunResponse['rejected']>, t: TFun
   return [...counts].map(([text, count]) => t('runs:rerunAllFailed.reasonCount', { text, count })).join(' ');
 }
 
+/** The newer runs of those that were rerun already, each once. An older svc does not name them. */
+function newerRunsOf(rejected: NonNullable<BulkRerunResponse['rejected']>): string[] {
+  return [...new Set(rejected.flatMap((r) => (r.rerunFlowRunId ? [r.rerunFlowRunId] : [])))];
+}
+
 /** The lists are optional: svc answered, so runs were started, and a body of another form costs the counts only. */
-export function rerunAlertFor({ accepted = [], rejected = [] }: BulkRerunResponse, t: TFunction): Omit<Alert, 'id'> {
+export function rerunAlertFor({ accepted = [], rejected = [] }: BulkRerunResponse, t: TFunction, showRuns: (runIds: string[]) => void): Omit<Alert, 'id'> {
   if (rejected.length === 0) {
     return accepted.length === 0
       ? { variant: 'info', title: t('runs:rerunAllFailed.none') }
       : { variant: 'success', title: t('runs:rerunAllFailed.success', { accepted: accepted.length }) };
   }
+  const newerRuns = newerRunsOf(rejected);
   const counts = { accepted: accepted.length, rejected: rejected.length };
   return {
     ...(accepted.length === 0
@@ -52,6 +58,9 @@ export function rerunAlertFor({ accepted = [], rejected = [] }: BulkRerunRespons
       : { variant: 'warning' as const, title: t('runs:rerunAllFailed.partial', counts) }),
     description: reasonsOf(rejected, t),
     ttl: null,
+    ...(newerRuns.length > 0 && {
+      action: { label: t('runs:rerunAllFailed.showNewer', { count: newerRuns.length }), onClick: () => showRuns(newerRuns) },
+    }),
   };
 }
 

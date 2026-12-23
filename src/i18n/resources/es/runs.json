@@ -259,6 +259,8 @@
   "rerunAllFailed.answerLost": "No sabemos si se iniciaron las ejecuciones",
   "rerunAllFailed.answerLostDescription": "El servidor no lo confirmó. Busca las nuevas ejecuciones en la lista. Si vuelves a hacerlo, las que ya se iniciaron no se inician por segunda vez.",
   "rerunAllFailed.reasonCount": "{{text}} ({{count}})",
+  "rerunAllFailed.showNewer_one": "Ver la ejecución más reciente",
+  "rerunAllFailed.showNewer_other": "Ver las ejecuciones más recientes",
   "rerunAllFailed.reason.alreadyRerun": "Ya se volvió a ejecutar.",
   "rerunAllFailed.reason.notFinished": "No ha terminado.",
   "rerunAllFailed.reason.succeeded": "Se completó correctamente.",

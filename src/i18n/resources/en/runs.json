@@ -277,6 +277,8 @@
   "rerunAllFailed.answerLost": "We don't know whether the runs were started",
   "rerunAllFailed.answerLostDescription": "The server did not confirm it. Look in the list for the new runs. If you rerun again, those that were started are not started a second time.",
   "rerunAllFailed.reasonCount": "{{text}} ({{count}})",
+  "rerunAllFailed.showNewer_one": "Show the newer run",
+  "rerunAllFailed.showNewer_other": "Show the newer runs",
   "rerunAllFailed.reason.alreadyRerun": "It was rerun already.",
   "rerunAllFailed.reason.notFinished": "It has not finished.",
   "rerunAllFailed.reason.succeeded": "It succeeded.",

@@ -1028,6 +1028,32 @@ describe('LogsPage', () => {
       await waitFor(() => expect(alerts()[0]?.description).toBe('It was rerun already. (2) something else (1) It succeeded. (1)'));
     });
 
+    it('leads to the newer run of one that was rerun already (web half of svc-967-01)', async () => {
+      const already = (flowRunId: string, rerunFlowRunId?: string) => ({ flowRunId, reason: 'x', code: 'ALREADY_RERUN', rerunFlowRunId });
+      const user = userEvent.setup();
+      renderPage();
+      await pickFlowFilter(user);
+      const ask = async (...rejected: object[]) => {
+        useAlertStore.setState({ alerts: [] });
+        vi.mocked(client.post).mockResolvedValue({ data: { accepted: ['a'], rejected } });
+        await confirmRerun(user);
+        await waitFor(() => expect(alerts()).toHaveLength(1));
+        return alerts()[0]!.action;
+      };
+      expect(await ask(already('b'))).toBeUndefined(); // an older svc
+
+      const several = await ask(already('b', 'n1'), already('c', 'n2'));
+      expect(several?.label).toBe('Show the newer runs');
+      await user.type(screen.getByRole('searchbox'), 'r');
+      act(() => several!.onClick());
+      expect(screen.getByRole('searchbox')).toHaveValue('');
+
+      const one = await ask(already('b', 'n1'), already('c', 'n1'));
+      expect(one?.label).toBe('Show the newer run');
+      act(() => one!.onClick());
+      expect(navigateMock).toHaveBeenCalledWith('/organizations/org-1/runs/n1/inspect');
+    });
+
     describe('runs that were rerun already (web-916-01)', () => {
       const showRuns = (...wasRerun: boolean[]) =>
         vi.mocked(useListRunsModule.useListRuns).mockReturnValue({

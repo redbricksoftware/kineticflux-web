@@ -1,12 +1,11 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useCrossOrgDashboard, type DashboardWindow } from '@/api/platform/useCrossOrgDashboard';
+import { useCrossOrgDashboard, type CrossOrgDashboard, type DashboardWindow } from '@/api/platform/useCrossOrgDashboard';
 import { formatNumber } from '@/i18n/formatters';
 import { formatDuration } from '@/lib/format/duration';
 import {
   PageHeader,
   LoadingState,
-  ErrorState,
   EmptyState,
   Table,
   TableHead,
@@ -18,6 +17,7 @@ import {
   Field,
   Label,
 } from '@/components/ui';
+import { LoadFailed, RefreshFailed } from '../queryStates';
 
 interface KpiTileProps {
   label: string;
@@ -36,23 +36,11 @@ function KpiTile({ label, value }: KpiTileProps) {
 export function DashboardPage() {
   const { t } = useTranslation('platform');
   const [selectedWindow, setSelectedWindow] = useState<DashboardWindow>('24h');
-  const { data, isLoading, isError, isFetching } = useCrossOrgDashboard(selectedWindow);
-
-  // `isLoading` is true only on the initial mount (the hook keeps the previous
-  // window's data via keepPreviousData), so switching windows no longer blanks
-  // the page. `isFetching` reflects the in-flight window switch → aria-busy.
-  if (isLoading) return <LoadingState label={t('common.loading')} />;
-  if (isError || !data) return <ErrorState title={t('common.error')} />;
-
-  const { kpis, runsOverTime, topOrgs } = data;
-
-  const maxBarTotal = runsOverTime.reduce(
-    (max, row) => Math.max(max, row.success + row.failure),
-    1,
-  );
+  // The hook keeps the previous window's data while another one loads.
+  const query = useCrossOrgDashboard(selectedWindow);
 
   return (
-    <div className="space-y-6" aria-busy={isFetching}>
+    <div className="space-y-6" aria-busy={query.isFetching}>
       <PageHeader
         title={t('dashboard.title')}
         actions={
@@ -71,6 +59,27 @@ export function DashboardPage() {
         }
       />
 
+      <RefreshFailed query={query} />
+      {query.data !== undefined ? (
+        <DashboardData data={query.data} />
+      ) : query.isLoading ? (
+        <LoadingState label={t('common.loading')} />
+      ) : (
+        <LoadFailed query={query} />
+      )}
+    </div>
+  );
+}
+
+function DashboardData({ data: { kpis, runsOverTime, topOrgs } }: { data: CrossOrgDashboard }) {
+  const { t } = useTranslation('platform');
+  const maxBarTotal = runsOverTime.reduce(
+    (max, row) => Math.max(max, row.success + row.failure),
+    1,
+  );
+
+  return (
+    <>
       <section
         className="grid grid-cols-2 gap-4 md:grid-cols-4"
         aria-label={t('dashboard.kpi.regionLabel')}
@@ -163,6 +172,6 @@ export function DashboardPage() {
           </div>
         )}
       </section>
-    </div>
+    </>
   );
 }

@@ -7,6 +7,7 @@ import { axiosResponse } from '@/test/axiosResponse';
 import { makeAxiosError } from '@/test/makeAxiosError';
 import { renderWithProviders } from '@/test/renderWithProviders';
 import { AuditLogPage } from './AuditLogPage/AuditLogPage';
+import { DashboardPage } from './DashboardPage/DashboardPage';
 import { DriftHeatmapPage } from './DriftHeatmapPage/DriftHeatmapPage';
 import { EventLogPage } from './EventLogPage/EventLogPage';
 import { FailedRunsPage } from './FailedRunsPage/FailedRunsPage';
@@ -18,6 +19,7 @@ import { PlatformCostUsagePage } from './PlatformCostUsagePage/PlatformCostUsage
 import { PlatformHealthPage } from './PlatformHealthPage/PlatformHealthPage';
 import { PlatformQueueHealthPage } from './PlatformQueueHealthPage/PlatformQueueHealthPage';
 import { PlatformWebhookDeliverabilityPage } from './PlatformWebhookDeliverabilityPage/PlatformWebhookDeliverabilityPage';
+import { UnbillableUsagePage } from './UnbillableUsagePage/UnbillableUsagePage';
 
 vi.mock('@/api/platform/useImpersonationCurrent', () => ({ useImpersonationCurrent: () => ({ data: undefined }) }));
 vi.mock('./ImpersonationHistoryPage/StartImpersonationForm', () => ({ StartImpersonationForm: ({ open }: { open: boolean }) => (open ? <p>impersonation form</p> : null) }));
@@ -28,6 +30,8 @@ const ORG = '11111111-2222-4333-8444-555555555555';
 const at = '2026-12-22T10:00:00.000Z';
 const flow = { flowId: 'f1', name: 'Payroll', organizationId: ORG, organizationName: 'Acme', externalOrgId: null, connectorVendors: [], isActive: true, updatedAt: at, lastRunAt: at, lastRunStatus: null, lastEditedByUserId: null, lastEditedByEmail: null };
 const event = { id: 'e1', occurredAt: at, eventName: 'run.failed', organizationId: ORG, actorUserId: null, organization: { name: 'Acme' }, actor: null, redactionStatus: 'CLEAN' };
+const dashboard = { kpis: { runsTotal: 41, runsFailed: 1, activeOrgs: 1, totalOrgs: 2, runP95Ms: 5 }, runsOverTime: [], topOrgs: [] };
+const unbillable = { organizationId: ORG, flowId: null, componentType: 'llm', source: 'RUNNER_DROP', droppedCount: 7, totalInputTokens: 1, totalOutputTokens: 2 };
 
 const get = vi.spyOn(client, 'get');
 /** The answers in turn; the last one stays. */
@@ -84,6 +88,8 @@ describe.each<[string, ComponentType, object]>([
   ['costs', PlatformCostUsagePage, { kpi: { totalSpend24hCents: '1', totalComputeMs24h: '1', activeOrgs24h: 1 }, orgs: [], topSpenders: [] }],
   ['webhooks', PlatformWebhookDeliverabilityPage, { inboundKpi: { total: 1, accepted: 1, rejected: 0 }, inboundHourly: [], vendors: [], outboundDlq: [] }],
   ['health', PlatformHealthPage, { entities: [], recentTransitions: [] }],
+  ['all organizations', DashboardPage, dashboard],
+  ['usage that cannot be billed', UnbillableUsagePage, [unbillable]],
 ])('the dashboard of %s (web-053-01)', (_name, Page, data) => {
   it('stays when a poll fails, and says that it is not the latest', async () => {
     answer(data, makeAxiosError(503), data);
@@ -94,6 +100,24 @@ describe.each<[string, ComponentType, object]>([
     expect(heading).toBeInTheDocument();
     fireEvent.click(retry());
     await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
+  });
+});
+
+describe.each<[string, ComponentType, unknown, string, string]>([
+  ['all organizations', DashboardPage, dashboard, 'Cross-Org Dashboard', '41'],
+  ['usage that cannot be billed', UnbillableUsagePage, [unbillable], 'Time window', 'llm'],
+])('the page of %s', (_name, Page, data, label, text) => {
+  it('keeps its filters when another period cannot be loaded, and has a way to try again (web-053-01)', async () => {
+    answer(data, makeAxiosError(503), data);
+    renderWithProviders(<Page />);
+    await screen.findByText(text);
+    const period = screen.getByLabelText(label);
+    fireEvent.change(period, { target: { value: '7d' } });
+    await screen.findByRole('alert');
+    expect(screen.getByLabelText(label)).toBe(period);
+    expect(period).toHaveValue('7d');
+    fireEvent.click(retry());
+    expect(await screen.findByText(text)).toBeInTheDocument();
   });
 });
 

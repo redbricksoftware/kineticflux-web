@@ -178,7 +178,8 @@ describe('DashboardPage', () => {
     mockState = state({ data: undefined, isLoading: true });
     render(<DashboardPage />);
     expect(screen.getByRole('status')).toBeInTheDocument();
-    expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
+    // The period stays, so that another one can be chosen when this one does not come.
+    expect(screen.getByRole('combobox')).toBeInTheDocument();
   });
 
   it('shows the error state when the query errors', () => {
