@@ -57,6 +57,18 @@ describe('CreditMeter', () => {
     vi.useRealTimers();
   });
 
+  it.each([
+    ['0', '5000', '4000', '1000', '80'],
+    ['100', '5100', '150', '4950', '3'],
+    ['0', '0', '0', '0', '0'],
+    ['0', '0', '5', '-5', '100'],
+  ])('measures use against all that was granted: allotment %s, granted %s, spent %s (web-058-01)', (allotmentCredits, grantedCredits, spentCredits, remainingCredits, pct) => {
+    mockBalance({ allotmentCredits, grantedCredits, spentCredits, remainingCredits, effectiveLimitCredits: grantedCredits });
+    render(<CreditMeter orgId="org-1" />);
+    expect(screen.getByText(`${pct}% used`)).toBeInTheDocument();
+    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', pct);
+  });
+
   it('renders % used and credits left from a CreditVerdictDTO', () => {
     mockBalance({ allotmentCredits: '100', remainingCredits: '40', spentCredits: '60' });
     render(<CreditMeter orgId="org-1" />);

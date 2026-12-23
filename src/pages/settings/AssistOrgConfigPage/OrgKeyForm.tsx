@@ -18,6 +18,7 @@ import {
   Field,
   Label,
   Banner,
+  ErrorMessage,
 } from '@/components/ui';
 
 interface Props {
@@ -85,9 +86,9 @@ export function OrgKeyForm({ initial, onSubmit, isPending = false }: Props) {
     maxLoopSeconds !== initialMaxLoopSeconds;
 
   const keyFits = savedKeyFits(initial, provider);
-  // Another vendor needs its own model and, when a key is already saved, its own key.
+  // Another vendor needs its own key when one is already saved.
   const incompleteSwitch =
-    !isOllama && provider !== ((initial.provider as AssistProviderENUM) ?? AssistProviderENUM.ANTHROPIC) && (!modelId || (initial.hasApiKey && !apiKey));
+    !isOllama && provider !== ((initial.provider as AssistProviderENUM) ?? AssistProviderENUM.ANTHROPIC) && initial.hasApiKey && !apiKey;
 
   return (
     <form
@@ -188,6 +189,7 @@ export function OrgKeyForm({ initial, onSubmit, isPending = false }: Props) {
             ))}
           </Select>
         )}
+        {dirty && !modelId && <ErrorMessage>{t('assist.orgConfig.form.model.required')}</ErrorMessage>}
       </Field>
 
       {!isOllama && (
@@ -252,7 +254,7 @@ export function OrgKeyForm({ initial, onSubmit, isPending = false }: Props) {
         />
       </Field>
 
-      <SaveButton disabled={!dirty || incompleteSwitch || isPending}>
+      <SaveButton disabled={!dirty || !modelId || incompleteSwitch || isPending}>
         {t('assist.orgConfig.form.save')}
       </SaveButton>
     </form>

@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
 
 vi.mock('@/api/cost/useDailyUsageRollups', () => ({ useDailyUsageRollups: vi.fn() }));
@@ -9,6 +9,7 @@ import { useCreditPolicy } from '@/api/credits/useCreditPolicy';
 import { createChartScene } from '@tanstack/charts';
 import { renderChartSvg } from '@tanstack/charts/svg';
 import { CostTrendChart } from '../CostTrendChart';
+import * as trend from '../costTrendDefinition';
 import { buildCostTrendDefinition, type CostTrendInput } from '../costTrendDefinition';
 
 const rollupsMock = () => useDailyUsageRollups as unknown as ReturnType<typeof vi.fn>;
@@ -30,6 +31,27 @@ describe('CostTrendChart', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     policyMock().mockReturnValue({ data: undefined });
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-05-02T12:00:00Z') });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  it('counts the days without usage, and projects only days that are still to come (web-059-03)', () => {
+    vi.setSystemTime(new Date('2026-05-20T12:00:00Z'));
+    const build = vi.spyOn(trend, 'buildCostTrendDefinition');
+    rollupsMock().mockReturnValue({
+      data: { items: [day('2026-05-01', '100000000', '0'), day('2026-05-04', '100000000', '0')], from: '2026-05-01', to: '2026-06-01' },
+      isLoading: false,
+    });
+    render(<CostTrendChart orgId="orgA" from="2026-05-01T00:00:00.000Z" to="2026-06-01T00:00:00.000Z" />);
+    const input = build.mock.lastCall![0];
+    expect(input.projectedRate).toBe(10);
+    expect(input.projectedDates).toHaveLength(11);
+    expect(input.projectedDates[0]).toBe('2026-05-21');
+    expect(input.daily).toHaveLength(20);
+    expect(input.daily[1]).toEqual({ date: '2026-05-02', llmCredits: 0, flowComputeCredits: 0 });
   });
 
   it('renders empty state when no rollups', () => {

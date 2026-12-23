@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Chart } from '@tanstack/charts/react';
+import type { DailyUsageRollupDTO } from '@kineticflux/shared-dto/cost/usageRollup.dto';
 import { useDailyUsageRollups } from '@/api/cost/useDailyUsageRollups';
 import { useCreditPolicy } from '@/api/credits/useCreditPolicy';
 import { CREDITS_METRIC, findAnomalies } from '@/lib/anomalyDetection';
@@ -9,6 +10,27 @@ import { Subheading, Text, LoadingState, ErrorState, SecondaryButton } from '@/c
 import { buildCostTrendDefinition } from './costTrendDefinition';
 
 interface Props { orgId: string; from: string; to: string; }
+
+/** The UTC days from `from` up to, but not including, `to`. */
+function daysBetween(from: string, to: string): string[] {
+  const days: string[] = [];
+  const end = Date.parse(to);
+  const cursor = new Date(from.slice(0, 10));
+  while (cursor.getTime() < end) {
+    days.push(cursor.toISOString().slice(0, 10));
+    cursor.setUTCDate(cursor.getUTCDate() + 1);
+  }
+  return days;
+}
+
+const emptyDay = (date: string): DailyUsageRollupDTO => ({
+  date,
+  totalCostCents: '0',
+  eventCount: '0',
+  llmCreditsMicro: '0',
+  flowComputeCreditsMicro: '0',
+  totalCreditsMicro: '0',
+});
 
 export function CostTrendChart({ orgId, from, to }: Props) {
   const { t } = useTranslation('settings');
@@ -19,27 +41,22 @@ export function CostTrendChart({ orgId, from, to }: Props) {
   const policy = useCreditPolicy(orgId);
 
   const definition = useMemo(() => {
-    const items = rollups.data?.items ?? [];
-    if (items.length === 0) return null;
+    const used = rollups.data?.items ?? [];
+    if (used.length === 0) return null;
 
+    // There is no rollup for a day without usage. Those days count all the same:
+    // in the rate, for what is unusual, and on the axis.
+    const byDate = new Map(used.map((d) => [d.date, d]));
+    const periodDays = daysBetween(from, to);
     const todayIso = new Date().toISOString().slice(0, 10);
+    const lastUsed = used[used.length - 1]!.date;
+    const elapsed = periodDays.filter((date) => date <= todayIso || date <= lastUsed);
+    const items = elapsed.map((date) => byDate.get(date) ?? emptyDay(date));
+
     const anomalyDates = findAnomalies(items, CREDITS_METRIC);
-
-    const historicalItems = items.filter((d) => d.date <= todayIso);
-    const totalSoFar = historicalItems.reduce((s, d) => s + creditsMicroToNumber(d.totalCreditsMicro), 0);
-    const daysElapsed = historicalItems.length || 1;
-    const dailyRate = totalSoFar / daysElapsed;
-
-    const periodEnd = new Date(to + (to.includes('T') ? '' : 'T00:00:00Z'));
-    const lastItem = items[items.length - 1];
-    const lastDate = lastItem?.date ?? todayIso;
-    const projectedDates: string[] = [];
-    const cursor = new Date(lastDate + 'T00:00:00Z');
-    cursor.setUTCDate(cursor.getUTCDate() + 1);
-    while (cursor < periodEnd) {
-      projectedDates.push(cursor.toISOString().slice(0, 10));
-      cursor.setUTCDate(cursor.getUTCDate() + 1);
-    }
+    const totalSoFar = items.reduce((s, d) => s + creditsMicroToNumber(d.totalCreditsMicro), 0);
+    const dailyRate = totalSoFar / (items.length || 1);
+    const projectedDates = periodDays.slice(items.length);
 
     const capRaw = policy.data?.dailyCutoffCredits ?? null;
     const cap = capRaw != null && capRaw !== '' ? Number(capRaw) : null;
@@ -62,7 +79,7 @@ export function CostTrendChart({ orgId, from, to }: Props) {
         anomaly: t('usage.dashboard.chart.anomaly'),
       },
     });
-  }, [rollups.data, to, policy.data, t]);
+  }, [rollups.data, from, to, policy.data, t]);
 
   if (rollups.isPending) {
     return (

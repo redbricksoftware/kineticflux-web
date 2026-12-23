@@ -61,6 +61,7 @@
   "assist.orgConfig.form.ollamaBaseUrl": "URL de base Ollama",
   "assist.orgConfig.form.model": "Modèle",
   "assist.orgConfig.form.model.pickModel": "— choisir un modèle —",
+  "assist.orgConfig.form.model.required": "Choisissez un modèle avant d'enregistrer.",
   "assist.orgConfig.form.modelOption": "{{label}} ({{inPrice}} $ entrée / {{outPrice}} $ sortie par MTok)",
   "assist.orgConfig.form.model.loading": "— chargement…",
   "assist.orgConfig.form.model.ollamaUnavailable": "— Ollama indisponible —",
@@ -222,7 +223,7 @@
     "createFirst": "Créez votre premier agent",
     "emptyTitle": "Aucun agent configuré",
     "emptyDescription": "Les agents sur site vous permettent d'exécuter des flux sur votre propre infrastructure — accédez en toute sécurité à des bases de données internes, des API privées et des services locaux.",
-    "lastSeen": "Vu pour la dernière fois {{time}}",
+    "connectionOpened": "Connexion ouverte {{time}}",
     "offlineSince": "Hors ligne depuis {{time}}",
     "tokenExpires": "Le jeton expire dans {{time}}",
     "waitingRegistration": "En attente de l'enregistrement de l'agent",
@@ -315,6 +316,9 @@
     "providers": {
       "title": "Liste blanche des fournisseurs",
       "subtitle": "Activez chaque fournisseur que KineticFlux est autorisé à utiliser pour servir les étapes de niveau KF de votre organisation.",
+      "allowAll": "Autoriser tous les fournisseurs",
+      "allowAllHelp": "Aucune restriction. Les nouveaux fournisseurs sont aussi utilisés dès que KineticFlux les propose.",
+      "allAllowed": "Tous les fournisseurs sont autorisés",
       "toggleAria": "Autoriser {{provider}}",
       "remainingHint_one": "{{count}} fournisseur reste activé",
       "remainingHint_other": "{{count}} fournisseurs restent activés",
@@ -386,7 +390,7 @@
       "readOnlyHint": "Ces conditions sont négociées avec votre équipe de compte et ne peuvent pas être modifiées ici."
     },
     "creditSummary": {
-      "line": "Il reste {{remaining}} crédits sur {{allotment}} pour cette période.",
+      "line": "Il reste {{remaining}} crédits sur {{granted}} pour cette période.",
       "viewUsage": "Voir l’utilisation"
     },
     "velocity": {

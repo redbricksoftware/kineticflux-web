@@ -107,9 +107,8 @@ describe('TierPolicyPage', () => {
   it('disables Save when unchecking providers would drop below the 2-provider minimum', async () => {
     const user = userEvent.setup();
     render(wrap());
-    expect(screen.getByRole('button', { name: /^save$/i })).toBeEnabled();
-
     await user.click(screen.getByRole('checkbox', { name: /openai/i }));
+    expect(screen.getByRole('button', { name: /^save$/i })).toBeEnabled();
     await user.click(screen.getByRole('checkbox', { name: /google/i }));
 
     expect(screen.getByRole('button', { name: /^save$/i })).toBeDisabled();
@@ -124,6 +123,7 @@ describe('TierPolicyPage', () => {
     const user = userEvent.setup();
     render(wrap());
 
+    await user.click(screen.getByRole('checkbox', { name: /openai/i }));
     await user.click(screen.getByRole('button', { name: /^save$/i }));
 
     expect(await screen.findByText('Publishing this allowlist would starve tier FOCUS v1')).toBeInTheDocument();
@@ -143,13 +143,49 @@ describe('TierPolicyPage', () => {
     await user.click(screen.getByRole('button', { name: /^save$/i }));
 
     await waitFor(() =>
-      expect(mutateAsync).toHaveBeenCalledWith(
-        expect.objectContaining({
-          modelDisclosure: true,
-          providerAllowlist: expect.arrayContaining(['anthropic', 'openai', 'google']),
-        }),
-      ),
+      // Only what was changed.
+      expect(mutateAsync).toHaveBeenCalledWith({ modelDisclosure: true }),
     );
+  });
+
+  describe('without a restriction, which the server says with an empty list (web-059-01)', () => {
+    const mutateAsync = vi.fn().mockResolvedValue({});
+    beforeEach(() => {
+      mutateAsync.mockClear();
+      mocks.useTierOrgConfig.mockReturnValue({ data: { providerAllowlist: [], modelDisclosure: false, updatedAt: null }, isPending: false, isError: false, refetch: vi.fn() });
+      mocks.useUpdateTierOrgConfig.mockReturnValue({ mutateAsync, isPending: false });
+    });
+
+    it('says that all are allowed, and lets the disclosure be saved alone', async () => {
+      const user = userEvent.setup();
+      render(wrap());
+      expect(screen.getByRole('switch', { name: 'Allow all providers' })).toBeChecked();
+      expect(screen.getByText('All providers are allowed')).toBeInTheDocument();
+      expect(screen.queryByText(/0 providers remain/)).not.toBeInTheDocument();
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+      await user.click(screen.getByRole('switch', { name: /reveal served model/i }));
+      await user.click(screen.getByRole('button', { name: /^save$/i }));
+      expect(mutateAsync).toHaveBeenCalledWith({ modelDisclosure: true });
+    });
+
+    it('begins a restriction with every provider ticked', async () => {
+      const user = userEvent.setup();
+      render(wrap());
+      await user.click(screen.getByRole('switch', { name: 'Allow all providers' }));
+      await user.click(screen.getByRole('checkbox', { name: /google/i }));
+      await user.click(screen.getByRole('button', { name: /^save$/i }));
+      expect(mutateAsync).toHaveBeenCalledWith({ providerAllowlist: ['anthropic', 'openai'] });
+    });
+  });
+
+  it('can lift a restriction again', async () => {
+    const mutateAsync = vi.fn().mockResolvedValue({});
+    mocks.useUpdateTierOrgConfig.mockReturnValue({ mutateAsync, isPending: false });
+    const user = userEvent.setup();
+    render(wrap());
+    await user.click(screen.getByRole('switch', { name: 'Allow all providers' }));
+    await user.click(screen.getByRole('button', { name: /^save$/i }));
+    expect(mutateAsync).toHaveBeenCalledWith({ providerAllowlist: [] });
   });
 
   it('renders ErrorState (not a spinner or the form) when the config query errors', () => {

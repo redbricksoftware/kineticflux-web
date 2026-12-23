@@ -10,6 +10,8 @@ import {
   FormDialog,
   PageHeader,
   EmptyState,
+  ErrorState,
+  SecondaryButton,
   LoadingState,
   Banner,
 } from '@/components/ui';
@@ -38,7 +40,7 @@ export function AgentsPage() {
   const has = useAuthStore((s) => s.hasPermission);
   const pushAlert = useAlertStore((s) => s.push);
 
-  const { data: agents, isLoading } = useAgents(orgId);
+  const { data: agents, isLoading, isError, refetch } = useAgents(orgId);
   const regenerateMutation = useRegenerateRegistrationToken(orgId);
   const rotateMutation = useRotateSessionToken(orgId);
   const revokeMutation = useRevokeAgent(orgId);
@@ -132,6 +134,15 @@ export function AgentsPage() {
 
   if (isLoading) {
     return <LoadingState label={t('state.loading')} />;
+  }
+
+  if (isError && !agents) {
+    return (
+      <ErrorState
+        title={t('state.networkError')}
+        action={<SecondaryButton type="button" onClick={() => void refetch()}>{t('state.retry')}</SecondaryButton>}
+      />
+    );
   }
 
   return (

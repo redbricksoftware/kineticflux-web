@@ -3,6 +3,7 @@
   "subtitle": "Expose flows as callable tools to MCP clients like Claude Desktop and Claude Code.",
   "create": "Create MCP Server",
   "createFirst": "Create Your First MCP Server",
+  "couldNotLoad": "Could not load the MCP servers.",
   "emptyTitle": "No MCP servers configured",
   "emptyDescription": "Virtual MCP servers expose published flows as callable tools over the Model Context Protocol. Create one to start attaching flows.",
   "mode": {
@@ -51,6 +52,7 @@
   },
   "detail": {
     "couldNotLoad": "Could not load this MCP server.",
+    "mayBeOutdated": "The latest state of this server could not be loaded. What you see may be out of date.",
     "tab": {
       "flows": "Flows",
       "clients": "Clients",

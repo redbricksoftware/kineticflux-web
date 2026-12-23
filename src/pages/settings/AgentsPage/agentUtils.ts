@@ -6,6 +6,8 @@ export function getConnectionStatus(agent: AgentResponseDto): ConnectionStatus {
   if (agent.status === 'PENDING_REGISTRATION') return 'pending';
   if (agent.status === 'REVOKED') return 'revoked';
 
+  if (typeof agent.connected === 'boolean') return agent.connected ? 'connected' : 'disconnected';
+
   const connected = agent.lastConnectedAt ? new Date(agent.lastConnectedAt).getTime() : 0;
   const disconnected = agent.lastDisconnectedAt
     ? new Date(agent.lastDisconnectedAt).getTime()

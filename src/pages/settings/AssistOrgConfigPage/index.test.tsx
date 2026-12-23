@@ -196,7 +196,7 @@ describe('AssistOrgConfigPage', () => {
       data: {
         mode: 'ORG_KEY',
         provider: 'ANTHROPIC',
-        modelId: '',
+        modelId: 'claude-opus-5-6',
         hasApiKey: false,
         updatedAt: null,
         baseUrl: null,
@@ -228,6 +228,9 @@ describe('AssistOrgConfigPage', () => {
     const user = userEvent.setup();
     render(wrap());
     await user.selectOptions(screen.getByTestId('provider-select'), 'OLLAMA');
+    expect(screen.getByText('Pick a model before you save.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /save/i })).toBeDisabled();
+    await user.selectOptions(screen.getByTestId('model-select'), 'gemma4:latest');
     await user.click(screen.getByRole('button', { name: /save/i }));
     expect(mutate).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -236,6 +239,18 @@ describe('AssistOrgConfigPage', () => {
         apiKey: undefined,
       }),
     );
+  });
+
+  it('OrgKeyForm: another Ollama address needs a model again before it is saved (web-057-01)', async () => {
+    mocks.useOrgAssistConfig.mockReturnValue({
+      data: { mode: 'ORG_KEY', provider: 'OLLAMA', modelId: 'gemma4:latest', hasApiKey: false, updatedAt: null, baseUrl: 'http://a:1' },
+      isLoading: false,
+    });
+    const user = userEvent.setup();
+    render(wrap());
+    await user.type(screen.getByTestId('baseurl-input'), '2');
+    expect(screen.getByText('Pick a model before you save.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /save/i })).toBeDisabled();
   });
 
   // WEB-BUG-009: OrgKeyForm's submit handler clears the typed API key

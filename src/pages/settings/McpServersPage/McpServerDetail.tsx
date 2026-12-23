@@ -13,6 +13,7 @@ import {
   AppLink,
   CancelButton,
   LoadingState,
+  Banner,
 } from '@/components/ui';
 import { useAuthStore } from '@/auth/authStore';
 import { useActiveOrgId } from '@/auth/useActiveOrgId';
@@ -95,7 +96,7 @@ export function McpServerDetail() {
     return <LoadingState label={t('common:status.loading')} />;
   }
 
-  if (isError || !server) {
+  if (!server) {
     return (
       <div className="space-y-4">
         <AppLink href={`/organizations/${orgId}/settings/mcp-servers`}>{t('title')}</AppLink>
@@ -106,6 +107,8 @@ export function McpServerDetail() {
 
   return (
     <div className="space-y-6">
+      {/* Never instead of the page: it may hold a client secret that is shown once, or unsaved edits. */}
+      {isError && <Banner intent="warning" role="status">{t('detail.mayBeOutdated')}</Banner>}
       <nav className="text-xs text-zinc-500 dark:text-zinc-400">
         <AppLink href={`/organizations/${orgId}/settings/mcp-servers`}>{t('title')}</AppLink>
         <span className="mx-1">/</span>

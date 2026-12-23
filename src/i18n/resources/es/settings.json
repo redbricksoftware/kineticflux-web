@@ -61,6 +61,7 @@
   "assist.orgConfig.form.ollamaBaseUrl": "URL base de Ollama",
   "assist.orgConfig.form.model": "Modelo",
   "assist.orgConfig.form.model.pickModel": "— elige un modelo —",
+  "assist.orgConfig.form.model.required": "Elige un modelo antes de guardar.",
   "assist.orgConfig.form.modelOption": "{{label}} ({{inPrice}} $ entrada / {{outPrice}} $ salida por MTok)",
   "assist.orgConfig.form.model.loading": "— cargando…",
   "assist.orgConfig.form.model.ollamaUnavailable": "— Ollama no disponible —",
@@ -222,7 +223,7 @@
     "createFirst": "Cree su primer agente",
     "emptyTitle": "Ningún agente configurado",
     "emptyDescription": "Los agentes locales le permiten ejecutar flujos en su propia infraestructura — acceda de forma segura a bases de datos internas, API privadas y servicios locales.",
-    "lastSeen": "Visto por última vez {{time}}",
+    "connectionOpened": "Conexión abierta {{time}}",
     "offlineSince": "Sin conexión desde {{time}}",
     "tokenExpires": "El token expira en {{time}}",
     "waitingRegistration": "Esperando el registro del agente",
@@ -315,6 +316,9 @@
     "providers": {
       "title": "Lista de proveedores permitidos",
       "subtitle": "Habilita cada proveedor que KineticFlux tiene permitido usar para servir los pasos de nivel KF de tu organización.",
+      "allowAll": "Permitir todos los proveedores",
+      "allowAllHelp": "Sin restricciones. Los proveedores nuevos también se usan en cuanto KineticFlux los ofrece.",
+      "allAllowed": "Todos los proveedores están permitidos",
       "toggleAria": "Permitir {{provider}}",
       "remainingHint_one": "{{count}} proveedor permanece habilitado",
       "remainingHint_other": "{{count}} proveedores permanecen habilitados",
@@ -386,7 +390,7 @@
       "readOnlyHint": "Estas condiciones se negocian con su equipo de cuenta y no se pueden editar aquí."
     },
     "creditSummary": {
-      "line": "Quedan {{remaining}} de {{allotment}} créditos en este período.",
+      "line": "Quedan {{remaining}} de {{granted}} créditos en este período.",
       "viewUsage": "Ver uso"
     },
     "velocity": {

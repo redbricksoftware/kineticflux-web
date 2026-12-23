@@ -6,7 +6,7 @@ import { useAuthStore } from '@/auth/authStore';
 import { useActiveOrgId } from '@/auth/useActiveOrgId';
 import { useAlertStore } from '@/stores/alertStore';
 import { messageFor } from '@/lib/httpError';
-import { PrimaryButton, PageHeader, EmptyState, LoadingState, DangerConfirmDialog } from '@/components/ui';
+import { PrimaryButton, SecondaryButton, PageHeader, EmptyState, ErrorState, LoadingState, DangerConfirmDialog } from '@/components/ui';
 import { useMcpServers } from '@/api/mcp-servers/useMcpServers';
 import { useUpdateMcpServer, useDeleteMcpServer } from '@/api/mcp-servers/useMcpServerMutations';
 import type { McpServerResponseDTO } from '@/api/mcp-servers';
@@ -15,13 +15,13 @@ import { McpServerCard } from './McpServerCard';
 import { CreateMcpServerModal } from './CreateMcpServerModal';
 
 export function McpServersPage() {
-  const { t } = useTranslation(['mcp-servers', 'common']);
+  const { t } = useTranslation(['mcp-servers', 'common', 'settings']);
   const orgId = useActiveOrgId() ?? '';
   const has = useAuthStore((s) => s.hasPermission);
   const pushAlert = useAlertStore((s) => s.push);
   const navigate = useNavigate();
 
-  const { data: servers, isLoading } = useMcpServers(orgId);
+  const { data: servers, isLoading, isError, refetch } = useMcpServers(orgId);
   const updateMutation = useUpdateMcpServer(orgId);
   const deleteMutation = useDeleteMcpServer(orgId);
 
@@ -59,6 +59,15 @@ export function McpServersPage() {
 
   if (isLoading) {
     return <LoadingState label={t('common:status.loading')} />;
+  }
+
+  if (isError && !servers) {
+    return (
+      <ErrorState
+        title={t('couldNotLoad')}
+        action={<SecondaryButton type="button" onClick={() => void refetch()}>{t('settings:state.retry')}</SecondaryButton>}
+      />
+    );
   }
 
   return (

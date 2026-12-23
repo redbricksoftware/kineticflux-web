@@ -56,8 +56,9 @@ export function AgentCard({
   const connectionLine = (): string => {
     if (isPending) return t('agents.waitingRegistration');
     if (connectionStatus === 'connected' && agent.lastConnectedAt)
-      return `${t('agents.connected')} · ${t('agents.lastSeen', { time: formatRelativeTime(agent.lastConnectedAt, t) })}`;
-    if (agent.lastDisconnectedAt)
+      return `${t('agents.connected')} · ${t('agents.connectionOpened', { time: formatRelativeTime(agent.lastConnectedAt, t) })}`;
+    // An older disconnect says nothing about a connection that ended without one.
+    if (agent.lastDisconnectedAt && !(agent.lastConnectedAt && new Date(agent.lastConnectedAt) > new Date(agent.lastDisconnectedAt)))
       return t('agents.offlineSince', { time: formatRelativeTime(agent.lastDisconnectedAt, t) });
     return t('agents.disconnected');
   };

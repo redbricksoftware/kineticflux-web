@@ -35,6 +35,9 @@ interface Props {
  * PRIVATE/PUBLIC affordance exists on the wire (`EligibleFlowDTO.reason`), so
  * none is rendered here.
  *
+ * An ineligible flow (say, unpublished) keeps its assignment and is exposed again
+ * once it is eligible: it can be taken out, or kept out, but not added or edited.
+ *
  * Mode-dependent affordances:
  *   - SELECTED: the toolset IS the explicit INCLUDE assignments. Unassigned
  *     eligible flows get an "Add" action; assigned ones get "Remove" +
@@ -50,19 +53,6 @@ export function FlowAssignmentRow({ flow, mode, canManage, isSaving, onAssign, o
   const assignment = flow.assignment;
   const [toolName, setToolName] = useState(assignment?.toolName ?? '');
   const [toolDescription, setToolDescription] = useState(assignment?.toolDescription ?? '');
-
-  if (!flow.eligible) {
-    return (
-      <li className="rounded-lg border border-zinc-200 p-3 opacity-60 dark:border-zinc-700">
-        <div role="group" aria-label={flow.flowName} className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-sm text-zinc-700 dark:text-zinc-300">{flow.flowName}</span>
-          {flow.reason && (
-            <StatusBadge intent="neutral">{t(`detail.flows.reason.${flow.reason}`)}</StatusBadge>
-          )}
-        </div>
-      </li>
-    );
-  }
 
   const isExcluded = mode === McpServerModeENUM.ALL_EXCEPT && assignment?.kind === McpServerFlowKindENUM.EXCLUDE;
   const isIncluded =
@@ -81,25 +71,30 @@ export function FlowAssignmentRow({ flow, mode, canManage, isSaving, onAssign, o
   };
 
   return (
-    <li className="rounded-lg border border-zinc-200 p-3 dark:border-zinc-700">
+    <li className={`rounded-lg border border-zinc-200 p-3 dark:border-zinc-700 ${flow.eligible || assignment ? '' : 'opacity-60'}`}>
       <div role="group" aria-label={flow.flowName} className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="text-sm font-medium text-zinc-950 dark:text-white">{flow.flowName}</span>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            {!flow.eligible && flow.reason && (
+              <StatusBadge intent="neutral">{t(`detail.flows.reason.${flow.reason}`)}</StatusBadge>
+            )}
             {mode === McpServerModeENUM.SELECTED &&
+              (flow.eligible || isIncluded) &&
               (isIncluded ? (
                 <StatusBadge intent="success">{t('detail.flows.status.included')}</StatusBadge>
               ) : (
                 <StatusBadge intent="neutral">{t('detail.flows.status.notIncluded')}</StatusBadge>
               ))}
             {mode === McpServerModeENUM.ALL_EXCEPT &&
+              (flow.eligible || isExcluded) &&
               (isExcluded ? (
                 <StatusBadge intent="warning">{t('detail.flows.status.excluded')}</StatusBadge>
               ) : (
                 <StatusBadge intent="success">{t('detail.flows.status.includedDefault')}</StatusBadge>
               ))}
 
-            {canManage && mode === McpServerModeENUM.SELECTED && !isIncluded && (
+            {canManage && flow.eligible && mode === McpServerModeENUM.SELECTED && !isIncluded && (
               <PrimaryButton
                 onClick={() => onAssign({ kind: McpServerFlowKindENUM.INCLUDE })}
                 disabled={isSaving}
@@ -128,7 +123,7 @@ export function FlowAssignmentRow({ flow, mode, canManage, isSaving, onAssign, o
           </div>
         </div>
 
-        {canManage && isIncluded && (
+        {canManage && flow.eligible && isIncluded && (
           <div className="grid gap-3 sm:grid-cols-2">
             <Field>
               <Label htmlFor={`mcp-flow-toolname-${flow.flowId}`}>

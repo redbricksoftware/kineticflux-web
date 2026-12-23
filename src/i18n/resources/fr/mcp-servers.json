@@ -3,6 +3,7 @@
   "subtitle": "Exposez des flux en tant qu'outils appelables par des clients MCP tels que Claude Desktop et Claude Code.",
   "create": "Créer un serveur MCP",
   "createFirst": "Créer votre premier serveur MCP",
+  "couldNotLoad": "Impossible de charger les serveurs MCP.",
   "emptyTitle": "Aucun serveur MCP configuré",
   "emptyDescription": "Les serveurs MCP virtuels exposent les flux publiés en tant qu'outils appelables via le Model Context Protocol. Créez-en un pour commencer à y attacher des flux.",
   "mode": {
@@ -51,6 +52,7 @@
   },
   "detail": {
     "couldNotLoad": "Impossible de charger ce serveur MCP.",
+    "mayBeOutdated": "Le dernier état de ce serveur n'a pas pu être chargé. Ce que vous voyez n'est peut-être plus à jour.",
     "tab": {
       "flows": "Flux",
       "clients": "Clients",

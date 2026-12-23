@@ -118,6 +118,31 @@ describe('FlowsTab — eligible-flow picker', () => {
     expect(screen.queryByText(/public/i)).not.toBeInTheDocument();
   });
 
+  it('lets an attached flow that is not published any more be removed, but not edited (web-058-02)', async () => {
+    const attached = { ...flows[0]!, assignment: { kind: McpServerFlowKindENUM.INCLUDE, toolName: null, toolDescription: null, enabled: true } } as EligibleFlowDTO;
+    mocks.useEligibleFlows.mockReturnValue({ data: [attached], isLoading: false, isError: false });
+    render(wrap(<FlowsTab orgId="org-1" server={makeServer()} canManage />));
+    const row = within(screen.getByRole('group', { name: 'Not Published Flow' }));
+    expect(row.getByText('Included')).toBeInTheDocument();
+    expect(row.getByText('Not published')).toBeInTheDocument();
+    expect(row.queryByRole('textbox')).not.toBeInTheDocument();
+    await userEvent.setup().click(row.getByRole('button', { name: 'Remove' }));
+    expect(removeMutate).toHaveBeenCalledTimes(1);
+  });
+
+  it('lets a flow be kept out before it is published, and taken in again (web-058-02)', async () => {
+    const user = userEvent.setup();
+    const excluded = { ...flows[1]!, assignment: { kind: McpServerFlowKindENUM.EXCLUDE, toolName: null, toolDescription: null, enabled: true } } as EligibleFlowDTO;
+    mocks.useEligibleFlows.mockReturnValue({ data: [flows[0]!, excluded], isLoading: false, isError: false });
+    render(wrap(<FlowsTab orgId="org-1" server={makeServer({ mode: McpServerModeENUM.ALL_EXCEPT })} canManage />));
+    const open = within(screen.getByRole('group', { name: 'Not Published Flow' }));
+    expect(open.queryByText('Included by default')).not.toBeInTheDocument();
+    await user.click(open.getByRole('button', { name: 'Exclude' }));
+    expect(assignMutate.mock.calls[0]![0]).toMatchObject({ flowId: 'f-pub', body: { kind: McpServerFlowKindENUM.EXCLUDE } });
+    await user.click(within(screen.getByRole('group', { name: 'Not Callable Flow' })).getByRole('button', { name: 'Include again' }));
+    expect(removeMutate).toHaveBeenCalledTimes(1);
+  });
+
   it('does not offer an assign action for an ineligible flow', () => {
     mocks.useEligibleFlows.mockReturnValue({ data: flows, isLoading: false, isError: false });
     render(wrap(<FlowsTab orgId="org-1" server={makeServer()} canManage />));

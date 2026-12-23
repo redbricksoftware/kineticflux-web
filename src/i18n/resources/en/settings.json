@@ -82,6 +82,7 @@
   "assist.orgConfig.form.ollamaBaseUrl": "Ollama base URL",
   "assist.orgConfig.form.model": "Model",
   "assist.orgConfig.form.model.pickModel": "— pick a model —",
+  "assist.orgConfig.form.model.required": "Pick a model before you save.",
   "assist.orgConfig.form.modelOption": "{{label}} (${{inPrice}} in / ${{outPrice}} out per MTok)",
   "assist.orgConfig.form.model.loading": "— loading…",
   "assist.orgConfig.form.model.ollamaUnavailable": "— Ollama unavailable —",
@@ -243,7 +244,7 @@
     },
     "connected": "Connected",
     "disconnected": "Disconnected",
-    "lastSeen": "Last seen {{time}}",
+    "connectionOpened": "Connection opened {{time}}",
     "offlineSince": "Offline since {{time}}",
     "waitingRegistration": "Waiting for agent to register",
     "tokenExpires": "Token expires in {{time}}",
@@ -315,6 +316,9 @@
     "providers": {
       "title": "Provider allowlist",
       "subtitle": "Enable each provider KineticFlux is allowed to use to serve your organization's KF-tier steps.",
+      "allowAll": "Allow all providers",
+      "allowAllHelp": "No restriction. New providers are used as well, as soon as KineticFlux offers them.",
+      "allAllowed": "All providers are allowed",
       "toggleAria": "Allow {{provider}}",
       "remainingHint_one": "{{count}} provider remains enabled",
       "remainingHint_other": "{{count}} providers remain enabled",
@@ -386,7 +390,7 @@
       "readOnlyHint": "These terms are negotiated with your account team and can't be edited here."
     },
     "creditSummary": {
-      "line": "{{remaining}} of {{allotment}} credits remaining this period.",
+      "line": "{{remaining}} of {{granted}} credits remaining this period.",
       "viewUsage": "View usage"
     },
     "velocity": {

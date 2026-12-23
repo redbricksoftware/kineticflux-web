@@ -3,6 +3,7 @@
   "subtitle": "Expón flujos como herramientas invocables por clientes MCP como Claude Desktop y Claude Code.",
   "create": "Crear servidor MCP",
   "createFirst": "Crea tu primer servidor MCP",
+  "couldNotLoad": "No se pudieron cargar los servidores MCP.",
   "emptyTitle": "No hay servidores MCP configurados",
   "emptyDescription": "Los servidores MCP virtuales exponen flujos publicados como herramientas invocables mediante el Model Context Protocol. Crea uno para empezar a adjuntar flujos.",
   "mode": {
@@ -51,6 +52,7 @@
   },
   "detail": {
     "couldNotLoad": "No se pudo cargar este servidor MCP.",
+    "mayBeOutdated": "No se pudo cargar el último estado de este servidor. Es posible que lo que ves no esté actualizado.",
     "tab": {
       "flows": "Flujos",
       "clients": "Clientes",

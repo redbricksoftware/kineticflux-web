@@ -28,7 +28,8 @@ export function CreditBalanceSummary({ orgId }: CreditBalanceSummaryProps) {
     <Text className="text-sm">
       {t('billing.creditSummary.line', {
         remaining: formatCredits(data.remainingCredits),
-        allotment: formatCredits(data.allotmentCredits),
+        // Top-ups and rollover are part of what remains.
+        granted: formatCredits(data.grantedCredits),
       })}{' '}
       <AppLink href={`/organizations/${orgId}/settings/usage`}>
         {t('billing.creditSummary.viewUsage')}

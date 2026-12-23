@@ -46,6 +46,8 @@ export function TierPolicyPage() {
   const pushAlert = useAlertStore((s) => s.push);
 
   const [allowlist, setAllowlist] = useState<Set<string> | null>(null);
+  // An empty list on the server means: no restriction. That is a choice of its own here.
+  const [allowAll, setAllowAll] = useState(true);
   const [disclosure, setDisclosure] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
 
@@ -64,6 +66,7 @@ export function TierPolicyPage() {
     setPrevDataUpdatedAt(cfg.dataUpdatedAt);
     if (cfg.data) {
       setAllowlist(new Set(cfg.data.providerAllowlist));
+      setAllowAll(cfg.data.providerAllowlist.length === 0);
       setDisclosure(cfg.data.modelDisclosure);
     }
   }
@@ -86,8 +89,25 @@ export function TierPolicyPage() {
 
   const providers = llms.data?.items ?? [];
   const selectedCount = allowlist?.size ?? 0;
-  const belowMinimum = selectedCount < MIN_PROVIDERS;
+  const belowMinimum = !allowAll && selectedCount < MIN_PROVIDERS;
   const publishedTiers = tiers.data?.items ?? [];
+
+  const saved = cfg.data;
+  const nextAllowlist = allowAll ? [] : Array.from(allowlist ?? []);
+  const changes = {
+    ...(nextAllowlist.length !== saved.providerAllowlist.length || nextAllowlist.some((slug) => !saved.providerAllowlist.includes(slug))
+      ? { providerAllowlist: nextAllowlist }
+      : {}),
+    ...(disclosure !== saved.modelDisclosure ? { modelDisclosure: disclosure } : {}),
+  };
+  const isUnchanged = Object.keys(changes).length === 0;
+
+  function changeAllowAll(next: boolean) {
+    setAllowAll(next);
+    // Begins with what is in effect: every provider.
+    if (!next && selectedCount === 0) setAllowlist(new Set(providers.map((p) => p.slug)));
+    setSaveError(null);
+  }
 
   function toggleProvider(slug: string) {
     setAllowlist((prev) => {
@@ -103,10 +123,7 @@ export function TierPolicyPage() {
     if (!allowlist) return;
     setSaveError(null);
     try {
-      await update.mutateAsync({
-        providerAllowlist: Array.from(allowlist),
-        modelDisclosure: disclosure,
-      });
+      await update.mutateAsync(changes);
       pushAlert({ variant: 'success', title: t('tierPolicy.toast.saved') });
     } catch (err: unknown) {
       setSaveError(messageFor(err, t));
@@ -119,7 +136,14 @@ export function TierPolicyPage() {
 
       <Section title={t('tierPolicy.providers.title')}>
         <Text className="mb-3">{t('tierPolicy.providers.subtitle')}</Text>
-        <ul className="divide-y divide-border rounded border border-border">
+        <div className="mb-3 flex items-center justify-between gap-4 rounded border border-border p-3">
+          <span>
+            <Text className="font-medium text-fg">{t('tierPolicy.providers.allowAll')}</Text>
+            <Text className="text-xs">{t('tierPolicy.providers.allowAllHelp')}</Text>
+          </span>
+          <Switch checked={allowAll} onChange={changeAllowAll} aria-label={t('tierPolicy.providers.allowAll')} />
+        </div>
+        {!allowAll && <ul className="divide-y divide-border rounded border border-border">
           {providers.map((p) => (
             <li key={p.slug} className="flex items-center gap-2 px-3 py-2">
               <Checkbox
@@ -130,7 +154,7 @@ export function TierPolicyPage() {
               <span className="text-sm text-fg">{p.displayName}</span>
             </li>
           ))}
-        </ul>
+        </ul>}
 
         {publishedTiers.length > 0 && (
           <div className="mt-3 space-y-1">
@@ -150,7 +174,7 @@ export function TierPolicyPage() {
                     admin exactly what they need to know: if it drops to zero,
                     every published tier (including this one) is unservable.
                   */}
-                  <span>{t('tierPolicy.providers.remainingHint', { count: selectedCount })}</span>
+                  <span>{allowAll ? t('tierPolicy.providers.allAllowed') : t('tierPolicy.providers.remainingHint', { count: selectedCount })}</span>
                 </li>
               ))}
             </ul>
@@ -190,7 +214,7 @@ export function TierPolicyPage() {
       <div className="flex items-center gap-2">
         <SaveButton
           type="button"
-          disabled={belowMinimum || update.isPending || !allowlist}
+          disabled={belowMinimum || isUnchanged || update.isPending || !allowlist}
           onClick={() => void handleSave()}
         >
           {t('tierPolicy.save')}

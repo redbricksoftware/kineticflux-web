@@ -198,6 +198,18 @@ describe('McpServersPage — read-only (MCP_SERVER_MANAGE absent)', () => {
   });
 });
 
+describe('McpServersPage — the list cannot be loaded', () => {
+  it('says so and offers a retry, not that there are none (web-058-05)', async () => {
+    const refetch = vi.fn();
+    mocks.useMcpServers.mockReturnValue({ data: undefined, isLoading: false, isError: true, refetch });
+    render(wrap());
+    expect(screen.getByRole('alert')).toHaveTextContent('Could not load the MCP servers.');
+    expect(screen.queryByText('No MCP servers configured')).not.toBeInTheDocument();
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Retry' }));
+    expect(refetch).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('McpServersPage — managed (MCP_SERVER_MANAGE granted)', () => {
   beforeEach(() => {
     mockPermission(true);

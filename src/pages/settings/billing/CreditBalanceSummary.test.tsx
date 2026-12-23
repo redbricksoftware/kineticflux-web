@@ -11,6 +11,7 @@ const useCreditBalance = creditsApi.useCreditBalance as unknown as Mock;
 const VERDICT = {
   configured: true,
   allotmentCredits: '1000',
+  grantedCredits: '1000',
   spentCredits: '250',
   remainingCredits: '750',
   effectiveLimitCredits: '1000',
@@ -59,9 +60,15 @@ describe('CreditBalanceSummary', () => {
     }
   });
 
+  it('compares with all that was granted, top-ups included (web-057-04)', () => {
+    useCreditBalance.mockReturnValue({ data: { ...VERDICT, grantedCredits: '6000', spentCredits: '0', remainingCredits: '6000' }, isLoading: false, isError: false });
+    renderSummary();
+    expect(screen.getByText(/6,000 of 6,000 credits remaining/i)).toBeInTheDocument();
+  });
+
   it('renders exact balances beyond Number.MAX_SAFE_INTEGER credits', () => {
     useCreditBalance.mockReturnValue({
-      data: { ...VERDICT, remainingCredits: '9007199254740993', allotmentCredits: '9007199254740994' },
+      data: { ...VERDICT, remainingCredits: '9007199254740993', grantedCredits: '9007199254740994' },
       isLoading: false,
       isError: false,
     });

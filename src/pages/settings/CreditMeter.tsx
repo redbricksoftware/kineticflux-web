@@ -113,11 +113,12 @@ export function CreditMeter({ orgId }: CreditMeterProps) {
   // EXACT credit count rendered to the user (remaining/over-allotment) is
   // derived straight from the DTO's bigint string via BigInt, never routed
   // through Number() first (which would silently round above 2^53).
-  const allotment = Number(data.allotmentCredits);
+  // Top-ups and rollover count too, as they do in "credits left" and in the limit.
+  const granted = Number(data.grantedCredits);
   const spent = Number(data.spentCredits);
   const spentBig = BigInt(data.spentCredits);
   const remainingBig = BigInt(data.remainingCredits);
-  const pct = allotment > 0 ? Math.round((spent / allotment) * 100) : 0;
+  const pct = granted > 0 ? Math.round((spent / granted) * 100) : spent > 0 ? 100 : 0;
   const barPct = Math.min(100, Math.max(0, pct));
   const isOver = remainingBig < 0n;
   // Beyond the credits but still running: overage, not a limit that was hit.

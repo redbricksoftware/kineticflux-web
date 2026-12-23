@@ -6,6 +6,8 @@ export interface AgentResponseDto {
   name: string;
   description?: string | null;
   status: string;
+  /** Holds a live connection now. Absent from an older svc, and when svc cannot tell. */
+  connected?: boolean;
   lastConnectedAt?: string | null;
   lastConnectedFromIp?: string | null;
   lastDisconnectedAt?: string | null;
