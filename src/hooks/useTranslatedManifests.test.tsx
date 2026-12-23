@@ -1,7 +1,8 @@
-import { describe, it, expect } from 'vitest';
-import type { TFunction } from 'i18next';
+import { beforeAll, describe, it, expect } from 'vitest';
+import { createInstance, type TFunction } from 'i18next';
 import type { ComponentManifestDTO } from '@kineticflux/shared-dto/components/component.dto';
 import { ComponentCategoryENUM, ComponentKindENUM, InputTypeENUM } from '@kineticflux/shared-dto/enums/index';
+import { readManifests, textsOf } from '../../scripts/component-texts.mjs';
 import { translateManifest } from './useTranslatedManifests';
 
 const baseManifest: ComponentManifestDTO = {
@@ -35,20 +36,22 @@ const baseManifest: ComponentManifestDTO = {
   ],
 };
 
-const frenchTranslations: Record<string, string> = {
-  'core_filter.displayName': 'Filtrer',
-  'core_filter.description': 'Garder ou exclure des éléments.',
-  'core_filter.inputs.condition.label': 'Condition (fr)',
-  'core_filter.inputs.condition.info': "L'expression du prédicat.",
-  'core_filter.outputs.filtered.label': 'Filtrés',
+const french = {
+  Filter: 'Filtrer',
+  'Keep or exclude array items.': 'Garder ou exclure des éléments.',
+  Condition: 'Condition (fr)',
+  'The predicate expression.': "L'expression du prédicat.",
+  Filtered: 'Filtrés',
+  'Use {{key}}: see https://x.example.': 'Utilisez {{key}} : voir https://x.example.',
 };
 
-function mockT(key: string, opts?: { defaultValue?: string }): string {
-  return frenchTranslations[key] ?? opts?.defaultValue ?? key;
-}
-
 describe('translateManifest', () => {
-  const t = mockT as unknown as TFunction;
+  let t: TFunction;
+  beforeAll(async () => {
+    const i18n = createInstance();
+    await i18n.init({ lng: 'fr', fallbackLng: 'en', resources: { fr: { components: french }, en: { components: {} } } });
+    t = i18n.getFixedT('fr', 'components');
+  });
 
   it('translates displayName and description', () => {
     const result = translateManifest(baseManifest, t);
@@ -92,5 +95,30 @@ describe('translateManifest', () => {
   it('handles undefined info gracefully', () => {
     const result = translateManifest(baseManifest, t);
     expect((result.inputs[1] as { info?: string } | undefined)?.info).toBeUndefined();
+  });
+
+  it('shows the English text when it is no longer the one that was translated (web-014-01)', () => {
+    expect(translateManifest({ ...baseManifest, description: 'Keep or exclude array items. Needs a list.' }, t).description).toBe('Keep or exclude array items. Needs a list.');
+  });
+
+  it('keeps braces, dots and colons as they are, translated or not', () => {
+    const texts = ['Use {{key}}: see https://x.example.', 'Partials: {{> name}}. $t(x)'];
+    const [one, other] = texts.map((description) => translateManifest({ ...baseManifest, description }, t).description);
+    expect(one).toBe('Utilisez {{key}} : voir https://x.example.');
+    expect(other).toBe('Partials: {{> name}}. $t(x)');
+  });
+
+  it('asks for exactly the texts that are collected for translation (web-014-07)', () => {
+    const manifest = { ...baseManifest, inputs: [...baseManifest.inputs, { ...baseManifest.inputs[1]!, name: 'x', description: 'A description.' }] } as ComponentManifestDTO;
+    const asked = new Set<string>();
+    translateManifest(manifest, ((text: string) => asked.add(text) && text) as unknown as TFunction);
+    expect([...asked].sort()).toEqual(textsOf([manifest]).sort());
+  });
+});
+
+describe('the texts of the generated manifests', () => {
+  it('are read as the runner writes them', () => {
+    const manifests = [{ displayName: 'A "quoted" \\ text', outputs: [{ displayName: 'Out' }, { displayName: '' }] }];
+    expect(textsOf(readManifests(`// x = "y"\nexport const MANIFESTS_RAW: string = ${JSON.stringify(JSON.stringify(manifests))};\n`))).toEqual(['A "quoted" \\ text', 'Out']);
   });
 });

@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import componentTexts from '../component-texts.json';
 
 /**
  * Locale-parity gate (the standing "W2" check).
@@ -91,6 +92,12 @@ for (const [path, mod] of Object.entries(modules)) {
 }
 
 const REFERENCE_LOCALE = 'en';
+
+// The texts of the components have no English file: they are the keys themselves, and
+// come with the manifests (see src/hooks/useTranslatedManifests.ts). The list of them is
+// written from the runner by `npm run i18n:components`.
+byLocale[REFERENCE_LOCALE]!.components = new Set(componentTexts);
+byLocaleValues[REFERENCE_LOCALE]!.components = new Map(componentTexts.map((text) => [text, text]));
 const OTHER_LOCALES = ['fr', 'es'] as const;
 
 function diffMessage(
@@ -279,8 +286,7 @@ const PROPER_NOUN_ALLOWLIST = new Set([
  * Accepted-English namespaces: do NOT apply the threshold gate.
  * EMPTY since WEB-XUX-005 (2026-07-04): the `components` namespace was fully
  * translated for es/fr (~7,990 values per locale) and now has a tight
- * measured baseline below like every other namespace — new untranslated
- * English stubs written by meta's extract-component-i18n generator fail here.
+ * measured baseline below like every other namespace.
  */
 const ACCEPTED_ENGLISH_NAMESPACES = new Set<string>([]);
 
@@ -304,19 +310,8 @@ const UNTRANSLATED_BASELINE: Record<string, Record<string, number>> = {
     // Helpers/Partials, …). Kept as a namespace baseline instead of the
     // global PROPER_NOUN_ALLOWLIST so common words like "Page"/"Date" can't
     // mask real untranslated strings in other namespaces/locales.
-    // +7 (i18n:extract-components Wave-1/2 pass, 2026-08-12): new Gusto/
-    // HuggingFace/Qdrant/Square/Weaviate/WhatsApp component fields reusing
-    // the same tolerated-cognate/technical-term classes as above — Page ×2
-    // (gusto list pagination), UUID (gusto employee id, matches the existing
-    // chartmogul_chartmogul_get_customer.outputs.uuid.label precedent),
-    // Embeddings (ML loanword, no fr equivalent in use elsewhere in this
-    // file), Points (Qdrant's own field name, same class as "Cursor"/
-    // "sObject"), Note (matches the existing
-    // pipedrive_pipedrive_add_activity.inputs.note.label precedent), Mode
-    // (matches the existing core_delay/core_merge/kineticflux_memory
-    // precedent), Messages (plain plural of the already-allowlisted
-    // "Message").
-    components: 240,
+    // Each text is there once, however many components have it.
+    components: 82,
     admin: 2,            // quotes.detail.estimateRange format — format-only, no text to translate;
                           // quoteSettings.testResult.ok "OK ({{statusCode}})" — "OK" is used
                           // unchanged in French tech UI copy (WEB-QUAL-022)
@@ -358,15 +353,8 @@ const UNTRANSLATED_BASELINE: Record<string, Record<string, number>> = {
     // components: fully translated 2026-07-04 (WEB-XUX-005) — same rationale
     // as fr above (es coincidental spellings: Roles, Plan, Agenda, Videos, …;
     // technical terms: Cursor, Sys ID, sObject, Typecast, …).
-    // +5 (i18n:extract-components Wave-1/2 pass, 2026-08-12): new Gusto/
-    // HuggingFace/Square component fields reusing the same tolerated classes
-    // — UUID (gusto employee id, matches the existing
-    // chartmogul_chartmogul_get_customer.outputs.uuid.label precedent),
-    // Embeddings (ML loanword), Top P (matches the existing core_rag /
-    // pinecone_pinecone_query_vectors "Top K" precedent), Cursor ×4 (Square
-    // list pagination, matches the existing chartmogul/drift/slack cursor
-    // precedent).
-    components: 77,
+    // Each text is there once, however many components have it.
+    components: 41,
     admin: 2,            // quotes.detail.org "Org:" abbreviation + quotes format
     assist: 1,           // pipeline.header.test "Test" — same word in Spanish
     canvas: 6,           // format-only strings: version arrows, secretRefBadge, loop.iterationPill, etc.,

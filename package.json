@@ -11,6 +11,7 @@
     "lint:fix": "eslint . --fix",
     "preview": "vite preview",
     "typecheck": "tsc -b --noEmit",
+    "i18n:components": "node scripts/component-texts.mjs ../runner/src/manifests/manifests.generated.ts",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:changed": "vitest run --changed origin/main",

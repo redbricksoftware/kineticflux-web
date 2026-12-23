@@ -9,41 +9,39 @@ import type {
 import { useActiveOrgId } from '@/auth/useActiveOrgId';
 import { useComponentManifests } from './useComponentManifests';
 
+/**
+ * The text of a manifest in the language of the user. The runner's English text is the
+ * key: when it changes, its old translation is no longer found, and the right English
+ * is shown instead of instructions that are out of date (web-014-01). The list of the
+ * texts and their translations is kept by `npm run i18n:components`.
+ */
+function translate(text: string, t: TFunction): string {
+  // A text has dots and colons, and `{{ }}` in it is meant for the person who reads it.
+  return text && t(text, { defaultValue: text, keySeparator: false, nsSeparator: false, skipInterpolation: true });
+}
+
 /** Translates only `displayName` — cheap to call per-manifest without touching
  * inputs/outputs. Use over `translateManifest` when a caller (e.g. an icon
  * strip tooltip) needs a label for a handful of manifests, not the full
  * translated shape for every manifest in the catalog (see FlowRow.tsx). */
 export function translateManifestDisplayName(manifest: ComponentManifestDTO, t: TFunction): string {
-  const prefix = manifest.componentId.replace(/\./g, '_');
-  return t(`${prefix}.displayName`, { defaultValue: manifest.displayName });
+  return translate(manifest.displayName, t);
 }
 
 export function translateManifest(manifest: ComponentManifestDTO, t: TFunction): ComponentManifestDTO {
-  const prefix = manifest.componentId.replace(/\./g, '_');
   return {
     ...manifest,
-    displayName: t(`${prefix}.displayName`, { defaultValue: manifest.displayName }),
-    description: t(`${prefix}.description`, { defaultValue: manifest.description }),
+    displayName: translate(manifest.displayName, t),
+    description: translate(manifest.description, t),
     inputs: manifest.inputs.map((inp): InputDefinitionDTO => {
-      const translated = {
-        ...inp,
-        displayName: t(`${prefix}.inputs.${inp.name}.label`, { defaultValue: inp.displayName }),
-      };
-      if ('info' in inp && inp.info) {
-        (translated as { info?: string }).info = t(`${prefix}.inputs.${inp.name}.info`, { defaultValue: inp.info });
-      }
-      if ('description' in inp && (inp as { description?: string }).description) {
-        (translated as { description?: string }).description = t(
-          `${prefix}.inputs.${inp.name}.description`,
-          { defaultValue: (inp as { description?: string }).description },
-        );
+      const translated = { ...inp, displayName: translate(inp.displayName, t) };
+      for (const help of ['info', 'description'] as const) {
+        const text = (inp as { info?: string; description?: string })[help];
+        if (text) (translated as { info?: string; description?: string })[help] = translate(text, t);
       }
       return translated;
     }),
-    outputs: manifest.outputs.map((out): OutputDefinitionDTO => ({
-      ...out,
-      displayName: t(`${prefix}.outputs.${out.name}.label`, { defaultValue: out.displayName }),
-    })),
+    outputs: manifest.outputs.map((out): OutputDefinitionDTO => ({ ...out, displayName: translate(out.displayName, t) })),
   };
 }
 
