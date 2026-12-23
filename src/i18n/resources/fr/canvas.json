@@ -131,6 +131,7 @@
   "input.handshake.use": "Utiliser comme secret de signature",
   "input.handshake.confirm.title": "Notion a-t-il accepté le jeton qui se termine par {{end}} ?",
   "input.handshake.confirm.description": "S'il ne vient pas de Notion, la personne qui l'a envoyé pourrait démarrer ce flux, et les événements de Notion seraient refusés.",
+  "input.handshake.stored": "Aucun nouveau jeton n'est accepté désormais : un nouvel abonnement dans Notion demande une nouvelle étape de déclencheur.",
   "input.pollingKey.label": "Clé d'API d'interrogation",
   "input.pollingKey.info": "Envoyez en tant que X-Api-Key sur GET /webhooks/:flowId/:triggerId/runs/:flowRunId",
   "input.pollingKey.notGenerated": "Pas encore générée. Cliquez Régénérer pour en créer une.",

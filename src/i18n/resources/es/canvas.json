@@ -131,6 +131,7 @@
   "input.handshake.use": "Usar como secreto de firma",
   "input.handshake.confirm.title": "¿Ha aceptado Notion el token que termina en {{end}}?",
   "input.handshake.confirm.description": "Si no es de Notion, quien lo envió podría iniciar este flujo, y los eventos de Notion se rechazarían.",
+  "input.handshake.stored": "Ahora no se acepta ningún token nuevo: una suscripción nueva en Notion necesita un paso de disparador nuevo.",
   "input.pollingKey.label": "Clave de API de sondeo",
   "input.pollingKey.info": "Enviar como X-Api-Key en GET /webhooks/:flowId/:triggerId/runs/:flowRunId",
   "input.pollingKey.notGenerated": "Aún no generada. Haz clic en Rotar para crear una.",

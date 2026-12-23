@@ -132,6 +132,7 @@
   "input.handshake.use": "Use as signing secret",
   "input.handshake.confirm.title": "Has Notion accepted the token that ends in {{end}}?",
   "input.handshake.confirm.description": "If it is not from Notion, whoever sent it could start this flow, and the events from Notion would be refused.",
+  "input.handshake.stored": "No new token is taken now: a new subscription in Notion needs a new trigger step.",
   "input.pollingKey.label": "Polling API key",
   "input.pollingKey.info": "Send as X-Api-Key on GET /webhooks/:flowId/:triggerId/runs/:flowRunId",
   "input.pollingKey.notGenerated": "Not yet generated. Click Rotate to mint one.",

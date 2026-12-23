@@ -194,6 +194,7 @@ describe('the signing secret of a trigger (web-922-01)', () => {
       queries.clear();
       show({ rows: [row({ ...vendorMade, signingSecretSupplied: true })], componentId: notion.componentId });
       await field();
+      expect(screen.getByText(/needs a new trigger step/)).toBeInTheDocument();
       cleanup();
       queries.clear();
       show({ ...notion, readOnly: true });

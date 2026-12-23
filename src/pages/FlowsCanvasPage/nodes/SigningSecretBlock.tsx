@@ -131,6 +131,7 @@ function VendorSecretField({ orgId, flowId, triggerId, isStored, componentId, re
       {vendor === 'notion' && !isStored && !readOnly && (
         <NotionHandshake orgId={orgId} flowId={flowId} triggerId={triggerId} isSaving={save.isPending} onConfirm={(token) => void store(token)} />
       )}
+      {vendor === 'notion' && isStored && <p className="text-muted-fg">{t('input.handshake.stored')}</p>}
       {error && (
         <CompactDescription role="alert" className="text-red-600 dark:text-red-400">
           {error}
