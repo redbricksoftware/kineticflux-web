@@ -1,19 +1,15 @@
-import { useQuery, type UseQueryResult } from '@tanstack/react-query';
-import type { AtlasPageDTO } from './index';
-import type { NodeTypeENUM } from '@kineticflux/shared-dto/enums/nodeType.enum';
+import { useInfiniteQuery } from '@tanstack/react-query';
 import { getAtlas } from './index';
 
-export const dependencyAtlasQueryKey = (orgId: string, params: { nodeType?: NodeTypeENUM[]; cursor?: string; limit?: number }) =>
-  // limit is included so different page sizes produce distinct cache entries (web-04-F1).
-  ['dependency-graph', 'atlas', orgId, params.nodeType ?? null, params.cursor ?? null, params.limit ?? 100] as const;
+export const dependencyAtlasQueryKey = (orgId: string) => ['dependency-graph', 'atlas', orgId] as const;
 
-export function useDependencyAtlas(
-  orgId: string,
-  params: { nodeType?: NodeTypeENUM[]; cursor?: string; limit?: number } = {},
-): UseQueryResult<AtlasPageDTO, Error> {
-  return useQuery({
-    queryKey: dependencyAtlasQueryKey(orgId, params),
-    queryFn: () => getAtlas(orgId, params),
+/** The graph by pages of flows, each with all that they use: a connection can be on several pages. */
+export function useDependencyAtlas(orgId: string) {
+  return useInfiniteQuery({
+    queryKey: dependencyAtlasQueryKey(orgId),
+    initialPageParam: null as string | null,
+    queryFn: ({ pageParam }) => getAtlas(orgId, { cursor: pageParam ?? undefined }),
+    getNextPageParam: (last) => last.nextCursor,
     enabled: Boolean(orgId),
   });
 }

@@ -1,11 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router';
-import type { UseQueryResult, UseMutationResult } from '@tanstack/react-query';
+import type { UseMutationResult } from '@tanstack/react-query';
 import type { Node, Edge } from '@xyflow/react';
 import type { AtlasPageDTO, ReconcileResultDTO } from '@/api/dependency-graph/index';
 import { PermissionENUM, NodeTypeENUM, EdgeKindENUM } from '@kineticflux/shared-dto/enums/index';
+import type { useDependencyAtlas } from '@/api/dependency-graph/useDependencyAtlas';
 import { DependencyGraphPage } from './index';
 
 // Track the last ReactFlow props for assertion
@@ -65,7 +66,13 @@ vi.mock('@/stores/alertStore', () => ({
 
 // ── API hook mocks ────────────────────────────────────────────────────────────
 
-const mockUseDependencyAtlas = vi.fn<(orgId: string) => UseQueryResult<AtlasPageDTO, Error>>();
+type Atlas = ReturnType<typeof useDependencyAtlas>;
+const mockUseDependencyAtlas = vi.fn<(orgId: string) => Atlas>();
+
+/** The query with these pages. */
+function atlas(pages: AtlasPageDTO[], more: Partial<Atlas> = {}): Atlas {
+  return { data: { pages, pageParams: [] }, isError: false, hasNextPage: false, isFetchingNextPage: false, isFetchNextPageError: false, fetchNextPage: vi.fn(), ...more } as unknown as Atlas;
+}
 
 vi.mock('@/api/dependency-graph/useDependencyAtlas', () => ({
   useDependencyAtlas: (orgId: string) => mockUseDependencyAtlas(orgId),
@@ -81,43 +88,14 @@ vi.mock('@/api/dependency-graph/useReconcileOrg', () => ({
   useReconcileOrg: () => mockReconcileMutation,
 }));
 
-// Also mock SidePanel and FilterPanel to keep page tests lean
-vi.mock('./FilterPanel', () => ({
-  FilterPanel: () => null,
-}));
+// Also mock SidePanel to keep page tests lean
 vi.mock('./SidePanel', () => ({
   SidePanel: () => null,
 }));
 
 // ── Shared helpers ────────────────────────────────────────────────────────────
 
-const defaultQueryResult: UseQueryResult<AtlasPageDTO, Error> = {
-  data: { nodes: [], edges: [], nextCursor: null },
-  isLoading: false,
-  error: null,
-  isError: false,
-  isPending: false,
-  isSuccess: true,
-  status: 'success',
-  fetchStatus: 'idle',
-  isFetching: false,
-  isRefetching: false,
-  isLoadingError: false,
-  isRefetchError: false,
-  isStale: false,
-  isPlaceholderData: false,
-  dataUpdatedAt: 0,
-  errorUpdatedAt: 0,
-  failureCount: 0,
-  failureReason: null,
-  errorUpdateCount: 0,
-  isFetched: true,
-  isFetchedAfterMount: true,
-  isInitialLoading: false,
-  isPaused: false,
-  isEnabled: true,
-  refetch: vi.fn() as UseQueryResult<AtlasPageDTO, Error>['refetch'],
-};
+const defaultQueryResult = atlas([{ nodes: [], edges: [], nextCursor: null }]);
 
 function wrapper({ children }: { children: React.ReactNode }) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -171,34 +149,7 @@ describe('DependencyGraphPage', () => {
   });
 
   it('renders the error message when useDependencyAtlas returns an error', () => {
-    const networkErr = new Error('network');
-    mockUseDependencyAtlas.mockReturnValue({
-      data: undefined,
-      isLoading: false,
-      error: networkErr,
-      isError: true,
-      isPending: false,
-      isLoadingError: true,
-      isRefetchError: false,
-      isSuccess: false,
-      isPlaceholderData: false,
-      status: 'error',
-      fetchStatus: 'idle',
-      isFetching: false,
-      isRefetching: false,
-      isStale: false,
-      dataUpdatedAt: 0,
-      errorUpdatedAt: 0,
-      failureCount: 1,
-      failureReason: networkErr,
-      errorUpdateCount: 1,
-      isFetched: true,
-      isFetchedAfterMount: true,
-      isInitialLoading: false,
-      isPaused: false,
-      isEnabled: true,
-      refetch: vi.fn() as UseQueryResult<AtlasPageDTO, Error>['refetch'],
-    } as UseQueryResult<AtlasPageDTO, Error>);
+    mockUseDependencyAtlas.mockReturnValue(atlas([], { data: undefined, isError: true } as Partial<Atlas>));
     render(<DependencyGraphPage />, { wrapper });
     expect(
       screen.getByText('Failed to load the dependency graph. Try again.'),
@@ -206,9 +157,8 @@ describe('DependencyGraphPage', () => {
   });
 
   it('runs dagre layout — nodes have non-zero positions after layout', () => {
-    mockUseDependencyAtlas.mockReturnValue({
-      ...defaultQueryResult,
-      data: {
+    mockUseDependencyAtlas.mockReturnValue(atlas([
+      {
         nodes: [
           { id: 'flow-1', type: NodeTypeENUM.FLOW, name: 'Flow One' },
           { id: 'ci-1', type: NodeTypeENUM.CONNECTOR_INSTANCE, name: 'My Connector' },
@@ -220,7 +170,7 @@ describe('DependencyGraphPage', () => {
         ],
         nextCursor: null,
       },
-    } as UseQueryResult<AtlasPageDTO, Error>);
+    ]));
     render(<DependencyGraphPage />, { wrapper });
 
     // 3 nodes, 2 edges passed to ReactFlow
@@ -235,9 +185,8 @@ describe('DependencyGraphPage', () => {
   });
 
   it('applies dashed style to FLOW_USES_SECRET_REF edges and solid to FLOW_USES_CONNECTOR_INSTANCE', () => {
-    mockUseDependencyAtlas.mockReturnValue({
-      ...defaultQueryResult,
-      data: {
+    mockUseDependencyAtlas.mockReturnValue(atlas([
+      {
         nodes: [
           { id: 'flow-1', type: NodeTypeENUM.FLOW, name: 'Flow One' },
           { id: 'ci-1', type: NodeTypeENUM.CONNECTOR_INSTANCE, name: 'My Connector' },
@@ -249,7 +198,7 @@ describe('DependencyGraphPage', () => {
         ],
         nextCursor: null,
       },
-    } as UseQueryResult<AtlasPageDTO, Error>);
+    ]));
     render(<DependencyGraphPage />, { wrapper });
 
     const e1 = lastReactFlowEdges.find((e) => e.id === 'e1');
@@ -263,9 +212,8 @@ describe('DependencyGraphPage', () => {
   });
 
   it('maps node types to the correct xyflow type strings', () => {
-    mockUseDependencyAtlas.mockReturnValue({
-      ...defaultQueryResult,
-      data: {
+    mockUseDependencyAtlas.mockReturnValue(atlas([
+      {
         nodes: [
           { id: 'flow-1', type: NodeTypeENUM.FLOW, name: 'Flow One' },
           { id: 'ci-1', type: NodeTypeENUM.CONNECTOR_INSTANCE, name: null },
@@ -274,7 +222,7 @@ describe('DependencyGraphPage', () => {
         edges: [],
         nextCursor: null,
       },
-    } as UseQueryResult<AtlasPageDTO, Error>);
+    ]));
     render(<DependencyGraphPage />, { wrapper });
 
     const flowNode = lastReactFlowNodes.find((n) => n.id === 'flow-1');
@@ -345,5 +293,60 @@ describe('DependencyGraphPage', () => {
     render(<DependencyGraphPage />, { wrapper });
 
     expect(screen.getByTestId('reconcile-button')).toBeInTheDocument();
+  });
+
+  const PAGE: AtlasPageDTO = {
+    nodes: [
+      { id: 'flow-1', type: NodeTypeENUM.FLOW, name: 'Flow One' },
+      { id: 'ci-1', type: NodeTypeENUM.CONNECTOR_INSTANCE, name: 'My Connector' },
+      { id: 'sr-1', type: NodeTypeENUM.SECRET_REF, name: null },
+    ],
+    edges: [
+      { id: 'e1', source: 'flow-1', target: 'ci-1', kind: EdgeKindENUM.FLOW_USES_CONNECTOR_INSTANCE },
+      { id: 'e2', source: 'flow-1', target: 'sr-1', kind: EdgeKindENUM.FLOW_USES_SECRET_REF },
+    ],
+    nextCursor: null,
+  };
+  const nodeIds = () => lastReactFlowNodes.map((n) => n.id).sort();
+  const edgeIds = () => lastReactFlowEdges.map((e) => e.id).sort();
+
+  it('hides the types that are not ticked, with their lines (web-032-04, web-063-15)', () => {
+    mockUseDependencyAtlas.mockReturnValue(atlas([PAGE]));
+    render(<DependencyGraphPage />, { wrapper });
+    const [flows, connections, secrets] = screen.getAllByRole('checkbox') as [HTMLElement, HTMLElement, HTMLElement];
+
+    fireEvent.click(connections);
+    expect(nodeIds()).toEqual(['flow-1', 'sr-1']);
+    expect(edgeIds()).toEqual(['e2']);
+
+    fireEvent.click(connections);
+    fireEvent.click(flows);
+    expect(nodeIds()).toEqual(['ci-1', 'sr-1']);
+    expect(edgeIds()).toEqual([]);
+
+    fireEvent.click(connections);
+    fireEvent.click(secrets);
+    expect(nodeIds()).toEqual([]);
+    expect(screen.getByText('Choose at least one type to see the graph.')).toBeInTheDocument();
+  });
+
+  it('says when flows are missing and loads more, with a connection of both pages once (web-032-03, web-063-14)', () => {
+    const fetchNextPage = vi.fn();
+    mockUseDependencyAtlas.mockReturnValue(atlas([PAGE], { hasNextPage: true, fetchNextPage }));
+    const { rerender } = render(<DependencyGraphPage />, { wrapper });
+    expect(screen.getByRole('status')).toHaveTextContent(/only some of the flows are shown/i);
+    fireEvent.click(screen.getByRole('button', { name: 'Load more flows' }));
+    expect(fetchNextPage).toHaveBeenCalled();
+
+    const second: AtlasPageDTO = {
+      nodes: [{ id: 'flow-2', type: NodeTypeENUM.FLOW, name: 'Flow Two' }, PAGE.nodes[1]!],
+      edges: [{ id: 'e3', source: 'flow-2', target: 'ci-1', kind: EdgeKindENUM.FLOW_USES_CONNECTOR_INSTANCE }],
+      nextCursor: null,
+    };
+    mockUseDependencyAtlas.mockReturnValue(atlas([PAGE, second]));
+    rerender(<DependencyGraphPage />);
+    expect(nodeIds()).toEqual(['ci-1', 'flow-1', 'flow-2', 'sr-1']);
+    expect(edgeIds()).toEqual(['e1', 'e2', 'e3']);
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
   });
 });

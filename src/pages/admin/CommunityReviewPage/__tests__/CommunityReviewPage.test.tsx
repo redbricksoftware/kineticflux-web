@@ -208,14 +208,14 @@ describe('CommunityReviewPage', () => {
     expect(within(pendingRowEl).getByText(/possible secret in field x/i)).toBeInTheDocument();
   });
 
-  it('a row with no scan findings shows the empty-findings message when expanded', async () => {
+  it('a row without a scan result says so, not that nothing was found (web-031-03)', async () => {
     render(withProviders(<CommunityReviewPage />));
 
     const suspendedRowEl = rowContainerFor('Zendesk Escalator');
     const toggle = within(suspendedRowEl).getByRole('button', { name: /scan findings/i });
     fireEvent.click(toggle);
 
-    expect(await within(suspendedRowEl).findByText(/no scan findings recorded/i)).toBeInTheDocument();
+    expect(await within(suspendedRowEl).findByText(/there is no scan result/i)).toBeInTheDocument();
   });
 
   it('offers no approval in the list, but the way to the content of the template', async () => {

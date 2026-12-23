@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { render, screen, waitFor, act } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClientProvider } from '@tanstack/react-query';
+import type * as ReactRouter from 'react-router';
 import { MemoryRouter } from 'react-router';
 import { http, HttpResponse } from 'msw';
 import { PermissionENUM } from '@kineticflux/shared-dto/enums/index';
@@ -18,7 +19,7 @@ import { SettingsTab } from '../SettingsTab';
 
 const mockNavigate = vi.fn();
 vi.mock('react-router', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('react-router')>();
+  const actual = await importOriginal<typeof ReactRouter>();
   return { ...actual, useNavigate: () => mockNavigate };
 });
 
@@ -446,5 +447,42 @@ describe('SettingsTab — suspended by platform staff', () => {
 
     await waitFor(() => expect(errorAlerts()).toHaveLength(1));
     expect(errorAlerts()[0]?.title).toMatch(/platform team suspended this organization/i);
+  });
+});
+
+describe('SettingsTab — a refetch while the general form is edited (web-033-02)', () => {
+  it('keeps what is typed and takes over the fields that are not touched', async () => {
+    await loginPlatformAdmin();
+    let served: Record<string, unknown> = { flowFailureContacts: ['a@acme.com'] };
+    server.use(http.get(`/organizations/${ACME_ORG_ID}`, () => HttpResponse.json({ ...baseOrg, ...served })));
+    renderTab();
+    const name = await screen.findByLabelText(/^name/i);
+    await waitFor(() => expect(name).toHaveValue('Acme Corp'));
+    await userEvent.type(name, ' Two');
+
+    served = { flowFailureContacts: ['b@acme.com'], slug: 'acme-new' };
+    await act(() => queryClient.invalidateQueries({ queryKey: ['organizations', ACME_ORG_ID] }));
+
+    await waitFor(() => expect(screen.getByLabelText(/^slug/i)).toHaveValue('acme-new'));
+    expect(name).toHaveValue('Acme Corp Two');
+    expect(screen.getByRole('button', { name: /save changes/i })).toBeEnabled();
+  });
+
+  it('is clean after its own save, with what svc made of it', async () => {
+    await loginPlatformAdmin();
+    let org: Record<string, unknown> = baseOrg;
+    server.use(
+      http.get(`/organizations/${ACME_ORG_ID}`, () => HttpResponse.json(org)),
+      http.patch(`/organizations/${ACME_ORG_ID}`, () => HttpResponse.json((org = { ...baseOrg, name: 'Acme Two' }))),
+    );
+    renderTab();
+    const name = await screen.findByLabelText(/^name/i);
+    await waitFor(() => expect(name).toHaveValue('Acme Corp'));
+    await userEvent.clear(name);
+    await userEvent.type(name, 'Acme Two ');
+    await userEvent.click(screen.getByRole('button', { name: /save changes/i }));
+
+    await waitFor(() => expect(name).toHaveValue('Acme Two'));
+    expect(screen.getByRole('button', { name: /save changes/i })).toBeDisabled();
   });
 });

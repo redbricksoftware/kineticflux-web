@@ -309,6 +309,42 @@ describe('CreditsCard', () => {
     expect(screen.getByRole('button', { name: /confirm grant/i })).toBeInTheDocument();
   });
 
+  it('says so when svc answers with the grant of an earlier attempt, and does not claim the new amount (web-033-04)', async () => {
+    mockBalance(CONFIGURED_ACTIVE_BALANCE);
+    await loginPlatformAdmin();
+    const keys: unknown[] = [];
+    const recorded = new Map<unknown, unknown>();
+    server.use(
+      http.post(GRANT_URL, async ({ request }) => {
+        const body = (await request.json()) as Record<string, unknown>;
+        keys.push(body.idempotencyKey);
+        const first = !recorded.has(body.idempotencyKey);
+        if (first) recorded.set(body.idempotencyKey, body.amountCredits);
+        if (keys.length === 1) return HttpResponse.error(); // recorded, but the answer is lost
+        return HttpResponse.json({ id: 'g', orgId: ACME_ORG_ID, amountCredits: recorded.get(body.idempotencyKey) }, { status: 201 });
+      }),
+    );
+    renderCard();
+    fireEvent.click(await screen.findByRole('button', { name: /issue grant/i }));
+    fireEvent.change(screen.getByLabelText(/amount \(credits\)/i), { target: { value: '100' } });
+    fireEvent.change(screen.getByLabelText(/reason/i), { target: { value: 'trial' } });
+    fireEvent.click(screen.getByRole('button', { name: /confirm grant/i }));
+    await waitFor(() => expect(useAlertStore.getState().alerts).toHaveLength(1));
+
+    fireEvent.change(screen.getByLabelText(/amount \(credits\)/i), { target: { value: '500' } });
+    fireEvent.click(screen.getByRole('button', { name: /confirm grant/i }));
+    await waitFor(() => expect(useAlertStore.getState().alerts).toHaveLength(2));
+    const { alerts } = useAlertStore.getState();
+    expect(alerts.some((a) => a.variant === 'success')).toBe(false);
+    expect(alerts.some((a) => /with 100 credits.*500 credits were not granted/i.test(a.title))).toBe(true);
+    expect(keys[1]).toBe(keys[0]);
+
+    // Confirming again is a new grant, with a key of its own.
+    fireEvent.click(screen.getByRole('button', { name: /confirm grant/i }));
+    await waitFor(() => expect(useAlertStore.getState().alerts.some((a) => a.variant === 'success')).toBe(true));
+    expect(keys[2]).not.toBe(keys[0]);
+  });
+
   // -------------------------------------------------------------------------
   // Grant idempotency key. The key is what makes svc's ON CONFLICT DO NOTHING
   // replay work: every submit attempt within one dialog session MUST carry the

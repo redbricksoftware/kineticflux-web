@@ -79,7 +79,7 @@ describe('the review of a community template (svc-107-02)', () => {
     expect(screen.getByRole('row', { name: /bolt/ })).toBeInTheDocument();
     // The verdict on what is live is not one on the update.
     expect(screen.queryByText(/An email address/)).not.toBeInTheDocument();
-    expect(screen.getByText(/no scan findings recorded/i)).toBeInTheDocument();
+    expect(screen.getByText(/there is no scan result/i)).toBeInTheDocument(); // (web-031-03)
   });
 
   it('approves the content that it showed, and only after the question', async () => {

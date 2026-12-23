@@ -29,6 +29,13 @@ function formatMarginMultiple(bps: number): string {
   return `${(bps / 10_000).toFixed(2)}×`;
 }
 
+/** token-svc takes `to` as the moment (UTC) before which it counts. The day that is picked is to be included. */
+function startOfNextDay(day: string): string {
+  const d = new Date(`${day}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + 1);
+  return d.toISOString().slice(0, 10);
+}
+
 /**
  * PLATFORM_ADMIN realized-margin reconciliation dashboard (spec §6): revenue
  * (credits actually charged, valued at the peg) vs. actual provider cost, per
@@ -43,7 +50,7 @@ export function FluxReconDashboard() {
   const { data, isLoading, isError } = useReconciliation({
     groupBy,
     from: from || undefined,
-    to: to || undefined,
+    to: to ? startOfNextDay(to) : undefined,
   });
 
   const columns: DataTableColumn<CreditReconciliationRowDTO>[] = [

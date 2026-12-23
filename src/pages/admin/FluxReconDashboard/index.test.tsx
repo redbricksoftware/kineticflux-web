@@ -56,6 +56,17 @@ describe('FluxReconDashboard', () => {
     expect(mockUseReconciliation).toHaveBeenCalledWith(expect.objectContaining({ groupBy: 'org' }));
   });
 
+  it('includes the day that is picked as the last one (web-032-05)', () => {
+    mockUseReconciliation.mockReturnValue({ data: [], isLoading: false, isError: false });
+    render(withProviders(<FluxReconDashboard />));
+
+    fireEvent.change(screen.getByLabelText(/^from/i), { target: { value: '2026-12-01' } });
+    fireEvent.change(screen.getByLabelText(/^to/i), { target: { value: '2026-12-31' } });
+
+    expect(mockUseReconciliation).toHaveBeenLastCalledWith(expect.objectContaining({ from: '2026-12-01', to: '2027-01-01' }));
+    expect(screen.getByLabelText(/^to/i)).toHaveValue('2026-12-31');
+  });
+
   it('shows the empty state when there are no reconciliation rows', () => {
     mockUseReconciliation.mockReturnValue({ data: [], isLoading: false, isError: false });
     render(withProviders(<FluxReconDashboard />));

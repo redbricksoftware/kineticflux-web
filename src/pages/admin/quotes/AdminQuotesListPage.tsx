@@ -17,6 +17,7 @@ import {
   EmptyState,
   ErrorState,
   Badge,
+  SecondaryButton,
 } from '@/components/ui';
 
 // Status chip values — labels resolved at render time via t() (PATTERN-ENUMLABEL).
@@ -32,11 +33,11 @@ export function AdminQuotesListPage() {
   const [status, setStatus] = useState<QuoteStatusENUM | undefined>(undefined);
   const [orgFilter, setOrgFilter] = useState<string>('');
 
-  const { data, isLoading: loading, isError } = useAdminProServiceQuotes(
+  const { data, isLoading: loading, isError, hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage } = useAdminProServiceQuotes(
     status,
     orgFilter || undefined,
   );
-  const items: ProServiceQuoteRead[] = data ?? [];
+  const items: ProServiceQuoteRead[] = data?.pages.flatMap((p) => p.items) ?? [];
 
   return (
     <div className="p-6">
@@ -70,13 +71,14 @@ export function AdminQuotesListPage() {
           );
         })}
       </div>
-      {isError ? (
+      {isError && !data ? (
         <ErrorState title={t('quotes.list.error')} />
       ) : loading ? (
         <LoadingState label={t('quotes.list.loading')} />
       ) : items.length === 0 ? (
         <EmptyState title={t('quotes.list.noQuotes')} />
       ) : (
+        <>
         <Table>
           <TableHead>
             <TableRow>
@@ -103,6 +105,13 @@ export function AdminQuotesListPage() {
             ))}
           </TableBody>
         </Table>
+        {isFetchNextPageError && <p role="alert" className="mt-2 text-sm text-destructive">{t('quotes.list.error')}</p>}
+        {hasNextPage && (
+          <SecondaryButton type="button" className="mt-4" onClick={() => void fetchNextPage()} disabled={isFetchingNextPage}>
+            {isFetchingNextPage ? t('quotes.list.loading') : t('quotes.list.loadMore')}
+          </SecondaryButton>
+        )}
+        </>
       )}
     </div>
   );

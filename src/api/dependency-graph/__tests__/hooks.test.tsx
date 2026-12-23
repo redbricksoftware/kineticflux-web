@@ -50,8 +50,8 @@ describe('useDependencyAtlas', () => {
       '/organizations/org-1/dependency-graph/atlas',
       expect.objectContaining({ params: expect.objectContaining({ limit: 100 }) }),
     );
-    expect(result.current.data?.nodes).toHaveLength(1);
-    expect(result.current.data?.nextCursor).toBeNull();
+    expect(result.current.data?.pages[0]?.nodes).toHaveLength(1);
+    expect(result.current.hasNextPage).toBe(false);
   });
 
   it('is disabled when orgId is empty', () => {

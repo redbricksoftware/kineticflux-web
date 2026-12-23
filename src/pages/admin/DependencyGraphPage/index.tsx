@@ -11,7 +11,7 @@ import { useReconcileOrg } from '@/api/dependency-graph/useReconcileOrg';
 import { useCanvasColorMode } from '@/canvas/useCanvasColorMode';
 import { useAuthStore } from '@/auth/authStore';
 import { useAlertStore } from '@/stores/alertStore';
-import { PageHeader, PrimaryButton, ErrorState } from '@/components/ui';
+import { PageHeader, PrimaryButton, SecondaryButton, ErrorState } from '@/components/ui';
 import { layoutGraph } from './layout';
 import { FlowNode } from './nodes/FlowNode';
 import { ConnectorInstanceNode } from './nodes/ConnectorInstanceNode';
@@ -60,8 +60,8 @@ export function DependencyGraphPage() {
 
   const pushAlert = useAlertStore((s) => s.push);
 
-  const { data, isLoading, error } = useDependencyAtlas(orgId, { nodeType: nodeTypeFilter });
-  void isLoading;
+  // Unfiltered: the filter of svc is on the flows' side of each dependency only.
+  const { data, isError, hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage } = useDependencyAtlas(orgId);
 
   const reconcileMutation = useReconcileOrg(orgId);
 
@@ -82,22 +82,28 @@ export function DependencyGraphPage() {
 
   const laid = useMemo(() => {
     if (!data) return { nodes: [] as Node[], edges: [] as Edge[] };
-    const ns: Node[] = data.nodes.map((n) => ({
+    const shown = new Map(
+      data.pages.flatMap((p) => p.nodes).filter((n) => nodeTypeFilter.includes(n.type)).map((n) => [n.id, n]),
+    );
+    const edges = new Map(
+      data.pages.flatMap((p) => p.edges).filter((e) => shown.has(e.source) && shown.has(e.target)).map((e) => [e.id, e]),
+    );
+    const ns: Node[] = [...shown.values()].map((n) => ({
       id: n.id,
       type: nodeTypeKey(n.type),
       position: { x: 0, y: 0 },
       data: { label: n.name ?? n.id, name: n.name, id: n.id, nodeType: n.type },
     }));
-    const es: Edge[] = data.edges.map((e) => ({
+    const es: Edge[] = [...edges.values()].map((e) => ({
       id: e.id,
       source: e.source,
       target: e.target,
       style: e.kind === EdgeKindENUM.FLOW_USES_SECRET_REF ? { strokeDasharray: '4 4' } : undefined,
     }));
     return layoutGraph(ns, es);
-  }, [data]);
+  }, [data, nodeTypeFilter]);
 
-  if (error) {
+  if (isError && !data) {
     return (
       <div className="p-4">
         <ErrorState title={t('dependencyGraph.errors.loadFailed')} />
@@ -134,6 +140,19 @@ export function DependencyGraphPage() {
             }
           />
         </div>
+
+        {hasNextPage && (
+          <div className="flex items-center gap-3 px-4 pb-4 text-sm" role="status">
+            <span>{t('dependencyGraph.partial')}</span>
+            <SecondaryButton type="button" onClick={() => void fetchNextPage()} disabled={isFetchingNextPage}>
+              {isFetchingNextPage ? t('dependencyGraph.loadingMore') : t('dependencyGraph.loadMore')}
+            </SecondaryButton>
+          </div>
+        )}
+        {isFetchNextPageError && (
+          <p role="alert" className="px-4 pb-4 text-sm text-destructive">{t('dependencyGraph.errors.loadFailed')}</p>
+        )}
+        {nodeTypeFilter.length === 0 && <p className="px-4 pb-4 text-sm text-muted-fg">{t('dependencyGraph.nothingChosen')}</p>}
 
         <div className="flex-1" data-testid="atlas-canvas">
           <ReactFlow

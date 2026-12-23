@@ -1,4 +1,5 @@
 import {
+  useInfiniteQuery,
   useQuery,
   useMutation,
   useQueryClient,
@@ -99,16 +100,17 @@ export function usePatchProServiceQuote(): UseMutationResult<
 export function useAdminProServiceQuotes(
   status: QuoteStatusENUM | undefined,
   orgId: string | null | undefined,
-): UseQueryResult<ProServiceQuoteRead[], Error> {
-  return useQuery({
+) {
+  return useInfiniteQuery({
     queryKey: proServiceQuotesAdminQueryKey(status, orgId),
-    queryFn: async () => {
-      const res = await proServiceQuotesAdminApi.list({
+    initialPageParam: null as string | null,
+    queryFn: ({ pageParam }) =>
+      proServiceQuotesAdminApi.list({
         status,
         orgId: orgId ?? undefined,
-      });
-      return res.items;
-    },
+        cursor: pageParam ?? undefined,
+      }),
+    getNextPageParam: (last) => last.nextCursor,
     refetchOnWindowFocus: true,
   });
 }

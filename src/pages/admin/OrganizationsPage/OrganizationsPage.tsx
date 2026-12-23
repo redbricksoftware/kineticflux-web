@@ -45,12 +45,13 @@ export function OrganizationsPage() {
 
   // Debounce search input → committed query value (300ms).
   useEffect(() => {
+    if (searchInput === debouncedSearch) return; // not on mount: the page is the one of the URL
     const timer = setTimeout(() => {
       setDebouncedSearch(searchInput);
       setPage(1);
     }, 300);
     return () => clearTimeout(timer);
-  }, [searchInput]);
+  }, [searchInput, debouncedSearch]);
 
   // Mirror state to URL search params for shareability.
   useEffect(() => {

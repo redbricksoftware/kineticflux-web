@@ -4,7 +4,9 @@ import type { TemplateScanVerdict } from '@kineticflux/shared-dto/templates/temp
 
 export function ScanFindings({ verdict }: { verdict: TemplateScanVerdict | null }) {
   const { t } = useTranslation('admin');
-  if (!verdict?.findings.length) {
+  // Not the same as a scan that found nothing: it is still going on, or it failed (web-031-03).
+  if (!verdict) return <p className="font-medium text-amber-700 dark:text-amber-400">{t('communityReview.noVerdict')}</p>;
+  if (!verdict.findings.length) {
     return <p className="text-muted-fg">{t('communityReview.noFindings')}</p>;
   }
   return (

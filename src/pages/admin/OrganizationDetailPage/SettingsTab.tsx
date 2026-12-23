@@ -21,6 +21,7 @@ import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 import { AssistCard } from './AssistCard';
 import { useGetOrg } from '@/api/organizations/useGetOrg';
 import { useUpdateOrg } from '@/api/organizations/useUpdateOrg';
+import type { OrganizationDetail } from '@/api/organizations/types';
 import { useDeleteOrg } from '@/api/organizations/useDeleteOrg';
 import { useAlertStore } from '@/stores/alertStore';
 import { useAuthStore } from '@/auth/authStore';
@@ -34,6 +35,10 @@ interface SettingsForm {
 
 export interface SettingsTabProps {
   orgId: string;
+}
+
+function formValuesOf(org: OrganizationDetail): SettingsForm {
+  return { name: org.name, slug: org.slug, isActive: org.isActive, externalOrgId: org.externalOrgId ?? '' };
 }
 
 export function SettingsTab({ orgId }: SettingsTabProps) {
@@ -85,7 +90,8 @@ export function SettingsTab({ orgId }: SettingsTabProps) {
   const isActive = useWatch({ control, name: 'isActive' });
 
   useEffect(() => {
-    if (org) reset({ name: org.name, slug: org.slug, isActive: org.isActive, externalOrgId: org.externalOrgId ?? '' });
+    // What is typed and not saved stays: any refetch can bring a new org, also the one after saving the recipients.
+    if (org) reset(formValuesOf(org), { keepDirtyValues: true, keepDirty: true });
   }, [org, reset]);
 
   function addContact() {
@@ -147,7 +153,7 @@ export function SettingsTab({ orgId }: SettingsTabProps) {
     if (incomingExternal !== currentExternal) patch.externalOrgId = incomingExternal;
     if (Object.keys(patch).length === 0) return;
     try {
-      await updateOrgGeneral.mutateAsync(patch);
+      reset(formValuesOf(await updateOrgGeneral.mutateAsync(patch)));
       pushAlert({ variant: 'success', title: t('orgSettings.updated') });
     } catch {
       // Error toast owned by the global MutationCache.onError sink — see

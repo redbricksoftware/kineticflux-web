@@ -10,6 +10,9 @@ import TemplateEditorPage from '..';
 
 vi.mock('../hooks/useUnloadGuard', () => ({ useUnloadGuard: () => undefined })); // needs a data router
 
+// React Flow reads the zoom from it when a step changes size; jsdom does not have it.
+vi.stubGlobal('DOMMatrixReadOnly', class { m22 = 1; });
+
 const manifest = {
   componentId: 'test.mail', vendor: 'test', name: 'mail', displayName: 'Send a mail', description: '', icon: 'Mail', category: ComponentCategoryENUM.LOGIC,
   kind: ComponentKindENUM.ACTION, version: 1, changelog: [], outputs: [{ type: InputTypeENUM.HANDLE, name: 'sent', displayName: 'Sent', handleType: 'json' }],

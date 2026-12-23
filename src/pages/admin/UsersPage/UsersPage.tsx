@@ -60,12 +60,13 @@ export function UsersPage() {
   // Debounce: after 300ms of typing, commit the search input to the
   // query state and reset to page 1.
   useEffect(() => {
+    if (searchInput === debouncedSearch) return; // not on mount: the page is the one of the URL
     const timer = setTimeout(() => {
       setDebouncedSearch(searchInput);
       setPage(1);
     }, 300);
     return () => clearTimeout(timer);
-  }, [searchInput]);
+  }, [searchInput, debouncedSearch]);
 
   // Mirror state to URL search params for shareability.
   useEffect(() => {

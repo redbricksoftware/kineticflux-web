@@ -229,7 +229,20 @@ export function CreditsCard({ orgId }: CreditsCardProps) {
     issueGrant.mutate(
       { amountCredits: values.amountCredits, reason: values.reason, idempotencyKey: grantIdempotencyKey },
       {
-        onSuccess: () => {
+        onSuccess: (grant) => {
+          // An earlier attempt with this key that seemed to fail did get through, with another
+          // amount: svc answers with that grant and issues none (web-033-04).
+          if (BigInt(grant.amountCredits) !== BigInt(values.amountCredits)) {
+            setGrantIdempotencyKey(crypto.randomUUID());
+            pushAlert({
+              variant: 'warning',
+              title: t('orgDetail.credits.grant.earlierRecorded', {
+                recorded: formatCredits(grant.amountCredits, locale),
+                requested: formatCredits(values.amountCredits, locale),
+              }),
+            });
+            return;
+          }
           pushAlert({ variant: 'success', title: t('orgDetail.credits.grant.saved') });
           setGrantOpen(false);
         },

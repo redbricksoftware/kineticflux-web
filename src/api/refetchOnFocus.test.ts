@@ -25,7 +25,7 @@ const hooks: Record<string, [use: () => unknown, answer: unknown]> = {
   'the flows': [() => useListFlows('o-1'), { items: [], nextCursor: null }],
   'the connectors': [() => useConnectorInstances('o-1'), []],
   'the quotes': [() => useProServiceQuotes('o-1', undefined), { items: [] }],
-  'the quotes of all organizations': [() => useAdminProServiceQuotes(undefined, undefined), { items: [] }],
+  'the quotes of all organizations': [() => useAdminProServiceQuotes(undefined, undefined), { items: [], nextCursor: null }],
 };
 
 describe('with the query client of the app, coming back to the tab refetches', () => {

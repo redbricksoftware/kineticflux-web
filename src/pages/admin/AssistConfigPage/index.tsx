@@ -69,9 +69,11 @@ export function AssistConfigPage() {
     (isOllama && baseUrl !== (cfg.data?.baseUrl ?? 'http://localhost:11434'));
 
   const keyFits = savedKeyFits(cfg.data, provider);
-  // Another vendor needs its own model and, when a key is already saved, its own key.
-  const incompleteSwitch =
-    !isOllama && provider !== (cfg.data?.provider ?? AssistProviderENUM.ANTHROPIC) && (!modelId || (hasKey && !apiKey));
+  const otherProvider = provider !== (cfg.data?.provider ?? AssistProviderENUM.ANTHROPIC);
+  // Without a model svc keeps the saved one, which is of the vendor or server from before.
+  const modelMissing = !modelId && (otherProvider || isOllama || Boolean(cfg.data?.modelId));
+  // Another vendor also needs its own key when one is already saved.
+  const incompleteSwitch = modelMissing || (!isOllama && otherProvider && hasKey && !apiKey);
 
   return (
     <div className="flex flex-col gap-6 p-6">

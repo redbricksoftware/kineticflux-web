@@ -131,6 +131,18 @@ describe('AssistConfigPage', () => {
     expect(screen.getByRole('option', { name: 'gemma4:latest' })).toBeInTheDocument();
   });
 
+  it('does not save Ollama without a model: svc would keep the one of the vendor before (web-031-01)', async () => {
+    const user = userEvent.setup();
+    render(wrap(<AssistConfigPage />));
+    const save = screen.getByRole('button', { name: 'Save' });
+    await user.selectOptions(screen.getByTestId('provider-select'), 'OLLAMA');
+    expect(save).toBeDisabled();
+    await user.selectOptions(screen.getByTestId('model-select'), 'gemma4:latest');
+    expect(save).toBeEnabled();
+    await user.type(screen.getByTestId('baseurl-input'), '/x'); // another server, maybe without that model
+    expect(save).toBeDisabled();
+  });
+
   it('sends correct payload when Ollama is selected and submitted', async () => {
     const mutate = vi.fn().mockResolvedValue(undefined);
     mocks.useUpdatePlatformAssistConfig.mockReturnValue({ mutateAsync: mutate, isPending: false });
