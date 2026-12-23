@@ -84,7 +84,27 @@ export function hasStreamMounts(key: string): boolean {
   return (entries.get(key)?.mounted ?? 0) > 0;
 }
 
+/** Turns that were interrupted and that svc may still be saving. */
+const beingSaved = new Map<string, Promise<unknown>>();
+
+/** What a person saves meanwhile waits for svc, but not for long. */
+const SAVE_WAITS_MS = 6000;
+
+export function setTurnBeingSaved(key: string, saved: Promise<unknown>): void {
+  beingSaved.set(key, saved);
+  void saved.finally(() => {
+    if (beingSaved.get(key) === saved) beingSaved.delete(key);
+  });
+}
+
+/** Resolves when svc has saved what an interrupted turn did to the flow; undefined if there is none. */
+export function turnBeingSaved(key: string): Promise<unknown> | undefined {
+  const saved = beingSaved.get(key);
+  return saved && Promise.race([saved, new Promise((resolve) => setTimeout(resolve, SAVE_WAITS_MS))]);
+}
+
 /** Test-only: drops all registry state between specs. */
 export function resetAssistStreamRegistry(): void {
   entries.clear();
+  beingSaved.clear();
 }

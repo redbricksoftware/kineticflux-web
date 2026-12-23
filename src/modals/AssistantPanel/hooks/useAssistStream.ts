@@ -11,6 +11,7 @@ import {
   releaseStreamMount,
   retainStreamMount,
   setStreamController,
+  setTurnBeingSaved,
 } from './assistStreamRegistry';
 import {
   AssistMessageRoleENUM,
@@ -25,7 +26,8 @@ import { connectorInstancesQueryKey } from '@/api/connectors/useConnectorInstanc
 import { useAuthStore } from '@/auth/authStore';
 import { reportError } from '@/lib/reportError';
 import { ASSIST_MESSAGE_MAX_TEXT_LENGTH } from '@/lib/assistMessageLimits';
-import { afterLostConnection, CONNECTION_LOST, show, waitUntilSaved } from '../lib/connectionLost';
+import { afterLostConnection, CONNECTION_LOST, show } from '../lib/connectionLost';
+import { showSaved, untilTurnIsSaved } from '../lib/interruptedTurn';
 import { isNotTaken, takeBack, TURN_TAKEN_OVER } from '../lib/notTaken';
 import { getFlow } from '@/api/flows';
 import { flowQueryKey } from '@/api/flows/useFlow';
@@ -145,6 +147,9 @@ export function useAssistStream(orgId: string, flowId: string) {
       // to 0 on any healthy open or stream progress (see onopen / onmessage).
       let consecutiveRefreshRetries = 0;
       let takenOver = false;
+      /** The last message that svc sent, and whether a tool may have changed the flow. */
+      let answerId: string | null = null;
+      let toolsRan = false;
       setStreaming({ messageId: '', pendingFormCallId: null });
       /** svc closed the stream without keeping what was sent. */
       const refusals: FatalError[] = [];
@@ -168,6 +173,7 @@ export function useAssistStream(orgId: string, flowId: string) {
       // error/onerror block). Collapsing the two messages into the first id made
       // the credential form-prompt inherit the echo's id and 404 on submit.
       const ensureInflight = (messageId: string): PanelMessage => {
+        if (messageId) answerId = messageId;
         const targetId = messageId || inflight?.id || `local-error-${Date.now()}`;
         if (inflight && inflight.id === targetId) return inflight;
         const msg: PanelMessage = {
@@ -211,6 +217,38 @@ export function useAssistStream(orgId: string, flowId: string) {
         const merged = new Headers(init?.headers);
         if (live) merged.set('Authorization', `Bearer ${live}`);
         return fetch(input, { ...init, headers: merged });
+      };
+
+      const loadConversation = () =>
+        queryClient.fetchQuery({
+          queryKey: ['assist-conversation', orgId, flowId],
+          queryFn: () => fetchConversation(orgId, flowId),
+          staleTime: 0,
+        });
+      /** The canvas shows the steps of the assistant before they are saved. */
+      const showSavedFlow = async () => {
+        const flow = await queryClient.fetchQuery({ queryKey: flowQueryKey(orgId, flowId), queryFn: () => getFlow(orgId, flowId), staleTime: 0 });
+        const graph = resolveFlowGraph(flow);
+        if (graph && isOnScreen() && !useAssistantStore.getState().streaming) setLatestFlowSnapshot(graph);
+      };
+      /**
+       * After Stop or a lost connection svc saves what the turn did until then, and
+       * nobody tells this browser when it has (web-912-01, web-912-02).
+       */
+      const followInterruptedTurn = (firstMs: number, onSaved: Parameters<typeof untilTurnIsSaved>[0]['onSaved']) => {
+        const saved = untilTurnIsSaved({
+          firstMs,
+          answerId,
+          load: loadConversation,
+          isOver: () => {
+            const { flowId: shown, streaming } = useAssistantStore.getState();
+            return shown !== flowId || streaming !== null || getStreamController(streamKey) !== null;
+          },
+          onSaved,
+        })
+          .then((isSaved) => (isSaved && toolsRan ? showSavedFlow() : undefined))
+          .catch((e: unknown) => devLog('could not reload after an interrupted turn', e));
+        if (toolsRan) setTurnBeingSaved(streamKey, saved);
       };
 
       try {
@@ -302,6 +340,7 @@ export function useAssistStream(orgId: string, flowId: string) {
               // never emitted final text, e.g. hit MAX_DISPATCH_LOOPS) still
               // produce a visible assistant message — previously the blocks
               // were dropped silently.
+              toolsRan = true;
               const msg = ensureInflight(event.messageId);
               assistantBlocks.push({
                 kind: 'tool-call',
@@ -470,22 +509,18 @@ export function useAssistStream(orgId: string, flowId: string) {
           },
         });
         devLog('consume completed');
-        if (controller.signal.aborted || !isOnScreen()) return;
+        if (controller.signal.aborted) {
+          // Stopped, or the panel was closed; not replaced by the next message.
+          if (getStreamController(streamKey) === controller) followInterruptedTurn(1000, (saved) => showSaved(saved, useAssistantStore.getState()));
+          return;
+        }
+        if (!isOnScreen()) return;
         const [refusal] = refusals;
         if (refusal) {
           if (body.text !== undefined) takeBack(body.text, useAssistantStore);
           throw refusal;
         }
-        if (takenOver) {
-          // The canvas still shows the steps that were not saved.
-          const saved = queryClient.fetchQuery({ queryKey: flowQueryKey(orgId, flowId), queryFn: () => getFlow(orgId, flowId), staleTime: 0 });
-          void saved
-            .then((flow) => {
-              const graph = resolveFlowGraph(flow);
-              if (graph && isOnScreen() && !useAssistantStore.getState().streaming) setLatestFlowSnapshot(graph);
-            })
-            .catch((e: unknown) => devLog('could not reload the flow', e));
-        }
+        if (takenOver) void showSavedFlow().catch((e: unknown) => devLog('could not reload the flow', e));
       } catch (err) {
         // 1-3: a SELF-ABORT (rapid send / form submit / Stop / unmount) RESOLVES
         // the stream and never reaches here — anything that does is a genuine
@@ -500,17 +535,7 @@ export function useAssistStream(orgId: string, flowId: string) {
         if (DEV) console.error('[assist] consume threw', err);
         if (err instanceof FatalError && err.code === CONNECTION_LOST) {
           const shown = useAssistantStore.getState().messages;
-          const reload = async () => {
-            await waitUntilSaved();
-            const saved = await queryClient.fetchQuery({
-              queryKey: ['assist-conversation', orgId, flowId],
-              queryFn: () => fetchConversation(orgId, flowId),
-              staleTime: 0,
-            });
-            const st = useAssistantStore.getState();
-            if (isOnScreen() && !st.streaming) show(afterLostConnection(saved, err.message, { text: body.text, shown }), st);
-          };
-          void reload().catch((e: unknown) => devLog('could not reload the conversation', e));
+          followInterruptedTurn(2000, (saved) => show(afterLostConnection(saved, err.message, { text: body.text, shown }), useAssistantStore.getState()));
         }
         throw err;
       } finally {

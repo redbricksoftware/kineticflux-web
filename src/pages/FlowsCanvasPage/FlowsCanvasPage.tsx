@@ -23,6 +23,7 @@ import { useComponentAssistStore } from '@/stores/componentAssistStore';
 import { SaveConflictDialog, type FlowVersionConflict } from './SaveConflictDialog';
 import { ProServiceQuoteSubmitModal } from '@/components/proServiceQuote/ProServiceQuoteSubmitModal';
 import { AssistantPanel } from '@/modals/AssistantPanel';
+import { assistStreamKey, turnBeingSaved } from '@/modals/AssistantPanel/hooks/assistStreamRegistry';
 import { ComponentAssistPopover } from '@/modals/ComponentAssistPopover';
 import { useAuthStore } from '@/auth/authStore';
 import { useActiveOrgId } from '@/auth/useActiveOrgId';
@@ -33,7 +34,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useFlow, flowQueryKey } from '@/api/flows/useFlow';
 import { useUpdateFlow } from '@/api/flows/useUpdateFlow';
 import { markReseedIntent } from '@/lib/canvasReseedIntent';
-import { resolveFlowGraph, useCanvasVersionSeed } from './useCanvasVersionSeed';
+import { resolveFlowGraph, useCanvasVersionSeed, type FlowVersionSource } from './useCanvasVersionSeed';
 import { useUnsavedChangesGuard } from '@/hooks/useUnsavedChangesGuard';
 import { ComponentNode } from './nodes/ComponentNode';
 import { CanvasRunControlsProvider } from './nodes/CanvasRunControlsContext';
@@ -255,18 +256,6 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
   useEffect(() => {
     liveApplyGateRef.current = { dirty, panelOpen: rightPanel !== null };
   }, [dirty, rightPanel]);
-  useEffect(() => {
-    if (!latestFlowSnapshot) return;
-    // Skip live-apply while the user has unsaved edits or a node editor is open
-    // — preserving their in-flight work over the assistant's snapshot.
-    if (liveApplyGateRef.current.dirty || liveApplyGateRef.current.panelOpen) return;
-    const snapshotNodes = latestFlowSnapshot.nodes as Node[];
-    setNodes(snapshotNodes);
-    // Sanitize before handing to <ReactFlow>: an assistant snapshot can wire into
-    // a non-wirable input (renders no Handle) and crash the canvas on render.
-    setEdges(sanitizeGraphEdges(snapshotNodes, manifestsById, latestFlowSnapshot.edges as Edge[]));
-  }, [latestFlowSnapshot, manifestsById, setNodes, setEdges]);
-
   // Set by either conflict dialog's "Overwrite their version" action, consumed
   // and cleared by the next handleSave. Null on every ordinary save.
   const overrideVersionIdRef = useRef<string | null>(null);
@@ -274,6 +263,10 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
   // The 409 payload when a save lost a race, or null. Non-null renders the
   // conflict dialog; it never touches the canvas graph.
   const [saveConflict, setSaveConflict] = useState<FlowVersionConflict | null>(null);
+  // svc saves for the person whom the assistant works for, so its version has their name.
+  const [snapshotAtSave, setSnapshotAtSave] = useState<typeof latestFlowSnapshot>(null);
+  const isByAssistant = (conflict: FlowVersionConflict | null) =>
+    conflict?.updatedByUserId === currentUserId && latestFlowSnapshot !== null && latestFlowSnapshot !== snapshotAtSave;
 
   // Owns the graph→canvas seed, the W9.4 save token, and the decision of whether
   // an arriving version is allowed to replace what the user is editing: an
@@ -297,6 +290,8 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
     loadTheirs,
     savedVersionIdRef,
     markSaved,
+    markShownUnsaved,
+    adoptIfShown,
   } = useCanvasVersionSeed({
     flowId,
     flow: flow as { draftVersion?: unknown; publishedVersion?: unknown } | undefined,
@@ -307,6 +302,19 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
     setEdges,
     setDirty,
   });
+
+  useEffect(() => {
+    if (!latestFlowSnapshot) return;
+    // Skip live-apply while the user has unsaved edits or a node editor is open
+    // — preserving their in-flight work over the assistant's snapshot.
+    if (liveApplyGateRef.current.dirty || liveApplyGateRef.current.panelOpen) return;
+    markShownUnsaved(latestFlowSnapshot);
+    const snapshotNodes = latestFlowSnapshot.nodes as Node[];
+    setNodes(snapshotNodes);
+    // Sanitize before handing to <ReactFlow>: an assistant snapshot can wire into
+    // a non-wirable input (renders no Handle) and crash the canvas on render.
+    setEdges(sanitizeGraphEdges(snapshotNodes, manifestsById, latestFlowSnapshot.edges as Edge[]));
+  }, [latestFlowSnapshot, manifestsById, setNodes, setEdges, markShownUnsaved]);
 
   useEffect(() => {
     if (rfInstance && initialViewport) rfInstance.setViewport(initialViewport);
@@ -434,6 +442,7 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
       // else's change and interrupt an edit made in the meantime.
       const nextVersionId = (saved as { draftVersionId?: string | null } | undefined)?.draftVersionId;
       if (nextVersionId) markSaved(nextVersionId);
+      setSnapshotAtSave(useAssistantStore.getState().latestFlowSnapshot);
       savedEditsRef.current = edits;
       // An edit made in the meantime is not in what was saved.
       if (editsRef.current === edits) setDirty(false);
@@ -482,14 +491,22 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
       if (!(await savingRef.current)) return false;
       if (savedEditsRef.current === editsRef.current) return true;
     }
-    const saving = saveNowRef.current();
+    // Stop, or a lost connection: svc may still be saving what the assistant did, over whatever is saved now.
+    const assistant = turnBeingSaved(assistStreamKey(organizationId, flowId));
+    const saving = assistant
+      ? assistant.then(() => {
+          const refetched = qc.getQueryData<FlowVersionSource>(flowQueryKey(organizationId, flowId));
+          if (refetched) adoptIfShown(refetched);
+          return saveNowRef.current();
+        })
+      : saveNowRef.current();
     savingRef.current = saving;
     try {
       return await saving;
     } finally {
       savingRef.current = null;
     }
-  }, []);
+  }, [qc, organizationId, flowId, adoptIfShown]);
 
   // Discard: revert canvas to the last saved server state
   const handleDiscard = useCallback(() => {
@@ -1044,6 +1061,7 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
               user explicitly labels destructive. */}
           <SaveConflictDialog
             conflict={saveConflict}
+            byAssistant={isByAssistant(saveConflict)}
             busy={patch.isPending}
             onKeepEditing={() => setSaveConflict(null)}
             onOverwrite={() => {
@@ -1064,6 +1082,7 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
           <SaveConflictDialog
             variant="incoming"
             conflict={saveConflict ? null : incomingConflict}
+            byAssistant={isByAssistant(incomingConflict)}
             busy={patch.isPending}
             onKeepEditing={dismissIncomingConflict}
             onOverwrite={() => {

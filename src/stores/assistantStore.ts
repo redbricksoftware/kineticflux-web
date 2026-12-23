@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { withWhatIsShown } from './savedMessages';
 import type { PanelMessage } from '../api/assist/types';
 import type { FlowGraph } from '@kineticflux/shared-dto/runs/flow.entity';
 
@@ -184,7 +185,7 @@ export const useAssistantStore = create<AssistantStoreState>((set, get) => ({
       const n = m.costUsd ? Number.parseFloat(m.costUsd) : 0;
       return acc + (Number.isFinite(n) ? n : 0);
     }, 0);
-    set({ conversationId, messages, totalCostUsd: total, testRunId: null });
+    set((s) => ({ conversationId, messages: withWhatIsShown(s.messages, messages), totalCostUsd: total, testRunId: null }));
   },
   appendMessage(m) {
     set((s) => ({

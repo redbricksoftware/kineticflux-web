@@ -19,6 +19,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Dispatch, RefObject, SetStateAction } from 'react';
+import { hashKey } from '@tanstack/react-query';
 import type { Edge, Node } from '@xyflow/react';
 import type { FlowGraph } from '@kineticflux/shared-dto/runs/flow.entity';
 import type { FlowVersionDetailDTO } from '@kineticflux/shared-dto/runs/flowVersion.entity';
@@ -46,7 +47,7 @@ export function resolveFlowGraph(flow: FlowVersionSource): FlowGraph | null {
   return null;
 }
 
-export type VersionSeedDecision = 'seed' | 'conflict' | 'skip';
+export type VersionSeedDecision = 'seed' | 'adopt' | 'conflict' | 'skip';
 
 export interface VersionSeedInputs {
   /** The version the server now resolves to (draft, falling back to published). */
@@ -59,6 +60,8 @@ export interface VersionSeedInputs {
   /** Non-null when this exact version change was explicitly asked for. */
   intent: ReseedIntentReason | null;
   dirty: boolean;
+  /** The unsaved edits were made on exactly this graph: the assistant had shown it before svc saved it. */
+  isBaseOfEdits?: boolean;
   /** The version we have already raised a conflict for, if any. */
   conflictNotifiedVersionId: string | null | undefined;
 }
@@ -72,6 +75,7 @@ export function decideVersionSeed({
   lastSeededVersionId,
   intent,
   dirty,
+  isBaseOfEdits = false,
   conflictNotifiedVersionId,
 }: VersionSeedInputs): VersionSeedDecision {
   // Already on screen. Refetches that leave the graph alone (a lock toggle, a
@@ -85,6 +89,7 @@ export function decideVersionSeed({
   // Clean canvas: nothing to lose, so take the server's word.
   if (!dirty) return 'seed';
   // Dirty from here down — never replace the graph.
+  if (isBaseOfEdits) return 'adopt';
   // A dialog has to be able to name the version it is about.
   if (incomingVersionId === null) return 'skip';
   // Already raised for this one; a second lock toggle must not re-open it.
@@ -150,6 +155,10 @@ export interface UseCanvasVersionSeedResult {
    * post-save refetch from being read as somebody else's change.
    */
   markSaved: (versionId: string) => void;
+  /** Call when a graph of the assistant that svc has not saved yet replaces the one on the canvas. */
+  markShownUnsaved: (graph: FlowGraph) => void;
+  /** Takes note that svc has saved such a graph. Before a save: the refetched flow may not be rendered yet. */
+  adoptIfShown: (flow: FlowVersionSource) => boolean;
 }
 
 export function useCanvasVersionSeed({
@@ -168,6 +177,7 @@ export function useCanvasVersionSeed({
   const lastSeededVersionIdRef = useRef<string | null | undefined>(undefined);
   const conflictNotifiedVersionIdRef = useRef<string | null | undefined>(undefined);
   const savedVersionIdRef = useRef<string | null>(null);
+  const shownUnsavedRef = useRef<FlowGraph | null>(null);
   // FlowsCanvasInner is not keyed by flowId, so navigating between flows reuses
   // this instance and every ref above with it. Without this, flow B's first load
   // would look like flow A's version moving underneath the editor.
@@ -190,6 +200,7 @@ export function useCanvasVersionSeed({
     (graph: FlowGraph, appliedVersionId: string | null) => {
       lastSeededVersionIdRef.current = appliedVersionId;
       savedVersionIdRef.current = appliedVersionId;
+      shownUnsavedRef.current = null;
 
       // Migrate older flows: when an edge was already wired to a Data Mapper's
       // `source` input before the upstream-source feature shipped, the saved
@@ -218,6 +229,29 @@ export function useCanvasVersionSeed({
     [setNodes, setEdges, setDirty],
   );
 
+  const markSaved = useCallback((savedVersionId: string) => {
+    lastSeededVersionIdRef.current = savedVersionId;
+    savedVersionIdRef.current = savedVersionId;
+    shownUnsavedRef.current = null;
+  }, []);
+
+  const markShownUnsaved = useCallback((graph: FlowGraph) => {
+    shownUnsavedRef.current = graph;
+  }, []);
+
+  const adoptIfShown = useCallback(
+    (source: FlowVersionSource) => {
+      const { draftVersion, publishedVersion } = source as { draftVersion?: FlowVersionDetailDTO | null; publishedVersion?: FlowVersionDetailDTO | null };
+      const savedId = (draftVersion ?? publishedVersion)?.flowVersionId;
+      const graph = resolveFlowGraph(source);
+      // The database does not keep the order of the keys, and hashKey does not look at it.
+      if (!savedId || !graph || !shownUnsavedRef.current || hashKey([graph]) !== hashKey([shownUnsavedRef.current])) return false;
+      markSaved(savedId);
+      return true;
+    },
+    [markSaved],
+  );
+
   useEffect(() => {
     if (!flow) return;
     const graph = resolveFlowGraph(flow);
@@ -232,6 +266,7 @@ export function useCanvasVersionSeed({
       lastSeededVersionIdRef.current = undefined;
       conflictNotifiedVersionIdRef.current = undefined;
       savedVersionIdRef.current = null;
+      shownUnsavedRef.current = null;
     }
 
     const intent = consumeReseedIntent(flowId, versionId);
@@ -240,10 +275,11 @@ export function useCanvasVersionSeed({
       lastSeededVersionId: lastSeededVersionIdRef.current,
       intent,
       dirty: dirtyRef.current,
+      isBaseOfEdits: dirtyRef.current && adoptIfShown(flow),
       conflictNotifiedVersionId: conflictNotifiedVersionIdRef.current,
     });
 
-    if (decision === 'skip') return;
+    if (decision === 'skip' || decision === 'adopt') return;
 
     if (decision === 'conflict') {
       // Deliberately does NOT advance lastSeededVersionIdRef or
@@ -256,7 +292,7 @@ export function useCanvasVersionSeed({
     }
 
     applyGraph(graph, versionId);
-  }, [flow, flowId, versionId, applyGraph]);
+  }, [flow, flowId, versionId, applyGraph, adoptIfShown]);
 
   const keepEditing = useCallback(() => setIncomingConflict(null), []);
 
@@ -270,10 +306,5 @@ export function useCanvasVersionSeed({
     applyGraph(graph, versionId);
   }, [flow, versionId, applyGraph]);
 
-  const markSaved = useCallback((savedVersionId: string) => {
-    lastSeededVersionIdRef.current = savedVersionId;
-    savedVersionIdRef.current = savedVersionId;
-  }, []);
-
-  return { incomingConflict, keepEditing, loadTheirs, savedVersionIdRef, markSaved };
+  return { incomingConflict, keepEditing, loadTheirs, savedVersionIdRef, markSaved, markShownUnsaved, adoptIfShown };
 }

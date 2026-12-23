@@ -7,13 +7,8 @@ import { withDraft } from './notTaken';
  */
 export const CONNECTION_LOST = 'connection_lost';
 
-/** svc saves what the turn did once it sees that the connection is gone. */
-const SAVE_DELAY_MS = 2000;
-
 /** Code of a message that svc has not got. Its text is in the input field again. */
 const NOT_RECEIVED = 'message_not_received';
-
-export const waitUntilSaved = () => new Promise((resolve) => setTimeout(resolve, SAVE_DELAY_MS));
 
 const timesAsked = (messages: PanelMessage[], text: string) =>
   messages.filter((m) => m.role === AssistMessageRoleENUM.USER && m.blocks.some((b) => b.kind === 'text' && b.text === text)).length;

@@ -158,6 +158,34 @@ describe('useCanvasVersionSeed', () => {
     });
   });
 
+  // The assistant shows its steps before svc saves them (web-912-01).
+  it('takes the version that svc saves of a graph the user has gone on editing, and no other', () => {
+    const view = renderAt('v1', GRAPH_V1);
+    const { nodes, ...rest } = GRAPH_V2;
+    act(() => latest.seed.markShownUnsaved({ ...rest, nodes })); // the keys come back in another order
+    editLocally();
+    view.arrive('v2', GRAPH_V2);
+    expect(nodeIds()).toEqual(['mine']);
+    expect(latest.dirty).toBe(true);
+    expect(latest.seed.incomingConflict).toBeNull();
+    expect(latest.seed.savedVersionIdRef.current).toBe('v2');
+
+    view.arrive('v3', GRAPH_V3);
+    expect(latest.seed.incomingConflict).toMatchObject({ currentVersionId: 'v3' });
+    expect(latest.seed.savedVersionIdRef.current).toBe('v2');
+  });
+
+  it('does not take it for the base of edits that were saved in between', () => {
+    const view = renderAt('v1', GRAPH_V1);
+    act(() => {
+      latest.seed.markShownUnsaved(GRAPH_V2);
+      latest.seed.markSaved('v3');
+    });
+    editLocally();
+    view.arrive('v2', GRAPH_V2);
+    expect(latest.seed.incomingConflict).toMatchObject({ currentVersionId: 'v2' });
+  });
+
   it('keeps the save token at the version on screen, so the next save still 409s', () => {
     const view = renderAt('v1', GRAPH_V1);
     editLocally();

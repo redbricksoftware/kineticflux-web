@@ -40,6 +40,8 @@ export interface SaveConflictDialogProps {
    * on a refetch and we declined to apply it over your unsaved edits.
    */
   variant?: 'save' | 'incoming';
+  /** The other version is what the assistant did for this user, not somebody else's. */
+  byAssistant?: boolean;
   /** Dismiss. Canvas untouched, still dirty. The default action. */
   onKeepEditing: () => void;
   /** Re-send the same graph against `conflict.currentVersionId`. */
@@ -66,10 +68,10 @@ export interface SaveConflictDialogProps {
   busy?: boolean;
 }
 
-export function SaveConflictDialog({ conflict, variant = 'save', onKeepEditing, onOverwrite, onDiscardMine, onViewTheirs, onTakeLock, busy }: SaveConflictDialogProps) {
+export function SaveConflictDialog({ conflict, variant = 'save', byAssistant = false, onKeepEditing, onOverwrite, onDiscardMine, onViewTheirs, onTakeLock, busy }: SaveConflictDialogProps) {
   const { t } = useTranslation('canvas');
 
-  const who = conflict?.updatedByName ?? t('saveConflict.unknownUser');
+  const who = byAssistant ? t('saveConflict.assistant') : conflict?.updatedByName ?? t('saveConflict.unknownUser');
   const when = conflict?.updatedAt ? new Date(conflict.updatedAt).toLocaleString() : null;
   const incoming = variant === 'incoming';
 
@@ -79,7 +81,7 @@ export function SaveConflictDialog({ conflict, variant = 'save', onKeepEditing, 
       // Esc and backdrop click both land here — routed to the non-destructive
       // action on purpose. Dismissing must never cost the user their graph.
       onClose={onKeepEditing}
-      title={incoming ? t('saveConflict.incoming.title') : t('saveConflict.title')}
+      title={byAssistant ? t('saveConflict.assistant.title') : incoming ? t('saveConflict.incoming.title') : t('saveConflict.title')}
       description={
         incoming
           ? when
@@ -93,10 +95,10 @@ export function SaveConflictDialog({ conflict, variant = 'save', onKeepEditing, 
         <>
           {/* Destructive, and named as such — never the default. */}
           <DeleteButton onClick={onDiscardMine} disabled={busy}>
-            {t('saveConflict.discardMine')}
+            {byAssistant ? t('saveConflict.assistant.discardMine') : t('saveConflict.discardMine')}
           </DeleteButton>
           <CancelButton onClick={onOverwrite} disabled={busy}>
-            {incoming ? t('saveConflict.incoming.overwrite') : t('saveConflict.overwrite')}
+            {byAssistant ? t('saveConflict.assistant.overwrite') : incoming ? t('saveConflict.incoming.overwrite') : t('saveConflict.overwrite')}
           </CancelButton>
           {/* Default. Does nothing, which is the point. */}
           <PrimaryButton onClick={onKeepEditing} disabled={busy} autoFocus>

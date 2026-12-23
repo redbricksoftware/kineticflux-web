@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { turnBeingSaved } from '../hooks/assistStreamRegistry';
 import { useAssistStream } from '../hooks/useAssistStream';
 import { useOrgAssistStream } from '@/pages/OrgAssist/useOrgAssistStream';
 import { useAssistantStore } from '@/stores/assistantStore';
@@ -262,4 +263,115 @@ it('the canvas goes back to what is saved when a newer message took over', async
     await vi.advanceTimersByTimeAsync(10_000);
   });
   expect(useAssistantStore.getState().latestFlowSnapshot).toEqual(graph('saved'));
+});
+
+// svc ends an interrupted turn, and saves what it did, after the browser has left it (web-912-01, web-912-02).
+describe('a turn that is interrupted after a step was added', () => {
+  const graph = (id: string) => ({ nodes: [{ id }], edges: [] });
+  const answer = (...blocks: object[]) => ({ id: 'a', role: AssistMessageRoleENUM.ASSISTANT, blocks });
+  const text = { kind: 'text', text: 'I will add' };
+  const conversation = (...messages: object[]) => ({ id: 'conv-1', messages }) as unknown as AssistConversationDTO;
+  const question = { id: 'q', role: AssistMessageRoleENUM.USER, blocks: [{ kind: 'text', text: 'add a step' }] };
+  const FRAMES = [
+    ['text-delta', { messageId: 'a', delta: 'I will add' }],
+    ['tool-call', { messageId: 'a', callId: 'c', toolName: 'add_node', args: {} }],
+  ] as const;
+
+  /** Sends a message, and hands over what ends the turn. */
+  const begin = (useStream: () => ReturnType<typeof useAssistStream>, frames: readonly (readonly [string, object])[] = FRAMES) => {
+    let drop!: () => void;
+    fetchMock.mockImplementation((_url, init) =>
+      Promise.resolve(
+        new Response(
+          new ReadableStream({
+            start(c) {
+              for (const [event, data] of frames) c.enqueue(new TextEncoder().encode(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`));
+              drop = () => c.error(new TypeError('network error'));
+              init!.signal!.addEventListener('abort', () => c.error(init!.signal!.reason));
+            },
+          }),
+          { headers: { 'content-type': 'text/event-stream' } },
+        ),
+      ),
+    );
+    const { result } = renderHook(useStream, { wrapper });
+    void result.current.sendUserText('add a step');
+    return { send: () => void result.current.sendUserText('something else'), stop: () => result.current.abort(), drop: () => drop() };
+  };
+  const pass = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+
+  beforeEach(() => {
+    vi.mocked(getFlow).mockReset().mockResolvedValue({ draftVersion: { data: graph('saved') } } as unknown as Awaited<ReturnType<typeof getFlow>>);
+    useAssistantStore.setState({ latestFlowSnapshot: null });
+  });
+
+  it.each(['stop', 'drop'] as const)('%s: the flow is loaded when svc has saved the turn, not before', async (end) => {
+    vi.mocked(fetchConversation).mockResolvedValue(conversation(question, answer()));
+    const turn = begin(() => useAssistStream('o', 'f'));
+    await pass(1);
+    act(() => turn[end]());
+    await pass(7500);
+    expect(vi.mocked(fetchConversation).mock.calls.length).toBeGreaterThan(1);
+    expect(getFlow).not.toHaveBeenCalled();
+    expect(turnBeingSaved('o::f')).toBeDefined();
+    expect(kinds(useAssistantStore.getState().messages)).toEqual(['add a step', 'I will add', 'tool-call', ...(end === 'drop' ? ['connection_lost'] : [])]);
+
+    vi.mocked(fetchConversation).mockResolvedValue(conversation(question, answer(text, { kind: 'text', text: 'and did it' })));
+    await pass(16_000);
+    expect(useAssistantStore.getState().latestFlowSnapshot).toEqual(graph('saved'));
+    expect(turnBeingSaved('o::f')).toBeUndefined();
+    expect(kinds(useAssistantStore.getState().messages)).toEqual(['add a step', 'I will add', 'and did it', ...(end === 'drop' ? ['connection_lost'] : [])]);
+    // And then it is over.
+    const asked = vi.mocked(fetchConversation).mock.calls.length;
+    await pass(60_000);
+    expect(fetchConversation).toHaveBeenCalledTimes(asked);
+  });
+
+  it('nothing is loaded over a newer turn', async () => {
+    const turn = begin(() => useAssistStream('o', 'f'));
+    await pass(1);
+    act(() => {
+      turn.stop();
+      turn.send();
+    });
+    await pass(60_000);
+    expect(fetchConversation).not.toHaveBeenCalled();
+    expect(getFlow).not.toHaveBeenCalled();
+  });
+
+  it('the flow is left alone when no tool had started', async () => {
+    vi.mocked(fetchConversation).mockResolvedValue(conversation(question, answer(text)));
+    const turn = begin(() => useAssistStream('o', 'f'), FRAMES.slice(0, 1));
+    await pass(1);
+    act(() => turn.stop());
+    expect(turnBeingSaved('o::f')).toBeUndefined();
+    await pass(60_000);
+    expect(fetchConversation).toHaveBeenCalledTimes(1);
+    expect(getFlow).not.toHaveBeenCalled();
+  });
+
+  it('the assistant of the organization shows the answer that svc has saved', async () => {
+    useOrgAssistStore.setState({ conversationId: 'conv-1' });
+    vi.mocked(fetchOrgConversationById).mockResolvedValue(conversation(question, answer()));
+    const turn = begin(() => useOrgAssistStream('o'));
+    await pass(1);
+    act(() => turn.stop());
+    await pass(4000);
+    expect(kinds(useOrgAssistStore.getState().messages)).toEqual(['add a step', 'I will add', 'tool-call']);
+    vi.mocked(fetchOrgConversationById).mockResolvedValue(conversation(question, answer(text, { kind: 'text', text: 'and did it' })));
+    await pass(16_000);
+    expect(kinds(useOrgAssistStore.getState().messages)).toEqual(['add a step', 'I will add', 'and did it']);
+  });
+});
+
+it.each([
+  ['flow', useAssistantStore],
+  ['org', useOrgAssistStore],
+] as const)('what only the screen has survives a reload of the conversation: %s (web-025-03, web-025-04)', (_name, store) => {
+  const message = (id: string, ...blocks: object[]) => ({ id, role: AssistMessageRoleENUM.ASSISTANT, blocks }) as unknown as PanelMessage;
+  const secret = { kind: 'trigger-secret', vertexId: 'v1', componentId: 'c', signingSecret: 'shown once' };
+  const delivered = (vertexId: string) => ({ kind: 'trigger-secret-delivered', vertexId, componentId: 'c' });
+  store.getState().setConversation('conv-1', [message('m1', secret), message('m2', { kind: 'text', text: 'so far' })]);
+  store.getState().setConversation('conv-1', [message('m1', delivered('v1'), delivered('v2')), message('m2'), message('m3')]);
+  expect(store.getState().messages).toEqual([message('m1', secret, delivered('v2')), message('m2', { kind: 'text', text: 'so far' }), message('m3')]);
 });

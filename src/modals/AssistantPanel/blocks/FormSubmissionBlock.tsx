@@ -8,15 +8,14 @@ export function FormSubmissionBlock({
   values: AssistFormSubmissionValues | AssistConfirmationSubmission;
 }) {
   const { t } = useTranslation('assist');
-  // Confirmation submissions are not field-value maps — display as a sentinel key.
-  const summary =
+  const text =
     '__confirmation' in values
-      ? Object.keys(values).join(', ')
-      : Object.keys(values).join(', ') || t('panel.formSubmission.empty');
+      ? t(values.confirmed ? 'panel.confirmation.confirmed' : 'panel.confirmation.cancelled')
+      : t('panel.formSubmission.submitted', { summary: Object.keys(values).join(', ') || t('panel.formSubmission.empty') });
   return (
     <div className="flex items-center gap-1.5 rounded-md border border-border bg-muted/40 p-2 text-xs text-muted-fg">
       <Check size={12} aria-hidden="true" className="text-[#0B4B2A] dark:text-primary-fg" />
-      <span>{t('panel.formSubmission.submitted', { summary })}</span>
+      <span>{text}</span>
     </div>
   );
 }

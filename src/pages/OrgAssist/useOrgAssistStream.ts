@@ -17,7 +17,8 @@ import {
 import { isStartFlowBuildResult } from './cards/cardTypes';
 import { useAuthStore } from '@/auth/authStore';
 import { reportError } from '@/lib/reportError';
-import { afterLostConnection, CONNECTION_LOST, show, waitUntilSaved } from '@/modals/AssistantPanel/lib/connectionLost';
+import { afterLostConnection, CONNECTION_LOST, show } from '@/modals/AssistantPanel/lib/connectionLost';
+import { showSaved, untilTurnIsSaved } from '@/modals/AssistantPanel/lib/interruptedTurn';
 import { isNotTaken, takeBack } from '@/modals/AssistantPanel/lib/notTaken';
 
 class RetriableError extends Error {}
@@ -34,6 +35,9 @@ class FatalError extends Error {
     super(message);
   }
 }
+
+/** Why a turn is aborted that the person can still see. */
+const STOPPED = 'stopped';
 
 const DEV = import.meta.env.DEV;
 function devLog(...args: unknown[]): void {
@@ -82,11 +86,14 @@ export function useOrgAssistStream(orgId: string) {
       let inflight: PanelMessage | null = null;
       const assistantBlocks: PanelBlock[] = [];
       setStreaming({ messageId: '', pendingFormCallId: null });
+      /** The last message that svc sent. */
+      let answerId: string | null = null;
       /** svc closed the stream without keeping what was sent. */
       const refusals: FatalError[] = [];
       devLog('consume start', body);
 
       const ensureInflight = (messageId: string): PanelMessage => {
+        if (messageId) answerId = messageId;
         if (inflight) return inflight;
         const msg: PanelMessage = {
           id: messageId || `local-error-${Date.now()}`,
@@ -145,6 +152,34 @@ export function useOrgAssistStream(orgId: string) {
           if (chat.messages[0]?.blocks.some((b) => b.kind === 'text' && b.text === text)) return chat;
         }
         return undefined;
+      };
+
+      /** Shows what svc has saved of a turn that was stopped, or whose connection was lost (web-912-02). */
+      const followInterruptedTurn = (firstMs: number, onSaved: Parameters<typeof untilTurnIsSaved>[0]['onSaved']) => {
+        const { conversationId, messages: shown } = useOrgAssistStore.getState();
+        const isShown = () => {
+          const st = useOrgAssistStore.getState();
+          return st.conversationId === conversationId && st.messages.some((m) => m.id === shown[0]?.id);
+        };
+        if (conversationId) {
+          void untilTurnIsSaved({
+            firstMs,
+            answerId,
+            load: () => load(conversationId),
+            isOver: () => abortRef.current !== null || useOrgAssistStore.getState().streaming !== null || !isShown(),
+            onSaved,
+          });
+          return;
+        }
+        const reload = async () => {
+          await new Promise((resolve) => setTimeout(resolve, firstMs));
+          const saved = body.text !== undefined && (await findNewChat(body.text));
+          // A person who went to another chat, or to an empty one, stays there.
+          if (!saved || !isShown()) return;
+          if (useOrgAssistStore.getState().streaming) useOrgAssistStore.getState().setConversationId(saved.id); // for the message that waits for this
+          else onSaved(saved);
+        };
+        reloadRef.current = reload().catch((e: unknown) => devLog('could not reload the conversation', e));
       };
 
       // The turn before may have made a conversation that is not known yet.
@@ -372,8 +407,12 @@ export function useOrgAssistStream(orgId: string) {
           },
         });
         devLog('consume completed');
+        if (controller.signal.aborted) {
+          if (controller.signal.reason === STOPPED) followInterruptedTurn(1000, (saved) => showSaved(saved, useOrgAssistStore.getState()));
+          return;
+        }
         const [refusal] = refusals;
-        if (refusal && !controller.signal.aborted) {
+        if (refusal) {
           if (body.text !== undefined) takeBack(body.text, useOrgAssistStore);
           throw refusal;
         }
@@ -381,17 +420,8 @@ export function useOrgAssistStream(orgId: string) {
         if (controller.signal.aborted) return;
         if (DEV) console.error('[org-assist] consume threw', err);
         if (err instanceof FatalError && err.code === CONNECTION_LOST) {
-          const { conversationId, messages: shown } = useOrgAssistStore.getState();
-          const reload = async () => {
-            await waitUntilSaved();
-            const saved = conversationId ? await load(conversationId) : body.text !== undefined && (await findNewChat(body.text));
-            const st = useOrgAssistStore.getState();
-            // A person who went to another chat, or to an empty one, stays there.
-            if (!saved || st.conversationId !== conversationId || !st.messages.some((m) => m.id === shown[0]?.id)) return;
-            if (!st.streaming) show(afterLostConnection(saved, err.message, { text: body.text, shown }), st);
-            else if (!conversationId) st.setConversationId(saved.id); // for the message that waits for this
-          };
-          reloadRef.current = reload().catch((e: unknown) => devLog('could not reload the conversation', e));
+          const { messages: shown } = useOrgAssistStore.getState();
+          followInterruptedTurn(2000, (saved) => show(afterLostConnection(saved, err.message, { text: body.text, shown }), useOrgAssistStore.getState()));
         }
         // Already shown as an error block. Whoever awaits submitForm unlocks its buttons.
         throw err;
@@ -443,7 +473,7 @@ export function useOrgAssistStream(orgId: string) {
   );
 
   const abort = useCallback(() => {
-    abortRef.current?.abort();
+    abortRef.current?.abort(STOPPED);
     useOrgAssistStore.getState().setStreaming(null);
   }, []);
 

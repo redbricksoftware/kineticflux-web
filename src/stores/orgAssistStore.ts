@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { withWhatIsShown } from './savedMessages';
 import type { PanelMessage } from '@/api/assist/types';
 
 /**
@@ -73,7 +74,7 @@ export const useOrgAssistStore = create<OrgAssistStoreState>((set) => ({
       const n = m.costUsd ? Number.parseFloat(m.costUsd) : 0;
       return acc + (Number.isFinite(n) ? n : 0);
     }, 0);
-    set({ conversationId, messages, totalCostUsd: total });
+    set((s) => ({ conversationId, messages: withWhatIsShown(s.messages, messages), totalCostUsd: total }));
   },
 
   setConversationId(conversationId) {

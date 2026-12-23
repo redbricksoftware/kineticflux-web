@@ -23,6 +23,13 @@ describe('SaveConflictDialog', () => {
     expect(screen.queryByText('Someone else saved this flow')).not.toBeInTheDocument();
   });
 
+  it.each(['save', 'incoming'] as const)('does not call the assistant of the user somebody else: %s (web-912-01)', (variant) => {
+    render(<SaveConflictDialog conflict={conflict} variant={variant} byAssistant {...handlers()} />);
+    const dialog = screen.getByRole('dialog');
+    expect(dialog).toHaveTextContent('The assistant changed this flow while you were editing');
+    expect(dialog).not.toHaveTextContent(/Ada|someone else|their/i);
+  });
+
   it('names who saved so the user knows who to talk to', () => {
     render(<SaveConflictDialog conflict={conflict} {...handlers()} />);
     expect(screen.getByText(/Ada Lovelace/)).toBeInTheDocument();

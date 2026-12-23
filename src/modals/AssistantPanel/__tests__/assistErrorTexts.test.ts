@@ -10,6 +10,7 @@ const CODES = [
   'turn_in_progress',
   'turn_taken_over',
   'turn_stopped',
+  'trigger_secret_not_delivered',
   'BUDGET_EXCEEDED',
   'BUDGET_CHECK_UNAVAILABLE',
   'assist_stream_stalled',

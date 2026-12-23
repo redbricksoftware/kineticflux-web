@@ -7,6 +7,7 @@ import { axiosResponse } from '@/test/axiosResponse';
 import { forget, keepForCanvas, waitingFor } from '@/canvas/triggerSecretHandover';
 import { useWebhookSecretCache } from '@/canvas/WebhookSecretCacheContext';
 import { FlowsCanvasPage } from './FlowsCanvasPage';
+import { assistStreamKey, setTurnBeingSaved } from '@/modals/AssistantPanel/hooks/assistStreamRegistry';
 import { useAssistantStore } from '@/stores/assistantStore';
 import { useAlertStore } from '@/stores/alertStore';
 import { useComponentAssistStore } from '@/stores/componentAssistStore';
@@ -231,8 +232,10 @@ const connectorInstanceManifest = {
   outputs: [],
 };
 
+// The same list on every render, as from the query cache.
+const allManifests = [advManifest, authManifest, connectorInstanceManifest];
 vi.mock('@/hooks/useComponentManifests', () => ({
-  useComponentManifests: () => ({ data: [advManifest, authManifest, connectorInstanceManifest] }),
+  useComponentManifests: () => ({ data: allManifests }),
   useManifest: (id: string) => id === 'test.comp' ? advManifest : undefined,
 }));
 
@@ -1363,6 +1366,7 @@ describe('FlowsCanvasPage', () => {
         </QueryClientProvider>,
       );
       await screen.findByTestId('pill-container');
+      return qc;
     };
 
     const save = async () => {
@@ -1477,6 +1481,44 @@ describe('FlowsCanvasPage', () => {
 
       await waitFor(() => expect(updateFlowMutateAsync).toHaveBeenCalled());
       expect(updateFlowMutateAsync).toHaveBeenCalledWith(expect.objectContaining({ expectedVersionId: 'v9-fresh' }));
+    });
+
+    // web-912-01
+    const byAssistant = { nodes: [{ id: 'n-snap', type: 'component', position: { x: 0, y: 0 }, data: { componentId: 'test.comp' } }], edges: [] };
+    const showStepOfAssistant = async () => {
+      vi.mocked(getFlow).mockResolvedValue(emptyFlow as never);
+      const qc = await renderCanvas();
+      act(() => useAssistantStore.getState().setLatestFlowSnapshot(byAssistant as never));
+      expect(await screen.findByTestId('mock-node-n-snap')).toBeInTheDocument();
+      return qc;
+    };
+
+    it('says that it was the assistant when svc saved a turn of this user', async () => {
+      const { data } = staleErr.response;
+      updateFlowMutateAsync.mockRejectedValue({ response: { data: { ...data, updatedByUserId: '' /* the mocked user has no id */ } } });
+      await showStepOfAssistant();
+      await save();
+      expect(await screen.findByText('The assistant changed this flow while you were editing')).toBeInTheDocument();
+    });
+
+    it('but not when it was somebody else', async () => {
+      updateFlowMutateAsync.mockRejectedValue(staleErr);
+      await showStepOfAssistant();
+      await save();
+      expect(await screen.findByText('Someone else saved this flow')).toBeInTheDocument();
+    });
+
+    it('saves after svc has saved an interrupted turn, and on top of it', async () => {
+      updateFlowMutateAsync.mockReset().mockResolvedValue({});
+      const qc = await showStepOfAssistant();
+      const [, orgId] = qc.getQueryCache().find({ queryKey: ['flow'], exact: false })!.queryKey as string[];
+      let saved!: () => void;
+      setTurnBeingSaved(assistStreamKey(orgId!, 'f'), new Promise<void>((resolve) => { saved = resolve; }));
+      await save();
+      expect(updateFlowMutateAsync).not.toHaveBeenCalled();
+      qc.setQueryData(['flow', orgId, 'f'], { ...emptyFlow, draftVersion: { flowVersionId: 'v-assistant', data: byAssistant } });
+      saved();
+      await waitFor(() => expect(updateFlowMutateAsync).toHaveBeenCalledWith(expect.objectContaining({ expectedVersionId: 'v-assistant' })));
     });
 
     it('does not open the conflict dialog for an unrelated error', async () => {
