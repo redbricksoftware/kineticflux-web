@@ -18,6 +18,8 @@ import {
   LoadingState,
   ErrorState,
   SecondaryButton,
+  EditsOf,
+  UnsavedForm,
 } from '@/components/ui';
 
 export interface CreditVelocityCapsFormProps {
@@ -66,7 +68,7 @@ export function CreditVelocityCapsForm({ orgId }: CreditVelocityCapsFormProps) {
     hasPermission(orgId, PermissionENUM.ORG_BUDGET_MANAGE) ||
     hasPermission(orgId, PermissionENUM.PLATFORM_ADMIN);
 
-  const { data, isLoading, isError, refetch } = useCreditPolicy(orgId);
+  const { data, isLoading, isError, error, refetch } = useCreditPolicy(orgId);
   const update = useUpdateCreditPolicy(orgId);
   const pushAlert = useAlertStore((s) => s.push);
 
@@ -76,7 +78,7 @@ export function CreditVelocityCapsForm({ orgId }: CreditVelocityCapsFormProps) {
     reset,
     setError,
     clearErrors,
-    formState: { errors },
+    formState: { errors, isDirty },
   } = useForm<FormValues>({ defaultValues: emptyValues });
 
   useEffect(() => {
@@ -174,6 +176,7 @@ export function CreditVelocityCapsForm({ orgId }: CreditVelocityCapsFormProps) {
 
   return (
     <Section title={t('billing.velocity.title')}>
+      <UnsavedForm active={isDirty} />
       <Text className="mb-3">{t('billing.velocity.subtitle')}</Text>
       {!canManage && (
         <Text className="mb-3 text-xs text-zinc-500 dark:text-zinc-400">
@@ -224,7 +227,7 @@ export function CreditVelocityCapsForm({ orgId }: CreditVelocityCapsFormProps) {
         <Text className="text-xs">{t('billing.velocity.creditsHint')}</Text>
         {canManage && (
           <div className="flex items-center gap-2">
-            <SaveButton disabled={update.isPending}>{t('billing.velocity.save')}</SaveButton>
+            <EditsOf query={{ error }}><SaveButton disabled={update.isPending}>{t('billing.velocity.save')}</SaveButton></EditsOf>
             {update.isSuccess && (
               <span className="text-xs text-green-600 dark:text-green-400">
                 {t('billing.velocity.saved')}

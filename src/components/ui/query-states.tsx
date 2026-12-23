@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { isRefusal } from '@/lib/httpError';
 import { SecondaryButton } from './buttons';
 import { Banner } from './feedback';
 import { ErrorState } from './page';
@@ -12,6 +13,7 @@ import { ErrorState } from './page';
 interface Query {
   data: unknown;
   isError: boolean;
+  error?: unknown;
   isFetching?: boolean;
   refetch: () => unknown;
 }
@@ -37,18 +39,23 @@ function Retry({ busy, onClick }: { busy?: boolean; onClick: () => unknown }) {
 /** In place of the data, when there is none. */
 export function LoadFailed({ query, title }: { query: Query; title?: ReactNode }) {
   const { t } = useTranslation('common');
-  return <ErrorState title={title ?? t('queryState.error')} action={<Retry busy={query.isFetching} onClick={query.refetch} />} />;
+  return <ErrorState title={title ?? t('queryState.error')} description={isRefusal(query.error) ? t('queryState.refused') : undefined} action={<Retry busy={query.isFetching} onClick={query.refetch} />} />;
 }
 
 /** Above data that is still shown although it could not be loaded again. */
 export function RefreshFailed({ query, children }: { query: Query & Partial<PagedQuery>; children?: ReactNode }) {
   const { t } = useTranslation('common');
-  // `LoadMore` says it when it was only the next page.
-  if (!query.isError || query.data === undefined || query.isFetchNextPageError) return null;
+  // `LoadMore` says it when it was only the next page, and `RefusedBanner` a refusal.
+  if (!query.isError || query.data === undefined || query.isFetchNextPageError || isRefusal(query.error)) return null;
+  return <RetryBanner query={query}>{children ?? t('queryState.refreshFailed')}</RetryBanner>;
+}
+
+/** A page says itself when it is shown. */
+export function RetryBanner({ query, children }: { query: Query; children: ReactNode }) {
   return (
     <Banner intent="warning" role="alert">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <span>{children ?? t('queryState.refreshFailed')}</span>
+        <span>{children}</span>
         <Retry busy={query.isFetching} onClick={query.refetch} />
       </div>
     </Banner>

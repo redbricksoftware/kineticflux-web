@@ -181,6 +181,9 @@ export function OAuthConsentPage() {
             </Banner>
           </div>
         )}
+        {isImpersonationUnknown && !isBusy && (
+          <p role="status" className="mt-4 text-sm text-muted-fg">{t('checkingImpersonation')}</p>
+        )}
         <div className="mt-5 flex justify-end gap-2">
           <SecondaryButton onClick={handleDeny} disabled={isBusy || isImpersonationUnknown}>
             {denyMutation.isPending ? t('denying') : t('deny')}

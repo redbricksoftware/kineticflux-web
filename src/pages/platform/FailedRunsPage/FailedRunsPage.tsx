@@ -96,7 +96,7 @@ export function FailedRunsPage() {
       <PageHeader
         title={t('failedRuns.title')}
         actions={
-          <Field className="w-40">
+          <Field role="search" className="w-40">
             <Label className="sr-only">{t('failedRuns.title')}</Label>
             <Select
               value={selectedWindow}

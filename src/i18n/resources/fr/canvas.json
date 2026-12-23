@@ -166,7 +166,7 @@
   "canvas.loading": "Chargement du flux…",
   "canvas.failedToLoad": "Échec du chargement du flux.",
   "canvas.reloadFailed": "Le flux n'a pas pu être rechargé. Ce que vous voyez, avec vos modifications, est toujours là.",
-  "canvas.reloadNotFound": "Ce flux n'est plus disponible. Il a peut-être été supprimé. Ce que vous voyez, avec vos modifications, est toujours là.",
+  "canvas.componentsFailed": "Les composants n'ont pas pu être chargés : les étapes s'affichent donc sans leurs champs. {{reason}}",
   "canvas.notFound.title": "Ce flux n'est pas disponible",
   "canvas.notFound.body": "Il a peut-être été supprimé, ou le lien pointe vers un flux d'une autre organisation.",
   "canvas.notFound.backToFlows": "Retour aux flux",

@@ -13,7 +13,7 @@ import { ErrorBlock } from '@/modals/AssistantPanel/blocks/ErrorBlock';
 import { WarningBlock } from '@/modals/AssistantPanel/blocks/WarningBlock';
 import { FormSubmissionBlock } from '@/modals/AssistantPanel/blocks/FormSubmissionBlock';
 import { ToolGroup } from '@/modals/AssistantPanel/conversation-thread';
-import { Input, Textarea, PrimaryButton, DeleteButton, SaveButton, CancelButton, SecondaryButton, Banner, Select } from '@/components/ui';
+import { Input, Textarea, PrimaryButton, DeleteButton, SaveButton, CancelButton, SecondaryButton, Banner, Select, UnsavedWork } from '@/components/ui';
 import { useAutosizeTextarea } from '@/hooks/useAutosizeTextarea';
 import { useAlertStore } from '@/stores/alertStore';
 import { httpStatusOf } from '@/lib/httpError';
@@ -148,6 +148,7 @@ function OrgFormPromptBlock({ callId, form, orgId, answered, submitForm }: OrgFo
       onSubmit={onSubmit}
       className="my-2 rounded-lg border border-border bg-card-bg p-3 shadow-sm"
     >
+      <UnsavedWork active={Object.values(values).some(Boolean)} />
       {form.title && <div className="mb-1 text-sm font-semibold text-fg">{form.title}</div>}
       {form.description && (
         <div className="mb-2 text-xs text-muted-fg">{form.description}</div>

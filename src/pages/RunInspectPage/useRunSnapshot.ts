@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { RunStatusENUM } from '@kineticflux/shared-dto/enums/flowRun.enum';
 import { loopIterationsOf } from '@kineticflux/shared-dto/runs/loopIterationPath';
 import type { FlowRun } from '@kineticflux/shared-dto/runs/flowRun.entity';
-import { httpStatusOf } from '@/lib/httpError';
+import { isRefusal } from '@/lib/httpError';
 import { useRun } from '@/api/runs/useRun';
 import { isTerminalVertexResultStatus, useAreVertexResultsCapped, useVertexResults, type FlowRunVertexResultRow } from '@/api/runs/useVertexResults';
 
@@ -204,11 +204,6 @@ export interface RunSnapshotState {
   capped: boolean;
   /** Asks again for the run, and for its results if these could not be fetched. */
   refetch: () => Promise<void>;
-}
-
-function isRefusal(error: unknown): boolean {
-  const status = httpStatusOf(error);
-  return status === 403 || status === 404;
 }
 
 /**

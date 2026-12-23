@@ -14,6 +14,9 @@ import {
   Field,
   Label,
   Divider,
+  RefreshFailed,
+  EditsOf,
+  UnsavedForm,
 } from '@/components/ui';
 import {
   PasswordStrengthField,
@@ -38,7 +41,8 @@ interface PasswordForm {
 
 export function ProfilePage() {
   const { t } = useTranslation('settings');
-  const { data: profile } = useProfile();
+  const profileQuery = useProfile();
+  const { data: profile } = profileQuery;
   const updateProfile = useUpdateProfile();
   const changePassword = useChangePassword();
   const applySession = useAuthStore((s) => s.applySession);
@@ -119,9 +123,11 @@ export function ProfilePage() {
         description={t('profile.page.description')}
       />
 
+      <RefreshFailed query={profileQuery} />
       <Section title={t('profile.card.title')}>
         <Text className="mb-4">{t('profile.card.description')}</Text>
         <form onSubmit={onSaveProfile} className="space-y-4">
+          <UnsavedForm active={profileForm.formState.isDirty} />
           <Field>
             <Label htmlFor="email">{t('profile.field.email')}</Label>
             <Input id="email" value={profile?.user.emailOrUserName ?? ''} disabled readOnly />
@@ -154,9 +160,11 @@ export function ProfilePage() {
               </div>
             </Field>
           </div>
-          <SaveButton disabled={updateProfile.isPending || !profileForm.formState.isDirty}>
-            {updateProfile.isPending ? t('profile.actions.saving') : t('profile.actions.save')}
-          </SaveButton>
+          <EditsOf query={profileQuery}>
+            <SaveButton disabled={updateProfile.isPending || !profileForm.formState.isDirty}>
+              {updateProfile.isPending ? t('profile.actions.saving') : t('profile.actions.save')}
+            </SaveButton>
+          </EditsOf>
         </form>
       </Section>
 

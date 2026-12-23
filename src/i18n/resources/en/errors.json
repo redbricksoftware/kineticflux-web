@@ -27,6 +27,7 @@
   "secretManageRequired": "Linking an existing secret to a connection also takes the permission to manage secrets. Ask an administrator, or enter the credentials instead.",
   "secretInUse": "This secret is still in use by a connection, trigger or flow. Remove it there first.",
   "secretReserved": "This secret belongs to a connection, Assist or billing and can't be used here. Use a connection or a secret of your own instead.",
+  "impersonationReadOnly": "You are acting as another person, and a change then needs a reason. Try again: you will be asked for it.",
   "secretsNotForFlow": "The flow uses a secret that no longer exists or that flows can't use. Replace it with a connection or a secret of your own.",
   "generic": "Something went wrong. Please try again.",
   "route.title": "This page hit an error",

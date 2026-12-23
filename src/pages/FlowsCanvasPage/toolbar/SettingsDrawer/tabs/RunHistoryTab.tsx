@@ -109,7 +109,7 @@ export function RunHistoryTab({ orgId, flowId, dirty, onSave, onDiscard }: RunHi
   return (
     <div className="flex flex-col gap-3 pt-3">
       {/* Status filter */}
-      <div className="flex items-center gap-2">
+      <div role="search" className="flex items-center gap-2">
         <label
           htmlFor="run-status-filter"
           className="text-sm font-medium text-foreground shrink-0"

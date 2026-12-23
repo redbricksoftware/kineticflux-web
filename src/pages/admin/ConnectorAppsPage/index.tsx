@@ -22,6 +22,7 @@ import {
   LoadingState,
   ErrorState,
   RefreshFailed,
+  EditsOf,
 } from '@/components/ui';
 import { ConnectorAppCard } from './ConnectorAppCard';
 
@@ -175,15 +176,16 @@ export function ConnectorAppsPage() {
       ) : (
         <div className="flex flex-col gap-4">
           {rows.map(({ app, isDraft }) => (
-            <ConnectorAppCard
-              key={app.vendor}
-              app={app}
-              isDraft={isDraft}
-              busy={savingVendor === app.vendor}
-              onSave={saveVendor}
-              onDelete={(target) => setDeleteTarget(target)}
-              onDiscardDraft={discardDraft}
-            />
+            <EditsOf key={app.vendor} query={apps}>
+              <ConnectorAppCard
+                app={app}
+                isDraft={isDraft}
+                busy={savingVendor === app.vendor}
+                onSave={saveVendor}
+                onDelete={(target) => setDeleteTarget(target)}
+                onDiscardDraft={discardDraft}
+              />
+            </EditsOf>
           ))}
         </div>
       )}

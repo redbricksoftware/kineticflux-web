@@ -87,8 +87,8 @@ export function CommunityTemplateReviewPage() {
 
   const back = <AppLink href={QUEUE}>{t('communityReview.backToQueue')}</AppLink>;
   if (query.isPending) return <LoadingState label={t('common:status.loading')} />;
-  // Also when reading it again failed: what is there then is known to be out of date.
-  if (query.isError) {
+  // Also when reading it again failed: what is there then is known to be out of date. Not while the reason for a rejection is typed.
+  if (!query.data || (query.isError && !rejecting)) {
     return (
       <div className="flex flex-col gap-4 p-6">
         {back}

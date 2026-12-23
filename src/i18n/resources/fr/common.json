@@ -19,6 +19,8 @@
   "actions.goBack": "Revenir en arrière",
   "status.loading": "Chargement…",
   "queryState.error": "Une erreur s'est produite lors du chargement de cette vue.",
+  "queryState.refused": "Vous ne pouvez plus voir ceci, ou cela n'existe plus.",
+  "queryState.refusedWithWork": "Vous ne pouvez plus ouvrir ceci : votre accès a pris fin ou l'élément a été supprimé. Ce qui est à l'écran reste jusqu'à ce que vous ayez terminé, mais rien sur cette page ne peut être enregistré. Si vous retrouvez l'accès, choisissez Réessayer avant de quitter cette page.",
   "queryState.refreshFailed": "Les dernières données n'ont pas pu être chargées. Ce que vous voyez a été chargé plus tôt.",
   "queryState.loadMore": "Charger plus",
   "queryState.loadMoreFailed": "Les lignes suivantes n'ont pas pu être chargées.",

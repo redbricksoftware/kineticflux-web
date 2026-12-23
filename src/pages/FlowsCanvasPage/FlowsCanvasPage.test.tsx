@@ -19,6 +19,8 @@ import { ComponentCategoryENUM, ComponentKindENUM, InputTypeENUM } from '@kineti
 import type { InputDefinitionDTO } from '@kineticflux/shared-dto/components/component.dto';
 import type * as CanvasHelpers from './canvasHelpers';
 import { makeAxiosError } from '@/test/makeAxiosError';
+import { newQueryCache } from '@/api/queryClient';
+import { RefusedBanner } from '@/components/ui/unsaved-work';
 import { markReseedIntent, resetReseedIntents } from '@/lib/canvasReseedIntent';
 
 // ------------------------------------------------------------------
@@ -181,6 +183,7 @@ const advManifest = {
   category: ComponentCategoryENUM.CONNECTOR, kind: ComponentKindENUM.ACTION, version: 1,
   inputs: [
     { type: InputTypeENUM.STRING, name: 'url', displayName: 'URL' },
+    { type: InputTypeENUM.DATA, name: 'payload', displayName: 'Payload' },
     { type: InputTypeENUM.STRING, name: 'adv_url', displayName: 'Adv URL', advanced: true },
     { type: InputTypeENUM.STRING, name: 'object_key', displayName: 'Object key', advanced: true },
     { type: InputTypeENUM.SECRET, name: 'signing', displayName: 'Signing', advanced: true },
@@ -238,8 +241,9 @@ const connectorInstanceManifest = {
 
 // The same list on every render, as from the query cache.
 const allManifests = [advManifest, authManifest, connectorInstanceManifest];
+let manifestsQuery: object = { data: allManifests };
 vi.mock('@/hooks/useComponentManifests', () => ({
-  useComponentManifests: () => ({ data: allManifests }),
+  useComponentManifests: () => manifestsQuery,
   useManifest: (id: string) => id === 'test.comp' ? advManifest : undefined,
 }));
 
@@ -1662,12 +1666,13 @@ describe('FlowsCanvasPage', () => {
     const RELOAD_FAILED = "The flow couldn't be loaded again. What you see, with your changes, is still here.";
     const version = (id: string, nodes: unknown[]) => ({ ...flowWithNode, draftVersionId: id, draftVersion: { flowVersionId: id, versionNumber: 2, data: { nodes, edges: [], viewport: { x: 0, y: 0, zoom: 1 } } } });
 
-    const load = async () => {
-      setPermissions(['FLOW_EDIT']);
-      getFlowMock.mockResolvedValue(flowWithNode);
-      const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const load = async (flow: unknown = flowWithNode, permissions = ['FLOW_EDIT']) => {
+      setPermissions(permissions);
+      getFlowMock.mockResolvedValue(flow);
+      const qc = new QueryClient({ queryCache: newQueryCache(), defaultOptions: { queries: { retry: false } } });
       render(
         <QueryClientProvider client={qc}>
+          <RefusedBanner />
           <MemoryRouter initialEntries={['/flows/f']}>
             <Routes>
               <Route path="/flows/:id" element={<FlowsCanvasPage />} />
@@ -1709,13 +1714,124 @@ describe('FlowsCanvasPage', () => {
       expect(screen.getByTestId('save-button')).toBeInTheDocument();
     });
 
-    it('says when it is gone, and keeps the canvas then too', async () => {
+    it('says why the steps have no fields when the components could not be loaded', async () => {
+      const refetch = vi.fn();
+      manifestsQuery = { data: undefined, isError: true, isFetching: false, error: makeAxiosError(403), refetch };
+      try {
+        await load();
+        expect(screen.getByRole('alert')).toHaveTextContent(/The components could not be loaded, so the steps are shown without their fields/);
+        fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+        expect(refetch).toHaveBeenCalledTimes(1);
+      } finally {
+        manifestsQuery = { data: allManifests };
+      }
+    });
+
+    it.each([[403, 'Failed to load flow.'], [404, "This flow isn't available"]])('does not stay after a %i, which is said (web-924-05)', async (status, words) => {
       const { reload } = await load();
-      await edit(2);
-      getFlowMock.mockRejectedValue(makeAxiosError(404));
+      getFlowMock.mockRejectedValue(makeAxiosError(status));
       await reload();
-      expect(await screen.findByText(/This flow isn't available anymore/)).toBeInTheDocument();
-      expect(screen.getAllByTestId(/^mock-node-/)).toHaveLength(2);
+      expect(await screen.findByText(words)).toBeInTheDocument();
+      expect(screen.queryByTestId('react-flow')).not.toBeInTheDocument();
+      expect(screen.queryByTestId(/^mock-node-/)).not.toBeInTheDocument();
+    });
+
+    describe('with unsaved changes, after a refusal', () => {
+      const REFUSED = /You can no longer open this.*What is on the screen stays.*nothing on this page can be saved/;
+      const refused = async (status: number) => {
+        const { reload } = await load();
+        await edit(2);
+        getFlowMock.mockRejectedValue(makeAxiosError(status));
+        await reload();
+        await screen.findByText(REFUSED);
+      };
+
+      it.each([403, 404])('says so after a %i, and keeps the canvas, on which nothing can be changed or saved', async (status) => {
+        await refused(status);
+        const canvas = screen.getByTestId('react-flow');
+        expect(screen.getAllByTestId(/^mock-node-/)).toHaveLength(2);
+        expect(screen.queryByTestId('save-button')).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: /publish/i })).not.toBeInTheDocument();
+        fireEvent.keyDown(document, { key: 's', metaKey: true });
+        expect(updateFlowMutateAsync).not.toHaveBeenCalled();
+        expect(window.dispatchEvent(new Event('beforeunload', { cancelable: true }))).toBe(false);
+
+        let answer!: (error: unknown) => void;
+        getFlowMock.mockReturnValue(new Promise((_, reject) => { answer = reject; }));
+        fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+        await waitFor(() => expect(screen.getByRole('button', { name: /retry/i })).toBeDisabled());
+        expect(screen.getByTestId('react-flow')).toBe(canvas);
+        await act(async () => answer(makeAxiosError(status)));
+        expect(screen.getByRole('button', { name: 'Retry' })).toBeEnabled();
+        expect(screen.getAllByTestId(/^mock-node-/)).toHaveLength(2);
+      });
+
+      it.each([403, 404])('keeps the text in a field that was not left yet, after a %i', async (status) => {
+        const { reload } = await load();
+        fireEvent.click(screen.getByTestId('mock-node-n1'));
+        const field = () => [...document.querySelectorAll('textarea')].find((el) => el.className.includes('font-mono'))!;
+        await waitFor(() => expect(field()).toBeDefined());
+        await userEvent.type(field(), '12345');
+        getFlowMock.mockRejectedValue(makeAxiosError(status));
+        await reload();
+        expect(await screen.findByText(REFUSED)).toBeInTheDocument();
+        expect(field()).toHaveValue('12345');
+        fireEvent.blur(field());
+        expect(field()).toHaveValue('12345');
+
+        getFlowMock.mockResolvedValue(flowWithNode);
+        updateFlowMutateAsync.mockResolvedValue({ draftVersionId: 'v-saved' });
+        fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+        fireEvent.click(await screen.findByTestId('save-button'));
+        await waitFor(() => expect(JSON.stringify(updateFlowMutateAsync.mock.calls)).toContain('12345'));
+      });
+
+      it.each(['after the save', 'while the save runs'])('does not keep what is saved when the refusal comes %s', async (when) => {
+        const { reload } = await load();
+        fireEvent.click(screen.getByTestId('mock-node-n1'));
+        const field = () => [...document.querySelectorAll('textarea')].find((el) => el.className.includes('font-mono'))!;
+        await waitFor(() => expect(field()).toBeDefined());
+        await userEvent.type(field(), '12345');
+        let answer!: (saved: object) => void;
+        updateFlowMutateAsync.mockReturnValue(new Promise((resolve) => { answer = resolve; }));
+        fireEvent.click(await screen.findByTestId('save-button'));
+        await waitFor(() => expect(updateFlowMutateAsync).toHaveBeenCalled());
+        getFlowMock.mockRejectedValue(makeAxiosError(403));
+        if (when === 'after the save') await act(async () => answer({ draftVersionId: 'v-saved' }));
+        await reload();
+        if (when !== 'after the save') {
+          expect(await screen.findByText(REFUSED)).toBeInTheDocument();
+          await act(async () => answer({ draftVersionId: 'v-saved' }));
+        }
+        expect(await screen.findByText('Failed to load flow.', {}, { timeout: 4000 })).toBeInTheDocument();
+      });
+
+      it('does not take what an older flow is migrated to for a change of somebody who may only read it', async () => {
+        const { reload } = await load(flowEligibleForUpstreamFlip, []);
+        getFlowMock.mockRejectedValue(makeAxiosError(403));
+        await reload();
+        expect(await screen.findByText('Failed to load flow.')).toBeInTheDocument();
+        expect(screen.queryByTestId('react-flow')).not.toBeInTheDocument();
+      });
+
+      it('can be saved once svc gives the flow again', async () => {
+        updateFlowMutateAsync.mockResolvedValue({ draftVersionId: 'v-saved' });
+        await refused(403);
+        getFlowMock.mockResolvedValue(flowWithNode);
+        fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+        await waitFor(() => expect(screen.queryByText(REFUSED)).not.toBeInTheDocument());
+        expect(screen.getAllByTestId(/^mock-node-/)).toHaveLength(2);
+        fireEvent.click(screen.getByTestId('save-button'));
+        await waitFor(() => expect(updateFlowMutateAsync).toHaveBeenCalledTimes(1));
+      });
+
+      it("asks before somebody else's version takes their place", async () => {
+        await refused(403);
+        getFlowMock.mockResolvedValue(version('v-theirs', []));
+        fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+        expect(await screen.findByText('This flow changed while you were editing')).toBeInTheDocument();
+        expect(screen.getAllByTestId(/^mock-node-/)).toHaveLength(2);
+      });
     });
 
     it('can be asked for again when it could not be loaded at all', async () => {

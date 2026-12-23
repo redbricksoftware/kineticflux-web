@@ -19,6 +19,7 @@ import {
   Label,
   Banner,
   ErrorMessage,
+  UnsavedForm,
 } from '@/components/ui';
 
 interface Props {
@@ -115,6 +116,7 @@ export function OrgKeyForm({ initial, onSubmit, isPending = false }: Props) {
       }}
       className="space-y-4"
     >
+      <UnsavedForm active={dirty} />
       {!initial.hasApiKey && !isOllama && (
         <Banner intent="warning">
           {t('assist.orgConfig.form.noKeyWarning')}
@@ -213,7 +215,7 @@ export function OrgKeyForm({ initial, onSubmit, isPending = false }: Props) {
           ) : (
             <Input
               type="password"
-              autoComplete="off"
+              autoComplete="new-password"
               data-testid="apikey-input"
               value={apiKey}
               onChange={(e) => setApiKey(e.target.value)}

@@ -409,7 +409,10 @@ describe('client response interceptor — 403 PASSWORD_CHANGE_REQUIRED', () => {
   // query so the blocking modal mounts (client.ts's dedicated CONSENT_REQUIRED
   // branch, which runs BEFORE the PASSWORD_CHANGE_REQUIRED check and rethrows).
   // Previously only (a) was asserted here.
-  it('does NOT redirect on a 403 with a different code, and invalidates the pending-consents query for CONSENT_REQUIRED', async () => {
+  it.each([
+    ['CONSENT_REQUIRED', ['consent', 'pending']],
+    ['IMPERSONATION_READ_ONLY', ['platform', 'impersonation', 'current']], // so that the next try asks for the reason (web-924-06)
+  ])('does NOT redirect on a 403 %s, and asks again for what it is about', async (code, queryKey) => {
     const invalidateSpy = vi.spyOn(queryClient, 'invalidateQueries').mockResolvedValue(undefined);
 
     await expect(
@@ -417,13 +420,13 @@ describe('client response interceptor — 403 PASSWORD_CHANGE_REQUIRED', () => {
         config: { url: '/runs', _retry: false } as unknown as AxiosError['config'],
         response: {
           status: 403,
-          data: { statusCode: 403, code: 'CONSENT_REQUIRED', message: 'Consent required' },
+          data: { statusCode: 403, code, message: 'raw' },
         } as unknown as AxiosError['response'],
       }),
     ).rejects.toBeDefined();
 
     expect(assignMock).not.toHaveBeenCalled();
-    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['consent', 'pending'] });
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey });
 
     invalidateSpy.mockRestore();
   });

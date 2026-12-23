@@ -1,6 +1,21 @@
 import type { ReactNode } from 'react'
-import { Dialog, DialogTitle, DialogDescription, DialogBody, DialogActions } from '@/components/catalyst/dialog'
+import { Dialog as CatalystDialog, DialogTitle, DialogDescription, DialogBody, DialogActions } from '@/components/catalyst/dialog'
+import { RefusedBanner, UnsavedWork } from './unsaved-work'
 import { CancelButton, PrimaryButton, DeleteButton } from './buttons'
+
+/**
+ * Every open dialog counts as unsaved work, whatever is in it: a form, a wizard, a value that is shown
+ * once. It also says itself when saving is no longer possible, for the page behind it is out of reach.
+ */
+export function Dialog({ children, ...props }: React.ComponentProps<typeof CatalystDialog>) {
+  return (
+    <CatalystDialog {...props}>
+      <UnsavedWork active={props.open !== false} />
+      <RefusedBanner />
+      {children}
+    </CatalystDialog>
+  )
+}
 
 interface ConfirmDialogProps {
   open: boolean

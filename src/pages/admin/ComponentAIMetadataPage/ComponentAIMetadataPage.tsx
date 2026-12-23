@@ -55,6 +55,7 @@ export function ComponentAIMetadataPage() {
       />
 
       <Input
+        type="search"
         placeholder={t('componentAi.filterPlaceholder')}
         value={filter}
         onChange={(e) => setFilter(e.target.value)}

@@ -109,7 +109,7 @@ export function FlowsInventoryPage() {
       <PageHeader title={t('flows.title')} />
 
       {/* Filter row */}
-      <div className="flex flex-wrap gap-2">
+      <div role="search" className="flex flex-wrap gap-2">
         <Field className="w-full sm:w-44">
           <Label className="sr-only">{t('flows.filter.search')}</Label>
           <Input

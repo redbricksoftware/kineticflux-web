@@ -54,6 +54,7 @@ export function TodoRow({ item, canEdit, selected, sortable, onSelect, onToggle,
       {/* eslint-disable-next-line no-restricted-syntax -- native checkbox; Catalyst's Checkbox (Headless UI) renders role="checkbox" on a <span> with only aria-disabled, so jest-dom's toBeDisabled() can never recognize it, and it carries no real tab-order/pointer-blocking semantics either */}
       <input
         type="checkbox"
+        data-acts-at-once
         checked={done}
         disabled={!canEdit}
         onChange={onToggle}

@@ -130,7 +130,7 @@ export function Sidebar() {
   const navigate = useNavigate();
 
   return (
-    <nav className="flex w-52 shrink-0 flex-col overflow-y-auto border-r border-border bg-sidebar-bg p-3">
+    <nav data-acts-at-once className="flex w-52 shrink-0 flex-col overflow-y-auto border-r border-border bg-sidebar-bg p-3">
 
       <SectionHeader label={t('common:nav.workspace')} />
       <NavItem to="/home" icon={Home} label={t('common:nav.home')} end />

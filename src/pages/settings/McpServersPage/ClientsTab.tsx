@@ -12,6 +12,7 @@ import {
   Field,
   Label,
   RefreshFailed,
+  UnsavedWork,
 } from '@/components/ui';
 import { useAlertStore } from '@/stores/alertStore';
 import { messageFor } from '@/lib/httpError';
@@ -99,6 +100,7 @@ export function ClientsTab({ orgId, server, canManage }: Props) {
 
   return (
     <div className="space-y-8">
+      <UnsavedWork active={clientName !== ''} />
       {canManage && (
         <Section title={t('detail.clients.mint.title')}>
           <div className="flex flex-wrap items-end gap-3">

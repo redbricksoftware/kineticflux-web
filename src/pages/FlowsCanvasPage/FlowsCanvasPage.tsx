@@ -11,7 +11,7 @@ import {
 } from '@xyflow/react';
 import { X } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { DangerConfirmDialog, EmptyState, IconButton, LoadFailed, RefreshFailed, SecondaryButton } from '@/components/ui';
+import { DangerConfirmDialog, EmptyState, IconButton, LoadFailed, RefreshFailed, RetryBanner, SecondaryButton } from '@/components/ui';
 import { InputTypeENUM } from '@kineticflux/shared-dto/enums/index';
 import { COMPONENT_NODE_TYPE } from '@kineticflux/shared-dto/components/component-node.dto';
 import { PermissionENUM, FlowEdgeKindENUM } from '@kineticflux/shared-dto/enums/index';
@@ -47,7 +47,9 @@ import { countLoopBodyVertices, missingLoopPartners } from './loopHelpers';
 import { applyUpstreamFlipOnConnect } from './data-mapper/applyUpstreamFlipOnConnect';
 import { applyUpstreamFlipOnLoad } from './data-mapper/applyUpstreamFlipOnLoad';
 import { reportError } from '@/lib/reportError';
-import { httpStatusOf, invalidSecretRefIdsOf, refusalReasonOf } from '@/lib/httpError';
+import { httpStatusOf, invalidSecretRefIdsOf, isRefusal, refusalReasonOf, messageFor } from '@/lib/httpError';
+import { useUnsavedWork } from '@/lib/unsavedWork';
+import { stepsAreSaved } from '@/canvas/stepsAreSaved';
 import { normalizeFlowForSave } from './normalizeFlowForSave';
 import { formatValidationError } from '@/lib/saveErrors';
 import { stepNames } from '@/lib/stepNames';
@@ -95,10 +97,6 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
   const organizationId = useActiveOrgId() ?? '';
   const hasPermission = useAuthStore((s) => s.hasPermission);
   const currentUserId = useAuthStore((s) => s.user?.userId ?? '');
-  const canEdit = hasPermission(organizationId, PermissionENUM.FLOW_EDIT);
-  const canExecute = hasPermission(organizationId, PermissionENUM.FLOW_EXECUTE);
-  const canPublish = hasPermission(organizationId, PermissionENUM.FLOW_PUBLISH);
-  const canForceUnlock = hasPermission(organizationId, PermissionENUM.MEMBERSHIP_MANAGE);
   const canCreatePlatformTemplate = hasPermission(null, PermissionENUM.TEMPLATE_CREATE_PLATFORM);
   const canSubmitProServiceQuote = hasPermission(organizationId, PermissionENUM.PRO_SERVICE_QUOTE_SUBMIT);
 
@@ -118,7 +116,8 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
   // instance target derivation. Declared up here (rather than beside the
   // validation helpers) so the flow-load effect can derive the auto-inherit
   // baseline from a freshly-loaded graph in the same pass it commits the nodes.
-  const { data: manifests } = useComponentManifests(organizationId);
+  const manifestsQuery = useComponentManifests(organizationId);
+  const manifests = manifestsQuery.data;
   const manifestsById = useMemo(
     () => new Map((manifests ?? []).map((m) => [m.componentId, m])),
     [manifests],
@@ -136,12 +135,28 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
     return graph?.viewport ?? null;
   }, [flow]);
   const [dirty, setDirtyState] = useState(false);
+  const [hasOwnEdits, setHasOwnEdits] = useState(false);
   /** Counts the edits, so that a save knows whether there was one while it was on its way. */
   const editsRef = useRef(0);
   const setDirty = useCallback((isEdited: boolean) => {
     if (isEdited) editsRef.current += 1;
     setDirtyState(isEdited);
+    setHasOwnEdits(isEdited);
   }, []);
+  /** An older flow can be unsaved as soon as it is loaded, which is nobody's work. */
+  const setDirtyOnLoad = useCallback((isMigrated: boolean) => {
+    setDirty(isMigrated);
+    setHasOwnEdits(false);
+  }, [setDirty]);
+  // svc no longer gives this flow to this person (web-924-05). It is still here because of what they did
+  // since the last save, which is their own; nothing can be done with it until the refusal passes.
+  useUnsavedWork(hasOwnEdits);
+  const isRefusedWithEdits = !!flow && isRefusal(error);
+
+  const canEdit = !isRefusedWithEdits && hasPermission(organizationId, PermissionENUM.FLOW_EDIT);
+  const canExecute = !isRefusedWithEdits && hasPermission(organizationId, PermissionENUM.FLOW_EXECUTE);
+  const canPublish = !isRefusedWithEdits && hasPermission(organizationId, PermissionENUM.FLOW_PUBLISH);
+  const canForceUnlock = !isRefusedWithEdits && hasPermission(organizationId, PermissionENUM.MEMBERSHIP_MANAGE);
   const [rightPanel, setRightPanel] = useState<RightPanel>(null);
   const [saveTemplateOpen, setSaveTemplateOpen] = useState(false);
   const [proServiceQuoteOpen, setProServiceQuoteOpen] = useState(false);
@@ -200,7 +215,7 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
   // or if an explicit 'readOnly' mode was passed (e.g., platform-admin support view).
   const isReadOnly = mode === 'readOnly' || isLockedByOther || !canEdit;
 
-  useUnsavedChangesGuard(dirty && canEdit && !isLockedByOther);
+  useUnsavedChangesGuard(dirty && (isRefusedWithEdits || (canEdit && !isLockedByOther)));
 
   // Tell the assistant store which flow is active while this page is mounted
   const setActiveFlow = useAssistantStore((s) => s.setActiveFlow);
@@ -303,7 +318,7 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
     dirty,
     setNodes,
     setEdges,
-    setDirty,
+    setDirty: setDirtyOnLoad,
   });
 
   const shownVersion = useCallback(() => savedVersionIdRef.current, [savedVersionIdRef]);
@@ -450,7 +465,10 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
       setSnapshotAtSave(useAssistantStore.getState().latestFlowSnapshot);
       savedEditsRef.current = edits;
       // An edit made in the meantime is not in what was saved.
-      if (editsRef.current === edits) setDirty(false);
+      if (editsRef.current === edits) {
+        setDirty(false);
+        stepsAreSaved();
+      }
       return true;
     } catch (err) {
       const axErr = err as { response?: { data?: { code?: string; errors?: ValidationError[]; lockedByName?: string | null } } };
@@ -881,7 +899,9 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
   );
 
   if (isLoading) return <div className="p-4 text-sm text-muted-foreground">{t('canvas.loading')}</div>;
-  // Only when there is nothing to show: a flow on the canvas, with what was typed since, stays (web-920-01).
+  // A flow on the canvas, with what was typed since, stays in an outage (web-920-01). One that this
+  // person may not see any more, or that is gone, does not, unless there are
+  // unsaved changes: the query has no data then (web-924-05).
   if (error && !flow) {
     // A 404 is the ordinary case — a deleted flow, a stale bookmark, or a link
     // to another org's flow (svc scopes every read by :orgId, so a foreign id
@@ -955,11 +975,12 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
             </div>
           )}
 
-          {error && (
-            <div className={cn('absolute left-1/2 z-30 w-max max-w-[90%] -translate-x-1/2 rounded-lg bg-bg shadow', isLockedByOther ? 'top-28' : 'top-16')}>
-              <RefreshFailed query={flowQuery}>
-                {t(httpStatusOf(error) === 404 ? 'canvas.reloadNotFound' : 'canvas.reloadFailed')}
-              </RefreshFailed>
+          {((error && !isRefusedWithEdits) || (manifestsQuery.isError && !manifests)) && (
+            <div className={cn('absolute left-1/2 z-30 w-max max-w-[90%] -translate-x-1/2 space-y-2 rounded-lg bg-bg shadow', isLockedByOther ? 'top-28' : 'top-16')}>
+              {!isRefusedWithEdits && <RefreshFailed query={flowQuery}>{t('canvas.reloadFailed')}</RefreshFailed>}
+              {manifestsQuery.isError && !manifests && (
+                <RetryBanner query={manifestsQuery}>{t('canvas.componentsFailed', { reason: messageFor(manifestsQuery.error, t) })}</RetryBanner>
+              )}
             </div>
           )}
 

@@ -114,6 +114,7 @@ const LOCALIZED_SERVER_ERROR_KEYS: Readonly<Record<string, string>> = {
   FIRST_OWNER_IS_STAFF: 'firstOwnerIsStaff',
   SECRET_IN_USE: 'secretInUse',
   SECRET_RESERVED: 'secretReserved',
+  IMPERSONATION_READ_ONLY: 'impersonationReadOnly',
   SECRET_MANAGE_REQUIRED: 'secretManageRequired',
   CONNECTOR_INSTANCE_CHANGED: 'connectorInstanceChanged',
 };
@@ -135,6 +136,17 @@ function translatedCodeOf(err: unknown, t: TFunction): string | undefined {
   return code !== undefined && Object.hasOwn(LOCALIZED_SERVER_ERROR_KEYS, code)
     ? t(LOCALIZED_SERVER_ERROR_KEYS[code]!, { ns: 'errors' })
     : undefined;
+}
+
+/** These a person removes on the spot, and then may see the same as before (see `client.ts`). */
+const REMOVABLE = new Set(['CONSENT_REQUIRED', 'PASSWORD_CHANGE_REQUIRED']);
+
+/** svc says that this person may not see it, or that it is gone. Asking again gives no other answer. */
+export function isRefusal(err: unknown): boolean {
+  const status = httpStatusOf(err);
+  if (status === 404) return true;
+  const code = isAxiosError(err) ? (err.response?.data as { code?: unknown } | null | undefined)?.code : undefined;
+  return status === 403 && !(typeof code === 'string' && REMOVABLE.has(code));
 }
 
 /**

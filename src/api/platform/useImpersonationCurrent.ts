@@ -27,6 +27,8 @@ export function useImpersonationCurrent() {
     enabled: isPlatformAdmin,
     refetchInterval: 30_000,
     refetchOnWindowFocus: true,
+    // Otherwise the end of an impersonation goes unnoticed after a refusal.
+    meta: { keepWhenRefused: true },
     queryFn: async () => {
       const answer = await client.get<ImpersonationCurrentDTO | ''>('/platform/impersonate/current');
       const data = answer.data || null; // for "none" svc sends an empty body, which axios makes ''

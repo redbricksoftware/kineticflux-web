@@ -129,6 +129,7 @@ describe('MyAssistConfigPage', () => {
 
     // Type an API key
     const apiKeyInput = screen.getByTestId('apikey-input');
+    expect(apiKeyInput).toHaveAttribute('autocomplete', 'new-password');
     await user.type(apiKeyInput, 'sk-ant-test123');
 
     // Submit

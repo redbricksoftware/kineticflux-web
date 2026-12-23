@@ -23,6 +23,8 @@ import {
   Heading,
   Text,
   RefreshFailed,
+  EditsOf,
+  UnsavedForm,
 } from '@/components/ui';
 
 export function AdminQuoteDetailPage() {
@@ -125,6 +127,7 @@ export function AdminQuoteDetailPage() {
         )}
         {quote.status !== QuoteStatusENUM.CLOSED && (
           <Select
+            data-acts-at-once
             onChange={(e) => {
               const val = e.target.value as QuoteCloseReasonENUM;
               if (val) transition(QuoteStatusENUM.CLOSED, val);
@@ -142,6 +145,7 @@ export function AdminQuoteDetailPage() {
       </div>
       <Heading level={2} className="mt-4 mb-1">{t('quotes.detail.adminNotes')}</Heading>
       <Field>
+        <UnsavedForm active={adminNotes !== (quote.adminNotes ?? '')} />
         <Label htmlFor="admin-notes" className="sr-only">{t('quotes.detail.adminNotes')}</Label>
         <Textarea
           id="admin-notes"
@@ -150,14 +154,16 @@ export function AdminQuoteDetailPage() {
           rows={4}
         />
       </Field>
-      <SaveButton
-        type="button"
-        className="mt-2"
-        onClick={saveAdminNotes}
-        disabled={saving}
-      >
-        {saving ? t('quotes.detail.saving') : t('quotes.detail.saveAdminNotes')}
-      </SaveButton>
+      <EditsOf query={query}>
+        <SaveButton
+          type="button"
+          className="mt-2"
+          onClick={saveAdminNotes}
+          disabled={saving}
+        >
+          {saving ? t('quotes.detail.saving') : t('quotes.detail.saveAdminNotes')}
+        </SaveButton>
+      </EditsOf>
     </div>
   );
 }

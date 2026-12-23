@@ -128,7 +128,7 @@ export function FlowsListPage() {
         }
       />
 
-      <div className="mb-4 flex flex-wrap items-center gap-4">
+      <div role="search" className="mb-4 flex flex-wrap items-center gap-4">
         <Input
           type="search"
           aria-label={t('flows:list.search.placeholder')}

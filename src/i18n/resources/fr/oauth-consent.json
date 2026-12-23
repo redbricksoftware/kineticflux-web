@@ -37,5 +37,6 @@
     "title": "Échec de l'approbation automatique",
     "description": "Nous n'avons pas pu terminer cette opération automatiquement. Vous pouvez l'approuver ou la refuser manuellement ci-dessous."
   },
-  "redirecting": "Approbation et redirection en cours…"
+  "redirecting": "Approbation et redirection en cours…",
+  "checkingImpersonation": "Vérification en cours : agissez-vous au nom d'une autre personne ? Les boutons fonctionneront dès que ce sera connu."
 }

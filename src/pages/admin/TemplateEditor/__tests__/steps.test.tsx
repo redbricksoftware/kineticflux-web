@@ -5,11 +5,14 @@ import { onlineManager } from '@tanstack/react-query';
 import { Route, Routes } from 'react-router';
 import { ComponentCategoryENUM, ComponentKindENUM, InputTypeENUM, PermissionENUM } from '@kineticflux/shared-dto/enums/index';
 import { useAuthStore } from '@/auth/authStore';
+import { RefusedBanner } from '@/components/ui/unsaved-work';
+import { useBeforeUnloadGuard } from '@/hooks/useUnsavedChangesGuard';
 import { server } from '@/mocks/server';
 import { renderWithProviders } from '@/test/renderWithProviders';
 import TemplateEditorPage from '..';
 
-vi.mock('../hooks/useUnloadGuard', () => ({ useUnloadGuard: () => undefined })); // needs a data router
+// Without its question to the router, which needs a data router.
+vi.mock('../hooks/useUnloadGuard', () => ({ useUnloadGuard: (dirty: boolean) => useBeforeUnloadGuard(dirty, '') }));
 
 // React Flow reads the zoom from it when a step changes size; jsdom does not have it.
 vi.stubGlobal('DOMMatrixReadOnly', class { m22 = 1; });
@@ -119,4 +122,28 @@ it('shows a newer version when nothing is edited', async () => {
   current = { ...template, lockVersion: 5, nodes: [{ ...template.nodes[0], data: { componentId: 'test.mail', subject: 'Theirs' } }] };
   await reconnect();
   expect(await screen.findByDisplayValue('Theirs')).toBeInTheDocument();
+});
+
+it.each([[true, 403], [true, 404], [false, 403]])('after a refusal, with unsaved changes %s, after a %i (web-924-05)', async (hasEdits, status) => {
+  const { queryClient } = renderWithProviders(
+    <><RefusedBanner /><Routes><Route path="/admin/templates/:templateId/edit" element={<TemplateEditorPage />} /></Routes></>,
+    { initialEntries: ['/admin/templates/t1/edit'] },
+  );
+  const input = await screen.findByDisplayValue('Hi');
+  if (hasEdits) fireEvent.change(input, { target: { value: 'Welcome!' } });
+  server.use(http.get('*/templates/t1', () => new HttpResponse(null, { status })));
+  await act(() => queryClient.refetchQueries());
+
+  if (!hasEdits) {
+    expect(await screen.findByText(/You may not see this/)).toBeInTheDocument();
+    expect(screen.queryByDisplayValue('Hi')).not.toBeInTheDocument();
+    return;
+  }
+  expect(await screen.findByText(/What is on the screen stays.*nothing on this page can be saved/)).toBeInTheDocument();
+  expect(screen.getByDisplayValue('Welcome!')).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+  server.use(http.get('*/templates/t1', () => HttpResponse.json(template)));
+  fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled());
+  expect(screen.getByDisplayValue('Welcome!')).toBeInTheDocument();
 });

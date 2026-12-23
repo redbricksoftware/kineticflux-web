@@ -9,6 +9,7 @@ import type {
   ComponentIntegrationMinutesRead,
 } from '@kineticflux/shared-dto/pro-service-quote/dto/upsert-component-integration-minutes.dto';
 import { messageFor } from '@/lib/httpError';
+import { showSaved } from '@/api/showSaved';
 import { useAlertStore } from '@/stores/alertStore';
 import {
   PageHeader,
@@ -30,6 +31,8 @@ import {
   LoadFailed,
   RefreshFailed,
   Text,
+  EditsOf,
+  UnsavedForm,
 } from '@/components/ui';
 
 const SETTINGS_QUERY_KEY = ['proServiceQuoteSettings'];
@@ -84,6 +87,10 @@ export function ProServiceQuoteSettingsPage() {
         webhookSecret: webhookSecret || undefined, // never shown, so blank is not a wish to clear it
       });
       setWebhookSecret('');
+      showSaved<NonNullable<typeof data>>(queryClient, SETTINGS_QUERY_KEY, (old) => ({
+        ...old,
+        settings: { ...old.settings, defaultRateLowPerHour: rateLow.trim() || null, defaultRateHighPerHour: rateHigh.trim() || null, webhookUrl: webhookUrl.trim() || null },
+      }));
       await queryClient.invalidateQueries({ queryKey: SETTINGS_QUERY_KEY });
     } catch (err: unknown) {
       pushAlert({ variant: 'error', title: messageFor(err, t) });
@@ -114,8 +121,15 @@ export function ProServiceQuoteSettingsPage() {
   if (queryPending) return <LoadingState label={t('quoteSettings.loading')} />;
   if (!settings) return <LoadFailed query={query} title={t('quoteSettings.loadError')} />;
 
+  const isDirty =
+    rateLow !== (settings.defaultRateLowPerHour ?? '') ||
+    rateHigh !== (settings.defaultRateHighPerHour ?? '') ||
+    webhookUrl !== (settings.webhookUrl ?? '') ||
+    webhookSecret !== '';
+
   return (
     <div className="p-6 max-w-3xl space-y-8">
+      <UnsavedForm active={isDirty} />
       <PageHeader title={t('quoteSettings.page.title')} />
       <RefreshFailed query={query} />
 
@@ -167,13 +181,15 @@ export function ProServiceQuoteSettingsPage() {
           </Text>
         </div>
         <div className="flex items-center gap-3 mt-4">
-          <SaveButton
-            type="button"
-            onClick={() => void saveSettings()}
-            disabled={saving}
-          >
-            {saving ? t('quoteSettings.saving') : t('quoteSettings.save')}
-          </SaveButton>
+          <EditsOf query={query}>
+            <SaveButton
+              type="button"
+              onClick={() => void saveSettings()}
+              disabled={saving}
+            >
+              {saving ? t('quoteSettings.saving') : t('quoteSettings.save')}
+            </SaveButton>
+          </EditsOf>
           <SecondaryButton
             type="button"
             onClick={() => void sendTest()}

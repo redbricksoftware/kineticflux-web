@@ -13,6 +13,7 @@ import {
   Field,
   Label,
   Banner,
+  UnsavedForm,
 } from '@/components/ui';
 
 interface Props {
@@ -77,6 +78,7 @@ export function MyAssistKeyForm({
 
   return (
     <div className="space-y-6">
+      <UnsavedForm active={dirty} />
       {/* Status banner */}
       {initial.hasApiKey ? (
         <Banner intent="success">{t('status.usingOwnKey')}</Banner>
@@ -196,7 +198,7 @@ export function MyAssistKeyForm({
             ) : (
               <Input
                 type="password"
-                autoComplete="off"
+                autoComplete="new-password"
                 data-testid="apikey-input"
                 value={apiKey}
                 onChange={(e) => setApiKey(e.target.value)}

@@ -45,7 +45,7 @@ export function DashboardPage() {
       <PageHeader
         title={t('dashboard.title')}
         actions={
-          <Field className="w-40">
+          <Field role="search" className="w-40">
             <Label className="sr-only">{t('dashboard.title')}</Label>
             <Select
               value={selectedWindow}

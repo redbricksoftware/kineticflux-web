@@ -1,3 +1,4 @@
+import { EditsOf, LoadFailed } from '@/components/ui';
 import { useMemo, useState } from 'react';
 import { useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
@@ -31,6 +32,7 @@ import { useTemplateDetailQuery, type EditedTemplate } from './api/useTemplateDe
 import { TemplateEditorToolbar } from './TemplateEditorToolbar';
 import { SaveTemplateModal } from './SaveTemplateModal';
 import { TestRunPanel } from './TestRunPanel';
+import { stepsAreSaved } from '@/canvas/stepsAreSaved';
 import { useUnloadGuard } from './hooks/useUnloadGuard';
 import { nodeTypes, defaultEdgeOptions } from './canvasConfig';
 
@@ -56,7 +58,8 @@ const EMPTY_METADATA: TemplateMetadata = {
 
 function TemplateEditorInner({ templateId }: { templateId: string }) {
   const { t } = useTranslation('admin');
-  const { data: template, isPending } = useTemplateDetailQuery(templateId);
+  const query = useTemplateDetailQuery(templateId);
+  const { data: template, isPending } = query;
 
   const userPermissions = useAuthStore((s) => s.userPermissions);
 
@@ -148,6 +151,7 @@ function TemplateEditorInner({ templateId }: { templateId: string }) {
     [setNodes],
   );
 
+  if (query.isError && !template) return <div className="p-6"><LoadFailed query={query} title={t('templates.failedToLoad')} /></div>;
   if (isPending || !template || lockVersion === null) {
     return (
       <div className="flex h-screen items-center justify-center text-sm text-muted-fg">
@@ -162,7 +166,7 @@ function TemplateEditorInner({ templateId }: { templateId: string }) {
       : null;
 
   return (
-    <div className="flex h-screen flex-col">
+    <EditsOf query={query}><div className="flex h-screen flex-col">
       <TemplateEditorToolbar
         templateName={template.name}
         scope={template.scope}
@@ -215,9 +219,12 @@ function TemplateEditorInner({ templateId }: { templateId: string }) {
         currentMetadata={meta}
         currentGraph={{ nodes: nodes as Parameters<typeof SaveTemplateModal>[0]['currentGraph']['nodes'], edges }}
         lockVersion={lockVersion}
-        onSaved={show}
+        onSaved={(saved) => {
+          show(saved);
+          stepsAreSaved();
+        }}
       />
-    </div>
+    </div></EditsOf>
   );
 }
 

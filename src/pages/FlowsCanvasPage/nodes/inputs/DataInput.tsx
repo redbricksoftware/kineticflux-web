@@ -6,21 +6,33 @@ interface Props {
   onChange: (v: unknown) => void;
 }
 
+const textOf = (value: unknown): string => (value === undefined ? '' : JSON.stringify(value, null, 2));
+
+/** What the text says, or why it says nothing. */
+function read(text: string): { value: unknown } | { error: string } {
+  if (text.trim() === '') return { value: undefined };
+  try {
+    return { value: JSON.parse(text) as unknown };
+  } catch (err) {
+    return { error: (err as Error).message };
+  }
+}
+
+/**
+ * JSON is stored while it is typed, as soon as it can be read. Not only when the field is left: Cmd+S does not
+ * leave it, and neither does a canvas that becomes read-only under it.
+ */
 export function DataInput({ value, onChange }: Props) {
   const readOnly = useIsCanvasReadOnly();
-  const initial = value === undefined ? '' : JSON.stringify(value, null, 2);
-  const [raw, setRaw] = useState(initial);
+  const [raw, setRaw] = useState(() => textOf(value));
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    // web-24-F3: only resync when the serialized value ACTUALLY changed vs what
-    // is already in `raw`. A referentially-new but semantically-equal `value`
-    // (e.g. node data rebuilt on an unrelated field change) must not clobber
-    // in-progress JSON the user is typing.
-    const incoming = value === undefined ? '' : JSON.stringify(value, null, 2);
-    if (incoming !== raw) {
+    // web-24-F3: only another value replaces the text. The same one in other spaces is what is being typed.
+    const typed = read(raw);
+    if (!('value' in typed) || textOf(typed.value) !== textOf(value)) {
       // eslint-disable-next-line react-hooks/set-state-in-effect
-      setRaw(incoming);
+      setRaw(textOf(value));
       setError(null);
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -31,15 +43,17 @@ export function DataInput({ value, onChange }: Props) {
       <textarea
         value={raw}
         readOnly={readOnly}
-        onChange={(e) => { setRaw(e.target.value); setError(null); }}
+        aria-invalid={error ? true : undefined}
+        onChange={(e) => {
+          setRaw(e.target.value);
+          setError(null);
+          const typed = read(e.target.value);
+          if ('value' in typed && textOf(typed.value) !== textOf(value)) onChange(typed.value);
+        }}
         onBlur={() => {
-          if (raw.trim() === '') { onChange(undefined); setError(null); return; }
-          try {
-            onChange(JSON.parse(raw));
-            setError(null);
-          } catch (err) {
-            setError((err as Error).message);
-          }
+          const typed = read(raw);
+          if ('error' in typed) setError(typed.error);
+          else setRaw(textOf(typed.value));
         }}
         rows={4}
         className="rounded border border-input bg-card-bg text-fg placeholder:text-muted-fg px-2 py-1 text-[11px] font-mono"

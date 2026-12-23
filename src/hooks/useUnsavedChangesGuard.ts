@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { useBlocker, type BlockerFunction } from 'react-router';
 import { useTranslation } from 'react-i18next';
+import { useUnsavedWork } from '@/lib/unsavedWork';
 
 /** What would be lost if the page were loaded anew now: the question to ask before that. */
 const unsaved = new Map<symbol, string>();
@@ -13,9 +14,10 @@ export function confirmLeaving(): boolean {
 
 /**
  * While `active`, the browser asks before the page is reloaded or closed, and
- * `confirmLeaving` asks `question`.
+ * `confirmLeaving` asks `question`. What is on the page stays after a refusal, as for every `useUnsavedWork`.
  */
 export function useBeforeUnloadGuard(active: boolean, question: string): void {
+  useUnsavedWork(active);
   useEffect(() => {
     if (!active) return;
     const id = Symbol();

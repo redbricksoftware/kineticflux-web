@@ -12,7 +12,7 @@ import { EnterpriseTerms } from './EnterpriseTerms';
 import { CreditBalanceSummary } from './CreditBalanceSummary';
 import { CreditPolicyForm } from './CreditPolicyForm';
 import { CreditVelocityCapsForm } from './CreditVelocityCapsForm';
-import { PageHeader, Section, Text, StatusBadge, LoadingState, ErrorState, SecondaryButton } from '@/components/ui';
+import { PageHeader, Section, Text, StatusBadge, LoadingState, ErrorState, SecondaryButton, RefreshFailed } from '@/components/ui';
 
 type StatusBadgeIntent = NonNullable<ComponentProps<typeof StatusBadge>['intent']>;
 
@@ -50,7 +50,7 @@ export function BillingPage() {
     return <LoadingState label={t('state.loading')} />;
   }
 
-  if (sub.isError) {
+  if (sub.isError && !sub.data) {
     return (
       <ErrorState
         title={t('state.networkError')}
@@ -71,6 +71,7 @@ export function BillingPage() {
   return (
     <div className="max-w-3xl space-y-8">
       <PageHeader title={t('billing.page.title')} description={t('billing.page.description')} />
+      <RefreshFailed query={sub} />
 
       <BillingStatusBanner subscription={subscription} />
 

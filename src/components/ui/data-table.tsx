@@ -84,6 +84,7 @@ export function DataTable<T>({
                   <TableCell onClick={(e) => e.stopPropagation()}>
                     <input
                       type="checkbox"
+                      data-acts-at-once
                       className="relative" // above the link of the row
                       checked={checked}
                       onChange={() => onToggleRow?.(row)}

@@ -14,6 +14,7 @@ import type {
 import type { AssistProviderENUM } from '@kineticflux/shared-dto/enums/assistProvider.enum';
 import { client } from '@/api/client';
 import { shownByCaller } from '@/api/shownByCaller';
+import { showSaved } from '@/api/showSaved';
 
 const PLATFORM_KEY = ['assistConfig', 'platform'] as const;
 const ORG_KEY = (orgId: string) => ['assistConfig', 'org', orgId] as const;
@@ -75,11 +76,13 @@ export function useUpdatePlatformAssistConfig() {
       const res = await client.patch<AssistPlatformConfigViewDTO>('/admin/assist-config', body);
       return res.data;
     },
-    onSuccess: () =>
-      Promise.all([
+    onSuccess: (saved) => {
+      showSaved(qc, PLATFORM_KEY, saved);
+      return Promise.all([
         qc.invalidateQueries({ queryKey: PLATFORM_KEY }),
         qc.invalidateQueries({ queryKey: AVAILABILITY_KEY }),
-      ]),
+      ]);
+    },
   });
 }
 
@@ -130,11 +133,13 @@ export function useUpdateOrgAssistConfig(orgId: string) {
       const res = await client.patch<AssistOrgConfigViewDTO>(`/organizations/${orgId}/assist-config`, body);
       return res.data;
     },
-    onSuccess: () =>
-      Promise.all([
+    onSuccess: (saved) => {
+      showSaved(qc, ORG_KEY(orgId), saved);
+      return Promise.all([
         qc.invalidateQueries({ queryKey: ORG_KEY(orgId) }),
         qc.invalidateQueries({ queryKey: AVAILABILITY_KEY }),
-      ]),
+      ]);
+    },
   });
 }
 
@@ -194,11 +199,13 @@ export function useUpdateMyAssistConfig(orgId: string) {
       const res = await client.patch<AssistUserConfigViewDTO>(`/organizations/${orgId}/assist-config/me`, body);
       return res.data;
     },
-    onSuccess: () =>
-      Promise.all([
+    onSuccess: (saved) => {
+      showSaved(qc, MY_KEY(orgId), saved);
+      return Promise.all([
         qc.invalidateQueries({ queryKey: MY_KEY(orgId) }),
         qc.invalidateQueries({ queryKey: AVAILABILITY_KEY }),
-      ]),
+      ]);
+    },
   });
 }
 

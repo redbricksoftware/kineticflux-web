@@ -15,6 +15,7 @@ import {
   LoadFailed,
   RefreshFailed,
   LoadingState,
+  EditsOf,
 } from '@/components/ui';
 import { useAuthStore } from '@/auth/authStore';
 import { useActiveOrgId } from '@/auth/useActiveOrgId';
@@ -109,7 +110,7 @@ export function McpServerDetail() {
 
   return (
     <div className="space-y-6">
-      {/* Never instead of the page: it may hold a client secret that is shown once, or unsaved edits. */}
+      {/* In an outage never instead of the page: it may hold a client secret that is shown once, or unsaved edits. */}
       <RefreshFailed query={query}>{t('detail.mayBeOutdated')}</RefreshFailed>
       <nav className="text-xs text-zinc-500 dark:text-zinc-400">
         <AppLink href={`/organizations/${orgId}/settings/mcp-servers`}>{t('title')}</AppLink>
@@ -167,7 +168,7 @@ export function McpServerDetail() {
         </TabList>
         <TabPanels>
           <TabPanel>
-            <FlowsTab orgId={orgId} server={server} canManage={canManage} />
+            <EditsOf query={query}><FlowsTab orgId={orgId} server={server} canManage={canManage} /></EditsOf>
           </TabPanel>
           <TabPanel>
             <ClientsTab orgId={orgId} server={server} canManage={canManage} />
@@ -176,7 +177,7 @@ export function McpServerDetail() {
             <ConnectionTab server={server} />
           </TabPanel>
           <TabPanel>
-            <SettingsTab orgId={orgId} server={server} canManage={canManage} />
+            <EditsOf query={query}><SettingsTab orgId={orgId} server={server} canManage={canManage} /></EditsOf>
           </TabPanel>
         </TabPanels>
       </Tabs>

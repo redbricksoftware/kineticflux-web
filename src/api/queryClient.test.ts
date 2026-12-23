@@ -4,7 +4,7 @@ import { renderHook, act, waitFor } from '@testing-library/react';
 import { QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { makeAxiosError } from '@/test/makeAxiosError';
-import { shouldRetryQuery, queryClient } from './queryClient';
+import { packagePagesQueryClient, shouldRetryQuery, queryClient } from './queryClient';
 import { useAlertStore } from '@/stores/alertStore';
 
 describe('shouldRetryQuery', () => {
@@ -44,6 +44,30 @@ describe('queryClient defaults', () => {
     const opts = queryClient.getDefaultOptions().queries;
     expect(opts?.refetchOnWindowFocus).toBe(false);
     expect(opts?.retry).toBe(shouldRetryQuery);
+  });
+});
+
+describe('data that svc refuses later (web-924-05)', () => {
+  beforeEach(() => queryClient.clear());
+
+  async function dataAfter(error: unknown, { client = queryClient, meta }: { client?: typeof queryClient; meta?: Record<string, unknown> } = {}) {
+    client.setQueryData(['q'], 'loaded');
+    await expect(client.fetchQuery({ queryKey: ['q'], queryFn: () => Promise.reject(error as Error), retry: false, staleTime: 0, meta })).rejects.toBe(error);
+    return client.getQueryData(['q']);
+  }
+
+  it.each([[403], [404]])('goes after a %i', async (status) => {
+    expect(await dataAfter(makeAxiosError(status))).toBeUndefined();
+    expect(await dataAfter(makeAxiosError(status), { client: packagePagesQueryClient })).toBeUndefined();
+    expect(queryClient.getQueryState(['q'])?.status).toBe('error');
+  });
+
+  it.each([[500, undefined], [undefined, undefined], [403, 'CONSENT_REQUIRED'], [403, 'PASSWORD_CHANGE_REQUIRED']])('stays after %s %s', async (status, code) => {
+    expect(await dataAfter(makeAxiosError(status, { code }))).toBe('loaded');
+  });
+
+  it('stays in a query that needs it for itself', async () => {
+    expect(await dataAfter(makeAxiosError(403), { meta: { keepWhenRefused: true } })).toBe('loaded');
   });
 });
 

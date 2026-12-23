@@ -66,7 +66,7 @@ export function FluxReconDashboard() {
     <div className="space-y-6 p-6">
       <PageHeader title={t('recon.title')} description={t('recon.pageSubtitle')} />
 
-      <div className="flex flex-wrap items-end gap-4">
+      <div role="search" className="flex flex-wrap items-end gap-4">
         <Field>
           <Label htmlFor="recon-groupBy">{t('recon.groupBy')}</Label>
           <Select id="recon-groupBy" value={groupBy} onChange={(e) => setGroupBy(e.target.value as GroupBy)}>

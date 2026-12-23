@@ -12,7 +12,7 @@ import { useAssistStream } from '../hooks/useAssistStream';
 import { useConnectorInstances } from '@/api/connectors/useConnectorInstances';
 import { useCredentialSchema } from '@/pages/FlowsCanvasPage/connectorInstance/hooks/useCredentialSchema';
 import { isSafeHelpUrl } from '@/lib/isSafeSignedUrl';
-import { SaveButton, SecondaryButton, Banner, Select, Input } from '@/components/ui';
+import { SaveButton, SecondaryButton, Banner, Select, Input, UnsavedWork } from '@/components/ui';
 
 // Mirror the connector-settings CredentialModal cap: a secret pasted from a file
 // (mTLS cert/key PEM, service-account JSON) is small; anything larger is a mis-select.
@@ -210,6 +210,7 @@ export function FormPromptBlock({
       onSubmit={onSubmit}
       className="my-2 rounded-lg border border-border bg-card-bg p-3 shadow-sm"
     >
+      <UnsavedWork active={Object.values(values).some(Boolean)} />
       {form.title && <div className="mb-1 text-sm font-semibold text-fg">{form.title}</div>}
       {form.description && (
         <div className="mb-2 text-xs text-muted-fg">{form.description}</div>

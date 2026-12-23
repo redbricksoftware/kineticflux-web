@@ -150,7 +150,7 @@ export function UsersPage() {
         }
       />
 
-      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+      <div role="search" className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
         <div className="w-full sm:w-64">
           <Input
             aria-label={t('users.searchAriaLabel')}

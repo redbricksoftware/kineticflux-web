@@ -61,7 +61,8 @@ describe('AssistConfigPage', () => {
   it('clicking Rotate exposes a password field for the new key', async () => {
     render(wrap(<AssistConfigPage />));
     await userEvent.click(screen.getByText('Rotate key'));
-    expect(screen.getByTestId('apikey-input')).toBeInTheDocument();
+    // Not "off", which password managers do not heed (web-925-02).
+    expect(screen.getByTestId('apikey-input')).toHaveAttribute('autocomplete', 'new-password');
   });
 
   it('does not send apiKey field when blank', async () => {

@@ -133,7 +133,7 @@ function FiltersBar({ value, onChange }: FiltersBarProps) {
   const { t } = useTranslation('platform');
 
   return (
-    <div className="flex flex-wrap gap-2 rounded border border-zinc-200 p-3 dark:border-white/10">
+    <div role="search" className="flex flex-wrap gap-2 rounded border border-zinc-200 p-3 dark:border-white/10">
       <Field>
         <Label className="text-xs">{t('eventLog.filters.eventName')}</Label>
         <Input

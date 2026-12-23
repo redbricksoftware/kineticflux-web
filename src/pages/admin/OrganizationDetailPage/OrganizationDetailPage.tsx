@@ -10,6 +10,7 @@ import {
   AppLink,
   LoadFailed,
   RefreshFailed,
+  EditsOf,
 } from '@/components/ui';
 import { useGetOrg } from '@/api/organizations/useGetOrg';
 import { SettingsTab } from './SettingsTab';
@@ -86,7 +87,7 @@ export function OrganizationDetailPage() {
         </TabList>
         <TabPanels>
           <TabPanel>
-            <SettingsTab orgId={orgId} />
+            <EditsOf query={query}><SettingsTab orgId={orgId} /></EditsOf>
           </TabPanel>
           <TabPanel>
             <MembersTab orgId={orgId} />

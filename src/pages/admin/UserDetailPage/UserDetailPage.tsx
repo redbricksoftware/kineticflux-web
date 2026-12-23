@@ -17,6 +17,8 @@ import {
   Banner,
   LoadFailed,
   RefreshFailed,
+  EditsOf,
+  UnsavedForm,
 } from '@/components/ui';
 import { areOrganizationsUnreadable, organizationsLeftAlone } from '@/api/admin-users/useCloseAdministrator';
 import { useGetUser } from '@/api/admin-users/useGetUser';
@@ -132,6 +134,7 @@ export function UserDetailPage() {
         </div>
         <div className="p-6 pt-0">
           <form onSubmit={onSave} className="space-y-4">
+            <UnsavedForm active={formState.isDirty} />
             <Fieldset>
               <FieldGroup>
                 <Field>
@@ -161,12 +164,14 @@ export function UserDetailPage() {
                 {...register('isAccountActive')}
               />
             </div>
-            <SaveButton
-              type="submit"
-              disabled={updateUser.isPending || !formState.isDirty}
-            >
-              {updateUser.isPending ? t('userDetail.saving') : t('userDetail.saveChanges')}
-            </SaveButton>
+            <EditsOf query={query}>
+              <SaveButton
+                type="submit"
+                disabled={updateUser.isPending || !formState.isDirty}
+              >
+                {updateUser.isPending ? t('userDetail.saving') : t('userDetail.saveChanges')}
+              </SaveButton>
+            </EditsOf>
           </form>
           {/* Outside the form: what the dialog submits would reach it. */}
           {isSuperAdmin && leftAlone?.userId === user.userId && (leftAlone.unreadable || leftAlone.organizationIds.length > 0) && (

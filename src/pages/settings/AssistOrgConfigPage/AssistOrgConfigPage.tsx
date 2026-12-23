@@ -7,7 +7,7 @@ import { useOrgAssistConfig, useUpdateOrgAssistConfig } from '@/api/assistConfig
 import { useAuthStore } from '@/auth/authStore';
 import { messageFor } from '@/lib/httpError';
 import { useAlertStore } from '@/stores/alertStore';
-import { PageHeader, Section, LoadingState, ErrorState, SecondaryButton } from '@/components/ui';
+import { PageHeader, Section, LoadingState, ErrorState, SecondaryButton, EditsOf, RefreshFailed } from '@/components/ui';
 import { ModeRadioCards } from './ModeRadioCards';
 import { ModeChangeConfirmModal } from './ModeChangeConfirmModal';
 import { OrgKeyForm } from './OrgKeyForm';
@@ -24,7 +24,7 @@ export function AssistOrgConfigPage() {
   const [pendingMode, setPendingMode] = useState<AssistModeENUM | null>(null);
 
   if (cfg.isPending) return <LoadingState label={t('common:status.loading')} />;
-  if (cfg.isError) return <ErrorState title={t('state.networkError')} action={<SecondaryButton type="button" onClick={() => void cfg.refetch()}>{t('state.retry')}</SecondaryButton>} />;
+  if (!cfg.data) return <ErrorState title={t('state.networkError')} action={<SecondaryButton type="button" onClick={() => void cfg.refetch()}>{t('state.retry')}</SecondaryButton>} />;
 
   return (
     <div className="space-y-8">
@@ -32,6 +32,7 @@ export function AssistOrgConfigPage() {
         title={t('assist.orgConfig.page.title')}
         description={t('assist.orgConfig.page.description')}
       />
+      <RefreshFailed query={cfg} />
       <ModeRadioCards
         current={cfg.data.mode}
         selected={cfg.data.mode}
@@ -57,7 +58,7 @@ export function AssistOrgConfigPage() {
       )}
       {cfg.data.mode === AssistModeENUM.ORG_KEY && (
         <Section title={t('assist.orgConfig.section.orgKey')}>
-          <OrgKeyForm
+          <EditsOf query={cfg}><OrgKeyForm
             initial={cfg.data}
             isPending={update.isPending}
             onSubmit={async (body) => {
@@ -74,7 +75,7 @@ export function AssistOrgConfigPage() {
                 throw err;
               }
             }}
-          />
+          /></EditsOf>
         </Section>
       )}
     </div>
