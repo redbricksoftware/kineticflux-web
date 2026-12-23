@@ -1,5 +1,4 @@
 import type { ComponentManifestDTO } from '@kineticflux/shared-dto/components/component.dto';
-import { holdsWrittenCredential } from './writtenCredential';
 import {
   LOCKED_INPUT_TYPES,
   RESERVED_NODE_DATA_KEYS,
@@ -8,6 +7,7 @@ import {
   scrubVertexSamplesForTemplate,
   type TemplateFieldKind,
 } from '@kineticflux/shared-dto/templates/templateFieldClassification';
+import { holdsWrittenCredential } from '@kineticflux/shared-dto/templates/writtenCredential';
 
 /**
  * Pure, non-mutating scanner. Walks a flow's nodes and identifies every

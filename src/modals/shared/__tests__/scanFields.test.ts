@@ -101,6 +101,12 @@ describe('scanFields', () => {
     expect(byField('label').kind).toBe('OPTIONAL');
   });
 
+  it('takes a connection for a connection, however its input is called', () => {
+    const speech = { ...manifest, inputs: [{ type: InputTypeENUM.CONNECTOR_INSTANCE, name: 'openaiCredential', displayName: 'x', vendor: 'openai' }] } as unknown as ComponentManifestDTO;
+    const [row] = scanFields({ nodes: [node('n', { openaiCredential: SECRET_REF_UUID })] }, new Map([[COMPONENT_ID, speech]]));
+    expect(row!.kind).toBe('SECRET_LOCKED');
+  });
+
   // svc blanks these too: two triggers keep a credential in a plain input (runner-202-01).
   it.each([
     ['verifyToken', 'my own words', 'SECRET_SUSPECTED'],
