@@ -41,6 +41,7 @@ export function useDropdownOptions(params: Params): UseQueryResult<DropdownOptio
       const res = await client.post<DropdownOptionsResponse>(
         `/organizations/${encodeURIComponent(orgId)}/components/${encodeURIComponent(componentName)}/inputs/${encodeURIComponent(inputName)}/options`,
         { inputs },
+        { isRead: true },
       );
       return res.data;
     },

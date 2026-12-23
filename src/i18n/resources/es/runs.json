@@ -332,13 +332,15 @@
   "diagnosis.toggleAriaLabel": "Alternar sección de diagnóstico",
   "diagnosis.meta.model": "Modelo",
   "diagnosis.meta.generatedAt": "Generado",
-  "diagnosis.latestForFlow.note": "Este diagnóstico proviene de un fallo idéntico anterior.",
+  "diagnosis.latestForFlow.note": "Este diagnóstico es de otra ejecución que falló de la misma manera.",
+  "diagnosis.latestForFlow.otherError": "Este es el diagnóstico más reciente de este flujo. Es de otra ejecución y puede tratar de otro error.",
   "diagnosis.latestForFlow.viewOriginal": "Ver ejecución original",
   "diagnosis.status.pending": "Diagnóstico en cola…",
   "diagnosis.status.running": "Diagnosticando…",
   "diagnosis.status.failed": "No se pudo generar el diagnóstico.",
   "diagnosis.openInAssist": "Abrir en Assist",
   "diagnosis.assistPrefill.template": "Aquí está el diagnóstico de IA para esta ejecución:\n\n{{markdown}}\n\n¿Puedes ayudarme a corregir esto?",
+  "diagnosis.assistPrefill.otherError": "Este es el diagnóstico de IA más reciente de este flujo. Es de otra ejecución, así que puede no tratar del error de la ejecución {{runId}}:\n\n{{markdown}}\n\n¿Puedes ayudarme a averiguar qué falló en la ejecución {{runId}}?",
   "diagnosis.manualButton.label": "Diagnosticar con Assist",
   "diagnosis.manualButton.prefillTemplate": "Diagnostica la ejecución {{runId}} del flujo.\n\nError:\n```\n{{errorMessage}}\n```\n\nAyúdame a entender qué salió mal y cómo solucionarlo."
 }

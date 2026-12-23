@@ -96,6 +96,12 @@ describe('DiagnoseWithAssistButton', () => {
     expect(screen.queryByRole('button', { name: /diagnose with assist/i })).not.toBeInTheDocument();
   });
 
+  it.each([[true, 0], [false, 1]])('goes by whether the diagnosis of another run is about the same error: %s (web-010-01)', (isSameError, buttons) => {
+    queryResult = { data: { relation: 'LATEST_FOR_FLOW', diagnosis: { status: 'COMPLETED' }, isSameError }, isLoading: false };
+    renderWithProviders(<DiagnoseWithAssistButton run={makeRun()} orgId="org1" />);
+    expect(screen.queryAllByRole('button', { name: /diagnose with assist/i })).toHaveLength(buttons);
+  });
+
   it('does not render while the diagnosis query is still loading', () => {
     queryResult = { data: undefined, isLoading: true };
     renderWithProviders(<DiagnoseWithAssistButton run={makeRun()} orgId="org1" />);

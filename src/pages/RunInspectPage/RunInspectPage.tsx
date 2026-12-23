@@ -276,7 +276,7 @@ export function RunInspectPage() {
           )}
         </Banner>
       )}
-      <DiagnosisPanel orgId={orgId} flowRunId={flowRun.flowRunId} />
+      {UNSUCCESSFUL.has(flowRun.status) && <DiagnosisPanel orgId={orgId} flowRunId={flowRun.flowRunId} />}
       {/* BUG-QA-5 follow-up: a pendingEventSync stub row means svc hasn't yet
           persisted this vertex's real status — the run may already have
           finished successfully. Neutral/self-healing, distinct from the

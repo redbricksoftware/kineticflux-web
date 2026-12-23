@@ -4,6 +4,9 @@ import type { RunDiagnosisResponseDTO } from '@kineticflux/shared-dto/flow-diagn
 import { client } from '@/api/client';
 import { httpStatusOf } from '@/lib/httpError';
 
+/** `isSameError`: the run has the error that the diagnosis is about. An svc before web-010-01 does not say it. */
+export type RunDiagnosis = RunDiagnosisResponseDTO & { isSameError?: boolean };
+
 export const runDiagnosisQueryKey = (orgId: string, flowRunId: string) =>
   ['runs', orgId, flowRunId, 'diagnosis'] as const;
 
@@ -15,15 +18,15 @@ export interface UseRunDiagnosisOptions {
    * being generated (AUTODIAG Task 7 review, Finding 2).
    */
   refetchInterval?: UseQueryOptions<
-    RunDiagnosisResponseDTO | null,
+    RunDiagnosis | null,
     AxiosError<unknown>
   >['refetchInterval'];
 }
 
 /**
  * Fetches the diagnosis for a flow run — the run's own diagnosis if one
- * exists (`relation: 'OWN'`), otherwise the flow's most recent COMPLETED
- * diagnosis as a fallback (`relation: 'LATEST_FOR_FLOW'`). svc 404s when
+ * exists (`relation: 'OWN'`), otherwise a COMPLETED diagnosis of the
+ * flow as a fallback (`relation: 'LATEST_FOR_FLOW'`), of the same error if there is one. svc 404s when
  * neither exists; mapped to `null` data here (not a query error) so callers
  * (DiagnosisPanel) can render "no diagnosis" without a separate error
  * branch.
@@ -32,12 +35,12 @@ export function useRunDiagnosis(
   orgId: string,
   flowRunId: string,
   opts?: UseRunDiagnosisOptions,
-): UseQueryResult<RunDiagnosisResponseDTO | null, AxiosError<unknown>> {
+): UseQueryResult<RunDiagnosis | null, AxiosError<unknown>> {
   return useQuery({
     queryKey: runDiagnosisQueryKey(orgId, flowRunId),
-    queryFn: async (): Promise<RunDiagnosisResponseDTO | null> => {
+    queryFn: async (): Promise<RunDiagnosis | null> => {
       try {
-        const res = await client.get<RunDiagnosisResponseDTO>(
+        const res = await client.get<RunDiagnosis>(
           `/organizations/${orgId}/runs/${flowRunId}/diagnosis`,
         );
         return res.data;

@@ -78,12 +78,15 @@ export function DiagnosisPanel({ orgId, flowRunId }: DiagnosisPanelProps) {
 
   if (isLoading || !data) return null;
 
-  const { relation, diagnosis } = data;
+  const { relation, diagnosis, isSameError } = data;
+  const isOfOtherError = relation === 'LATEST_FOR_FLOW' && !isSameError;
   const isCompleted = diagnosis.status === FlowDiagnosisStatusENUM.COMPLETED;
   const bodyText = (diagnosis.markdown ?? diagnosis.summary ?? '').trim();
 
   function handleOpenInAssist() {
-    const template = t('diagnosis.assistPrefill.template', { markdown: bodyText });
+    const template = isOfOtherError
+      ? t('diagnosis.assistPrefill.otherError', { markdown: bodyText, runId: flowRunId })
+      : t('diagnosis.assistPrefill.template', { markdown: bodyText });
     openAssistPanel('panel');
     setPendingComposerDraft(diagnosis.flowId, template);
     navigate(`/flows/${diagnosis.flowId}`);
@@ -119,7 +122,7 @@ export function DiagnosisPanel({ orgId, flowRunId }: DiagnosisPanelProps) {
               </div>
               {relation === 'LATEST_FOR_FLOW' && (
                 <p className="mb-2 text-amber-600 dark:text-amber-400">
-                  {t('diagnosis.latestForFlow.note')}{' '}
+                  {t(isOfOtherError ? 'diagnosis.latestForFlow.otherError' : 'diagnosis.latestForFlow.note')}{' '}
                   <AppLink href={`/organizations/${orgId}/runs/${diagnosis.flowRunId}/inspect`}>
                     {t('diagnosis.latestForFlow.viewOriginal')}
                   </AppLink>

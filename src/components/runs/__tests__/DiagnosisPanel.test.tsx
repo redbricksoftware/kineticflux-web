@@ -100,16 +100,31 @@ describe('DiagnosisPanel', () => {
     expect(screen.queryByRole('link', { name: /view original run/i })).not.toBeInTheDocument();
   });
 
-  it('renders the "from an earlier identical failure" note + link for LATEST_FOR_FLOW', () => {
-    queryResult = {
-      data: { relation: 'LATEST_FOR_FLOW', diagnosis: makeDiagnosis({ flowRunId: 'earlier-run-1' }) },
-      isLoading: false,
+  describe('a diagnosis of another run (web-010-01)', () => {
+    const show = (isSameError: boolean | undefined) => {
+      queryResult = { data: { relation: 'LATEST_FOR_FLOW', diagnosis: makeDiagnosis({ flowRunId: 'other-run' }), isSameError }, isLoading: false };
+      renderWithProviders(<DiagnosisPanel orgId="org1" flowRunId="run1" />);
     };
-    renderWithProviders(<DiagnosisPanel orgId="org1" flowRunId="run1" />);
 
-    expect(screen.getByText(/earlier, identical failure/i)).toBeInTheDocument();
-    const link = screen.getByRole('link', { name: /view original run/i });
-    expect(link).toHaveAttribute('href', '/organizations/org1/runs/earlier-run-1/inspect');
+    it('is said to be of the same failure only when svc says so', () => {
+      show(true);
+
+      expect(screen.getByText(/another run that failed in the same way/i)).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: /view original run/i })).toHaveAttribute('href', '/organizations/org1/runs/other-run/inspect');
+    });
+
+    it.each([false, undefined])('is otherwise the latest of the flow, also for Assist (%s)', async (isSameError) => {
+      show(isSameError);
+
+      expect(screen.getByText(/most recent diagnosis of this flow.*may be about another error/i)).toBeInTheDocument();
+      expect(screen.queryByText(/in the same way/i)).not.toBeInTheDocument();
+
+      await userEvent.click(screen.getByRole('button', { name: /open in assist/i }));
+      const draft = useAssistantStore.getState().pendingComposerDraft?.text;
+      expect(draft).toContain('The **HTTP step** failed due to a timeout.');
+      expect(draft).toContain('run1');
+      expect(draft).not.toContain('diagnosis for this run');
+    });
   });
 
   it.each([

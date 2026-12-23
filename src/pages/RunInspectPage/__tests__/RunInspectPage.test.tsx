@@ -322,8 +322,7 @@ function isChainAware(h: { match: (url: string) => boolean }): boolean {
   return h.match('/organizations/org-1/runs/probe/chain') && !h.match('/organizations/org-1/runs/probe');
 }
 
-// AUTODIAG Task 7: DiagnosisPanel mounts unconditionally on the terminal-run
-// render path and fetches `/organizations/:orgId/runs/:flowRunId/diagnosis`,
+// AUTODIAG Task 7: DiagnosisPanel mounts for a failed run and fetches `/organizations/:orgId/runs/:flowRunId/diagnosis`,
 // which — like /chain above — also matches every caller's broad
 // `u.includes('/runs/')` run-detail handler. Default to "no diagnosis"
 // (null data, same as svc's real 404-as-null shape) so existing callers that
@@ -733,6 +732,30 @@ describe('a run that failed before its first step (web-914-01)', () => {
     showRun({ type: 'E', message: 'from the run' }, [], RunStatusENUM.SUCCEEDED);
     await waitFor(() => expect(screen.queryByText('Loading run…')).not.toBeInTheDocument());
     expect(screen.queryByText('from the run')).not.toBeInTheDocument();
+  });
+});
+
+describe('the diagnosis of a run (web-010-01)', () => {
+  const diagnosis = { flowId: 'flow-1', flowRunId: 'other', status: 'COMPLETED', markdown: 'It timed out.' };
+
+  it.each([
+    [RunStatusENUM.FAILED, true],
+    [RunStatusENUM.TIMED_OUT, true],
+    [RunStatusENUM.SUCCEEDED, false],
+    [RunStatusENUM.CANCELLED, false],
+  ])('is asked for only when the run failed: %s', async (status, asked) => {
+    mockGetByUrl([
+      { match: (u) => u.includes('/vertex-results'), response: mockVertexResults },
+      { match: (u) => u.includes('/runs/'), response: { ...mockRun, status } },
+    ]);
+    const answer = vi.mocked(client.get).getMockImplementation()!;
+    vi.mocked(client.get).mockImplementation((url: string, ...rest) =>
+      url.endsWith('/diagnosis') ? Promise.resolve(axiosResponse({ relation: 'LATEST_FOR_FLOW', diagnosis })) : answer(url, ...rest));
+    renderPage();
+
+    await waitFor(() => expect(screen.queryByText('Loading run…')).not.toBeInTheDocument());
+    if (asked) expect(await screen.findByText('It timed out.')).toBeInTheDocument();
+    else expect(vi.mocked(client.get).mock.calls.map(([url]) => url).filter((url) => url.endsWith('/diagnosis'))).toEqual([]);
   });
 });
 

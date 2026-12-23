@@ -79,6 +79,14 @@ export function setImpersonationActiveMirror(active: boolean): void {
   impersonationActive = active;
 }
 
+declare module 'axios' {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any, unused-imports/no-unused-vars -- as axios declares it
+  interface AxiosRequestConfig<D = any> {
+    /** A POST that changes nothing. svc must say the same of the route (`@IsRead()`), else it refuses it during impersonation. */
+    isRead?: boolean;
+  }
+}
+
 function describeRequest(cfg: { method?: string; url?: string }): string {
   return `${(cfg.method ?? 'GET').toUpperCase()} ${cfg.url ?? ''}`;
 }
@@ -94,7 +102,7 @@ client.interceptors.request.use(async (cfg) => {
   // 2) Elevation headers on non-GET requests during impersonation.
   const method = (cfg.method ?? 'get').toLowerCase();
   if (method === 'get' || method === 'head' || method === 'options') return cfg;
-  if (!impersonationActive) return cfg;
+  if (!impersonationActive || cfg.isRead) return cfg;
 
   // Skip control-plane endpoints — impersonation start/end and auth refresh/logout
   // must not require their own elevation header.

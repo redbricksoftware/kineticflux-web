@@ -27,7 +27,7 @@ interface RunTerminalError {
  * Free, manual "Diagnose with Assist" trigger for the run-inspect header
  * (AUTODIAG Task 7). Visible only when auto-diagnosis wouldn't already have
  * fired/produced something to show: a terminal-failed FULL run with no
- * diagnosis data (own or the flow's latest fallback) yet. NOTE: this
+ * diagnosis (its own, or one of the same error) yet. NOTE: this
  * includes a run whose OWN diagnosis exists but is itself FAILED (generation
  * failed) — the button stays hidden rather than offering a retry. Recorded
  * as-is per AUTODIAG Task 7 review; not changed here.
@@ -52,7 +52,8 @@ export function DiagnoseWithAssistButton({ run, orgId }: DiagnoseWithAssistButto
 
   const { data, isLoading } = useRunDiagnosis(orgId, run.flowRunId, { enabled: eligible });
 
-  if (!eligible || isLoading || data) return null;
+  const isDiagnosed = data && (data.relation === 'OWN' || data.isSameError);
+  if (!eligible || isLoading || isDiagnosed) return null;
 
   function handleClick() {
     // The draft goes to a model vendor and into the stored conversation.

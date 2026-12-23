@@ -29,6 +29,10 @@ describe('shouldRetryQuery', () => {
     expect(shouldRetryQuery(1, networkErr)).toBe(false);
   });
 
+  it('never retries what the user cancelled: it would ask for the reason again (web-001-02)', () => {
+    expect(shouldRetryQuery(0, Object.assign(new Error('x'), { code: 'ELEVATION_CANCELED' }))).toBe(false);
+  });
+
   it('retries a non-axios error once', () => {
     expect(shouldRetryQuery(0, new Error('weird'))).toBe(true);
     expect(shouldRetryQuery(1, new Error('weird'))).toBe(false);

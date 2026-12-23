@@ -332,13 +332,15 @@
   "diagnosis.toggleAriaLabel": "Toggle diagnosis section",
   "diagnosis.meta.model": "Model",
   "diagnosis.meta.generatedAt": "Generated",
-  "diagnosis.latestForFlow.note": "This diagnosis is from an earlier, identical failure.",
+  "diagnosis.latestForFlow.note": "This diagnosis is from another run that failed in the same way.",
+  "diagnosis.latestForFlow.otherError": "This is the most recent diagnosis of this flow. It is from another run and may be about another error.",
   "diagnosis.latestForFlow.viewOriginal": "View original run",
   "diagnosis.status.pending": "Diagnosis queued…",
   "diagnosis.status.running": "Diagnosing…",
   "diagnosis.status.failed": "Diagnosis could not be generated.",
   "diagnosis.openInAssist": "Open in Assist",
   "diagnosis.assistPrefill.template": "Here's the AI diagnosis for this run:\n\n{{markdown}}\n\nCan you help me fix this?",
+  "diagnosis.assistPrefill.otherError": "This is the most recent AI diagnosis of this flow. It is from another run, so it may not be about the error of run {{runId}}:\n\n{{markdown}}\n\nCan you help me find out what went wrong in run {{runId}}?",
   "diagnosis.manualButton.label": "Diagnose with Assist",
   "diagnosis.manualButton.prefillTemplate": "Diagnose flow run {{runId}}.\n\nError:\n```\n{{errorMessage}}\n```\n\nPlease help me understand what went wrong and how to fix it."
 }

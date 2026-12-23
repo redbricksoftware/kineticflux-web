@@ -19,6 +19,7 @@
   --color-input: oklch(92% 0 0);
   --color-primary: oklch(20% 0 0);
   --color-primary-fg: oklch(98% 0 0);
+  --text-color-primary: var(--color-primary);
   --color-destructive: oklch(60% 0.22 25);
   --color-ring: oklch(70% 0 0);
   --color-sidebar-bg: oklch(96% 0 0);
@@ -58,6 +59,7 @@ html.dark {
   --color-input: #2A3A50;
   --color-primary: #0B4B2A;
   --color-primary-fg: #FAFAFA;
+  --text-color-primary: #5CC98A;
   --color-destructive: oklch(55% 0.22 25);
   --color-ring: #3F5765;
   --color-sidebar-bg: #0F1623;

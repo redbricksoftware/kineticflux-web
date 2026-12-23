@@ -71,6 +71,7 @@ describe('useDropdownOptions', () => {
     expect(client.post).toHaveBeenCalledWith(
       `/organizations/o/components/llm/inputs/model/options`,
       { inputs: { provider: 'ollama' } },
+      { isRead: true },
     );
   });
 

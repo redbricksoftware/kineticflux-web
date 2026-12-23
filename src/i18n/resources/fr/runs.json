@@ -332,13 +332,15 @@
   "diagnosis.toggleAriaLabel": "Basculer la section de diagnostic",
   "diagnosis.meta.model": "Modèle",
   "diagnosis.meta.generatedAt": "Généré",
-  "diagnosis.latestForFlow.note": "Ce diagnostic provient d'un échec identique antérieur.",
+  "diagnosis.latestForFlow.note": "Ce diagnostic vient d'une autre exécution qui a échoué de la même façon.",
+  "diagnosis.latestForFlow.otherError": "Voici le diagnostic le plus récent de ce flow. Il vient d'une autre exécution et peut porter sur une autre erreur.",
   "diagnosis.latestForFlow.viewOriginal": "Voir l'exécution d'origine",
   "diagnosis.status.pending": "Diagnostic en attente…",
   "diagnosis.status.running": "Diagnostic en cours…",
   "diagnosis.status.failed": "Le diagnostic n'a pas pu être généré.",
   "diagnosis.openInAssist": "Ouvrir dans Assist",
   "diagnosis.assistPrefill.template": "Voici le diagnostic IA pour cette exécution :\n\n{{markdown}}\n\nPouvez-vous m'aider à corriger cela ?",
+  "diagnosis.assistPrefill.otherError": "Voici le diagnostic IA le plus récent de ce flow. Il vient d'une autre exécution et ne porte donc peut-être pas sur l'erreur de l'exécution {{runId}} :\n\n{{markdown}}\n\nPouvez-vous m'aider à trouver ce qui a échoué dans l'exécution {{runId}} ?",
   "diagnosis.manualButton.label": "Diagnostiquer avec Assist",
   "diagnosis.manualButton.prefillTemplate": "Diagnostique l'exécution {{runId}} du flux.\n\nErreur :\n```\n{{errorMessage}}\n```\n\nAidez-moi à comprendre ce qui s'est mal passé et comment le résoudre."
 }

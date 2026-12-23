@@ -106,6 +106,17 @@ describe('client elevation interceptor', () => {
     expect(cfg.headers?.['X-Impersonation-Elevate']).toBeUndefined();
   });
 
+  it('asks no reason for a request that only reads although it is a POST (web-001-02)', async () => {
+    setImpersonationActiveMirror(true);
+    // Through axios, which has to pass the flag on to the interceptor.
+    const adapter = vi.fn().mockResolvedValue({ data: {}, status: 200, statusText: '', headers: {}, config: {} });
+
+    await client.post('/organizations/o/components/llm/inputs/model/options', {}, { isRead: true, adapter });
+
+    expect(promptElevationReason).not.toHaveBeenCalled();
+    expect((adapter.mock.calls[0] as [ReqConfig])[0].headers?.['X-Impersonation-Elevate']).toBeUndefined();
+  });
+
   // F3 (roulette): rejects with ELEVATION_CANCELED — and, critically, attaches
   // NO elevation headers — when the reason prompt resolves null. This is the
   // security guarantee that canceling the reason prompt aborts the write

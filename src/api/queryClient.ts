@@ -20,12 +20,17 @@ import { useAlertStore } from '@/stores/alertStore';
 
 const MAX_QUERY_RETRIES = 1;
 
+function isElevationCanceled(error: unknown): boolean {
+  return (error as { code?: string } | null | undefined)?.code === 'ELEVATION_CANCELED';
+}
+
 /**
  * react-query retry predicate. Returns false for any 4xx response (client
  * errors don't get better on retry, and 401 is owned by the axios refresh
  * interceptor) and otherwise allows up to MAX_QUERY_RETRIES attempts.
  */
 export function shouldRetryQuery(failureCount: number, error: unknown): boolean {
+  if (isElevationCanceled(error)) return false;
   if (isAxiosError(error)) {
     const status = error.response?.status;
     if (typeof status === 'number' && status >= 400 && status < 500) {
@@ -53,7 +58,7 @@ function globalMutationOnError(error: unknown, _variables: unknown, _context: un
   // ELEVATION_CANCELED when an admin dismisses the impersonation reason
   // prompt — a deliberate user cancel, not a failure. Swallow it silently
   // rather than surfacing the generic "Something went wrong" toast.
-  if ((error as { code?: string } | null | undefined)?.code === 'ELEVATION_CANCELED') return;
+  if (isElevationCanceled(error)) return;
 
   const t = i18n.t.bind(i18n);
   useAlertStore.getState().push({
