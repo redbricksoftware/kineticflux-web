@@ -20,6 +20,7 @@
  * Nothing is destroyed by proceeding — it just stops being the draft.
  */
 import { useTranslation } from 'react-i18next';
+import { dateTimeOrNull } from '@/lib/format/dateTime';
 import { FormDialog, CancelButton, PrimaryButton, DeleteButton } from '@/components/ui';
 
 /** The 409 body svc returns for a stale version token. */
@@ -72,7 +73,7 @@ export function SaveConflictDialog({ conflict, variant = 'save', byAssistant = f
   const { t } = useTranslation('canvas');
 
   const who = byAssistant ? t('saveConflict.assistant') : conflict?.updatedByName ?? t('saveConflict.unknownUser');
-  const when = conflict?.updatedAt ? new Date(conflict.updatedAt).toLocaleString() : null;
+  const when = dateTimeOrNull(conflict?.updatedAt);
   const incoming = variant === 'incoming';
 
   return (
