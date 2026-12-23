@@ -82,7 +82,7 @@ export function structuredServerMessageOf(err: unknown): string | undefined {
  * that need the raw message use `structuredServerMessageOf`; callers that
  * need a localized message use `localizedServerMessageOf` below.
  */
-function structuredServerCodeOf(err: unknown): string | undefined {
+export function structuredServerCodeOf(err: unknown): string | undefined {
   if (!isAxiosError(err)) return undefined;
   const data: unknown = err.response?.data;
   if (data === null || typeof data !== 'object') return undefined;
@@ -117,6 +117,10 @@ const LOCALIZED_SERVER_ERROR_KEYS: Readonly<Record<string, string>> = {
   IMPERSONATION_READ_ONLY: 'impersonationReadOnly',
   SECRET_MANAGE_REQUIRED: 'secretManageRequired',
   CONNECTOR_INSTANCE_CHANGED: 'connectorInstanceChanged',
+  SUBSCRIPTION_EXISTS: 'subscriptionExists',
+  TEAM_SUBSCRIPTION_EXISTS: 'teamSubscriptionExists',
+  ENTERPRISE_PLAN: 'enterprisePlan',
+  SUBSCRIPTION_CHANGED: 'subscriptionChanged',
 };
 
 /**
