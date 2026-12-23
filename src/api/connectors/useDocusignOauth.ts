@@ -2,7 +2,7 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { client } from '@/api/client';
 import { shownByCaller } from '@/api/shownByCaller';
 
-const path = (orgId: string, step: 'status' | 'start') => `/organizations/${encodeURIComponent(orgId)}/connectors/docusign/oauth/${step}`;
+const path = (orgId: string, step: 'status' | 'start') => `/organizations/${encodeURIComponent(orgId)}/connectors/docusign/oauth/${encodeURIComponent(step)}`;
 
 /** Whether this deployment has an app at DocuSign, without which there is no sign-in. */
 export function useDocusignOauthStatus(orgId: string) {

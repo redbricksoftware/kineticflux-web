@@ -16,7 +16,7 @@ export interface SecretRefSummary {
 
 export async function listSecretRefs(orgId: string, kind?: SecretKindENUM): Promise<SecretRefSummary[]> {
   const res = await client.get<SecretRefSummary[]>(
-    `/organizations/${orgId}/secret-refs`,
+    `/organizations/${encodeURIComponent(orgId)}/secret-refs`,
     { params: kind ? { kind } : undefined },
   );
   return res.data;
@@ -34,12 +34,12 @@ export async function createSecretRef(
   orgId: string,
   body: NewSecretRef,
 ): Promise<SecretRefSummary> {
-  const res = await client.post<SecretRefSummary>(`/organizations/${orgId}/secret-refs`, body);
+  const res = await client.post<SecretRefSummary>(`/organizations/${encodeURIComponent(orgId)}/secret-refs`, body);
   return res.data;
 }
 
 export async function setSecretRefAllowedOnAgents(orgId: string, secretRefId: string, allowedOnAgents: boolean): Promise<void> {
-  await client.put(`/organizations/${orgId}/secret-refs/${secretRefId}/allowed-on-agents`, { allowedOnAgents });
+  await client.put(`/organizations/${encodeURIComponent(orgId)}/secret-refs/${encodeURIComponent(secretRefId)}/allowed-on-agents`, { allowedOnAgents });
 }
 
 export async function deleteSecretRef(
@@ -47,7 +47,7 @@ export async function deleteSecretRef(
   secretRefId: string,
   options?: { force?: boolean },
 ): Promise<void> {
-  await client.delete(`/organizations/${orgId}/secret-refs/${secretRefId}`, {
+  await client.delete(`/organizations/${encodeURIComponent(orgId)}/secret-refs/${encodeURIComponent(secretRefId)}`, {
     params: options?.force ? { force: 'true' } : undefined,
   });
 }
