@@ -14,6 +14,7 @@ import type { ReactNode } from 'react';
 import { render, type RenderOptions } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router';
+import { newQueryCache } from '@/api/queryClient';
 
 interface Options extends RenderOptions {
   /** Initial URL entries for the MemoryRouter. Defaults to ['/']. */
@@ -25,6 +26,7 @@ export function renderWithProviders(
   { initialEntries = ['/'], ...renderOptions }: Options = {},
 ) {
   const queryClient = new QueryClient({
+    queryCache: newQueryCache(),
     defaultOptions: {
       queries: { retry: false },
       mutations: { retry: false },

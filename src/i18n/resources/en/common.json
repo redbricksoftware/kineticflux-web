@@ -19,6 +19,7 @@
   "actions.goBack": "Go back",
   "status.loading": "Loading…",
   "queryState.error": "Something went wrong loading this view.",
+  "queryState.refused": "You may not see this any more, or it no longer exists.",
   "queryState.refreshFailed": "The latest data couldn't be loaded. What you see was loaded earlier.",
   "queryState.loadMore": "Load more",
   "queryState.loadMoreFailed": "The next rows couldn't be loaded.",

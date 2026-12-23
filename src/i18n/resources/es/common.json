@@ -19,6 +19,7 @@
   "actions.goBack": "Volver",
   "status.loading": "Cargando…",
   "queryState.error": "Algo salió mal al cargar esta vista.",
+  "queryState.refused": "Ya no puedes ver esto, o ya no existe.",
   "queryState.refreshFailed": "No se pudieron cargar los datos más recientes. Lo que ves se cargó antes.",
   "queryState.loadMore": "Cargar más",
   "queryState.loadMoreFailed": "No se pudieron cargar las filas siguientes.",

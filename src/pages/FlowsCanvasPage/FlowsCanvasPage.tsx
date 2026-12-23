@@ -881,7 +881,8 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
   );
 
   if (isLoading) return <div className="p-4 text-sm text-muted-foreground">{t('canvas.loading')}</div>;
-  // Only when there is nothing to show: a flow on the canvas, with what was typed since, stays (web-920-01).
+  // A flow on the canvas, with what was typed since, stays in an outage (web-920-01). One that this
+  // person may not see any more, or that is gone, does not: the query has no data then (web-924-05).
   if (error && !flow) {
     // A 404 is the ordinary case — a deleted flow, a stale bookmark, or a link
     // to another org's flow (svc scopes every read by :orgId, so a foreign id
@@ -958,7 +959,7 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
           {error && (
             <div className={cn('absolute left-1/2 z-30 w-max max-w-[90%] -translate-x-1/2 rounded-lg bg-bg shadow', isLockedByOther ? 'top-28' : 'top-16')}>
               <RefreshFailed query={flowQuery}>
-                {t(httpStatusOf(error) === 404 ? 'canvas.reloadNotFound' : 'canvas.reloadFailed')}
+                {t('canvas.reloadFailed')}
               </RefreshFailed>
             </div>
           )}

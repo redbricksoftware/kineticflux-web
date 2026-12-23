@@ -109,7 +109,7 @@ export function McpServerDetail() {
 
   return (
     <div className="space-y-6">
-      {/* Never instead of the page: it may hold a client secret that is shown once, or unsaved edits. */}
+      {/* In an outage never instead of the page: it may hold a client secret that is shown once, or unsaved edits. */}
       <RefreshFailed query={query}>{t('detail.mayBeOutdated')}</RefreshFailed>
       <nav className="text-xs text-zinc-500 dark:text-zinc-400">
         <AppLink href={`/organizations/${orgId}/settings/mcp-servers`}>{t('title')}</AppLink>

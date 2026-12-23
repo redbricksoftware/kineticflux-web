@@ -19,6 +19,7 @@
   "actions.goBack": "Revenir en arrière",
   "status.loading": "Chargement…",
   "queryState.error": "Une erreur s'est produite lors du chargement de cette vue.",
+  "queryState.refused": "Vous ne pouvez plus voir ceci, ou cela n'existe plus.",
   "queryState.refreshFailed": "Les dernières données n'ont pas pu être chargées. Ce que vous voyez a été chargé plus tôt.",
   "queryState.loadMore": "Charger plus",
   "queryState.loadMoreFailed": "Les lignes suivantes n'ont pas pu être chargées.",

@@ -19,6 +19,7 @@ import { ComponentCategoryENUM, ComponentKindENUM, InputTypeENUM } from '@kineti
 import type { InputDefinitionDTO } from '@kineticflux/shared-dto/components/component.dto';
 import type * as CanvasHelpers from './canvasHelpers';
 import { makeAxiosError } from '@/test/makeAxiosError';
+import { newQueryCache } from '@/api/queryClient';
 import { markReseedIntent, resetReseedIntents } from '@/lib/canvasReseedIntent';
 
 // ------------------------------------------------------------------
@@ -1665,7 +1666,7 @@ describe('FlowsCanvasPage', () => {
     const load = async () => {
       setPermissions(['FLOW_EDIT']);
       getFlowMock.mockResolvedValue(flowWithNode);
-      const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+      const qc = new QueryClient({ queryCache: newQueryCache(), defaultOptions: { queries: { retry: false } } });
       render(
         <QueryClientProvider client={qc}>
           <MemoryRouter initialEntries={['/flows/f']}>
@@ -1709,13 +1710,14 @@ describe('FlowsCanvasPage', () => {
       expect(screen.getByTestId('save-button')).toBeInTheDocument();
     });
 
-    it('says when it is gone, and keeps the canvas then too', async () => {
+    it.each([[403, 'Failed to load flow.'], [404, "This flow isn't available"]])('does not stay after a %i, which is said (web-924-05)', async (status, words) => {
       const { reload } = await load();
       await edit(2);
-      getFlowMock.mockRejectedValue(makeAxiosError(404));
+      getFlowMock.mockRejectedValue(makeAxiosError(status));
       await reload();
-      expect(await screen.findByText(/This flow isn't available anymore/)).toBeInTheDocument();
-      expect(screen.getAllByTestId(/^mock-node-/)).toHaveLength(2);
+      expect(await screen.findByText(words)).toBeInTheDocument();
+      expect(screen.queryByTestId('react-flow')).not.toBeInTheDocument();
+      expect(screen.queryByTestId(/^mock-node-/)).not.toBeInTheDocument();
     });
 
     it('can be asked for again when it could not be loaded at all', async () => {

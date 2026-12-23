@@ -137,6 +137,17 @@ function translatedCodeOf(err: unknown, t: TFunction): string | undefined {
     : undefined;
 }
 
+/** These a person removes on the spot, and then may see the same as before (see `client.ts`). */
+const REMOVABLE = new Set(['CONSENT_REQUIRED', 'PASSWORD_CHANGE_REQUIRED']);
+
+/** svc says that this person may not see it, or that it is gone. Asking again gives no other answer. */
+export function isRefusal(err: unknown): boolean {
+  const status = httpStatusOf(err);
+  if (status === 404) return true;
+  const code = isAxiosError(err) ? (err.response?.data as { code?: unknown } | null | undefined)?.code : undefined;
+  return status === 403 && !(typeof code === 'string' && REMOVABLE.has(code));
+}
+
 /**
  * `structuredServerMessageOf`, but a localized string wins over the raw
  * server message when the error's `code` has a translation entry in

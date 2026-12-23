@@ -1,7 +1,7 @@
-import { QueryClient, MutationCache } from '@tanstack/react-query';
+import { QueryClient, MutationCache, QueryCache } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 import i18n from '@/i18n';
-import { messageFor } from '@/lib/httpError';
+import { isRefusal, messageFor } from '@/lib/httpError';
 import { useAlertStore } from '@/stores/alertStore';
 
 // Many pages in this app are SSE-paired: a live EventSource pushes the
@@ -67,7 +67,22 @@ function globalMutationOnError(error: unknown, _variables: unknown, _context: un
   });
 }
 
+/**
+ * A query keeps its data when a later request fails. That is of use in an outage, but what svc
+ * refuses, or no longer has, may not stay on the screen or in the cache: the page then shows the
+ * error, as after a first load (web-924-05). `meta.keepWhenRefused` for a query that needs the last
+ * answer for itself.
+ */
+export function newQueryCache(): QueryCache {
+  return new QueryCache({
+    onError: (error, query) => {
+      if (query.state.data !== undefined && !query.meta?.keepWhenRefused && isRefusal(error)) query.setState({ data: undefined });
+    },
+  });
+}
+
 export const queryClient = new QueryClient({
+  queryCache: newQueryCache(),
   mutationCache: new MutationCache({ onError: globalMutationOnError }),
   defaultOptions: {
     queries: {

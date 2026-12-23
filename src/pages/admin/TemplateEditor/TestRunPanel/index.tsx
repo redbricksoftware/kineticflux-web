@@ -39,8 +39,9 @@ export function TestRunPanel({ templateId, graph, runFlowOrgs, onClose }: Props)
   // Asked for besides the events: a short run can be over before the stream is open, and the
   // gateway does not repeat what it has sent.
   const poll = useRun(orgId ?? '', runId ?? '', { enabled: !ended, refetchInterval: POLL_MS });
-  // Not right after the start: the replica may not have the run yet.
-  if (!ended && runId && httpStatusOf(poll.error) === 404 && (poll.data || poll.errorUpdatedAt - startedAt >= POLL_MS)) setGoneRunId(runId);
+  // Not right after the start: the replica may not have the run yet. Once it had it, the date stays
+  // although the data goes with the 404.
+  if (!ended && runId && httpStatusOf(poll.error) === 404 && (poll.dataUpdatedAt > 0 || poll.errorUpdatedAt - startedAt >= POLL_MS)) setGoneRunId(runId);
   // A stream that is refused for good and a run that cannot be read: nothing more will come.
   const lost = run.connectionStatus === 'error' && poll.isError;
   const running = runId !== null && !ended && !lost;
