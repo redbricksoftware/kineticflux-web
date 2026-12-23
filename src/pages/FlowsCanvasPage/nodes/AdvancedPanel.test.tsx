@@ -52,6 +52,25 @@ describe('AdvancedPanel', () => {
     expect(screen.getByText(/X — additional configuration/)).toBeInTheDocument();
   });
 
+  it('goes by the defaults of what was not set (web-911-07)', () => {
+    const gated = {
+      ...manifest,
+      name: 'webhook_trigger',
+      inputs: [
+        { type: InputTypeENUM.DROPDOWN, name: 'mode', displayName: 'Mode', options: ['basic', 'own'], value: 'own' },
+        { type: InputTypeENUM.BOOLEAN, name: 'requireSignature', displayName: 'Require signature', value: true },
+        { type: InputTypeENUM.STRING, name: 'ownUrl', displayName: 'Own URL', advanced: true, activeWhen: { mode: 'own' } },
+        { type: InputTypeENUM.STRING, name: 'basicUrl', displayName: 'Basic URL', advanced: true, activeWhen: { mode: 'basic' } },
+        { type: InputTypeENUM.MULTILINE_STRING, name: 'curlExample', displayName: 'cURL', value: 'WITH-A-KEY', advanced: true, readOnly: true },
+      ],
+    } as unknown as ComponentManifestDTO;
+    render(<AdvancedPanel manifest={gated} data={{}} organizationId="o" onClose={vi.fn()} onChange={vi.fn()} />);
+    expect(screen.getByText('Own URL')).toBeInTheDocument();
+    expect(screen.queryByText('Basic URL')).not.toBeInTheDocument();
+    expect(screen.queryByDisplayValue(/WITH-A-KEY/)).not.toBeInTheDocument();
+    expect(screen.getByDisplayValue(/hmac|signature/i)).toBeInTheDocument();
+  });
+
   it('renders empty-state message when no advanced inputs exist', () => {
     const noAdvanced: ComponentManifestDTO = {
       ...manifest,

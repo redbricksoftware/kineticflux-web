@@ -893,6 +893,15 @@ describe('OrgAssistPage', () => {
       expect(confirm).toBeDisabled();
     });
 
+    it('shows the inputs of a run apart from the sentence (web-911-07)', async () => {
+      useOrgAssistStore.setState({
+        messages: [makeMessage({ id: 'm-confirm', blocks: [{ kind: 'confirmation-required', callId: 'cc-1', toolName: AssistToolNameENUM.PUBLISH_FLOW_BY_ID, summary: { title: 'Run?', detail: 'It starts now. Inputs: {"amount":5}' } }] })],
+      });
+      renderPage(`/assist/${FIXED_ID}`);
+      expect(await screen.findByText('It starts now.')).toBeInTheDocument();
+      expect(screen.getByRole('region', { name: 'Inputs of the run' })).toHaveTextContent('{ "amount": 5 }');
+    });
+
     it('cancelling submits confirmed:false and locks both buttons', async () => {
       renderPage(`/assist/${FIXED_ID}`);
       const cancel = await screen.findByRole('button', { name: 'Cancel' });

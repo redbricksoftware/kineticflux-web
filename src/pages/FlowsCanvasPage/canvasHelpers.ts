@@ -22,14 +22,15 @@ export function withDefaults(inputs: readonly InputDefinitionDTO[], data: Record
 
 /**
  * Whether an input applies to a step as it is set: each condition of its `activeWhen`
- * holds, or it has none. `inputs` are those of the component, for their defaults. The
- * canvas hides the other inputs. Keep it in sync with svc's
+ * holds, or it has none. `inputs` are those of the component, for their defaults. `wired`
+ * are those that an edge supplies: their default does not count. The canvas leaves it out
+ * and hides the other inputs. Keep it in sync with svc's
  * src/flows/services/activeInputs.ts, so that svc checks what the canvas shows.
  */
-export function isInputActive(input: InputDefinitionDTO, data: Record<string, unknown>, inputs: readonly InputDefinitionDTO[]): boolean {
+export function isInputActive(input: InputDefinitionDTO, data: Record<string, unknown>, inputs: readonly InputDefinitionDTO[], wired?: { has(name: string): boolean }): boolean {
   const { activeWhen } = input as { activeWhen?: Record<string, string | number | boolean> };
   if (!activeWhen) return true;
-  const set = withDefaults(inputs, data);
+  const set = withDefaults(wired ? inputs.filter((i) => !wired.has(i.name)) : inputs, data);
   return Object.entries(activeWhen).every(([k, v]) => set[k] === v);
 }
 

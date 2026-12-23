@@ -1237,7 +1237,7 @@ describe('FlowsCanvasPage', () => {
   describe('handleSave 422 validation errors and generic error toast', () => {
     it('shows a per-validation-error alert when save rejects with 422 + errors array', async () => {
       setPermissions(['FLOW_EDIT']);
-      (getFlow as ReturnType<typeof vi.fn>).mockResolvedValue(emptyFlow);
+      (getFlow as ReturnType<typeof vi.fn>).mockResolvedValue(flowWithNode);
 
       // Mock the save to reject with a 422 carrying a ValidationError[]
       const validationErr = {
@@ -1253,7 +1253,7 @@ describe('FlowsCanvasPage', () => {
               },
               {
                 code: 'MISSING_REQUIRED_INPUT',
-                nodeId: 'xyz99999',
+                nodeId: 'n1',
                 inputName: 'apiKey',
               },
             ],
@@ -1294,6 +1294,8 @@ describe('FlowsCanvasPage', () => {
         expect(alerts.every((a) => a.variant === 'error')).toBe(true);
         // No alert should contain the generic error key (wrong branch)
         expect(titles.some((t) => t.includes('saveError.generic'))).toBe(false);
+        // A step is called what the canvas calls it (web-911-07)
+        expect(titles.some((t) => t.includes('Test Comp') && t.includes('apiKey'))).toBe(true);
       });
     });
 

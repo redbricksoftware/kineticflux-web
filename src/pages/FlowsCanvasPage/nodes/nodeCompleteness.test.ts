@@ -86,5 +86,7 @@ describe('computeMissingRequiredInputs', () => {
     ] } as unknown as ComponentManifestDTO;
     expect(computeMissingRequiredInputs(gated, {}).map((i) => i.name)).toEqual(['openai']);
     expect(computeMissingRequiredInputs(gated, { provider: 'cohere' }).map((i) => i.name)).toEqual(['cohere']);
+    // An edge decides it at run time, so svc asks for neither (svc-940-01).
+    expect(computeMissingRequiredInputs(gated, {}, new Set(['provider']))).toEqual([]);
   });
 });

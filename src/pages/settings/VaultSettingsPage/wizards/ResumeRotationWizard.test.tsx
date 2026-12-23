@@ -142,4 +142,15 @@ describe('ResumeRotationWizard', () => {
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     expect(sent).toEqual(Array(2).fill({ currentToken: 'a'.repeat(40) }));
   });
+
+  it('has given it up as well when no rotation is left (web-911-07)', async () => {
+    server.use(http.post('/organizations/:orgId/vault/rotate/cancel', () => HttpResponse.json({ message: 'NO_ROTATION_IN_PROGRESS' }, { status: 409 })));
+    useAlertStore.setState({ alerts: [] });
+    const onClose = vi.fn();
+    renderWiz(onClose);
+    await userEvent.type(screen.getByLabelText(/current organization vault token/i), CURRENT);
+    await userEvent.click(screen.getByRole('button', { name: /give up the rotation/i }));
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(useAlertStore.getState().alerts).toMatchObject([{ variant: 'success' }]);
+  });
 });

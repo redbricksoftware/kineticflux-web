@@ -51,6 +51,13 @@ describe('AiModeCenterPane', () => {
     expect(onChange.mock.lastCall![0]).toMatchObject({ bindings: ['$.a'] });
   });
 
+  it('a field whose name only begins like the dynamic ones is sent (web-911-07)', () => {
+    const onChange = vi.fn();
+    render(<AiModeCenterPane ai={{ ...ai, prompt: '{{$.$dynamically}} {{$dynamic.a}} {{$.$dynamic.b}}' }} onChange={onChange} />);
+    fireEvent.click(screen.getByRole('checkbox'));
+    expect(onChange.mock.lastCall![0]).toMatchObject({ bindings: ['$.$dynamically'] });
+  });
+
   it('and those that it names after an edit (web-908-06)', () => {
     const onChange = vi.fn();
     render(<AiModeCenterPane ai={{ ...ai, prompt: 'Sum {{$.a}}', bindings: ['$.a'] }} onChange={onChange} />);

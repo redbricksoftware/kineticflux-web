@@ -254,3 +254,19 @@ describe('useLockedOrgsForBanner', () => {
     expect(result.current.orgs[0]!.orgName).toBe('Name of org-A');
   });
 });
+
+it('the status is asked for again after initialize failed: the vault may exist all the same (web-911-07)', async () => {
+  let asked = 0;
+  server.use(
+    http.get('/organizations/:orgId/vault/status', () => {
+      asked += 1;
+      return HttpResponse.json(defaultVaultView());
+    }),
+    http.post('/organizations/:orgId/vault/initialize', () => HttpResponse.error()),
+  );
+  const { result } = renderHook(() => ({ status: useVaultStatus('org-A'), init: useInitializeVault('org-A') }), { wrapper: wrapper() });
+  await waitFor(() => expect(result.current.status.isSuccess).toBe(true));
+  const before = asked;
+  await expect(result.current.init.mutateAsync({ body: {}, retryKey: 'k' })).rejects.toThrow();
+  await waitFor(() => expect(asked).toBe(before + 1));
+});
