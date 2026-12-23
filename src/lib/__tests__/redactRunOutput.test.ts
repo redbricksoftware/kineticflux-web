@@ -250,6 +250,23 @@ describe('redactRunText', () => {
     expect(redactRunText(`(${secret}),`)).toBe('([redacted]),');
   });
 
+  const UNKNOWN_40 = 'aB3dE5fG7hJ9kL1mN3pQ5rS7tU9vW1xY3zA5bC7d';
+  it.each([
+    ['in quotes after a colon', (key: string) => `{"error":"bad key","value":"${key}"}`],
+    ['directly after a quote', (key: string) => `refused:'${key}'`],
+    ['in escaped quotes', (key: string) => `{\\"value\\":\\"${key}\\"}`],
+    ['in guillemets', (key: string) => `clé«${key}»`],
+    ['in the query of a URL', (key: string) => `GET https://api.example.com/v1?x=1&k:${key}&y=2`],
+  ])('masks an unknown key %s (web-920-03)', (_where, text) => {
+    expect(redactRunText(text(UNKNOWN_40))).toBe(text('[redacted]'));
+  });
+
+  it.each(['sk-proj-', 'sk-svcacct-', 'sk-admin-'])('masks a %s key wherever it stands (web-920-03)', (prefix) => {
+    const key = `${prefix}Ab1_Cd2-Ef3_Gh4-Ij5_Kl6-Mn7`;
+    expect(redactRunText(`no access:"${key}".`)).toBe('no access:"[redacted]".');
+    expect(redactRunText(`https://x.io/?k=${key}&y=1`)).toBe('https://x.io/?k=[redacted]&y=1');
+  });
+
   it('leaves an all-punctuation token untouched', () => {
     expect(redactRunText('-- ... !')).toBe('-- ... !');
   });

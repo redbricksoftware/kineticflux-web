@@ -109,6 +109,8 @@ const SECRET_SUBSTRING_PATTERNS: RegExp[] = [
   /AIzaSy[A-Za-z0-9_-]{33}/g,
   /sk-ant-[A-Za-z0-9_-]{20,}/g,
   /sk-[A-Za-z0-9]{32,}/g,
+  // OpenAI, by project, service account or administrator: these have "-" and "_" in them (web-920-03).
+  /sk-(?:proj|svcacct|admin)-[A-Za-z0-9_-]{20,}/g,
 ];
 
 // Boundary punctuation trimmed off a token before running the per-token
@@ -116,7 +118,9 @@ const SECRET_SUBSTRING_PATTERNS: RegExp[] = [
 // charset check.
 const LEADING_PUNCTUATION_RX = /^[.,;:!?'"()[\]{}]+/;
 const TRAILING_PUNCTUATION_RX = /[.,;:!?'"()[\]{}]+$/;
-const WHITESPACE_SPLIT_RX = /(\s+)/;
+// Also where a value begins in JSON or a URL, `"key":"…"` or `?key=…&`: with those signs in it the
+// token is not looked at (web-920-03). No "=" or "/", which base64 has.
+const TOKEN_SPLIT_RX = /([\s"'`“”‘’«»<>()[\]{},;:|&?\\]+)/;
 
 // --- Identifier/prose exemption (W4.4 review #33) ----------------------------
 // `looksLikeSecretValue`'s prefix-less fallback flags ANY 32+ char token in the
@@ -205,7 +209,7 @@ function looksLikeSecretValueInProse(trimmed: string): boolean {
  *     (not per-token), so a key embedded mid-string — e.g. inside a URL
  *     query param — still gets caught.
  *  2. The prefix-less high-entropy fallback still needs a bounded token to
- *     compute entropy over, so it runs per-whitespace-token on the
+ *     compute entropy over, so it runs per token (`TOKEN_SPLIT_RX`) on the
  *     already-substring-redacted text.
  *
  * KNOWN RESIDUALS (accepted, not fixed here):
@@ -227,7 +231,7 @@ export function redactRunText(text: string): string {
   }
 
   return substringRedacted
-    .split(WHITESPACE_SPLIT_RX)
+    .split(TOKEN_SPLIT_RX)
     .map((token) => {
       const leading = LEADING_PUNCTUATION_RX.exec(token)?.[0] ?? '';
       const trailing = TRAILING_PUNCTUATION_RX.exec(token)?.[0] ?? '';
