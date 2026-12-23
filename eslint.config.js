@@ -24,6 +24,11 @@ export default defineConfig([
   ]),
   ...react,
   {
+    // These run in Node, not in the browser.
+    files: ['scripts/**/*.mjs'],
+    languageOptions: { globals: { process: 'readonly' } },
+  },
+  {
     files: ['**/*.{ts,tsx}'],
     rules: {
       'no-restricted-imports': [
