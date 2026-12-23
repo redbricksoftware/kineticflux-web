@@ -3,6 +3,8 @@ import { createInstance, type TFunction } from 'i18next';
 import type { ComponentManifestDTO } from '@kineticflux/shared-dto/components/component.dto';
 import { ComponentCategoryENUM, ComponentKindENUM, InputTypeENUM } from '@kineticflux/shared-dto/enums/index';
 import { readManifests, textsOf, variantKeysOf } from '../../scripts/component-texts.mjs';
+import es from '@/i18n/resources/es/components.json';
+import fr from '@/i18n/resources/fr/components.json';
 import { translateManifest } from './useTranslatedManifests';
 
 const baseManifest: ComponentManifestDTO = {
@@ -62,6 +64,24 @@ describe('translateManifest', () => {
 
   it('uses the word that the vendor means, where one English word has two meanings (web-916-04)', () => {
     expect(translateManifest({ ...baseManifest, vendor: 'shop' }, t)).toMatchObject({ displayName: 'Filtrer', outputs: [{ displayName: 'Filtrées' }] });
+  });
+
+  it.each([
+    ['es', 'onelogin', 'Title', 'Cargo'],
+    ['es', 'salesloft', 'Title', 'Cargo'],
+    ['es', 'notion', 'Title', 'Título'],
+    ['es', 'sentry', 'Issue ID', 'ID del problema'],
+    ['es', 'github', 'Issue ID', 'ID del issue'],
+    ['es', 'jira', 'Issue ID', 'ID de la incidencia'],
+    ['fr', 'onelogin', 'Title', 'Poste'],
+    ['fr', 'salesloft', 'Title', 'Poste'],
+    ['fr', 'sentry', 'Issue ID', 'ID du problème'],
+    ['fr', 'github', 'Issue ID', "ID de l'issue"],
+    ['fr', 'jira', 'Issue ID', 'ID du ticket'],
+  ])('in %s, %s says "%s" as its other texts do (web-920-04)', async (lng, vendor, text, translated) => {
+    const i18n = createInstance();
+    await i18n.init({ lng, resources: { es: { components: es }, fr: { components: fr } }, keySeparator: false, nsSeparator: false });
+    expect(translateManifest({ ...baseManifest, vendor, displayName: text }, i18n.getFixedT(lng, 'components'))).toMatchObject({ outputs: [{}], displayName: translated });
   });
 
   it('translates input labels and info', () => {

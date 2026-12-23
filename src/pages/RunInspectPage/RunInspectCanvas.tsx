@@ -25,7 +25,7 @@ import {
 import { useTranslatedManifests } from '@/hooks/useTranslatedManifests';
 import { useCanvasColorMode } from '@/canvas/useCanvasColorMode';
 import { cn } from '@/lib/utils';
-import { loopNamesOf } from './loopNames';
+import { namesOf } from './loopNames';
 import { loopItemsOf, loopStatusOf } from './loopGroup';
 
 // Module-scope: prevents xyflow remount on every render
@@ -123,7 +123,7 @@ function RunInspectCanvasInner({ flowSnapshot, vertexResults, truncated, capped,
 
     // Create one LoopGroupNode per loopVertexId that has body results
     const loopGroupNodes: Node[] = [];
-    const loopNames = loopNamesOf(flowSnapshot.nodes ?? [], loopGroupMap.keys(), manifests);
+    const loopNames = namesOf(flowSnapshot.nodes ?? [], loopGroupMap.keys(), manifests);
     for (const [loopVertexId, bodyResults] of loopGroupMap.entries()) {
       // Find the loop vertex node in the snapshot to get its position + displayName
       const loopSnapshotNode = (flowSnapshot.nodes ?? []).find((n) => n.id === loopVertexId);

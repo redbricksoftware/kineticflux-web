@@ -149,7 +149,7 @@ describe('a loop in another loop (web-916-06)', () => {
 describe('the drawer of a loop', () => {
   const onSelectVertex = vi.fn();
   const drawer = (vertexResults: FlowRunVertexResultDTO[]) =>
-    render(<LoopIterationDrawer loopVertexId="loop" displayName="Orders" vertexResults={vertexResults} onSelectVertex={onSelectVertex} onClose={vi.fn()} />);
+    render(<LoopIterationDrawer loopVertexId="loop" displayName="Orders" nameOf={(id) => `test.${id}`} vertexResults={vertexResults} onSelectVertex={onSelectVertex} onClose={vi.fn()} />);
 
   it('opens the result of the loop itself (web-064-03)', () => {
     drawer([own(), ...both]);

@@ -148,6 +148,7 @@ vi.mock('@/pages/RunInspectPage/RunSnapshotInspectorPanel', () => ({
 
 vi.mock('@/pages/RunInspectPage/LoopIterationDrawer', () => ({
   LoopIterationDrawer: (props: {
+    nameOf: (vertexId: string) => string;
     onSelectVertex: (selection: {
       vertexId: string;
       iterationIndex: number | null;
@@ -156,6 +157,7 @@ vi.mock('@/pages/RunInspectPage/LoopIterationDrawer', () => ({
     onClose: () => void;
   }) => (
     <div data-testid="loop-iteration-drawer">
+      <p>{`${props.nameOf('body-1')}, ${props.nameOf('body-2')}`}</p>
       <button
         type="button"
         onClick={() => props.onSelectVertex({ vertexId: 'body-1', iterationIndex: 0, loopIterationPath: '0' })}
@@ -549,6 +551,22 @@ describe('RunInspectPage', () => {
 
     const panel = await screen.findByTestId('inspector-panel');
     expect(panel.getAttribute('data-iteration-index')).toBe('1');
+  });
+
+  it('gives the drawer the names of the steps, with their ids where two have the same (web-920-04)', async () => {
+    const inLoop = (vertexId: string) => ({ ...mockVertexResults[0], flowRunVertexResultId: `vr-${vertexId}`, vertexId, loopVertexId: 'v1', iterationIndex: 0, loopIterationPath: '0' });
+    const step = (id: string, label: string) => ({ id, type: 'component', position: { x: 0, y: 0 }, data: { componentId: 'core.http', label } });
+    const runOf = (labels: [string, string]) => ({ ...mockRun, flowSnapshot: { nodes: [step('v1', 'Orders'), step('body-1', labels[0]), step('body-2', labels[1])], edges: [], viewport: { x: 0, y: 0, zoom: 1 } } });
+    for (const [labels, shown] of [[['Get order', 'Notify'], 'Get order, Notify'], [['Get', 'Get'], 'Get (body-1), Get (body-2)']] as [[string, string], string][]) {
+      mockGetByUrl([
+        { match: (u) => u.includes('/vertex-results'), response: [...mockVertexResults, inLoop('body-1'), inLoop('body-2')] },
+        { match: (u) => u.includes('/runs/'), response: runOf(labels) },
+      ]);
+      const { unmount } = renderPage();
+      fireEvent.click(await screen.findByRole('button', { name: 'inspect-v1' }));
+      expect(await screen.findByText(shown)).toBeInTheDocument();
+      unmount();
+    }
   });
 
   // R2: the nested case WEB-BUG-008's index-only predicate could not express.

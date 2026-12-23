@@ -7,7 +7,7 @@ import type { FlowGraph } from '@kineticflux/shared-dto/runs/flow.entity';
 import type { FlowRunVertexResultDTO } from '@kineticflux/shared-dto/runs/flowRunVertexResult.dto';
 import { VertexResultStatusENUM } from '@kineticflux/shared-dto/enums/flowRunVertexResult.enum';
 import { LoopIterationDrawer } from '../LoopIterationDrawer';
-import { loopNameOfStep, loopNamesOf } from '../loopNames';
+import { loopNameOfStep, namesOf } from '../loopNames';
 import { RunInspectCanvas } from '../RunInspectCanvas';
 import { dedupeVertexResults } from '../useRunSnapshot';
 
@@ -55,7 +55,7 @@ describe('a step in the bodies of several loops', () => {
 
   it('puts the steps of one item together in the drawer, in the order of the items', () => {
     const onSelectVertex = vi.fn();
-    render(<LoopIterationDrawer loopVertexId={A} displayName="A" vertexResults={rows} onSelectVertex={onSelectVertex} onClose={vi.fn()} />);
+    render(<LoopIterationDrawer loopVertexId={A} displayName="A" nameOf={(id) => `test.${id}`} vertexResults={rows} onSelectVertex={onSelectVertex} onClose={vi.fn()} />);
     fireEvent.click(screen.getByRole('button', { name: 'All' }));
     expect(screen.getAllByText(/^Iteration \d+ of 3$/).map((h) => h.textContent)).toEqual(['Iteration 1 of 3', 'Iteration 3 of 3', 'Iteration 11 of 3']);
     expect(screen.getAllByRole('button', { name: /^test\./ }).map((b) => b.textContent)).toEqual(Array(3).fill(['test.own', 'test.shared']).flat());
@@ -65,7 +65,7 @@ describe('a step in the bodies of several loops', () => {
   });
 
   it('shows no tag beside the item of a nested loop', () => {
-    render(<LoopIterationDrawer loopVertexId={A} displayName="A" vertexResults={[row('shared', A, `${TAG_A}.0.0`), row('shared', A, `${TAG_A}.1.0`)]} onSelectVertex={vi.fn()} onClose={vi.fn()} />);
+    render(<LoopIterationDrawer loopVertexId={A} displayName="A" nameOf={(id) => `test.${id}`} vertexResults={[row('shared', A, `${TAG_A}.0.0`), row('shared', A, `${TAG_A}.1.0`)]} onSelectVertex={vi.fn()} onClose={vi.fn()} />);
     expect(screen.getByText('(path 0.0)')).toBeInTheDocument();
   });
 
@@ -88,13 +88,13 @@ describe('the names of loops', () => {
   const none = new Map<string, { displayName: string }>();
 
   it('are the label or component, with the id only when two are the same', () => {
-    expect([...loopNamesOf(nodes, [A, B], none)]).toEqual([[A, 'Orders'], [B, 'core.loop']]);
-    expect([...loopNamesOf([loop(A), loop(B)], [A, B], none).values()]).toEqual(['core.loop (aaaaaaaa)', 'core.loop (bbbbbbbb)']);
-    expect(loopNamesOf([loop(A), loop(B)], [A], none).get(A)).toBe('core.loop');
+    expect([...namesOf(nodes, [A, B], none)]).toEqual([[A, 'Orders'], [B, 'core.loop']]);
+    expect([...namesOf([loop(A), loop(B)], [A, B], none).values()]).toEqual(['core.loop (aaaaaaaa)', 'core.loop (bbbbbbbb)']);
+    expect(namesOf([loop(A), loop(B)], [A], none).get(A)).toBe('core.loop');
   });
 
   it('are as on the canvas: the label, or what the component is called (web-916-06)', () => {
-    expect([...loopNamesOf(nodes, [A, B], new Map([['core.loop', { displayName: 'Bucle' }]])).values()]).toEqual(['Orders', 'Bucle']);
+    expect([...namesOf(nodes, [A, B], new Map([['core.loop', { displayName: 'Bucle' }]])).values()]).toEqual(['Orders', 'Bucle']);
   });
 
   it('are told for a step only when it has rows of more than one loop', () => {

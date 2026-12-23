@@ -46,5 +46,13 @@
   ],
   "Valid": [
     "zerobounce"
+  ],
+  "Title": [
+    "onelogin",
+    "salesloft"
+  ],
+  "Issue ID": [
+    "sentry",
+    "github"
   ]
 }

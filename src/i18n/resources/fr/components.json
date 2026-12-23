@@ -5572,5 +5572,9 @@
   "Search_okta": "Recherche",
   "Search_onelogin": "Recherche",
   "Sent_postmark": "Envoyés",
-  "Valid_zerobounce": "Valides"
+  "Valid_zerobounce": "Valides",
+  "Title_onelogin": "Poste",
+  "Title_salesloft": "Poste",
+  "Issue ID_sentry": "ID du problème",
+  "Issue ID_github": "ID de l'issue"
 }

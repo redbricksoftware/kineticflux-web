@@ -11,9 +11,9 @@ export function nameOfStep(nodes: Nodes, id: string, manifests: Manifests): stri
   return [label, displayName, componentId].find((n): n is string => typeof n === 'string' && n !== '') ?? id;
 }
 
-/** What to call the loops of a run: two with the same name also get the start of their id. */
-export function loopNamesOf(nodes: Nodes, loopIds: Iterable<string>, manifests: Manifests): Map<string, string> {
-  const names = [...new Set(loopIds)].map((id) => [id, nameOfStep(nodes, id, manifests)] as const);
+/** What to call several loops or steps of a run: two with the same name also get the start of their id. */
+export function namesOf(nodes: Nodes, ids: Iterable<string>, manifests: Manifests): Map<string, string> {
+  const names = [...new Set(ids)].map((id) => [id, nameOfStep(nodes, id, manifests)] as const);
   const isShared = (name: string) => names.filter(([, n]) => n === name).length > 1;
   return new Map(names.map(([id, name]) => [id, isShared(name) ? `${name} (${id.slice(0, 8)})` : name]));
 }
@@ -30,5 +30,5 @@ export function loopNameOfStep(
   manifests: Manifests,
 ): string | undefined {
   if (!row.loopVertexId || loopIdsOf(results.filter((r) => r.vertexId === row.vertexId)).length < 2) return undefined;
-  return loopNamesOf(nodes, loopIdsOf(results), manifests).get(row.loopVertexId);
+  return namesOf(nodes, loopIdsOf(results), manifests).get(row.loopVertexId);
 }

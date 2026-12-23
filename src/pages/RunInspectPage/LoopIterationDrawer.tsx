@@ -27,6 +27,8 @@ const STATUS_DOT_CLASS: Partial<Record<VertexResultStatusENUM, string>> = {
 export interface LoopIterationDrawerProps {
   loopVertexId: string;
   displayName: string;
+  /** What the canvas calls a step (web-920-04). */
+  nameOf: (vertexId: string) => string;
   /** All vertex results for this run — filtered internally by loopVertexId. */
   vertexResults: FlowRunVertexResultDTO[];
   /**
@@ -44,8 +46,7 @@ type ViewMode = 'single' | 'all';
 
 interface ResultRowProps {
   result: FlowRunVertexResultDTO;
-  /** Otherwise the name of its component. */
-  label?: string;
+  label: string;
   onClick: () => void;
 }
 
@@ -63,7 +64,7 @@ function ResultRow({ result, label, onClick }: ResultRowProps) {
         className={cn('h-2 w-2 shrink-0 rounded-full', dotClass)}
         aria-hidden="true"
       />
-      <span className="flex-1 truncate font-medium text-fg">{label ?? result.componentId}</span>
+      <span className="flex-1 truncate font-medium text-fg">{label}</span>
       {result.durationMs != null && (
         <span className="shrink-0 text-[10px] text-muted-fg">
           {t('inspect.iterationDrawer.durationMs', { ms: result.durationMs })}
@@ -111,6 +112,7 @@ function IterationHeader({ index, total, path = null }: IterationHeaderProps) {
 export function LoopIterationDrawer({
   loopVertexId,
   displayName,
+  nameOf,
   vertexResults,
   onSelectVertex,
   onClose,
@@ -293,6 +295,7 @@ export function LoopIterationDrawer({
                 <ResultRow
                   key={r.flowRunVertexResultId}
                   result={r}
+                  label={nameOf(r.vertexId)}
                   // Emit the ROW's own identity rather than the group heading —
                   // the row knows its exact path, the heading only its index.
                   onClick={() => onSelectVertex(vertexSelectionOf(r))}
@@ -324,6 +327,7 @@ export function LoopIterationDrawer({
                       <ResultRow
                         key={r.flowRunVertexResultId}
                         result={r}
+                        label={nameOf(r.vertexId)}
                         onClick={() => onSelectVertex(vertexSelectionOf(r))}
                       />
                     ))}

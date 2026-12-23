@@ -20,7 +20,7 @@ import { RunInProgressState } from './RunInProgressState';
 import { RunSnapshotToolbar } from './RunSnapshotToolbar';
 import { RunSnapshotInspectorPanel } from './RunSnapshotInspectorPanel';
 import { LoopIterationDrawer } from './LoopIterationDrawer';
-import { loopIdsOf, loopNameOfStep, loopNamesOf, nameOfStep } from './loopNames';
+import { loopIdsOf, loopNameOfStep, namesOf, nameOfStep } from './loopNames';
 import { useRunSnapshot, isTerminalRunStatus, iterationPathOf } from './useRunSnapshot';
 
 const UNSUCCESSFUL: ReadonlySet<RunStatusENUM> = new Set([RunStatusENUM.FAILED, RunStatusENUM.TIMED_OUT]);
@@ -235,8 +235,14 @@ export function RunInspectPage() {
   // A step that failed says why itself, if its result has arrived.
   const failureOfRun = failure && !vertexResults.some((r) => r.vertexId === failure.vertexId && r.error) ? failure : null;
   const inspectingLoopDisplayName = inspectingLoop
-    ? loopNamesOf(flowSnapshot.nodes, loopIdsOf(vertexResults), manifests).get(inspectingLoop) ?? inspectingLoop
+    ? namesOf(flowSnapshot.nodes, loopIdsOf(vertexResults), manifests).get(inspectingLoop) ?? inspectingLoop
     : '';
+
+  const namesInLoop = namesOf(
+    flowSnapshot.nodes,
+    vertexResults.filter((r) => r.loopVertexId === inspectingLoop).map((r) => r.vertexId),
+    manifests,
+  );
 
   return (
     <div className="flex h-full flex-col overflow-hidden">
@@ -346,6 +352,7 @@ export function RunInspectPage() {
           <LoopIterationDrawer
             loopVertexId={inspectingLoop}
             displayName={inspectingLoopDisplayName}
+            nameOf={(id) => namesInLoop.get(id) ?? id}
             vertexResults={vertexResults}
             onSelectVertex={(selection) => {
               setSelectedVertexId(selection.vertexId);
