@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter } from 'react-router';
 import { CostEstimateView } from './CostEstimateModal';
 import * as useEstimateFlowCostModule from '@/api/cost/useEstimateFlowCost';
 import type { FlowGraph } from '@kineticflux/shared-dto/runs/flow.entity';
@@ -8,10 +9,9 @@ import type * as TokenSvcUi from '@kineticflux/token-svc-ui';
 
 type EstimateHookResult = ReturnType<typeof useEstimateFlowCostModule.useEstimateFlowCost>;
 
-vi.mock('@/api/cost/useEstimateFlowCost', () => ({
-  useEstimateFlowCost: vi.fn(() => ({
-    mutate: vi.fn(),
-    data: {
+vi.mock('@/api/cost/useEstimateFlowCost', () => {
+  // One object, as from the real hook.
+  const data = {
       perVertex: [
         {
           vertexId: 'agent',
@@ -28,12 +28,17 @@ vi.mock('@/api/cost/useEstimateFlowCost', () => ({
       ],
       total: { lowUsd: '0.001000', expectedUsd: '0.005000', highUsd: '2.300000' },
       warnings: [],
-    },
+    };
+  return {
+  useEstimateFlowCost: vi.fn(() => ({
+    mutate: vi.fn(),
+    data,
     missingSampleVertexIds: [],
     isPending: false,
     error: undefined,
   })),
-}));
+  };
+});
 
 vi.mock('@kineticflux/token-svc-ui', async (importOriginal) => {
   const actual = await importOriginal<typeof TokenSvcUi>();
@@ -63,7 +68,11 @@ const noopFlow = {
 
 function wrapper({ children }: { children: React.ReactNode }) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return QueryClientProvider({ client: qc, children });
+  return (
+    <MemoryRouter>
+      <QueryClientProvider client={qc}>{children}</QueryClientProvider>
+    </MemoryRouter>
+  );
 }
 
 describe('CostEstimateView', () => {

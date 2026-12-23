@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, act } from '@testing-library/react';
+import { fireEvent, render, screen, act } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ComponentAssistPopover } from '../index';
 import { useComponentAssistStore } from '@/stores/componentAssistStore';
@@ -207,6 +207,27 @@ describe('ComponentAssistPopover', () => {
       document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     });
     expect(useComponentAssistStore.getState().openVertexId).toBeNull();
+  });
+
+  it.each([
+    ['a prompt is being typed', { userPrompt: 'fill' }],
+    ['the model is thinking', { userPrompt: 'fill', streaming: true }],
+    ['a proposal is on the screen', { proposal: { callId: 'c', patch: {}, rationale: '' } }],
+    ['an error is on the screen', { error: { code: 'rate_limited', message: 'x' } }],
+  ])('a press outside keeps it while %s, and the request goes on (web-027-05)', (_name, state) => {
+    const abortController = new AbortController();
+    useComponentAssistStore.setState({ openVertexId: 'v-1', abortController, ...state });
+    render(<ComponentAssistPopover orgId="org-1" flowId="flow-1" onApplyPatch={onApplyPatchMock} />);
+    fireEvent.pointerDown(document.body);
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(abortController.signal.aborted).toBe(false);
+  });
+
+  it('a press outside closes it while there is nothing to lose', () => {
+    useComponentAssistStore.setState({ openVertexId: 'v-1' });
+    render(<ComponentAssistPopover orgId="org-1" flowId="flow-1" onApplyPatch={onApplyPatchMock} />);
+    fireEvent.pointerDown(document.body);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
   it('shows "Thinking…" affordance while streaming with no proposal', () => {

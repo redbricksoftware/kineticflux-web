@@ -1,7 +1,10 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import type { CostEstimateVertexDTO } from '@kineticflux/shared-dto/cost/cost-estimate.dto';
 import type { FlowGraph } from '@kineticflux/shared-dto/runs/flow.entity';
 import { useEstimateFlowCost } from '@/api/cost/useEstimateFlowCost';
+import { useManifests } from '@/hooks/useComponentManifests';
+import type { ComponentCostContractDTO } from '@kineticflux/shared-dto/cost/component-cost-contract.dto';
 import { useFlowSampleSizes } from '@/api/cost/useFlowSampleSizes';
 import { Banner } from '@/components/ui';
 import { CostEstimateForm } from './CostEstimateForm';
@@ -14,10 +17,34 @@ export interface CostEstimateViewProps {
   flowData: FlowGraph;
 }
 
+const NO_VERTICES: CostEstimateVertexDTO[] = [];
+
+/** Whether svc reads a sample size of such a step. It knows the output size of all others. */
+function takesSampleSize(contract: ComponentCostContractDTO | undefined): boolean {
+  if (contract === undefined || contract.kind === 'llmHandle' || contract.kind === 'loop') return false;
+  return contract.kind === 'agent' || contract.kind === 'llmCall' || contract.outputSize.kind === 'unknown';
+}
+
 export function CostEstimateView({ orgId, flowId, flowData }: CostEstimateViewProps) {
   const { t } = useTranslation('common');
   const { data: prefill, isLoading: prefillLoading } = useFlowSampleSizes(orgId, flowId, true);
   const { mutate, data, missingSampleVertexIds, isPending, error } = useEstimateFlowCost();
+  // While another estimate is made, and when it fails, `data` is undefined. The form stays, with what was typed in it.
+  const [lastData, setLastData] = useState(data);
+  if (data !== undefined && data !== lastData) setLastData(data);
+  const [answered, setAnswered] = useState(false);
+  if (!answered && (data !== undefined || error != null)) setAnswered(true);
+  const results = isPending ? lastData : data;
+
+  const manifests = useManifests(orgId);
+  const sampleVertexIds = useMemo(() => {
+    const isMissing = new Set(missingSampleVertexIds);
+    return (flowData.nodes ?? []).flatMap(({ id, data: nodeData }) => {
+      const componentId = (nodeData as { componentId?: unknown } | null)?.componentId;
+      const contract = typeof componentId === 'string' ? manifests.get(componentId)?.costContract : undefined;
+      return isMissing.has(id) || takesSampleSize(contract) ? [id] : [];
+    });
+  }, [flowData, manifests, missingSampleVertexIds]);
 
   // Fire once on mount (after prefill resolves)
   const fired = useRef(false);
@@ -85,21 +112,27 @@ export function CostEstimateView({ orgId, flowId, flowData }: CostEstimateViewPr
         </Banner>
       )}
 
-      {!isPending && data != null && (
-        <>
+      {results != null && (
+        <div aria-busy={isPending}>
           <CostEstimateResults
             orgId={orgId}
-            data={data}
+            data={results}
             prefill={prefill}
             vertexLabelById={vertexLabelById}
           />
-          <CostEstimateForm
-            perVertex={data.perVertex}
-            prefill={prefill}
-            vertexLabelById={vertexLabelById}
-            onSubmit={handleFormSubmit}
-          />
-        </>
+        </div>
+      )}
+      {answered && (
+        <CostEstimateForm
+          perVertex={lastData?.perVertex ?? NO_VERTICES}
+          sampleVertexIds={sampleVertexIds}
+          needsSample={missingSampleVertexIds.length > 0}
+          failed={error != null}
+          busy={isPending}
+          prefill={prefill}
+          vertexLabelById={vertexLabelById}
+          onSubmit={handleFormSubmit}
+        />
       )}
     </div>
   );

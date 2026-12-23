@@ -1,6 +1,6 @@
-import { render, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { renderWithProviders } from '@/test/renderWithProviders';
 import { CostTab } from '../tabs/CostTab';
 
 vi.mock('@/api/cost/useFlowSampleSizes', () => ({
@@ -21,15 +21,12 @@ vi.mock('@kineticflux/token-svc-ui', () => ({
 
 describe('CostTab', () => {
   it('renders the cost view without modal chrome (no close button, no fixed overlay)', () => {
-    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    render(
-      <QueryClientProvider client={qc}>
-        <CostTab
-          orgId="org-1"
-          flowId="flow-1"
-          flowData={{ nodes: [], edges: [], viewport: { x: 0, y: 0, zoom: 1 } }}
-        />
-      </QueryClientProvider>,
+    renderWithProviders(
+      <CostTab
+        orgId="org-1"
+        flowId="flow-1"
+        flowData={{ nodes: [], edges: [], viewport: { x: 0, y: 0, zoom: 1 } }}
+      />,
     );
     expect(screen.queryByLabelText(/^close$/i)).not.toBeInTheDocument();
     expect(screen.queryByRole('dialog', { name: /cost estimate/i })).not.toBeInTheDocument();

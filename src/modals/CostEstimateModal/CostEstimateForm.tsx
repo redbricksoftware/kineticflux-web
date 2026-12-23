@@ -13,14 +13,42 @@ export interface CostEstimateFormSubmitArgs {
 }
 
 export interface CostEstimateFormProps {
+  /** Of the last estimate that succeeded. */
   perVertex: CostEstimateVertexDTO[];
+  /** The steps whose sample size svc reads. */
+  sampleVertexIds: string[];
+  /** svc made no estimate because it needs the sample size of a step. */
+  needsSample?: boolean;
+  /** The last request failed, so that the same may be sent again. */
+  failed?: boolean;
+  busy?: boolean;
   prefill: CostEstimateSampleSizesDTO | undefined;
   vertexLabelById: Record<string, string>;
   onSubmit: (args: CostEstimateFormSubmitArgs) => void;
 }
 
+interface OwnValues {
+  loops: Record<string, number>;
+  agents: Record<string, number>;
+}
+
+/** What svc itself takes for the steps that were not given a value: it answers with a given one as well. */
+function ownValuesOf(before: OwnValues, perVertex: CostEstimateVertexDTO[], given: OwnValues): OwnValues {
+  const loops = { ...before.loops };
+  const agents = { ...before.agents };
+  for (const v of perVertex) {
+    if (v.loopIterationsUsed != null && given.loops[v.vertexId] === undefined) loops[v.vertexId] = v.loopIterationsUsed;
+    if (v.agentExpectedIterations != null && given.agents[v.vertexId] === undefined) agents[v.vertexId] = v.agentExpectedIterations;
+  }
+  return { loops, agents };
+}
+
 export function CostEstimateForm({
   perVertex,
+  sampleVertexIds,
+  needsSample = false,
+  failed = false,
+  busy = false,
   prefill,
   vertexLabelById,
   onSubmit,
@@ -39,21 +67,23 @@ export function CostEstimateForm({
   const [loopRaw, setLoopRaw] = useState<Record<string, string>>({});
   const [agentRaw, setAgentRaw] = useState<Record<string, string>>({});
 
-  const dirty =
-    Object.keys(sampleOverrides).length > 0 ||
-    Object.keys(loopOverrides).length > 0 ||
-    Object.keys(agentOverrides).length > 0;
+  const overrides = { samples: sampleOverrides, loops: loopOverrides, agents: agentOverrides };
+  const [submitted, setSubmitted] = useState<typeof overrides>({ samples: {}, loops: {}, agents: {} });
+  const dirty = JSON.stringify(overrides) !== JSON.stringify(submitted);
 
-  // Vertices that have a sample-size field (all vertices that appear in perVertex
-  // and have an entry in prefill.sampleSizesByVertexId or a llmVendor)
-  const sampleSizeVertices = useMemo(
-    () =>
-      perVertex.filter(
-        (v) =>
-          prefill?.sampleSizesByVertexId[v.vertexId] != null || v.llmVendor != null,
-      ),
-    [perVertex, prefill],
-  );
+  const [seenPerVertex, setSeenPerVertex] = useState(perVertex);
+  const [ownValues, setOwnValues] = useState(() => ownValuesOf({ loops: {}, agents: {} }, perVertex, submitted));
+  if (perVertex !== seenPerVertex) {
+    setSeenPerVertex(perVertex);
+    setOwnValues(ownValuesOf(ownValues, perVertex, submitted));
+  }
+
+  const [open, setOpen] = useState(needsSample);
+  const [seenNeedsSample, setSeenNeedsSample] = useState(needsSample);
+  if (needsSample !== seenNeedsSample) {
+    setSeenNeedsSample(needsSample);
+    if (needsSample) setOpen(true);
+  }
 
   // Loop vertices: those with loopIterationsUsed defined
   const loopVertices = useMemo(
@@ -71,7 +101,7 @@ export function CostEstimateForm({
   );
 
   const totalFieldCount =
-    sampleSizeVertices.length + loopVertices.length + agentVertices.length;
+    sampleVertexIds.length + loopVertices.length + agentVertices.length;
 
   const handleReset = useCallback(() => {
     setSampleOverrides({});
@@ -82,7 +112,8 @@ export function CostEstimateForm({
     setAgentRaw({});
   }, []);
 
-  const handleSubmit = useCallback(() => {
+  const handleSubmit = () => {
+    setSubmitted(overrides);
     const mergedSampleSizes: Record<string, number> = {
       ...(prefill?.sampleSizesByVertexId ?? {}),
       ...sampleOverrides,
@@ -92,7 +123,7 @@ export function CostEstimateForm({
       iterationsByLoopVertexId: loopOverrides,
       expectedIterationsByAgentVertexId: agentOverrides,
     });
-  }, [prefill, sampleOverrides, loopOverrides, agentOverrides, onSubmit]);
+  };
 
   // web-17-F5: onChange echoes the raw string so the user can type intermediate
   // values (empty / partial) without the input snapping back. When the value is
@@ -144,7 +175,7 @@ export function CostEstimateForm({
   }
 
   return (
-    <details className="mt-3">
+    <details className="mt-3" open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
       <summary className="cursor-pointer select-none text-xs text-muted-foreground hover:text-foreground">
         {t('costEstimate.form.adjustInputs')}
         {totalFieldCount > 0 && (
@@ -156,32 +187,32 @@ export function CostEstimateForm({
 
       <div className="mt-3 space-y-4">
         {/* Sample size overrides */}
-        {sampleSizeVertices.length > 0 && (
+        {sampleVertexIds.length > 0 && (
           <div>
             <div className="mb-1 text-[10px] uppercase tracking-wide text-muted-foreground">
               {t('costEstimate.form.sampleSizeChars')}
             </div>
             <div className="space-y-1">
-              {sampleSizeVertices.map((v) => {
-                const prefillValue = prefill?.sampleSizesByVertexId[v.vertexId];
-                const committedValue = sampleOverrides[v.vertexId] ?? prefillValue ?? 0;
-                const displayValue = sampleRaw[v.vertexId] ?? String(committedValue);
+              {sampleVertexIds.map((id) => {
+                const prefillValue = prefill?.sampleSizesByVertexId[id];
+                // Empty when nobody knows it: a 0 would look like a size.
+                const displayValue = sampleRaw[id] ?? String(sampleOverrides[id] ?? prefillValue ?? '');
                 return (
-                  <div key={v.vertexId} className="flex items-center gap-2">
+                  <div key={id} className="flex items-center gap-2">
                     <label
-                      htmlFor={`sample-${v.vertexId}`}
+                      htmlFor={`sample-${id}`}
                       className="min-w-0 flex-1 truncate text-sm"
                     >
-                      {vertexLabelById[v.vertexId] ?? v.componentName}
+                      {vertexLabelById[id] ?? id}
                     </label>
                     <div className="flex flex-col items-end">
                       <Input
-                        id={`sample-${v.vertexId}`}
+                        id={`sample-${id}`}
                         type="number"
                         min={0}
                         value={displayValue}
-                        onChange={(e) => handleSampleChange(v.vertexId, e.target.value)}
-                        onBlur={() => handleSampleBlur(v.vertexId)}
+                        onChange={(e) => handleSampleChange(id, e.target.value)}
+                        onBlur={() => handleSampleBlur(id)}
                         className="w-24 text-right"
                         aria-label={t('costEstimate.form.sampleSizeChars')}
                       />
@@ -208,6 +239,7 @@ export function CostEstimateForm({
               {loopVertices.map((v) => {
                 const prefillCount =
                   prefill?.sampleArrayLengthsByLoopVertexId?.[v.vertexId] ??
+                  ownValues.loops[v.vertexId] ??
                   v.loopIterationsUsed ??
                   1;
                 const committedLoop = loopOverrides[v.vertexId] ?? prefillCount;
@@ -253,7 +285,7 @@ export function CostEstimateForm({
             </div>
             <div className="space-y-1">
               {agentVertices.map((v) => {
-                const prefillIterations = v.agentExpectedIterations ?? 1;
+                const prefillIterations = ownValues.agents[v.vertexId] ?? v.agentExpectedIterations ?? 1;
                 const committedAgent = agentOverrides[v.vertexId] ?? prefillIterations;
                 const displayAgent = agentRaw[v.vertexId] ?? String(committedAgent);
                 const maxIterations = v.agentMaxIterations;
@@ -284,7 +316,7 @@ export function CostEstimateForm({
                       {v.agentExpectedIterations != null && (
                         <span className="text-[10px] text-muted-foreground">
                           {t('costEstimate.form.prefillHint', {
-                            value: v.agentExpectedIterations,
+                            value: prefillIterations,
                           })}
                         </span>
                       )}
@@ -301,7 +333,7 @@ export function CostEstimateForm({
           <CancelButton type="button" onClick={handleReset}>
             {t('costEstimate.form.reset')}
           </CancelButton>
-          <PrimaryButton type="button" onClick={handleSubmit} disabled={!dirty}>
+          <PrimaryButton type="button" onClick={handleSubmit} disabled={busy || !(dirty || (failed && !needsSample))}>
             {t('costEstimate.form.reestimate')}
           </PrimaryButton>
         </div>

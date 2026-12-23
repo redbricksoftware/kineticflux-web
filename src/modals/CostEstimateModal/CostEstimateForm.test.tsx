@@ -81,6 +81,7 @@ describe('CostEstimateForm', () => {
     render(
       <CostEstimateForm
         perVertex={perVertex}
+        sampleVertexIds={['vertex1', 'agent1']}
         prefill={prefill}
         vertexLabelById={vertexLabelById}
         onSubmit={onSubmit}
@@ -100,6 +101,7 @@ describe('CostEstimateForm', () => {
     render(
       <CostEstimateForm
         perVertex={perVertex}
+        sampleVertexIds={['vertex1', 'agent1']}
         prefill={prefill}
         vertexLabelById={vertexLabelById}
         onSubmit={onSubmit}
@@ -118,6 +120,7 @@ describe('CostEstimateForm', () => {
     render(
       <CostEstimateForm
         perVertex={perVertex}
+        sampleVertexIds={['vertex1', 'agent1']}
         prefill={prefill}
         vertexLabelById={vertexLabelById}
         onSubmit={onSubmit}
@@ -140,6 +143,7 @@ describe('CostEstimateForm', () => {
     render(
       <CostEstimateForm
         perVertex={perVertex}
+        sampleVertexIds={['vertex1', 'agent1']}
         prefill={prefill}
         vertexLabelById={vertexLabelById}
         onSubmit={onSubmit}
@@ -168,6 +172,7 @@ describe('CostEstimateForm', () => {
     render(
       <CostEstimateForm
         perVertex={perVertex}
+        sampleVertexIds={['vertex1', 'agent1']}
         prefill={prefill}
         vertexLabelById={vertexLabelById}
         onSubmit={onSubmit}

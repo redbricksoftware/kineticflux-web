@@ -96,9 +96,10 @@ export function ComponentAssistPopover({
     return () => document.removeEventListener('keydown', onKeyDown);
   }, [closeWithFocusRestore]);
 
-  // Close on outside-click — only when the popover is open.
+  // Close on outside-click, unless something would be lost with it: the canvas can be moved and other steps
+  // looked at meanwhile, and the Assist button of another step asks first (web-027-05).
   useEffect(() => {
-    if (!openVertexId) return;
+    if (!openVertexId || streaming || proposal || error || userPrompt.trim()) return;
     const onPointerDown = (e: PointerEvent) => {
       if (popoverRef.current && !popoverRef.current.contains(e.target as Node)) {
         closeWithFocusRestore();
@@ -107,7 +108,7 @@ export function ComponentAssistPopover({
     // Use capture phase so canvas drag handlers don't intercept first.
     document.addEventListener('pointerdown', onPointerDown, true);
     return () => document.removeEventListener('pointerdown', onPointerDown, true);
-  }, [openVertexId, closeWithFocusRestore]);
+  }, [openVertexId, streaming, proposal, error, userPrompt, closeWithFocusRestore]);
 
   if (!openVertexId) return null;
 
