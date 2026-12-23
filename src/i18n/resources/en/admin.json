@@ -627,6 +627,7 @@
       "drift": "Drift detected and repaired."
     },
     "dependents": {
+      "checkFailed": "We could not check whether flows still use this. If a published flow does, it will not be deleted.",
       "blocked": "Cannot delete — {{count}} flow(s) still depend on this. Remove the references or use the admin force-delete.",
       "blockedTitle": "Cannot delete",
       "forceTitle": "Force delete {{name}}?",

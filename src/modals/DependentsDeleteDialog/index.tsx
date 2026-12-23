@@ -2,9 +2,12 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { AlertTriangle, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import type { UseQueryResult } from '@tanstack/react-query';
 import type { DependentFlowDTO } from '@/api/dependency-graph';
 import {
+  Banner,
   FormDialog,
+  SecondaryButton,
   CancelButton,
   DeleteButton,
   Input,
@@ -20,8 +23,7 @@ import {
 export interface DependentsDeleteDialogProps {
   open: boolean;
   onClose: () => void;
-  isLoading: boolean;
-  dependents: DependentFlowDTO[];
+  dependents: Pick<UseQueryResult<DependentFlowDTO[]>, 'data' | 'isLoading' | 'isFetching' | 'isError' | 'refetch'>;
   canAdmin: boolean;
   targetName: string;
   /** e.g. t('settings:secrets.delete.title') / t('settings:connectors.delete.title') */
@@ -36,8 +38,7 @@ export interface DependentsDeleteDialogProps {
 export function DependentsDeleteDialog({
   open,
   onClose,
-  isLoading,
-  dependents,
+  dependents: query,
   canAdmin,
   targetName,
   deleteTitle,
@@ -49,6 +50,7 @@ export function DependentsDeleteDialog({
   const { t } = useTranslation(['admin', 'common']);
   const [typedName, setTypedName] = useState('');
 
+  const dependents = query.data ?? [];
   const hasDependents = dependents.length > 0;
 
   function handleClose() {
@@ -58,7 +60,7 @@ export function DependentsDeleteDialog({
 
   // ── Loading state ────────────────────────────────────────────────────────────
 
-  if (isLoading) {
+  if (query.isLoading) {
     return (
       <FormDialog open={open} onClose={handleClose} title={deleteTitle} footer={null}>
         <div className="flex items-center justify-center py-6" aria-label={t('common:status.loading')}>
@@ -94,7 +96,18 @@ export function DependentsDeleteDialog({
         }
         size="md"
       >
-        <div />
+        {query.isError && query.data === undefined ? (
+          <Banner intent="warning" role="alert">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <span>{t('admin:dependencyGraph.dependents.checkFailed')}</span>
+              <SecondaryButton type="button" disabled={query.isFetching} onClick={() => void query.refetch()}>
+                {t('common:actions.retry')}
+              </SecondaryButton>
+            </div>
+          </Banner>
+        ) : (
+          <div />
+        )}
       </FormDialog>
     );
   }

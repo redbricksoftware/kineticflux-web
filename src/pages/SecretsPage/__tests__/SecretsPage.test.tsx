@@ -191,4 +191,58 @@ describe('SecretsPage — WEB-BUG-023 secret VALUE byte-exactness', () => {
     // The name label IS trimmed — it's not a credential.
     expect(body.name).toBe('DB_PASSWORD');
   });
+
+  const openDialog = async () => {
+    renderWithClient(<SecretsPage />);
+    fireEvent.click(await screen.findByRole('button', { name: /new secret/i }));
+    fireEvent.change(await screen.findByLabelText(/name/i), { target: { value: 'KEY' } });
+    return screen.getByLabelText<HTMLInputElement>(/value/i);
+  };
+  const paste = (field: HTMLElement, text: string) => fireEvent.paste(field, { clipboardData: { getData: () => text } });
+  const saved = async () => {
+    fireEvent.click(screen.getByRole('button', { name: /save/i }));
+    await waitFor(() => expect(mockCreateSecretRef).toHaveBeenCalled());
+    return (mockCreateSecretRef.mock.calls[0] as [string, { value: string }])[1].value;
+  };
+
+  it('keeps the line breaks of a pasted key, and shows none of it (web-056-02)', async () => {
+    const PEM = '-----BEGIN PRIVATE KEY-----\r\nMIIE\n-----END PRIVATE KEY-----\n';
+    paste(await openDialog(), PEM);
+
+    const field = screen.getByLabelText(/value/i);
+    expect(field.tagName).toBe('TEXTAREA');
+    expect(field).toHaveFocus();
+    expect(field.parentElement!.className).toContain('[-webkit-text-security:disc]');
+    expect(await saved()).toBe(PEM);
+  });
+
+  it('puts the pasted lines where the cursor is', async () => {
+    const field = await openDialog();
+    fireEvent.change(field, { target: { value: 'ab' } });
+    field.setSelectionRange(1, 2);
+    paste(field, '1\n2');
+
+    expect(await saved()).toBe('a1\n2');
+  });
+
+  it('leaves a single line to the browser, also with a line break at its end', async () => {
+    const field = await openDialog();
+
+    expect(paste(field, 'token\n')).toBe(true);
+    expect(screen.getByLabelText(/value/i)).toBe(field);
+  });
+});
+
+describe('SecretsPage — the list could not be loaded (web-056-03)', () => {
+  it('says so with a retry, and not that there are no secrets', async () => {
+    mockUseActiveOrgId.mockReturnValue('org-abc');
+    mockListSecretRefs.mockReset();
+    mockListSecretRefs.mockRejectedValueOnce(new Error('500')).mockResolvedValueOnce([]);
+    renderWithClient(<SecretsPage />);
+
+    const retry = await screen.findByRole('button', { name: 'Retry' });
+    expect(screen.queryByText(/create a secret to use it/i)).not.toBeInTheDocument();
+    fireEvent.click(retry);
+    expect(await screen.findByText(/create a secret to use it/i)).toBeInTheDocument();
+  });
 });

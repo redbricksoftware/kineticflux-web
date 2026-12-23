@@ -626,6 +626,7 @@
       "drift": "Deriva detectada y corregida."
     },
     "dependents": {
+      "checkFailed": "No pudimos comprobar si algún flujo todavía usa esto. Si lo usa un flujo publicado, no se eliminará.",
       "blocked": "No se puede eliminar — {{count}} flujo(s) todavía dependen de esto. Elimina las referencias o usa la eliminación forzada del administrador.",
       "blockedTitle": "No se puede eliminar",
       "forceTitle": "¿Forzar eliminación de {{name}}?",

@@ -3,17 +3,21 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import type { DependentFlowDTO } from '@/api/dependency-graph';
 import type { PermissionENUM } from '@kineticflux/shared-dto/enums/permission.enum';
+import { makeAxiosError } from '@/test/makeAxiosError';
 import { DeleteConnectorInstanceModal } from './index';
 
 // ── Module mocks ──────────────────────────────────────────────────────────────
 
-let mockDependents: DependentFlowDTO[] = [];
+let mockDependents: DependentFlowDTO[] | undefined = [];
+const mockRefetch = vi.fn();
 let mockIsLoading = false;
 
 vi.mock('@/api/dependency-graph/useDependents', () => ({
   useConnectorInstanceDependents: () => ({
     data: mockDependents,
     isLoading: mockIsLoading,
+    isError: !mockIsLoading && mockDependents === undefined,
+    refetch: mockRefetch,
   }),
 }));
 
@@ -215,6 +219,27 @@ describe('DeleteConnectorInstanceModal', () => {
         { connectorInstanceId: INSTANCE.connectorInstanceId, force: true },
         expect.any(Object),
       );
+    });
+  });
+
+  describe('the check for flows failed (web-028-06)', () => {
+    it('says so and offers to check again, instead of implying that there are none', () => {
+      mockDependents = undefined;
+      renderModal();
+
+      expect(screen.getByRole('alert')).toHaveTextContent(/could not check/i);
+      fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+      expect(mockRefetch).toHaveBeenCalledTimes(1);
+    });
+
+    it('shows no alert for a refusal that names the flows: the dialog lists them', () => {
+      mockDependents = [];
+      renderModal();
+      fireEvent.click(screen.getByRole('button', { name: /^delete$/i }));
+      const [, callbacks] = mockMutate.mock.calls[0] as [unknown, { onError: (e: unknown) => void }];
+      callbacks.onError(makeAxiosError(409, { code: 'DEPENDENT_FLOWS_EXIST', dependentFlows: [makeDependent()] }));
+
+      expect(mockPush).not.toHaveBeenCalled();
     });
   });
 

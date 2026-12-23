@@ -4,6 +4,7 @@ import { useAuthStore } from '@/auth/authStore';
 import { useAlertStore } from '@/stores/alertStore';
 import { useSecretRefDependents } from '@/api/dependency-graph/useDependents';
 import { useDeleteSecretRef } from '@/api/secret-refs/useSecretRefs';
+import { dependentFlowsOf } from '@/api/dependency-graph/dependentFlowsOf';
 import { messageFor } from '@/lib/httpError';
 import { DependentsDeleteDialog } from '@/modals/DependentsDeleteDialog';
 
@@ -25,7 +26,7 @@ export function DeleteSecretRefModal({ open, onClose, orgId, target }: Props) {
   const canAdmin = hasPermission(orgId, PermissionENUM.ORG_DEPENDENCY_GRAPH_ADMIN);
   const pushAlert = useAlertStore((s) => s.push);
 
-  const { data: dependents, isLoading } = useSecretRefDependents(orgId, target.secretRefId);
+  const dependents = useSecretRefDependents(orgId, target.secretRefId);
   const deleteMutation = useDeleteSecretRef(orgId);
 
   function onStandardDelete() {
@@ -37,6 +38,7 @@ export function DeleteSecretRefModal({ open, onClose, orgId, target }: Props) {
           onClose();
         },
         onError: (e) => {
+          if (dependentFlowsOf(e)) return; // the dialog shows them now
           pushAlert({ variant: 'error', title: messageFor(e, t) });
         },
       },
@@ -62,8 +64,7 @@ export function DeleteSecretRefModal({ open, onClose, orgId, target }: Props) {
     <DependentsDeleteDialog
       open={open}
       onClose={onClose}
-      isLoading={isLoading}
-      dependents={dependents ?? []}
+      dependents={dependents}
       canAdmin={canAdmin}
       targetName={target.name}
       deleteTitle={t('settings:secrets.delete.title')}

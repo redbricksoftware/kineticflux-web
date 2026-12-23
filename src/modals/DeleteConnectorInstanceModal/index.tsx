@@ -4,6 +4,7 @@ import { useAuthStore } from '@/auth/authStore';
 import { useAlertStore } from '@/stores/alertStore';
 import { useConnectorInstanceDependents } from '@/api/dependency-graph/useDependents';
 import { useDeleteConnectorInstance } from '@/api/connectors/useDeleteConnectorInstance';
+import { dependentFlowsOf } from '@/api/dependency-graph/dependentFlowsOf';
 import { messageFor } from '@/lib/httpError';
 import { DependentsDeleteDialog } from '@/modals/DependentsDeleteDialog';
 
@@ -25,7 +26,7 @@ export function DeleteConnectorInstanceModal({ open, onClose, orgId, instance }:
   const canAdmin = hasPermission(orgId, PermissionENUM.ORG_DEPENDENCY_GRAPH_ADMIN);
   const pushAlert = useAlertStore((s) => s.push);
 
-  const { data: dependents, isLoading } = useConnectorInstanceDependents(orgId, instance.connectorInstanceId);
+  const dependents = useConnectorInstanceDependents(orgId, instance.connectorInstanceId);
   const deleteMutation = useDeleteConnectorInstance(orgId);
 
   function onStandardDelete() {
@@ -37,6 +38,7 @@ export function DeleteConnectorInstanceModal({ open, onClose, orgId, instance }:
           onClose();
         },
         onError: (e) => {
+          if (dependentFlowsOf(e)) return; // the dialog shows them now
           pushAlert({ variant: 'error', title: messageFor(e, t) });
         },
       },
@@ -62,8 +64,7 @@ export function DeleteConnectorInstanceModal({ open, onClose, orgId, instance }:
     <DependentsDeleteDialog
       open={open}
       onClose={onClose}
-      isLoading={isLoading}
-      dependents={dependents ?? []}
+      dependents={dependents}
       canAdmin={canAdmin}
       targetName={instance.name}
       deleteTitle={t('settings:connectors.delete.title')}

@@ -17,7 +17,10 @@ import {
   Field,
   Label,
   Input,
+  LoadFailed,
+  RefreshFailed,
   Select,
+  Textarea,
 } from '@/components/ui';
 
 const KIND_TRANSLATION_KEYS: Record<SecretKindENUM, string> = {
@@ -39,6 +42,8 @@ function AddSecretModal({ open, orgId, onClose }: AddSecretModalProps) {
   const { t } = useTranslation(['settings', 'common']);
   const [name, setName] = useState('');
   const [value, setValue] = useState('');
+  // A password field is one line: the browser would drop the line breaks of a key.
+  const [multiline, setMultiline] = useState(false);
   const [kind, setKind] = useState<SecretKindENUM>(SecretKindENUM.API_KEY);
   const [error, setError] = useState('');
 
@@ -47,9 +52,19 @@ function AddSecretModal({ open, orgId, onClose }: AddSecretModalProps) {
   function handleClose() {
     setName('');
     setValue('');
+    setMultiline(false);
     setKind(SecretKindENUM.API_KEY);
     setError('');
     onClose();
+  }
+
+  function handlePaste(e: React.ClipboardEvent<HTMLInputElement>) {
+    const text = e.clipboardData.getData('text');
+    if (!/[\r\n]/.test(text.trim())) return;
+    e.preventDefault();
+    const { selectionStart, selectionEnd } = e.currentTarget;
+    setValue(value.slice(0, selectionStart ?? value.length) + text + value.slice(selectionEnd ?? value.length));
+    setMultiline(true);
   }
 
   async function handleSubmit(e: React.FormEvent) {
@@ -114,15 +129,31 @@ function AddSecretModal({ open, orgId, onClose }: AddSecretModalProps) {
         </Field>
         <Field>
           <Label htmlFor="secret-value">{t('settings:secrets.create.valueLabel')}</Label>
-          <Input
-            id="secret-value"
-            type="password"
-            placeholder={t('settings:secrets.create.valuePlaceholder')}
-            value={value}
-            onChange={(e) => setValue(e.target.value)}
-            autoComplete="new-password"
-            spellCheck={false}
-          />
+          {multiline ? (
+            <Textarea
+              id="secret-value"
+              value={value}
+              onChange={(e) => setValue(e.target.value)}
+              rows={6}
+              autoFocus
+              autoComplete="off"
+              autoCapitalize="off"
+              autoCorrect="off"
+              spellCheck={false}
+              className="[&_textarea]:font-mono [&_textarea]:[-webkit-text-security:disc]"
+            />
+          ) : (
+            <Input
+              id="secret-value"
+              type="password"
+              placeholder={t('settings:secrets.create.valuePlaceholder')}
+              value={value}
+              onChange={(e) => setValue(e.target.value)}
+              onPaste={handlePaste}
+              autoComplete="new-password"
+              spellCheck={false}
+            />
+          )}
         </Field>
         {error && <p className="text-sm text-destructive">{error}</p>}
       </form>
@@ -137,7 +168,8 @@ export function SecretsPage() {
   // Secrets are org-scoped — block creation rather than silently no-oping
   // on an empty orgId. Mirrors the FlowsListPage pattern.
   const hasOrg = orgId.length > 0;
-  const { data: secrets, isLoading } = useSecretRefs(orgId);
+  const query = useSecretRefs(orgId);
+  const { data: secrets, isLoading } = query;
 
   const [addOpen, setAddOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<{ secretRefId: string; name: string } | null>(null);
@@ -166,7 +198,10 @@ export function SecretsPage() {
         <p className="text-sm text-muted-foreground mt-6">{t('common:status.loading')}</p>
       )}
 
-      {!isLoading && (!secrets || secrets.length === 0) && (
+      {query.isError && !secrets && <LoadFailed query={query} />}
+      <RefreshFailed query={query} />
+
+      {secrets?.length === 0 && (
         <div className="mt-12 flex flex-col items-center gap-3 text-muted-foreground">
           <p className="text-sm">{t('settings:secrets.list.empty.description')}</p>
         </div>

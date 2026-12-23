@@ -1,4 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { dependentFlowsOf } from '@/api/dependency-graph/dependentFlowsOf';
+import { secretRefDependentsQueryKey } from '@/api/dependency-graph/useDependents';
 import { shownByCaller } from '@/api/shownByCaller';
 import type { SecretKindENUM } from '@kineticflux/shared-dto/enums/index';
 import { createSecretRef, deleteSecretRef, listSecretRefs } from '@/api/secret-refs';
@@ -36,7 +38,12 @@ export function useDeleteSecretRef(orgId: string) {
   return useMutation({
     onError: shownByCaller,
     mutationFn: ({ secretRefId, force }: DeleteSecretRefVars) =>
-      deleteSecretRef(orgId, secretRefId, { force }),
+      deleteSecretRef(orgId, secretRefId, { force }).catch((err: unknown) => {
+        // The dialog that asked shows them then, instead of the plain delete again.
+        const dependents = dependentFlowsOf(err);
+        if (dependents) qc.setQueryData(secretRefDependentsQueryKey(orgId, secretRefId), dependents);
+        throw err;
+      }),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['secretRefs', orgId] });
     },

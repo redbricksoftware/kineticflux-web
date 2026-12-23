@@ -627,6 +627,7 @@
       "drift": "Dérive détectée et corrigée."
     },
     "dependents": {
+      "checkFailed": "Nous n'avons pas pu vérifier si des flows l'utilisent encore. Si un flow publié l'utilise, il ne sera pas supprimé.",
       "blocked": "Suppression impossible — {{count}} flow(s) dépendent encore de ceci. Supprimez les références ou utilisez la suppression forcée de l'administrateur.",
       "blockedTitle": "Suppression impossible",
       "forceTitle": "Forcer la suppression de {{name}} ?",
