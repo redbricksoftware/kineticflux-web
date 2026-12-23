@@ -31,7 +31,7 @@ export interface CanvasRunControls {
 const noopAsync = async (): Promise<boolean> => true;
 const noop = (): void => {};
 
-export const CanvasRunControlsContext = createContext<CanvasRunControls>({
+export const NO_RUN_CONTROLS: CanvasRunControls = {
   flowId: null,
   activeFlowRunId: null,
   canExecute: false,
@@ -39,7 +39,9 @@ export const CanvasRunControlsContext = createContext<CanvasRunControls>({
   ensureSaved: noopAsync,
   onRunStarted: noop,
   onNodeInputChange: noop,
-});
+};
+
+export const CanvasRunControlsContext = createContext<CanvasRunControls>(NO_RUN_CONTROLS);
 
 export function CanvasRunControlsProvider({
   value,

@@ -1,9 +1,12 @@
-import { type MouseEvent, useState, useEffect } from 'react';
+import { type MouseEvent, type SyntheticEvent, useRef, useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { Sparkles } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useComponentAssistStore } from '@/stores/componentAssistStore';
 import { useAssistAvailability } from '@/hooks/useAssistAvailability';
 import { useActiveOrgId } from '@/auth/useActiveOrgId';
+
+const CONFIRM_WIDTH_PX = 208;
 
 interface Props {
   vertexId: string;
@@ -20,9 +23,10 @@ interface Props {
  * Default (`undefined` / `true`) defers to availability.
  *
  * Single-instance discipline — only one popover is ever open. If a different
- * vertex's popover is open, an inline confirm renders above the button instead
- * of using native window.confirm (which is jarring in a flow editor). The
- * confirm auto-dismisses after 4 seconds or on click-outside.
+ * vertex's popover is open, a small confirm appears below the button instead
+ * of using native window.confirm (which is jarring in a flow editor). It is a
+ * portal, because the node card cuts off what sticks out of it. The confirm
+ * auto-dismisses after 4 seconds.
  *
  * `stopPropagation` keeps the click from selecting/dragging the xyflow node.
  *
@@ -36,16 +40,18 @@ export function AssistVertexButton({ vertexId, assistEnabled }: Props) {
   const { t } = useTranslation('canvas');
   const openVertexId = useComponentAssistStore((s) => s.openVertexId);
   const open = useComponentAssistStore((s) => s.open);
-  const [confirmPending, setConfirmPending] = useState(false);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  /** Where the confirm is on the screen; null while there is none. */
+  const [confirmAt, setConfirmAt] = useState<{ top: number; left: number } | null>(null);
   const orgId = useActiveOrgId();
   const { available } = useAssistAvailability(orgId ?? undefined, 'org');
 
   // Auto-dismiss confirm after 4 seconds.
   useEffect(() => {
-    if (!confirmPending) return;
-    const t = setTimeout(() => setConfirmPending(false), 4000);
+    if (!confirmAt) return;
+    const t = setTimeout(() => setConfirmAt(null), 4000);
     return () => clearTimeout(t);
-  }, [confirmPending]);
+  }, [confirmAt]);
 
   if (assistEnabled === false) return null;
   if (!available) return null;
@@ -55,7 +61,8 @@ export function AssistVertexButton({ vertexId, assistEnabled }: Props) {
   const onClick = (e: MouseEvent<HTMLButtonElement>) => {
     e.stopPropagation();
     if (openVertexId && openVertexId !== vertexId) {
-      setConfirmPending(true);
+      const button = e.currentTarget.getBoundingClientRect();
+      setConfirmAt({ top: button.bottom + 4, left: Math.max(8, button.right - CONFIRM_WIDTH_PX) });
       return;
     }
     open(vertexId);
@@ -63,20 +70,29 @@ export function AssistVertexButton({ vertexId, assistEnabled }: Props) {
 
   const onConfirmYes = (e: MouseEvent<HTMLButtonElement>) => {
     e.stopPropagation();
-    setConfirmPending(false);
+    setConfirmAt(null);
     open(vertexId);
   };
 
   const onConfirmCancel = (e: MouseEvent<HTMLButtonElement>) => {
     e.stopPropagation();
-    setConfirmPending(false);
+    setConfirmAt(null);
+    buttonRef.current?.focus();
   };
+
+  // React hands the events of a portal on to the node, which would be selected.
+  const keep = (e: SyntheticEvent) => e.stopPropagation();
 
   return (
     <div className="relative inline-flex flex-col items-end">
-      {confirmPending && (
+      {confirmAt && createPortal(
         <div
-          className="absolute bottom-full mb-1 right-0 z-50 w-52 rounded border border-border bg-card-bg text-fg p-2 shadow-md text-xs"
+          role="alertdialog"
+          aria-label={t('node.assist.confirmClose')}
+          className="fixed z-50 rounded border border-border bg-card-bg text-fg p-2 shadow-md text-xs"
+          style={{ ...confirmAt, width: CONFIRM_WIDTH_PX }}
+          onClick={keep}
+          onKeyDown={keep}
           data-testid="assist-vertex-confirm"
         >
           <p className="mb-1.5 leading-snug">
@@ -85,6 +101,7 @@ export function AssistVertexButton({ vertexId, assistEnabled }: Props) {
           <div className="flex justify-end gap-1.5">
             <button
               type="button"
+              autoFocus
               onClick={onConfirmCancel}
               className="rounded border border-border px-2 py-0.5 hover:bg-muted"
             >
@@ -99,9 +116,11 @@ export function AssistVertexButton({ vertexId, assistEnabled }: Props) {
               {t('node.assist.confirmYes')}
             </button>
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
       <button
+        ref={buttonRef}
         type="button"
         onClick={onClick}
         title={t('node.assist.title')}

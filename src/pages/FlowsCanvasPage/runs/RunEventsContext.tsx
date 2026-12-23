@@ -32,7 +32,7 @@ export interface RunLogsState {
   logs: LogEntry[];
 }
 
-const EMPTY_NODE_STATUS: RunNodeStatusState = {
+export const NO_NODE_STATUS: RunNodeStatusState = {
   runStatus: 'idle',
   vertexStatus: new Map(),
   vertexErrors: new Map(),
@@ -43,7 +43,7 @@ const EMPTY_NODE_STATUS: RunNodeStatusState = {
 
 const EMPTY_LOGS: RunLogsState = { logs: [] };
 
-export const RunNodeStatusContext = createContext<RunNodeStatusState>(EMPTY_NODE_STATUS);
+export const RunNodeStatusContext = createContext<RunNodeStatusState>(NO_NODE_STATUS);
 export const RunLogsContext = createContext<RunLogsState>(EMPTY_LOGS);
 
 interface ProviderProps {

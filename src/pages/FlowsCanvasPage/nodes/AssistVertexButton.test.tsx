@@ -78,4 +78,18 @@ describe('AssistVertexButton', () => {
     expect(screen.queryByTestId('assist-vertex-confirm')).not.toBeInTheDocument();
     expect(useComponentAssistStore.getState().openVertexId).toBe('v-1');
   });
+
+  it('asks outside of the node card, which cuts off what sticks out of it, and does not select the node (web-042-06)', async () => {
+    resetStore('v-2');
+    const onNodeClick = vi.fn();
+    const { container } = render(<div onClick={onNodeClick}><AssistVertexButton vertexId="v-1" assistEnabled={true} /></div>);
+    await userEvent.click(screen.getByTestId('assist-vertex-button'));
+    const confirm = screen.getByRole('alertdialog');
+    expect(container).not.toContainElement(confirm);
+    expect(screen.getByRole('button', { name: /cancel/i })).toHaveFocus();
+    await userEvent.click(confirm);
+    expect(onNodeClick).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole('button', { name: /cancel/i }));
+    expect(screen.getByTestId('assist-vertex-button')).toHaveFocus();
+  });
 });

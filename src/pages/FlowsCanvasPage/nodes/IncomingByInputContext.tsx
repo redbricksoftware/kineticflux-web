@@ -1,5 +1,5 @@
 /* eslint-disable react-refresh/only-export-components -- context + hook co-locate per React context pattern */
-import { createContext, useContext, useMemo, type ReactNode } from 'react';
+import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
 import type { ComponentManifestDTO } from '@kineticflux/shared-dto/components/component.dto';
 import type { ComponentNodeData } from '@kineticflux/shared-dto/components/component-node.dto';
 
@@ -16,8 +16,14 @@ export type IncomingByInputMap = ReadonlyMap<string, ReadonlyMap<string, Incomin
 
 const IncomingByInputContext = createContext<IncomingByInputMap>(new Map());
 
+type NodeLike = { id: string; data: unknown };
+
+/** True when the nodes differ at most in place, size or selection. */
+const sameData = (a: ReadonlyArray<NodeLike>, b: ReadonlyArray<NodeLike>): boolean =>
+  a.length === b.length && a.every((n, i) => n.id === b[i]?.id && n.data === b[i]?.data);
+
 interface ProviderProps {
-  nodes: ReadonlyArray<{ id: string; data: unknown }>;
+  nodes: ReadonlyArray<NodeLike>;
   edges: ReadonlyArray<{ source: string; target: string; sourceHandle?: string | null; targetHandle?: string | null }>;
   manifests: ReadonlyMap<string, ComponentManifestDTO>;
   children: ReactNode;
@@ -30,7 +36,12 @@ interface ProviderProps {
  * This replaces the O(E×N) per-node per-render computation that previously lived
  * inside ComponentNode's useMemo (finding WC-7).
  */
-export function IncomingByInputProvider({ nodes, edges, manifests, children }: ProviderProps) {
+export function IncomingByInputProvider({ nodes: currentNodes, edges, manifests, children }: ProviderProps) {
+  // A drag makes a new array of nodes at every frame. Every node card reads this context, so
+  // the value changes only with what is in the nodes: a card also reads the other nodes' data then.
+  const [nodes, setNodes] = useState(currentNodes);
+  if (nodes !== currentNodes && !sameData(nodes, currentNodes)) setNodes(currentNodes);
+
   const value = useMemo<IncomingByInputMap>(() => {
     // Build a nodeId → ComponentNodeData lookup once.
     const nodeById = new Map<string, unknown>();

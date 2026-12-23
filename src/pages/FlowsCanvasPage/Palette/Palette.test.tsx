@@ -6,6 +6,9 @@ import type { Node } from '@xyflow/react';
 import type { ComponentManifestDTO } from '@kineticflux/shared-dto/components/component.dto';
 import { ComponentCategoryENUM, ComponentKindENUM, InputTypeENUM } from '@kineticflux/shared-dto/enums/index';
 import { Palette } from './Palette';
+import * as compatibility from './compatibility';
+
+vi.mock('./compatibility', { spy: true });
 
 const apiManifest: ComponentManifestDTO = {
   componentId: 'api', vendor: 'core', name: 'api', displayName: 'API',
@@ -141,5 +144,27 @@ describe('Palette compatibility filter', () => {
     expect(screen.queryByText(/compatible with selection/i)).not.toBeInTheDocument();
     rerender(<Palette selectedNodes={[selectedNode('n2', 'api')]} />);
     expect(screen.getByText(/compatible with selection/i)).toBeInTheDocument();
+  });
+
+  it('keeps "Show all" when a node changes while the selection stays (web-045-01)', async () => {
+    const { rerender } = render(<Palette selectedNodes={[selectedNode('n1', 'api')]} />, { wrapper });
+    await openDrawerViaConnectors();
+    await screen.findByText(/compatible with selection/i);
+    fireEvent.click(screen.getByRole('button', { name: /show all/i }));
+    rerender(<Palette selectedNodes={[{ ...selectedNode('n1', 'api'), position: { x: 9, y: 9 } }]} />);
+    expect(screen.queryByText(/compatible with selection/i)).not.toBeInTheDocument();
+  });
+
+  it('does not work out what fits while it is closed or a node is dragged', async () => {
+    const compute = vi.mocked(compatibility.computeCompatibleComponentIds);
+    compute.mockClear();
+    const { rerender } = render(<Palette selectedNodes={[selectedNode('n1', 'api')]} />, { wrapper });
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Connectors' })).not.toHaveAttribute('aria-disabled'));
+    expect(compute).not.toHaveBeenCalled();
+    await openDrawerViaConnectors();
+    const before = compute.mock.calls.length;
+    expect(before).toBeGreaterThan(0);
+    rerender(<Palette selectedNodes={[{ ...selectedNode('n1', 'api'), position: { x: 9, y: 9 } }]} />);
+    expect(compute).toHaveBeenCalledTimes(before);
   });
 });

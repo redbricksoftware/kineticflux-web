@@ -19,7 +19,13 @@ import { isAxiosError } from 'axios';
 import { COMPONENT_NODE_TYPE } from '@kineticflux/shared-dto/components/component-node.dto';
 import { flowVersionQuery, useFlowVersions, useFlowVersion, useRevertFlow } from '@/api/flows/useFlowVersions';
 import { ComponentNode } from './nodes/ComponentNode';
+import { IncomingByInputProvider } from './nodes/IncomingByInputContext';
+import { useTranslatedManifestsCtx } from './nodes/TranslatedManifestsContext';
+import { CanvasRunControlsContext, NO_RUN_CONTROLS } from './nodes/CanvasRunControlsContext';
+import { NO_NODE_STATUS, RunNodeStatusContext } from './runs/RunEventsContext';
+import { NO_PUBLISH_FAILURES, PublishFailedContext } from './publishFailedContext';
 import { useCanvasColorMode } from '@/canvas/useCanvasColorMode';
+import { CanvasModeProvider } from '@/canvas/CanvasModeContext';
 import { useAlertStore } from '@/stores/alertStore';
 import { useQueryClient } from '@tanstack/react-query';
 import { flowQueryKey } from '@/api/flows/useFlow';
@@ -115,7 +121,9 @@ function VersionPreviewLoaded({
   const canvasColorMode = useCanvasColorMode();
   const [nodes] = useNodesState<Node>(initialNodes);
   const [edges] = useEdgesState<Edge>(initialEdges);
+  const manifests = useTranslatedManifestsCtx();
   return (
+    <IncomingByInputProvider nodes={nodes} edges={edges} manifests={manifests}>
     <div className="h-64 w-full rounded-md border border-border overflow-hidden">
       <ReactFlow
         forceColorMode={canvasColorMode}
@@ -127,12 +135,15 @@ function VersionPreviewLoaded({
         nodesDraggable={false}
         nodesConnectable={false}
         elementsSelectable={false}
+        nodesFocusable={false}
+        edgesFocusable={false}
       >
         <Background />
         <Controls showInteractive={false} />
         <MiniMap />
       </ReactFlow>
     </div>
+    </IncomingByInputProvider>
   );
 }
 
@@ -155,11 +166,20 @@ function VersionPreviewInner({ versionId, orgId, flowId }: { versionId: string; 
   );
 }
 
+/** The history is inside the live canvas, and its steps have the same ids: nothing of the canvas may reach them. */
 function VersionPreview({ versionId, orgId, flowId }: { versionId: string; orgId: string; flowId: string }) {
   return (
-    <ReactFlowProvider>
-      <VersionPreviewInner versionId={versionId} orgId={orgId} flowId={flowId} />
-    </ReactFlowProvider>
+    <CanvasModeProvider value="readOnly">
+      <CanvasRunControlsContext.Provider value={NO_RUN_CONTROLS}>
+        <RunNodeStatusContext.Provider value={NO_NODE_STATUS}>
+          <PublishFailedContext.Provider value={NO_PUBLISH_FAILURES}>
+            <ReactFlowProvider>
+              <VersionPreviewInner versionId={versionId} orgId={orgId} flowId={flowId} />
+            </ReactFlowProvider>
+          </PublishFailedContext.Provider>
+        </RunNodeStatusContext.Provider>
+      </CanvasRunControlsContext.Provider>
+    </CanvasModeProvider>
   );
 }
 

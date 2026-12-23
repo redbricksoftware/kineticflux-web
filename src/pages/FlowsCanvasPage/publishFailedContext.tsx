@@ -8,11 +8,13 @@ export interface PublishFailedCtxValue {
   clear: (nodeId: string) => void;
 }
 
-export const PublishFailedContext = createContext<PublishFailedCtxValue>({
+export const NO_PUBLISH_FAILURES: PublishFailedCtxValue = {
   isFailed: () => false,
   neverRuns: () => false,
   clear: () => {},
-});
+};
+
+export const PublishFailedContext = createContext<PublishFailedCtxValue>(NO_PUBLISH_FAILURES);
 
 export function usePublishFailedContext(): PublishFailedCtxValue {
   return useContext(PublishFailedContext);

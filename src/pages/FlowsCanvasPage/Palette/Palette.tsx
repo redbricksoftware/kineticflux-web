@@ -11,11 +11,10 @@ import { PaletteDrawer } from './PaletteDrawer';
 import { computeCompatibleComponentIds } from './compatibility';
 import { CATEGORY_META, RAIL_CATEGORIES } from './categories';
 
-// Stable reference for the no-selection case. Used as the `selectedNodes` default
-// instead of an inline `= []`, which would mint a fresh array every render and make
-// the render-time `selectedNodes !== prevSelectedNodes` sentinel (below) always true —
-// an infinite re-render loop whenever the prop is omitted. See
-// feedback_adjust-state-during-render-sentinel-init.
+/** Which nodes are selected, and of which component. The array is a new one at every change of any node. */
+const selectionKey = (nodes: ReadonlyArray<Node>): string =>
+  JSON.stringify(nodes.map((n) => [n.id, (n.data as { componentId?: string } | undefined)?.componentId]));
+
 const EMPTY_SELECTED_NODES: ReadonlyArray<Node> = [];
 
 interface Props {
@@ -51,8 +50,8 @@ export function Palette({
 
   // Track previous isOpen to detect the closed transition (adjust-during-render).
   const [wasOpen, setWasOpen] = useState(isOpen);
-  // Track previous selectedNodes reference to detect selection changes (adjust-during-render).
-  const [prevSelectedNodes, setPrevSelectedNodes] = useState(selectedNodes);
+  // The selection as it was when it last changed (adjust-during-render).
+  const [selection, setSelection] = useState(selectedNodes);
 
   const searchInputRef = useRef<HTMLInputElement>(null);
 
@@ -76,8 +75,8 @@ export function Palette({
   );
 
   // Reset manual override whenever the underlying selection changes (adjust-during-render).
-  if (selectedNodes !== prevSelectedNodes) {
-    setPrevSelectedNodes(selectedNodes);
+  if (selectedNodes !== selection && selectionKey(selectedNodes) !== selectionKey(selection)) {
+    setSelection(selectedNodes);
     setManualOverride(false);
   }
 
@@ -89,9 +88,9 @@ export function Palette({
   );
 
   const compatibleIds = useMemo(() => {
-    if (manualOverride) return null;
-    return computeCompatibleComponentIds(selectedNodes, effectiveManifestsById);
-  }, [manualOverride, selectedNodes, effectiveManifestsById]);
+    if (!isOpen || manualOverride) return null;
+    return computeCompatibleComponentIds(selection, effectiveManifestsById);
+  }, [isOpen, manualOverride, selection, effectiveManifestsById]);
 
   /** Categories that have at least one manifest. */
   const emptyCategoryKeys = useMemo((): ReadonlySet<ComponentCategoryENUM> => {
