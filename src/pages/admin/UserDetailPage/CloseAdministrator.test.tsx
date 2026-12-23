@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClientProvider } from '@tanstack/react-query';
-import { MemoryRouter, Route, Routes } from 'react-router';
+import { Link, MemoryRouter, Route, Routes } from 'react-router';
 import { http, HttpResponse } from 'msw';
 import { server } from '@/mocks/server';
 import { useAuthStore } from '@/auth/authStore';
@@ -11,7 +11,9 @@ import { queryClient } from '@/api/queryClient';
 import { UserDetailPage } from './UserDetailPage';
 
 const jane = { userId: 'u-jane', emailOrUserName: 'jane@acme.com', name: 'Jane', isAccountActive: true, createdAt: '2026-04-01T00:00:00Z', platformRole: null, memberships: [], hasOwnPassword: true };
-const NAMES: Record<string, string> = { 'o-1': 'Acme', 'o-2': 'Globex' };
+const O1 = '0a1b2c3d-1111-4111-8111-000000000001';
+const O2 = '0a1b2c3d-1111-4111-8111-000000000002';
+const NAMES: Record<string, string> = { [O1]: 'Acme', [O2]: 'Globex' };
 const REASON = 'Left the company in anger';
 const CLOSE = '/admin/users/u-jane/close-administrator';
 
@@ -19,7 +21,7 @@ const alerts = () => useAlertStore.getState().alerts;
 const refusal = (code: string, organizationIds?: string[], status = 409) => () => HttpResponse.json({ code, message: 'raw', organizationIds }, { status });
 
 /** As far as the refusal of the usual way. */
-async function deactivate(as = 'super@redbrick.com', organizationIds = ['o-1']) {
+async function deactivate(as = 'super@redbrick.com', organizationIds = [O1]) {
   server.use(
     http.get('/admin/users/u-jane', () => HttpResponse.json(jane)),
     http.patch('/admin/users/u-jane', refusal('LAST_OWNER', organizationIds)),
@@ -32,6 +34,7 @@ async function deactivate(as = 'super@redbrick.com', organizationIds = ['o-1']) 
         <Routes>
           <Route path="/admin/users/:userId" element={<UserDetailPage />} />
         </Routes>
+        <Link to="/admin/users/u-kim">Kim</Link>
       </MemoryRouter>
     </QueryClientProvider>,
   );
@@ -75,7 +78,7 @@ describe('Closing the account of the last administrator of an organization (D43)
     await fill(dialog);
     await submit(dialog);
     await waitFor(() => expect(alerts().at(-1)).toMatchObject({ variant: 'success', title: 'The account of Jane is closed', description: 'Told by email: 3' }));
-    expect(bodies).toEqual([{ reason: REASON, newOwners: [{ organizationId: 'o-1', email: 'bob@acme.com' }] }]);
+    expect(bodies).toEqual([{ reason: REASON, newOwners: [{ organizationId: O1, email: 'bob@acme.com' }] }]);
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Close and name a new owner' })).not.toBeInTheDocument());
   });
@@ -90,8 +93,8 @@ describe('Closing the account of the last administrator of an organization (D43)
           told: 1,
           notTold: 0,
           machineAccess: [
-            { organizationId: 'o-2', kind: 'MCP_CLIENT', id: 'c-1', name: 'Nightly client' },
-            { organizationId: 'o-1', kind: 'AGENT', id: 'a-1', name: 'Berlin' },
+            { organizationId: O2, kind: 'MCP_CLIENT', id: 'c-1', name: 'Nightly client' },
+            { organizationId: O1, kind: 'AGENT', id: 'a-1', name: 'Berlin' },
           ],
         });
       }),
@@ -103,9 +106,9 @@ describe('Closing the account of the last administrator of an organization (D43)
     const [client, agent] = left.getAllByRole('listitem');
     expect(client).toHaveTextContent('Nightly client');
     await waitFor(() => expect(client).toHaveTextContent('Globex'));
-    expect(within(client!).getByRole('link', { name: /MCP client made by this person/ })).toHaveAttribute('href', '/organizations/o-2/settings/mcp-servers');
+    expect(within(client!).getByRole('link', { name: /MCP client made by this person/ })).toHaveAttribute('href', `/organizations/${O2}/settings/mcp-servers`);
     // Who made an agent is not known.
-    expect(within(agent!).getByRole('link', { name: /check whether this person set it up/i })).toHaveAttribute('href', '/organizations/o-1/settings/agents');
+    expect(within(agent!).getByRole('link', { name: /check whether this person set it up/i })).toHaveAttribute('href', `/organizations/${O1}/settings/agents`);
     await userEvent.click(left.getByRole('button', { name: 'Close' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });
@@ -120,7 +123,7 @@ describe('Closing the account of the last administrator of an organization (D43)
 
   it('asks for an owner of each organization, and for a reason, before it sends anything', async () => {
     let sent = false;
-    const dialog = await openDialog(['o-1', 'o-2']);
+    const dialog = await openDialog([O1, O2]);
     server.use(http.post(CLOSE, () => { sent = true; return HttpResponse.json({}); }));
     await userEvent.type(await ownerOf(dialog, 'Acme'), 'bob');
     await userEvent.type(dialog.getByRole('textbox', { name: 'Reason' }), 'gone      ');
@@ -133,7 +136,7 @@ describe('Closing the account of the last administrator of an organization (D43)
 
   it('adds an organization that svc names too, and keeps what was typed', async () => {
     const dialog = await openDialog();
-    server.use(http.post(CLOSE, refusal('LAST_ADMINISTRATOR', ['o-2'])));
+    server.use(http.post(CLOSE, refusal('LAST_ADMINISTRATOR', [O2])));
     await fill(dialog);
     await submit(dialog);
     expect(await ownerOf(dialog, 'Globex')).toHaveValue('');
@@ -144,8 +147,8 @@ describe('Closing the account of the last administrator of an organization (D43)
 
   it('takes off the list what has somebody else by now, and then sends the rest', async () => {
     const bodies: Array<{ newOwners: unknown }> = [];
-    const dialog = await openDialog(['o-1', 'o-2']);
-    server.use(http.post(CLOSE, refusal('ADMINISTRATOR_NOT_LOST', ['o-2'])));
+    const dialog = await openDialog([O1, O2]);
+    server.use(http.post(CLOSE, refusal('ADMINISTRATOR_NOT_LOST', [O2])));
     await fill(dialog);
     await userEvent.type(await ownerOf(dialog, 'Globex'), 'eve@globex.com');
     await submit(dialog);
@@ -153,12 +156,12 @@ describe('Closing the account of the last administrator of an organization (D43)
     expect(dialog.queryByRole('textbox', { name: /Globex/ })).not.toBeInTheDocument();
     server.use(http.post(CLOSE, async ({ request }) => { bodies.push((await request.json()) as never); return HttpResponse.json({ userId: 'u-jane', told: 1, notTold: 0 }); }));
     await submit(dialog);
-    await waitFor(() => expect(bodies.map((b) => b.newOwners)).toEqual([[{ organizationId: 'o-1', email: 'bob@acme.com' }]]));
+    await waitFor(() => expect(bodies.map((b) => b.newOwners)).toEqual([[{ organizationId: O1, email: 'bob@acme.com' }]]));
   });
 
   it('sends to the usual way when no organization needs it any more', async () => {
     const dialog = await openDialog();
-    server.use(http.post(CLOSE, refusal('ADMINISTRATOR_NOT_LOST', ['o-1'])));
+    server.use(http.post(CLOSE, refusal('ADMINISTRATOR_NOT_LOST', [O1])));
     await fill(dialog);
     await submit(dialog);
     expect(await dialog.findByRole('alert')).toHaveTextContent(/in the usual way/);
@@ -182,8 +185,8 @@ describe('Closing the account of the last administrator of an organization (D43)
 
   it('marks the email that was refused when svc names its organization, and sends again once it is changed', async () => {
     const emails: string[][] = [];
-    const dialog = await openDialog(['o-1', 'o-2']);
-    server.use(http.post(CLOSE, () => HttpResponse.json({ code: 'FIRST_OWNER_NO_ACCOUNT', message: 'raw', organizationId: 'o-2' }, { status: 422 })));
+    const dialog = await openDialog([O1, O2]);
+    server.use(http.post(CLOSE, () => HttpResponse.json({ code: 'FIRST_OWNER_NO_ACCOUNT', message: 'raw', organizationId: O2 }, { status: 422 })));
     await fill(dialog);
     const globex = await ownerOf(dialog, 'Globex');
     await userEvent.type(globex, 'eve@globex.com');
@@ -217,6 +220,55 @@ describe('Closing the account of the last administrator of an organization (D43)
       expect(await dialog.findByRole('alert')).toHaveTextContent(/may have been closed all the same/);
       expect(await ownerOf(dialog, 'Acme')).toHaveValue('bob@acme.com');
     }
+  });
+
+  // svc's error filter puts [id] where an id was.
+  it('says so, and offers nothing, when the ids of the organizations cannot be read', async () => {
+    await deactivate(undefined, ['[id]']);
+    expect(await screen.findByText(/did not say which organizations/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Close and name a new owner' })).not.toBeInTheDocument();
+  });
+
+  it.each(['LAST_ADMINISTRATOR', 'ADMINISTRATOR_NOT_LOST'])('says so in the dialog, and sends no more, when those of a later %s cannot be read', async (code) => {
+    const dialog = await openDialog();
+    server.use(http.post(CLOSE, refusal(code, [O2, '[id]'])));
+    await fill(dialog);
+    await submit(dialog);
+    expect(await dialog.findByRole('alert')).toHaveTextContent(/did not say which organizations/);
+    expect(dialog.getByRole('button', { name: 'Close account' })).toBeDisabled();
+  });
+
+  it('cannot be closed or sent twice before the answer, so that a refusal is seen (web-925-01)', async () => {
+    let answer!: () => void;
+    let sent = 0;
+    const dialog = await openDialog();
+    server.use(
+      http.post(CLOSE, async () => {
+        sent += 1;
+        await new Promise<void>((resolve) => { answer = resolve; });
+        return refusal('LAST_SUPER_ADMIN')();
+      }),
+    );
+    await fill(dialog);
+    await submit(dialog);
+    const sending = await dialog.findByRole('button', { name: 'Closing…' });
+    expect(sending).toBeDisabled();
+    await waitFor(() => expect(sent).toBe(1));
+    await userEvent.keyboard('{Escape}');
+    answer();
+    expect(await dialog.findByRole('alert')).toHaveTextContent(/last active super admin/i);
+    expect(sent).toBe(1);
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  });
+
+  it('is offered for the person that svc refused, not for the next one that is opened (web-925-03)', async () => {
+    await deactivate();
+    expect(screen.getByRole('button', { name: 'Close and name a new owner' })).toBeInTheDocument();
+    server.use(http.get('/admin/users/u-kim', () => HttpResponse.json({ ...jane, userId: 'u-kim', name: 'Kim' })));
+    await userEvent.click(screen.getByRole('link', { name: 'Kim' }));
+    expect(await screen.findByRole('heading', { name: 'Kim' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Close and name a new owner' })).not.toBeInTheDocument();
   });
 
   it('is not offered to a platform admin, whom svc would refuse', async () => {

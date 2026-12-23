@@ -16,7 +16,7 @@ import {
   Textarea,
 } from '@/components/ui';
 import type { AdminUserDetail, MachineAccess } from '@/api/admin-users/types';
-import { organizationOfRefusedOwner, organizationsLeftAlone, organizationsNotLeftAlone, useCloseAdministrator } from '@/api/admin-users/useCloseAdministrator';
+import { areOrganizationsUnreadable, organizationOfRefusedOwner, organizationsLeftAlone, organizationsNotLeftAlone, useCloseAdministrator } from '@/api/admin-users/useCloseAdministrator';
 import { useGetOrg } from '@/api/organizations/useGetOrg';
 import { EMAIL_PATTERN } from '@/lib/email';
 import { isAnswerLost, messageFor } from '@/lib/httpError';
@@ -87,6 +87,10 @@ function CloseAdministratorDialog({ user, organizationIds, onClose }: { user: Ad
 
   /** What to say. What was typed for the other organizations stays. */
   function refused(e: unknown): string {
+    if (areOrganizationsUnreadable(e)) {
+      setNeeded([]);
+      return t('closeAdministrator.unreadable');
+    }
     const more = organizationsLeftAlone(e);
     if (more.length > 0) {
       setNeeded([...new Set([...needed, ...more])]);
@@ -118,7 +122,8 @@ function CloseAdministratorDialog({ user, organizationIds, onClose }: { user: Ad
   return (
     <FormDialog
       open
-      onClose={onClose}
+      // Not before the answer: what svc refuses would be said nowhere (web-925-01).
+      onClose={close.isPending ? () => {} : onClose}
       title={t('closeAdministrator.title', { name: user.name })}
       description={t('closeAdministrator.description')}
       size="lg"

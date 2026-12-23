@@ -106,7 +106,8 @@ function VendorSecretField({ orgId, flowId, triggerId, isStored, componentId, re
       <div className="flex items-start gap-2">
         <Input
           type="password"
-          autoComplete="off"
+          // With "off" a password manager may fill in the person's own login (web-925-02).
+          autoComplete="new-password"
           value={typed}
           disabled={readOnly}
           readOnly={save.isPending}

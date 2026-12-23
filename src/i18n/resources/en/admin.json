@@ -87,6 +87,7 @@
   "closeAdministrator.moreNeeded": "Nothing was changed: this person is the last administrator or owner of another organization too. Name an owner for each one above.",
   "closeAdministrator.fewerNeeded": "Nothing was changed: an organization has somebody else by now, so it was taken off the list. Check the list and try again.",
   "closeAdministrator.noneNeeded": "Nothing was changed: every organization has somebody else by now. Close this window and deactivate the account in the usual way.",
+  "closeAdministrator.unreadable": "The server did not say which organizations this is about, so no new owner can be named here, and nothing was changed. Contact the platform's engineers.",
   "closeAdministrator.answerLost": "No answer came, so the account may have been closed all the same. This window says so in a moment if it was. If not, try again.",
   "closeAdministrator.doneAfterAll": "The account is closed now. Also check the agents and MCP clients of its organizations: they go on working.",
   "closeAdministrator.stillWorks.intro": "This goes on working without the account, each with a secret of its own. Nothing of this was switched off, because only the organization knows what depends on it. Check each one, and end it or give it a new secret if this person knew the old one.",

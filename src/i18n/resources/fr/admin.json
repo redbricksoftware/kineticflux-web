@@ -87,6 +87,7 @@
   "closeAdministrator.moreNeeded": "Rien n'a été modifié : cette personne est aussi le dernier administrateur ou propriétaire d'une autre organisation. Nommez un propriétaire pour chacune de celles ci-dessus.",
   "closeAdministrator.fewerNeeded": "Rien n'a été modifié : une organisation a désormais quelqu'un d'autre et a été retirée de la liste. Vérifiez la liste et réessayez.",
   "closeAdministrator.noneNeeded": "Rien n'a été modifié : toutes les organisations ont désormais quelqu'un d'autre. Fermez cette fenêtre et désactivez le compte de la manière habituelle.",
+  "closeAdministrator.unreadable": "Le serveur n'a pas indiqué de quelles organisations il s'agit : aucun nouveau propriétaire ne peut être nommé ici, et rien n'a été modifié. Contactez l'équipe technique de la plateforme.",
   "closeAdministrator.answerLost": "Aucune réponse n'est arrivée : le compte a peut-être été fermé malgré tout. Si c'est le cas, cette fenêtre l'indiquera dans un instant. Sinon, réessayez.",
   "closeAdministrator.doneAfterAll": "Le compte est maintenant fermé. Vérifiez aussi les agents et les clients MCP de ses organisations : ils continuent de fonctionner.",
   "closeAdministrator.stillWorks.intro": "Ceci continue de fonctionner sans le compte, chaque élément avec son propre secret. Rien n'a été désactivé, car seule l'organisation sait ce qui en dépend. Vérifiez chaque élément, et supprimez-le ou donnez-lui un nouveau secret si cette personne connaissait l'ancien.",

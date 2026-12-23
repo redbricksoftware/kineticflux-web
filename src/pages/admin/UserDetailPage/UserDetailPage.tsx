@@ -14,10 +14,11 @@ import {
   Avatar,
   AvatarFallback,
   AppLink,
+  Banner,
   LoadFailed,
   RefreshFailed,
 } from '@/components/ui';
-import { organizationsLeftAlone } from '@/api/admin-users/useCloseAdministrator';
+import { areOrganizationsUnreadable, organizationsLeftAlone } from '@/api/admin-users/useCloseAdministrator';
 import { useGetUser } from '@/api/admin-users/useGetUser';
 import { useSendSetPasswordLink } from '@/api/admin-users/useSendSetPasswordLink';
 import { useUpdateUser } from '@/api/admin-users/useUpdateUser';
@@ -47,7 +48,7 @@ export function UserDetailPage() {
   const pushAlert = useAlertStore((s) => s.push);
   const isSuperAdmin = useAuthStore((s) => s.hasPermission(null, PermissionENUM.SUPER_ADMIN_SUPER_ADMIN));
   // Why this person's account could not be closed: nobody else is left to administer these.
-  const [leftAlone, setLeftAlone] = useState<{ userId: string; organizationIds: string[] } | null>(null);
+  const [leftAlone, setLeftAlone] = useState<{ userId: string; organizationIds: string[]; unreadable: boolean } | null>(null);
 
   const { register, handleSubmit, reset, control, formState } = useForm<ProfileForm>({
     defaultValues: { name: '', isAccountActive: true },
@@ -70,7 +71,7 @@ export function UserDetailPage() {
       pushAlert({ variant: 'success', title: t('userDetail.updated') });
     } catch (e: unknown) {
       // The global MutationCache.onError sink says why, as in the organization's SettingsTab.
-      setLeftAlone({ userId: user.userId, organizationIds: organizationsLeftAlone(e) });
+      setLeftAlone({ userId: user.userId, organizationIds: organizationsLeftAlone(e), unreadable: areOrganizationsUnreadable(e) });
     }
   });
 
@@ -168,9 +169,9 @@ export function UserDetailPage() {
             </SaveButton>
           </form>
           {/* Outside the form: what the dialog submits would reach it. */}
-          {isSuperAdmin && leftAlone?.userId === user.userId && leftAlone.organizationIds.length > 0 && (
+          {isSuperAdmin && leftAlone?.userId === user.userId && (leftAlone.unreadable || leftAlone.organizationIds.length > 0) && (
             <div className="mt-4">
-              <CloseAdministrator user={user} organizationIds={leftAlone.organizationIds} />
+              {leftAlone.unreadable ? <Banner intent="warning">{t('closeAdministrator.unreadable')}</Banner> : <CloseAdministrator user={user} organizationIds={leftAlone.organizationIds} />}
             </div>
           )}
         </div>

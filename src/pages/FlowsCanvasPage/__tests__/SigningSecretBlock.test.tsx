@@ -47,6 +47,7 @@ describe('the signing secret of a trigger (web-922-01)', () => {
     show({ rows: [row(vendorMade)] });
     const input = await field();
     expect(input).toHaveAttribute('type', 'password');
+    expect(input).toHaveAttribute('autocomplete', 'new-password');
     expect(input).toHaveValue('');
     expect(input).toHaveAccessibleDescription(/No secret is stored yet.*Stripe/s);
     expect(screen.queryByRole('button', { name: /rotate/i })).toBeNull();

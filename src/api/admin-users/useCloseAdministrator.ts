@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 import { client } from '@/api/client';
 import { shownByCaller } from '@/api/shownByCaller';
+import { isUuid } from '@/lib/uuid';
 import type { ClosedAdministrator, CloseAdministratorPayload } from './types';
 
 /**
@@ -22,18 +23,30 @@ export function useCloseAdministrator(userId: string) {
   });
 }
 
-/** The organizations that a refusal with one of these codes names. */
-function organizationsOf(err: unknown, codes: readonly string[]): string[] {
+/** That there would be no administrator, or not the owner they had (D34, D82). */
+const LEFT_ALONE = ['LAST_OWNER', 'LAST_ADMINISTRATOR'];
+/** That there is somebody else by now, so that staff may not name an owner there. */
+const NOT_LEFT_ALONE = ['ADMINISTRATOR_NOT_LOST'];
+
+/** What a refusal with one of these codes gives as `organizationIds`. */
+function namedBy(err: unknown, codes: readonly string[]): unknown[] {
   const data = isAxiosError(err) ? (err.response?.data as { code?: unknown; organizationIds?: unknown } | null | undefined) : undefined;
-  if (typeof data?.code !== 'string' || !codes.includes(data.code) || !Array.isArray(data.organizationIds)) return [];
-  return data.organizationIds.filter((id): id is string => typeof id === 'string');
+  return typeof data?.code === 'string' && codes.includes(data.code) && Array.isArray(data.organizationIds) ? data.organizationIds : [];
 }
 
-/** Those that would be left without an administrator, or without the owner they had (D34, D82). */
-export const organizationsLeftAlone = (err: unknown) => organizationsOf(err, ['LAST_OWNER', 'LAST_ADMINISTRATOR']);
+const isId = (id: unknown): id is string => typeof id === 'string' && isUuid(id);
 
-/** Those that have somebody else by now, so that staff may not name an owner there. */
-export const organizationsNotLeftAlone = (err: unknown) => organizationsOf(err, ['ADMINISTRATOR_NOT_LOST']);
+/** All of them or none: with one missing svc would refuse again. */
+function organizationsOf(err: unknown, codes: readonly string[]): string[] {
+  const named = namedBy(err, codes);
+  return named.every(isId) ? named : [];
+}
+
+export const organizationsLeftAlone = (err: unknown) => organizationsOf(err, LEFT_ALONE);
+export const organizationsNotLeftAlone = (err: unknown) => organizationsOf(err, NOT_LEFT_ALONE);
+
+/** svc names organizations, but not by their ids: its error filter can hide these. */
+export const areOrganizationsUnreadable = (err: unknown) => !namedBy(err, [...LEFT_ALONE, ...NOT_LEFT_ALONE]).every(isId);
 
 /** The organization whose new owner svc refused. An older svc does not name it. */
 export function organizationOfRefusedOwner(err: unknown): string | undefined {
