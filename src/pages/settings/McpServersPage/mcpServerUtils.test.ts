@@ -111,12 +111,13 @@ describe('prmUrlFor', () => {
 });
 
 describe('claudeCodeCommandFor', () => {
-  it('builds the exact `claude mcp add --transport http <url>` command', () => {
+  it('names the server: `claude mcp add --transport http <name> <url>`', () => {
     const server = makeServer({
+      slug: 'support-tools',
       canonicalUrl: 'https://app.kineticflux.com/organizations/org-1/mcp/support-tools',
     });
     expect(claudeCodeCommandFor(server)).toBe(
-      'claude mcp add --transport http https://app.kineticflux.com/organizations/org-1/mcp/support-tools',
+      'claude mcp add --transport http support-tools https://app.kineticflux.com/organizations/org-1/mcp/support-tools',
     );
   });
 });

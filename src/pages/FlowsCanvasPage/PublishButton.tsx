@@ -1,4 +1,5 @@
 import { useContext, useState } from 'react';
+import { dateTimeOrNull } from '@/lib/format/dateTime';
 import { useQueryClient } from '@tanstack/react-query';
 import { Upload, AlertTriangle, Check } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -142,7 +143,7 @@ export function PublishButton({
         // Nothing here is unsaved, so the canvas takes over the newer version when it is loaded.
         void qc.invalidateQueries({ queryKey: flowQueryKey(orgId, flowId) });
         const { updatedByUserId, updatedByName, updatedAt } = ax.response.data as FlowVersionConflict;
-        const when = updatedAt ? new Date(updatedAt).toLocaleString() : null;
+        const when = dateTimeOrNull(updatedAt);
         const byMe = updatedByUserId != null && updatedByUserId === currentUserId;
         push({
           variant: 'warning',

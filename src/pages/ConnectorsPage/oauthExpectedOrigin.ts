@@ -6,7 +6,7 @@
  * Falls back to `window.location.origin` for the unusual case where the
  * env var is unset (e.g. svc and web served behind one ingress sharing an
  * origin). Without an origin check, any window in the browser could
- * fabricate a `{ type: 'slack-oauth' | 'google-oauth' | 'zendesk-oauth' }` message and steer
+ * fabricate a `{ type: 'slack-oauth' | 'google-oauth' | 'zendesk-oauth' | 'docusign-oauth' }` message and steer
  * the UI into wiring an attacker-chosen connector instance.
  */
 export function getOauthExpectedOrigin(): string {

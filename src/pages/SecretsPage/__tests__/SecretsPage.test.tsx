@@ -6,6 +6,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { useAuthStore } from '@/auth/authStore';
+import { useAlertStore } from '@/stores/alertStore';
+import { makeAxiosError } from '@/test/makeAxiosError';
 import { SecretsPage } from '../SecretsPage';
 
 // ---- Stub useActiveOrgId so we can control it per test ----
@@ -17,9 +20,11 @@ vi.mock('@/auth/useActiveOrgId', () => ({
 // ---- Stub the secret-refs data-access layer ----
 const mockListSecretRefs = vi.fn();
 const mockCreateSecretRef = vi.fn();
+const mockAllow = vi.fn();
 vi.mock('@/api/secret-refs', () => ({
   listSecretRefs: (...args: unknown[]) => mockListSecretRefs(...args),
   createSecretRef: (...args: unknown[]) => mockCreateSecretRef(...args),
+  setSecretRefAllowedOnAgents: (...args: unknown[]) => mockAllow(...args),
   deleteSecretRef: vi.fn().mockResolvedValue(undefined),
 }));
 
@@ -244,5 +249,72 @@ describe('SecretsPage — the list could not be loaded (web-056-03)', () => {
     expect(screen.queryByText(/create a secret to use it/i)).not.toBeInTheDocument();
     fireEvent.click(retry);
     expect(await screen.findByText(/create a secret to use it/i)).toBeInTheDocument();
+  });
+});
+
+describe('SecretsPage: which secrets may go to on-prem agents (D16)', () => {
+  const secret = (name: string, more: object = {}) => ({ secretRefId: `id-${name}`, name, kind: 'API_KEY', createdAt: null, allowedOnAgents: false, bindable: true, ...more });
+  const mayManage = (may: boolean) => useAuthStore.setState({ hasPermission: () => may });
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockUseActiveOrgId.mockReturnValue('org-abc');
+    mayManage(true);
+  });
+
+  it('is switched for one secret, and the list shows what svc says then', async () => {
+    let allowedOnAgents = false;
+    mockListSecretRefs.mockImplementation(async () => [secret('A', { allowedOnAgents }), secret('B')]);
+    mockAllow.mockImplementation(async () => { allowedOnAgents = true; });
+    renderWithClient(<SecretsPage />);
+    const a = await screen.findByRole('switch', { name: 'Allow A on on-prem agents' });
+    expect(a).not.toBeChecked();
+    fireEvent.click(a);
+    await waitFor(() => expect(a).toBeChecked());
+    expect(mockAllow).toHaveBeenCalledWith('org-abc', 'id-A', true);
+    expect(screen.getByRole('switch', { name: 'Allow B on on-prem agents' })).not.toBeChecked();
+  });
+
+  it('says why svc refused it', async () => {
+    mockListSecretRefs.mockResolvedValue([secret('A')]);
+    mockAllow.mockRejectedValue(makeAxiosError(403, { code: 'SECRET_RESERVED', message: 'raw' }));
+    renderWithClient(<SecretsPage />);
+    fireEvent.click(await screen.findByRole('switch'));
+    await waitFor(() => expect(useAlertStore.getState().alerts.at(-1)).toMatchObject({ variant: 'error' }));
+    expect(useAlertStore.getState().alerts.at(-1)!.title).not.toBe('raw');
+    expect(screen.getByRole('switch')).not.toBeChecked();
+  });
+
+  it('is not offered for the secret of a connection, or without the permission', async () => {
+    mayManage(false);
+    mockListSecretRefs.mockResolvedValue([secret('A'), secret('OF_A_CONNECTION', { bindable: false })]);
+    renderWithClient(<SecretsPage />);
+    expect(await screen.findByRole('switch', { name: 'Allow A on on-prem agents' })).toBeDisabled();
+    expect(screen.getAllByRole('switch')).toHaveLength(1);
+    expect(screen.getByText('Not for steps')).toBeInTheDocument();
+  });
+
+  it.each([[true, { allowedOnAgents: true }], [false, {}]])('is sent with a new secret only when it is ticked (%s)', async (ticked, more) => {
+    mockListSecretRefs.mockResolvedValue([]);
+    mockCreateSecretRef.mockResolvedValue({});
+    renderWithClient(<SecretsPage />);
+    fireEvent.click(screen.getByRole('button', { name: 'New secret' }));
+    fireEvent.change(await screen.findByLabelText('Name'), { target: { value: 'N' } });
+    fireEvent.change(screen.getByLabelText('Value'), { target: { value: 'v' } });
+    const box = screen.getByRole('checkbox', { name: 'Allow on on-prem agents' });
+    expect(box).not.toBeChecked();
+    if (ticked) fireEvent.click(box);
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(mockCreateSecretRef).toHaveBeenCalledWith('org-abc', { name: 'N', value: 'v', kind: 'API_KEY', ...more }));
+  });
+
+  it('is not there with an older svc', async () => {
+    mockListSecretRefs.mockResolvedValue([secret('A', { allowedOnAgents: undefined })]);
+    renderWithClient(<SecretsPage />);
+    await screen.findByText('A');
+    expect(screen.queryByRole('switch')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'New secret' }));
+    await screen.findByLabelText('Value');
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
   });
 });

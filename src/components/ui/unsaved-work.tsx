@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { isRefusal } from '@/lib/httpError';
 import { fieldsAreSaved, useKeptAfterRefusal, useUnsavedWork } from '@/lib/unsavedWork';
@@ -24,7 +24,8 @@ export function UnsavedForm({ active }: { active: boolean }) {
 
 /** Around a form with what a query gave: nothing in it can be saved once svc refuses that query. */
 export function EditsOf({ query, children }: { query: { error: unknown }; children: ReactNode }) {
-  return <SavingRefusedContext.Provider value={isRefusal(query.error)}>{children}</SavingRefusedContext.Provider>;
+  const isRefused = useContext(SavingRefusedContext);
+  return <SavingRefusedContext.Provider value={isRefused || isRefusal(query.error)}>{children}</SavingRefusedContext.Provider>;
 }
 
 /** Says why what was typed is still there, and cannot be saved. In the shell, and in each dialog with a form. */

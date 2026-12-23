@@ -3,7 +3,7 @@ import { dependentFlowsOf } from '@/api/dependency-graph/dependentFlowsOf';
 import { secretRefDependentsQueryKey } from '@/api/dependency-graph/useDependents';
 import { shownByCaller } from '@/api/shownByCaller';
 import type { SecretKindENUM } from '@kineticflux/shared-dto/enums/index';
-import { createSecretRef, deleteSecretRef, listSecretRefs } from '@/api/secret-refs';
+import { createSecretRef, deleteSecretRef, listSecretRefs, setSecretRefAllowedOnAgents, type NewSecretRef } from '@/api/secret-refs';
 
 export const secretRefsKey = (orgId: string, kind?: SecretKindENUM) =>
   ['secretRefs', orgId, kind ?? 'all'] as const;
@@ -20,11 +20,21 @@ export function useCreateSecretRef(orgId: string, _kind?: SecretKindENUM) {
   const qc = useQueryClient();
   return useMutation({
     onError: shownByCaller,
-    mutationFn: (body: { name: string; kind: SecretKindENUM; value: string }) =>
+    mutationFn: (body: NewSecretRef) =>
       createSecretRef(orgId, body),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['secretRefs', orgId] });
     },
+  });
+}
+
+export function useSetSecretRefAllowedOnAgents(orgId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    onError: shownByCaller,
+    mutationFn: ({ secretRefId, allowed }: { secretRefId: string; allowed: boolean }) => setSecretRefAllowedOnAgents(orgId, secretRefId, allowed),
+    // Until the list is here again, the switch is off limits: it would show the old answer.
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['secretRefs', orgId] }),
   });
 }
 

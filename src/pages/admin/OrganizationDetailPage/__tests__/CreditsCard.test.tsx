@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router';
 import { http, HttpResponse } from 'msw';
@@ -690,6 +690,56 @@ describe('CreditsCard', () => {
       renderCard();
 
       expect(await screen.findByText('1,234,567')).toBeInTheDocument();
+    });
+  });
+
+  describe('the end of an Enterprise plan (D74 c)', () => {
+    const TERMS_URL = `/admin/token-svc/billing/organizations/${ACME_ORG_ID}/enterprise-terms`;
+    const SUBSCRIPTION_URL = `/organizations/${ACME_ORG_ID}/token-svc/billing/subscription`;
+    const button = { name: 'End Enterprise plan' };
+    const mayReadPlan = () => useAuthStore.setState({ userPermissions: [{ organizationId: null, permissions: ['PLATFORM_ADMIN', 'BILLING_MANAGE'] as never }] });
+
+    it('asks first, and shows the plan that is there afterwards', async () => {
+      let planKey = 'ENTERPRISE';
+      let ended = 0;
+      server.use(
+        http.get(SUBSCRIPTION_URL, () => HttpResponse.json({ planKey, status: 'ACTIVE' })),
+        http.delete(TERMS_URL, () => { ended++; planKey = 'TEAM'; return new HttpResponse(null, { status: 204 }); }),
+      );
+      mockBalance(CONFIGURED_ACTIVE_BALANCE);
+      await loginPlatformAdmin();
+      mayReadPlan();
+      renderCard();
+      fireEvent.click(await screen.findByRole('button', button));
+      const question = await screen.findByRole('dialog', { name: /end the enterprise plan of this organization\?/i });
+      expect(ended).toBe(0);
+      fireEvent.click(within(question).getByRole('button', button));
+      await waitFor(() => expect(screen.queryByRole('button', button)).not.toBeInTheDocument());
+      expect(ended).toBe(1);
+      expect(useAlertStore.getState().alerts.at(-1)).toMatchObject({ variant: 'success' });
+    });
+
+    it.each([
+      ['SUBSCRIPTION_EXISTS', /^Stripe still bills a subscription.*Cancel it in Stripe/],
+      ['SUBSCRIPTION_CHANGED', /changed at the same moment/],
+    ])('says why it did not work: %s', async (code, words) => {
+      server.use(http.delete(TERMS_URL, () => HttpResponse.json({ code, message: 'raw' }, { status: 409 })));
+      mockBalance(CONFIGURED_ACTIVE_BALANCE);
+      await loginPlatformAdmin(); // may not read the plan: the button is there all the same
+      renderCard();
+      fireEvent.click(await screen.findByRole('button', button));
+      fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', button));
+      await waitFor(() => expect(useAlertStore.getState().alerts.at(-1)?.title).toMatch(words));
+    });
+
+    it('is not offered for an organization on Team', async () => {
+      server.use(http.get(SUBSCRIPTION_URL, () => HttpResponse.json({ planKey: 'TEAM', status: 'ACTIVE' })));
+      mockBalance(CONFIGURED_ACTIVE_BALANCE);
+      await loginPlatformAdmin();
+      mayReadPlan();
+      renderCard();
+      await screen.findByRole('button', { name: /grant/i });
+      await waitFor(() => expect(screen.queryByRole('button', button)).not.toBeInTheDocument());
     });
   });
 });

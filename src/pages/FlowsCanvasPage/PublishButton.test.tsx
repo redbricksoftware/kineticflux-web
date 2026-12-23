@@ -314,6 +314,7 @@ describe('PublishButton', () => {
 
     it.each([
       [{ updatedByUserId: 'u-2', updatedByName: 'Ada' }, 'Ada saved a newer version.'],
+      [{ updatedByUserId: 'u-2', updatedByName: 'Ada', updatedAt: {} }, 'Ada saved a newer version.'],
       [{ updatedByUserId: 'u-2', updatedByName: null, updatedAt: '2026-12-22T10:00:00.000Z' }, /^Another user saved a newer version at .*2026/],
       [{ updatedByUserId: 'u-me', updatedByName: 'Me' }, 'A newer version was saved with your account'],
     ])('says that nothing was published, and loads the newer version', async (body, who) => {

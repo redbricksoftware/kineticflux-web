@@ -133,7 +133,8 @@ function defaultArgsFor(op: BuiltinOpENUM): Record<string, unknown> {
   }
 }
 
-function ArgsEditor({ op, args, onChange }: { op: BuiltinOpENUM; args: Record<string, unknown> | undefined; onChange: (a: Record<string, unknown>) => void }) {
+function ArgsEditor({ op, args, onChange }: { op: BuiltinOpENUM; args: Record<string, unknown> | undefined; onChange: (a: Record<string, unknown> | undefined) => void }) {
+  const { t } = useTranslation('canvas');
   switch (op) {
     case BuiltinOpENUM.IF_BLANK:
       return <ArgInput label="replacement" value={(args?.['replacement'] as string) ?? ''} onChange={v => onChange({ ...args, replacement: v })} />;
@@ -141,6 +142,17 @@ function ArgsEditor({ op, args, onChange }: { op: BuiltinOpENUM; args: Record<st
       return <ArgInput label="value" value={String(args?.['value'] ?? '')} onChange={v => onChange({ ...args, value: v })} />;
     case BuiltinOpENUM.FORMAT_DATE:
       return <ArgInput label="format" value={(args?.['format'] as string) ?? ''} onChange={v => onChange({ ...args, format: v })} />;
+    case BuiltinOpENUM.PARSE_DATE:
+      // Without a format, the date is read as it is written, e.g. 2026-05-03.
+      return (
+        <ArgInput
+          label="format"
+          value={(args?.['format'] as string) ?? ''}
+          placeholder={t('dataMapper.transform.builtin.optional')}
+          hint={t('dataMapper.transform.builtin.parseDateFormat')}
+          onChange={v => onChange(v === '' ? undefined : { ...args, format: v })}
+        />
+      );
     case BuiltinOpENUM.REGEX_REPLACE:
       return (
         <>
@@ -154,12 +166,15 @@ function ArgsEditor({ op, args, onChange }: { op: BuiltinOpENUM; args: Record<st
   }
 }
 
-function ArgInput({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
+function ArgInput({ label, value, placeholder, hint, onChange }: { label: string; value: string; placeholder?: string; hint?: string; onChange: (v: string) => void }) {
   return (
     <span className="inline-flex items-center gap-1">
       <span className="text-muted-fg text-[10px]">{label}=</span>
       <Input
         value={value}
+        placeholder={placeholder}
+        title={hint}
+        aria-label={hint}
         onChange={e => onChange(e.target.value)}
         className="text-[10px] font-mono w-24"
       />

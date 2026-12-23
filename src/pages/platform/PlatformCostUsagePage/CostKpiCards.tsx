@@ -1,16 +1,18 @@
 import { useTranslation } from 'react-i18next';
 import type { PlatformCostUsageKpiDTO } from '@/api/platform/platformCostUsage.types';
-import { formatUsdCents } from '@/lib/format/money';
+import { UsdTotal } from '@/components/common/UsdTotal';
 import { formatDurationMs } from '@/lib/format/duration';
 
 interface Props {
   kpi: PlatformCostUsageKpiDTO;
+  /** Events of the last 24 hours that the spend leaves out. */
+  unknownCostEvents: number;
 }
 
-export function CostKpiCards({ kpi }: Props) {
+export function CostKpiCards({ kpi, unknownCostEvents }: Props) {
   const { t } = useTranslation('platform-cost-usage');
   const cards = [
-    { label: t('kpi.totalSpend'), value: formatUsdCents(kpi.totalSpend24hCents) },
+    { label: t('kpi.totalSpend'), value: <UsdTotal cents={kpi.totalSpend24hCents} unknownEvents={unknownCostEvents} /> },
     { label: t('kpi.totalCompute'), value: formatDurationMs(kpi.totalComputeMs24h) },
     { label: t('kpi.activeOrgs'), value: kpi.activeOrgs24h.toLocaleString() },
   ];

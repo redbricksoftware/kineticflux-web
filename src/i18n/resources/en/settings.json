@@ -120,6 +120,11 @@
   "secrets.kind.pollingSecret": "Polling Secret",
   "secrets.kind.generic": "Generic",
   "secrets.vaultManaged": "Vault-managed",
+  "secrets.agents.column": "On agents",
+  "secrets.agents.allow": "Allow on on-prem agents",
+  "secrets.agents.allowNamed": "Allow {{name}} on on-prem agents",
+  "secrets.agents.help": "Its value then goes to an agent whose run uses it in a step. What an agent has received, it keeps, also after it is revoked.",
+  "secrets.agents.notForSteps": "Not for steps",
   "connectors.oauth.canceled": "OAuth connection was canceled.",
   "secrets.deleted": "Secret deleted",
   "connectors.page.title": "Connectors",
@@ -139,6 +144,11 @@
   "connectors.form.slack.oauth.helpHint": "Sign in to authorize this workspace. We'll save the bot token automatically.",
   "connectors.form.slack.oauth.popupBlocked": "The Slack popup was blocked. Allow popups for this site and try again.",
   "connectors.form.slack.oauth.unsafeUrl": "The authorization URL returned by the server is not a valid HTTPS URL. Please contact your administrator.",
+  "connectors.form.docusign.oauth.connectButton": "Connect with DocuSign",
+  "connectors.form.docusign.oauth.connecting": "Opening DocuSign…",
+  "connectors.form.docusign.oauth.helpHint": "Sign in at DocuSign, and the connection renews itself. An access token that you paste below ends after some hours.",
+  "connectors.form.docusign.oauth.popupBlocked": "The DocuSign popup was blocked. Allow popups for this site and try again.",
+  "connectors.form.docusign.oauth.unsafeUrl": "The authorization URL returned by the server is not a valid HTTPS URL. Please contact your administrator.",
   "connectors.form.google.oauth.connectButton": "Sign in with Google",
   "connectors.form.google.oauth.connecting": "Opening Google…",
   "connectors.form.google.oauth.helpHint": "Sign in to authorize this Google account. We'll save the refresh token automatically.",
@@ -253,7 +263,11 @@
       "rotate": "Rotate Token",
       "revoke": "Revoke",
       "delete": "Delete",
-      "regenerate": "Regenerate Token"
+      "regenerate": "Regenerate Token",
+      "enrolKey": "Enrol key",
+      "replaceKey": "Replace key",
+      "removeKey": "Remove key",
+      "delivered": "Received secrets"
     },
     "ott": {
       "leave": "If you leave now, you cannot see the registration token again.",
@@ -280,7 +294,13 @@
       "rotate": {
         "title": "Rotate Session Token",
         "body": "Rotating the session token will immediately disconnect the running agent. You'll need to re-deploy the new credentials file. Continue?"
-      }
+      },
+      "removeKey": {
+        "title": "Remove key",
+        "body": "For an agent that was set back to an older version. It gets no saved secrets then, only the credentials of connections, and an enrolment code that is still open is void. You can enrol a key again."
+      },
+      "hasReceived_one": "It has received one secret and keeps it: change its value afterwards.",
+      "hasReceived_other": "It has received {{count}} secrets and keeps them: change their values afterwards."
     },
     "rotate": {
       "leave": "If you leave now, you cannot see the session token again.",
@@ -294,7 +314,8 @@
     "error": {
       "inUse": "This agent cannot be deleted because it is referenced by one or more flows. Remove the agent assignment from those flows first.",
       "onePerOrg": "Only one agent per organization is supported.",
-      "regenerateWrongStatus": "Registration token can only be regenerated for agents in Pending Registration status."
+      "regenerateWrongStatus": "Registration token can only be regenerated for agents in Pending Registration status.",
+      "enrolNotActive": "Only an active agent can enrol a key. A new agent brings its key when it registers."
     },
     "form": {
       "name": "Agent Name",
@@ -310,6 +331,46 @@
     "warningIcon": "⚠️",
     "card": {
       "ipLabel": "IP:"
+    },
+    "key": {
+      "label": "Key:",
+      "since": "(enrolled {{time}})",
+      "none": "No key: this agent gets credentials of connections, but no saved secrets."
+    },
+    "secrets": {
+      "title": "Saved secrets on agents",
+      "switch": "Send saved secrets to agents",
+      "description": "An agent gets the saved secrets that the steps of its runs use, if each of them is allowed on agents (Secrets page) and the agent has a key. While this is off, a flow with a saved secret in a step does not start on an agent.",
+      "notYet": "Not available yet: secrets cannot be encrypted for agents on this installation so far. Agents keep working with the credentials of connections.",
+      "needsPermission": "To change this, you need permission to change agents and to manage secrets.",
+      "withoutKey_one": "This agent has no key and gets no saved secrets: {{names}}",
+      "withoutKey_other": "These {{count}} agents have no key and get no saved secrets: {{names}}",
+      "couldNotLoad": "Whether saved secrets go to agents could not be loaded."
+    },
+    "enrol": {
+      "title": "Enrol a key for this agent",
+      "warning": "This code is shown only once and works once. Whoever uses it on the agent gets the saved secrets of its runs, so pass it on only to the person who runs the agent.",
+      "command": "Run this on the agent",
+      "code": "Enrolment code",
+      "expiry": "The code is valid until {{when}}. Until it is used, the agent keeps the key that it has now.",
+      "compare": "Afterwards, compare the fingerprint that the command shows with the one on the agent's card here. They must be the same.",
+      "done": "Done — I've copied the code"
+    },
+    "delivered": {
+      "title": "Secrets that {{name}} has received",
+      "changeThem": "A revoke does not take back what the agent has already received. Change the values of these secrets.",
+      "none": "This agent has received no secrets.",
+      "couldNotLoad": "The secrets that this agent has received could not be loaded.",
+      "deleted": "Deleted secret ({{id}})",
+      "openRun": "Open run",
+      "close": "Close",
+      "column": {
+        "name": "Secret",
+        "first": "First received",
+        "last": "Last received",
+        "count": "Times",
+        "run": "Last run"
+      }
     }
   },
   "tierPolicy": {

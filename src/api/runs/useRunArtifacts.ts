@@ -9,7 +9,7 @@ import { DestinationKindENUM } from '@kineticflux/shared-dto/enums/destination-k
 import type { RunArtifactResponseDTO } from '@kineticflux/shared-dto/run-artifact/dto/run-artifact.response.dto';
 import { client } from '@/api/client';
 import { shownByCaller } from '@/api/shownByCaller';
-import { isSafeSignedUrl, ARTIFACT_SIGNED_URL_ALLOWED_HOST_SUFFIXES } from '@/lib/isSafeSignedUrl';
+import { isSafeSignedUrl } from '@/lib/isSafeSignedUrl';
 
 // ---------------------------------------------------------------------------
 // Query key factory
@@ -104,10 +104,7 @@ export function useDownloadArtifact(): UseMutationResult<
       );
       const artifact = res.data;
       if (isS3Artifact(artifact) && artifact.signedUrl) {
-        // WEB-SEC-024: host-allowlisted, not just scheme-checked — a
-        // compromised/misconfigured svc returning an arbitrary https host
-        // must not be opened.
-        if (!isSafeSignedUrl(artifact.signedUrl, ARTIFACT_SIGNED_URL_ALLOWED_HOST_SUFFIXES)) {
+        if (!isSafeSignedUrl(artifact.signedUrl)) {
           throw new Error('unsafe signed URL');
         }
         window.open(artifact.signedUrl, '_blank', 'noopener,noreferrer');

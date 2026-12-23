@@ -4,6 +4,7 @@ import { shownByCaller } from '@/api/shownByCaller';
 import type { CreditPolicyDTO, UpdateCreditPolicyDTO } from '@kineticflux/shared-dto/token-svc/creditPolicy.dto';
 import { creditPolicyQueryKey } from './useCreditPolicy';
 import { creditBalanceQueryKey } from './useCreditBalance';
+import { billingSubscriptionQueryKey } from '@/api/billing/useBilling';
 
 /**
  * FLUX-UX-3 C3 (T6) — PLATFORM_ADMIN-only mutations backing the /admin
@@ -77,6 +78,20 @@ export function useIssueCreditGrant(orgId: string) {
       // policy's billing-terms shape, so only the balance verdict needs
       // invalidating.
       void qc.invalidateQueries({ queryKey: creditBalanceQueryKey(orgId) });
+    },
+  });
+}
+
+/** The organization gets the terms of the Team plan, and is cancelled until it subscribes. No change for one on Team. */
+export function useEndEnterprisePlan(orgId: string) {
+  const qc = useQueryClient();
+  return useMutation<void, unknown, void>({
+    onError: shownByCaller,
+    mutationFn: async () => {
+      await client.delete(`/admin/token-svc/billing/organizations/${encodeURIComponent(orgId)}/enterprise-terms`);
+    },
+    onSuccess: () => {
+      for (const queryKey of [billingSubscriptionQueryKey(orgId), creditPolicyQueryKey(orgId), creditBalanceQueryKey(orgId)]) void qc.invalidateQueries({ queryKey });
     },
   });
 }

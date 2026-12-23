@@ -3,7 +3,7 @@ import type { AxiosError } from 'axios';
 import { useTranslation } from 'react-i18next';
 import { client } from '@/api/client';
 import { runListsFilter } from '@/api/runs/useListRuns';
-import { messageFor, httpStatusOf, localizedServerMessageOf } from '@/lib/httpError';
+import { detailWithNamesOf, messageFor, httpStatusOf, localizedServerMessageOf } from '@/lib/httpError';
 import { useAlertStore } from '@/stores/alertStore';
 
 export interface RunFlowInput {
@@ -59,6 +59,7 @@ export function useRunFlow(orgId: string, flowId: string) {
       push({
         variant: 'error',
         title: serverMessage ?? messageFor(err, t),
+        description: detailWithNamesOf(err),
         ttl: null,
       });
     },

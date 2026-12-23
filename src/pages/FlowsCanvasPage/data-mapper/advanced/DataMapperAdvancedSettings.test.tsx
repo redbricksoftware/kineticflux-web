@@ -15,11 +15,11 @@ const cfg: DataMapperConfigDTO = {
 };
 
 describe('DataMapperAdvancedSettings', () => {
-  it('renders the four settings', () => {
+  it('renders the settings, and none for the cache, which never did anything (runner-008-13)', () => {
     render(<DataMapperAdvancedSettings value={cfg} onChange={vi.fn()} onClose={vi.fn()} />);
     expect(screen.getByText('Output mode')).toBeInTheDocument();
     expect(screen.getByText('On error')).toBeInTheDocument();
-    expect(screen.getByText('Cache mode')).toBeInTheDocument();
+    expect(screen.queryByText('Cache mode')).toBeNull();
     // Fallback payload only shows when errorMode === 'fallback'
     expect(screen.queryByText('Fallback payload')).toBeNull();
   });
@@ -42,10 +42,10 @@ describe('DataMapperAdvancedSettings', () => {
 
   it('emits a new config when Output mode changes', () => {
     const onChange = vi.fn();
-    render(<DataMapperAdvancedSettings value={cfg} onChange={onChange} onClose={vi.fn()} />);
+    render(<DataMapperAdvancedSettings value={{ ...cfg, cacheMode: 'byHash' }} onChange={onChange} onClose={vi.fn()} />);
     const select = screen.getAllByRole('combobox')[0]!;
     fireEvent.change(select, { target: { value: 'wrapInArray' } });
-    expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ outputMode: 'wrapInArray' }));
+    expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ outputMode: 'wrapInArray', cacheMode: 'byHash' }));
   });
 
   // WEB-XUX-006: Setting rendered a bare <label> sibling of its (opaque)
@@ -55,6 +55,5 @@ describe('DataMapperAdvancedSettings', () => {
     render(<DataMapperAdvancedSettings value={cfg} onChange={vi.fn()} onClose={vi.fn()} />);
     expect(screen.getByRole('group', { name: 'Output mode' })).toBeInTheDocument();
     expect(screen.getByRole('group', { name: 'On error' })).toBeInTheDocument();
-    expect(screen.getByRole('group', { name: 'Cache mode' })).toBeInTheDocument();
   });
 });

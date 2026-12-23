@@ -32,6 +32,8 @@ import {
   RefreshFailed,
 } from '@/components/ui';
 
+import { EndEnterprisePlan } from './EndEnterprisePlan';
+
 export interface CreditsCardProps {
   orgId: string;
 }
@@ -369,6 +371,7 @@ export function CreditsCard({ orgId }: CreditsCardProps) {
             <PrimaryButton type="button" onClick={openGrantDialog}>
               {t('orgDetail.credits.actions.issueGrant')}
             </PrimaryButton>
+            <EndEnterprisePlan orgId={orgId} />
           </div>
         )}
       </div>

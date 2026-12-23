@@ -7,7 +7,7 @@ import type {
   PublishTierRateResponseDTO,
 } from '@kineticflux/shared-dto/credit/tierCreditRate.dto';
 import type { MarginReadoutDTO } from '@kineticflux/shared-dto/credit/marginReadout.dto';
-import type { CreditReconciliationRowDTO } from '@kineticflux/shared-dto/credit/creditReconciliation.dto';
+import type { CreditReconciliationRowDTO as ReconciliationRow } from '@kineticflux/shared-dto/credit/creditReconciliation.dto';
 import type { TierKeyENUM } from '@kineticflux/shared-dto/enums/tierKey.enum';
 
 /**
@@ -75,11 +75,26 @@ export interface CreateTierRateBody {
   notifyTenants?: boolean;
 }
 
+/** PATCH /admin/token-svc/credit/tier-rates/:id request body; null takes the note away. */
+export type UpdateTierRateBody = Omit<CreateTierRateBody, 'tierKey' | 'version' | 'rateChangeNote'> & {
+  rateChangeNote: string | null;
+  /** As in `PublishTierRateArgs`: nothing is saved over a draft that somebody else has changed. */
+  expectedRevision?: number;
+};
+
+/** A tier rate card that is not published. An older token-svc does not count its changes. */
+export type TierRateDraft = TierCreditRateDTO & { revision?: number };
+
 /** POST /admin/token-svc/credit/tier-rates/:id/publish args — mirrors token-svc's `PublishTierRateDTO` + the path param. */
 export interface PublishTierRateArgs {
   id: string;
   publishedBy: string;
+  /** That of the draft on the screen: 409 TIER_DRAFT_CHANGED, with the draft as it is now, when it has another one. */
+  expectedRevision?: number;
 }
+
+/** `unknownCostEventCount`: events that the cost leaves out. An older token-svc does not send it. */
+export type CreditReconciliationRowDTO = ReconciliationRow & { unknownCostEventCount?: number };
 
 /** GET /admin/token-svc/credit/reconciliation query params. */
 export interface ReconciliationParams {
@@ -96,6 +111,7 @@ export interface ReconciliationParams {
 const FLUX_PEG_QUERY_KEY = ['flux', 'peg'] as const;
 const FLUX_RATE_CARD_KEY_PREFIX = ['flux', 'rate-card'] as const;
 const FLUX_TIER_RATE_KEY_PREFIX = ['flux', 'tier-rate'] as const;
+const FLUX_TIER_RATE_DRAFTS_KEY = [...FLUX_TIER_RATE_KEY_PREFIX, 'drafts'] as const;
 const FLUX_RECONCILIATION_KEY_PREFIX = ['flux', 'reconciliation'] as const;
 
 function fluxRateCardQueryKey(orgId: string) {
@@ -142,12 +158,49 @@ export function useSetPeg() {
   });
 }
 
-/** Create a DRAFT tier rate card. No cached "list drafts" query exists in this data layer to invalidate. */
+/** The tier rate cards that are not published yet, newest first. */
+export function useTierRateDrafts() {
+  return useQuery<TierRateDraft[]>({
+    queryKey: FLUX_TIER_RATE_DRAFTS_KEY,
+    queryFn: async () =>
+      (await client.get<{ items: TierRateDraft[] }>('/admin/token-svc/credit/tier-rates/drafts')).data.items,
+  });
+}
+
+/** Whatever became of a request about a draft, the list may be another one now. */
+function useReloadDrafts() {
+  const qc = useQueryClient();
+  return () => void qc.invalidateQueries({ queryKey: FLUX_TIER_RATE_DRAFTS_KEY });
+}
+
+/** Create a DRAFT tier rate card. */
 export function useCreateTierRate() {
-  return useMutation<TierCreditRateDTO, unknown, CreateTierRateBody>({
+  return useMutation<TierRateDraft, unknown, CreateTierRateBody>({
     onError: shownByCaller,
+    onSettled: useReloadDrafts(),
     mutationFn: async (body) =>
-      (await client.post<TierCreditRateDTO>('/admin/token-svc/credit/tier-rates', body)).data,
+      (await client.post<TierRateDraft>('/admin/token-svc/credit/tier-rates', body)).data,
+  });
+}
+
+/** Change a DRAFT. Its tier and version stay: for others, delete it and make a new one. */
+export function useUpdateTierRateDraft() {
+  return useMutation<TierRateDraft, unknown, { id: string; body: UpdateTierRateBody }>({
+    onError: shownByCaller,
+    onSettled: useReloadDrafts(),
+    mutationFn: async ({ id, body }) =>
+      (await client.patch<TierRateDraft>(`/admin/token-svc/credit/tier-rates/${encodeURIComponent(id)}`, body)).data,
+  });
+}
+
+/** Delete a DRAFT; its version is free again then. */
+export function useDeleteTierRateDraft() {
+  return useMutation<void, unknown, string>({
+    onError: shownByCaller,
+    onSettled: useReloadDrafts(),
+    mutationFn: async (id) => {
+      await client.delete(`/admin/token-svc/credit/tier-rates/${encodeURIComponent(id)}`);
+    },
   });
 }
 
@@ -161,10 +214,12 @@ export function usePublishTierRate() {
   const qc = useQueryClient();
   return useMutation<PublishTierRateResponseDTO, unknown, PublishTierRateArgs>({
     onError: shownByCaller,
-    mutationFn: async ({ id, publishedBy }) =>
+    onSettled: useReloadDrafts(),
+    mutationFn: async ({ id, publishedBy, expectedRevision }) =>
       (
         await client.post<PublishTierRateResponseDTO>(`/admin/token-svc/credit/tier-rates/${id}/publish`, {
           publishedBy,
+          expectedRevision,
         })
       ).data,
     onSuccess: (_data, { id }) => {

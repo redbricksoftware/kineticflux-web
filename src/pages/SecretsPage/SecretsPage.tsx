@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { refusalReasonOf } from '@/lib/httpError';
-import { SecretKindENUM } from '@kineticflux/shared-dto/enums/index';
+import { messageFor, refusalReasonOf } from '@/lib/httpError';
+import { PermissionENUM, SecretKindENUM } from '@kineticflux/shared-dto/enums/index';
 import { useActiveOrgId } from '@/auth/useActiveOrgId';
-import { useSecretRefs, useCreateSecretRef } from '@/api/secret-refs/useSecretRefs';
+import { useAuthStore } from '@/auth/authStore';
+import { useAlertStore } from '@/stores/alertStore';
+import { useSecretRefs, useCreateSecretRef, useSetSecretRefAllowedOnAgents } from '@/api/secret-refs/useSecretRefs';
 import { DeleteSecretRefModal } from '@/modals/DeleteSecretRefModal';
 import { formatDateOnly } from '@/i18n/formatters';
 import {
@@ -14,12 +16,15 @@ import {
   CancelButton,
   IconButton,
   FormDialog,
+  Checkbox,
+  Description,
   Field,
   Label,
   Input,
   LoadFailed,
   RefreshFailed,
   Select,
+  Switch,
   Textarea,
 } from '@/components/ui';
 
@@ -35,16 +40,19 @@ const KIND_TRANSLATION_KEYS: Record<SecretKindENUM, string> = {
 interface AddSecretModalProps {
   open: boolean;
   orgId: string;
+  /** svc knows which secrets may go to on-prem agents. */
+  knowsAgents: boolean;
   onClose: () => void;
 }
 
-function AddSecretModal({ open, orgId, onClose }: AddSecretModalProps) {
+function AddSecretModal({ open, orgId, knowsAgents, onClose }: AddSecretModalProps) {
   const { t } = useTranslation(['settings', 'common']);
   const [name, setName] = useState('');
   const [value, setValue] = useState('');
   // A password field is one line: the browser would drop the line breaks of a key.
   const [multiline, setMultiline] = useState(false);
   const [kind, setKind] = useState<SecretKindENUM>(SecretKindENUM.API_KEY);
+  const [allowedOnAgents, setAllowedOnAgents] = useState(false);
   const [error, setError] = useState('');
 
   const create = useCreateSecretRef(orgId);
@@ -54,6 +62,7 @@ function AddSecretModal({ open, orgId, onClose }: AddSecretModalProps) {
     setValue('');
     setMultiline(false);
     setKind(SecretKindENUM.API_KEY);
+    setAllowedOnAgents(false);
     setError('');
     onClose();
   }
@@ -79,7 +88,7 @@ function AddSecretModal({ open, orgId, onClose }: AddSecretModalProps) {
       // and silently stripping it stores a secret that doesn't match what the
       // user pasted, failing at runtime with a misleading auth error. Only
       // the name (a display label, not a credential) is safe to trim.
-      await create.mutateAsync({ name: name.trim(), value, kind });
+      await create.mutateAsync({ name: name.trim(), value, kind, ...(allowedOnAgents && { allowedOnAgents }) });
       handleClose();
     } catch (err: unknown) {
       setError(refusalReasonOf(err, t) ?? t('settings:secrets.create.errorSaveFailed'));
@@ -155,6 +164,15 @@ function AddSecretModal({ open, orgId, onClose }: AddSecretModalProps) {
             />
           )}
         </Field>
+        {knowsAgents && (
+          <Field className="flex items-start gap-3">
+            <Checkbox checked={allowedOnAgents} onChange={setAllowedOnAgents} className="mt-1" />
+            <div>
+              <Label>{t('settings:secrets.agents.allow')}</Label>
+              <Description>{t('settings:secrets.agents.help')}</Description>
+            </div>
+          </Field>
+        )}
         {error && <p className="text-sm text-destructive">{error}</p>}
       </form>
     </FormDialog>
@@ -170,6 +188,13 @@ export function SecretsPage() {
   const hasOrg = orgId.length > 0;
   const query = useSecretRefs(orgId);
   const { data: secrets, isLoading } = query;
+
+  // An older svc does not say it of any secret; without secrets, nobody knows.
+  const knowsAgents = !secrets?.some((s) => s.allowedOnAgents === undefined);
+  const hasAgentsColumn = knowsAgents && !!secrets?.length;
+  const mayAllow = useAuthStore((s) => s.hasPermission(orgId, PermissionENUM.SECRET_MANAGE));
+  const allow = useSetSecretRefAllowedOnAgents(orgId);
+  const pushAlert = useAlertStore((s) => s.push);
 
   const [addOpen, setAddOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<{ secretRefId: string; name: string } | null>(null);
@@ -216,6 +241,7 @@ export function SecretsPage() {
                 <th className="px-4 py-2.5 text-left font-medium text-muted-foreground">{t('settings:secrets.list.column.kind')}</th>
                 <th className="px-4 py-2.5 text-left font-medium text-muted-foreground">{t('settings:secrets.create.valueLabel')}</th>
                 <th className="px-4 py-2.5 text-left font-medium text-muted-foreground">{t('common:label.created')}</th>
+                {hasAgentsColumn && <th className="px-4 py-2.5 text-left font-medium text-muted-foreground">{t('settings:secrets.agents.column')}</th>}
                 <th className="px-4 py-2.5" aria-label={t('common:label.actions')} />
               </tr>
             </thead>
@@ -228,6 +254,22 @@ export function SecretsPage() {
                     <span title={t('settings:secrets.vaultManaged')}>••••••••</span>
                   </td>
                   <td className="px-4 py-3 text-muted-foreground">{formatDateOnly(s.createdAt as string | null)}</td>
+                  {hasAgentsColumn && (
+                    <td className="px-4 py-3">
+                      {s.bindable === false ? (
+                        <span className="text-xs text-muted-foreground">{t('settings:secrets.agents.notForSteps')}</span>
+                      ) : (
+                        <Switch
+                          aria-label={t('settings:secrets.agents.allowNamed', { name: s.name })}
+                          checked={s.allowedOnAgents === true}
+                          disabled={!mayAllow || allow.isPending}
+                          onChange={(allowed: boolean) =>
+                            allow.mutate({ secretRefId: s.secretRefId, allowed }, { onError: (err) => pushAlert({ variant: 'error', title: messageFor(err, t) }) })
+                          }
+                        />
+                      )}
+                    </td>
+                  )}
                   <td className="px-4 py-3 text-right">
                     <IconButton
                       aria-label={t('common:actions.delete') + ' ' + s.name}
@@ -243,7 +285,7 @@ export function SecretsPage() {
         </div>
       )}
 
-      <AddSecretModal open={addOpen} orgId={orgId} onClose={() => setAddOpen(false)} />
+      <AddSecretModal open={addOpen} orgId={orgId} knowsAgents={knowsAgents} onClose={() => setAddOpen(false)} />
 
       {deleteTarget && (
         <DeleteSecretRefModal

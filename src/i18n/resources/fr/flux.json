@@ -39,7 +39,13 @@
       "couldNotLoadCatalog": "Impossible de charger le catalogue de modèles.",
       "couldNotLoadProviders": "Impossible de charger la liste des fournisseurs.",
       "ratesMustBeWhole": "Les taux de jetons doivent être des nombres entiers positifs.",
-      "publisherMissing": "Impossible de publier sans éditeur connecté."
+      "publisherMissing": "Impossible de publier sans éditeur connecté.",
+      "titleEdit": "Modifier le brouillon de {{tier}} {{version}}",
+      "draftIsFixed": "Le niveau et la version d'un brouillon sont fixes.",
+      "asNewVersion": "Créer une autre version",
+      "draftNotSaved": "Une autre personne a modifié ce brouillon entre-temps ; rien n’a donc été enregistré. Enregistrez à nouveau pour remplacer ses valeurs par celles à l’écran, ou ouvrez le brouillon depuis la liste pour voir les siennes.",
+      "draftGone": "Ce brouillon n'existe plus. Enregistrez pour le recréer à partir de ce qui est à l'écran.",
+      "draftReloaded": "Ce brouillon a été modifié entre-temps et rien n'a été publié. Ses nouvelles valeurs sont affichées : vérifiez-les, puis publiez à nouveau."
     },
     "margin": {
       "input": "Entrée",
@@ -55,6 +61,21 @@
         "green": "Dans la plage"
       },
       "serverReadout": "Marge confirmée par le serveur"
+    },
+    "drafts": {
+      "title": "Brouillons",
+      "empty": "Aucun brouillon.",
+      "couldNotLoad": "Impossible de charger les brouillons.",
+      "createdAt": "Créé le",
+      "actions": "Actions",
+      "edit": "Modifier",
+      "editNamed": "Modifier le brouillon {{tier}} {{version}}",
+      "delete": "Supprimer",
+      "deleteNamed": "Supprimer le brouillon {{tier}} {{version}}",
+      "deleteBody": "Sa version redevient alors disponible. Cette action est irréversible.",
+      "replaceTitle": "Remplacer le contenu du formulaire ?",
+      "replaceBody": "Le formulaire contient des modifications non enregistrées. Elles seront perdues si vous ouvrez ce brouillon.",
+      "replaceConfirm": "Ouvrir le brouillon"
     }
   },
   "rateCard": {

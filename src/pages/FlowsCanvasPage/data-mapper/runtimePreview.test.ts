@@ -155,13 +155,40 @@ describe('previewMapping', () => {
     });
 
     it('readPath does not expose Object.prototype members via __proto__ source path', () => {
-      // Reading a dangerous source segment yields undefined (no prototype leak),
-      // so the field is simply written as undefined — never a function ref.
+      // A run refuses such a path too.
       const out = previewMapping(
         { a: 1 },
         cfg([{ id: 'p4', scope: '$', sourcePath: '$.__proto__.constructor', targetPath: '$.X', transforms: [] }]),
       );
-      expect(out.output).toEqual({ X: undefined });
+      expect(out).toEqual({ output: {}, diagnostics: [expect.objectContaining({ mappingId: 'p4', level: 'error' })] });
+    });
+  });
+
+  describe('paths, as a run reads and writes them (runner-009-05)', () => {
+    const map = (...pairs: [string, string][]) => pairs.map(([sourcePath, targetPath], i) => ({ id: String(i + 1), scope: '$', sourcePath, targetPath, transforms: [] }));
+    const sample = { n: 5, s: 'x', no: null, items: [{ sku: 'A' }, { sku: 'B' }] };
+
+    it('takes an element of an array, and writes one', () => {
+      expect(previewMapping(sample, cfg(map(['$.items[1].sku', '$.second'], ['$.items[0]', '$.first'], ['$.n', '$.list[1].count'], ['$.items.0', '$.no']))))
+        .toEqual({ output: { second: 'B', first: { sku: 'A' }, list: [undefined, { count: 5 }] }, diagnostics: [expect.objectContaining({ mappingId: '4', level: 'error' })] });
+    });
+
+    it('finds nothing at a name in an array, or at an index in an object', () => {
+      expect(previewMapping(sample, cfg(map(['$.items.length', '$.count'], ['$.items[0][0]', '$.first']))).output).toEqual({});
+    });
+
+    it.each([['$.n', 'a number'], ['$.s', 'a string'], ['$.no', 'empty'], ['$.missing', 'empty']])('refuses to write below what holds a value already: %s', (source, what) => {
+      const out = previewMapping(sample, cfg(map([source, '$.a'], ['$.s', '$.a.b'])));
+      expect(out.diagnostics).toEqual([{ mappingId: '2', level: 'error', message: `'$.a' is ${what} already, so nothing can be written to '$.a.b'` }]);
+    });
+
+    it.each(['$', '$.a-b', '$.list[20000]', 'a'])('refuses the target %s', (target) => {
+      expect(previewMapping(sample, cfg(map(['$.n', target]))).diagnostics).toEqual([expect.objectContaining({ level: 'error' })]);
+    });
+
+    it('says which mapping uses a template with a path that is none', () => {
+      const out = previewMapping(sample, { ...cfg(map(['$.$dynamic.t', '$.t'])), dynamicFields: [{ id: '1', name: 't', scope: '$', outputType: 'string', kind: 'template', template: { tokens: [{ kind: 'fieldRef', path: '$.a b' }] } }] });
+      expect(out).toEqual({ output: {}, diagnostics: [expect.objectContaining({ mappingId: '1', level: 'error' })] });
     });
   });
 
@@ -179,6 +206,16 @@ describe('previewMapping', () => {
     });
     expect(out.output).toEqual({ greeting: 'Hi Ann{"city":"Rome"}', full: 'Ann{"city":"Rome"}', ai: undefined, loop: '' });
     expect(out.diagnostics).toEqual([expect.objectContaining({ mappingId: 'ai', level: 'info' })]);
+  });
+
+  it('writes into a copy of an object that comes from the sample, as a run does (runner-009-05)', () => {
+    const record = { person: { name: 'Ann', home: { city: 'Rome' } } };
+    const out = previewMapping(record, cfg([
+      { id: '1', scope: '$', sourcePath: '$.person', targetPath: '$.who', transforms: [] },
+      { id: '2', scope: '$', sourcePath: '$.person.name', targetPath: '$.who.home.owner', transforms: [] },
+    ]));
+    expect(out.output).toEqual({ who: { name: 'Ann', home: { city: 'Rome', owner: 'Ann' } } });
+    expect(record).toEqual({ person: { name: 'Ann', home: { city: 'Rome' } } });
   });
 
   it('leaves out only the field whose regular expression has no result yet, or none at all (web-040-05)', () => {

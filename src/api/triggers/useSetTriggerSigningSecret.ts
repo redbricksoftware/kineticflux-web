@@ -3,6 +3,7 @@ import type { Trigger } from '@kineticflux/shared-dto/triggers/trigger.entity';
 import { client } from '@/api/client';
 import { shownByCaller } from '@/api/shownByCaller';
 import { flowTriggersQueryKey } from './useFlowTriggers';
+import { handshakesQueryKey } from './useWebhookHandshakes';
 
 /**
  * Whether the vendor makes the signing secret of a trigger, so that a person has to enter it,
@@ -32,6 +33,8 @@ export function useSetTriggerSigningSecret(orgId: string, flowId: string) {
       );
     },
     onSuccess: async (_, { triggerId }) => {
+      // The tokens go at once. What shows them asks again: it may still take one (svc-1006-04).
+      void qc.resetQueries({ queryKey: handshakesQueryKey(orgId, flowId, triggerId) });
       // Written here, not asked for: svc reads the list from a replica, which may not have it yet.
       const queryKey = flowTriggersQueryKey(orgId, flowId);
       await qc.cancelQueries({ queryKey });

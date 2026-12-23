@@ -58,6 +58,7 @@ export function useNumberText(value: unknown, onChange: (value: number | undefin
 
   return {
     error: isRefused && isTold ? reason : null,
+    isRefused,
     field: {
       ref: (field: HTMLInputElement | null) => {
         field?.setCustomValidity(isRefused ? reason : '')

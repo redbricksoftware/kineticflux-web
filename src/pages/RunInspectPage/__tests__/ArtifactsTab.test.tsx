@@ -122,10 +122,6 @@ describe('ArtifactsTab', () => {
   });
 
   it('download click calls single-GET endpoint then window.open for S3 rows', async () => {
-    // WEB-SEC-024: useDownloadArtifact host-allowlists signed URLs to
-    // amazonaws.com — a non-AWS host (e.g. the old `s3.example.com` fixture)
-    // is correctly refused, so this fixture must use a real S3 host to
-    // exercise the intended (allowed) path.
     const art = makeArtifact({
       signedUrl: 'https://my-bucket.s3.amazonaws.com/signed',
     });

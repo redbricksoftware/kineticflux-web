@@ -43,7 +43,7 @@ export function prmUrlFor(server: McpServerResponseDTO): string {
   return `${origin}/.well-known/oauth-protected-resource/organizations/${server.organizationId}/mcp/${server.slug}`;
 }
 
-/** Exact command form specified by spec D §10. */
+/** The command takes a name before the address; the slug is a valid one. (006-02) */
 export function claudeCodeCommandFor(server: McpServerResponseDTO): string {
-  return `claude mcp add --transport http ${server.canonicalUrl}`;
+  return `claude mcp add --transport http ${server.slug} ${server.canonicalUrl}`;
 }

@@ -931,6 +931,15 @@ describe('LogsPage', () => {
       expect(description).toBe('The organization no longer exists. (1)');
     });
 
+    it.each([
+      ['AGENT_SECRETS_OFF', /not sent to agents/],
+      ['AGENT_NOT_ENROLLED', /agent has no key/],
+      ['SECRET_NOT_ALLOWED', /not allowed on agents/],
+      ['SECRET_UNAVAILABLE', /deleted or turned off/],
+    ])('has words for %s (D16)', (code, words) => {
+      expect(rerunAlertFor({ accepted: [], rejected: [{ flowRunId: 'b', reason: 'raw', code }] }, i18n.t, () => {}).description).toMatch(words);
+    });
+
     it('uses the error variant when every run was rejected', async () => {
       vi.mocked(client.post).mockResolvedValue({
         data: { accepted: [], rejected: [{ flowRunId: 'b', reason: 'not found in organization' }] },

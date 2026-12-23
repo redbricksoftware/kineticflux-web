@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import i18n from 'i18next';
 import { setupI18nForTests } from '@/i18n/testUtils';
 import { makeAxiosError } from '@/test/makeAxiosError';
-import { httpStatusOf, messageFor, structuredServerMessageOf, localizedServerMessageOf } from './httpError';
+import { httpStatusOf, detailWithNamesOf, messageFor, structuredServerMessageOf, localizedServerMessageOf } from './httpError';
 
 // Real i18next `t`, bound to the global instance (initialized once by
 // src/test/setup.ts / setupI18nForTests, safe to call again here). A
@@ -59,11 +59,28 @@ describe('messageFor', () => {
     [403, 'SUSPENDED_BY_STAFF', /platform team suspended this organization.*contact support/i],
     [409, 'LAST_ADMINISTRATOR', /last active owner or admin.*make another member/i],
     [409, 'LAST_OWNER', /last active owner of an organization.*make another member an owner first/i],
+    [409, 'SUBSCRIPTION_EXISTS', /already has a subscription/i],
+    [409, 'TEAM_SUBSCRIPTION_EXISTS', /cancel that subscription in stripe first.*saved already/i],
+    [409, 'ENTERPRISE_PLAN', /contact kinetic flux to end it/i],
+    [409, 'SUBSCRIPTION_CHANGED', /changed at the same moment/i],
     [409, 'CONNECTOR_INSTANCE_CHANGED', /changed by somebody else.*nothing was saved.*reload/i],
     [403, 'SECRET_MANAGE_REQUIRED', /permission to manage secrets/i],
     [409, 'LAST_SUPER_ADMIN', /last active super admin.*another user/i],
   ])('explains a %i %s with its own words, not those of the server', (status, code, words) => {
     expect(messageFor(makeAxiosError(status, { code, message: 'raw server words' }), t)).toMatch(words);
+  });
+
+  it.each([
+    ['VAULT_LOCKED', /vault is locked/i, false],
+    ['AGENT_SECRETS_OFF', /does not send saved secrets to agents/i, false],
+    ['AGENT_NOT_ENROLLED', /has no key/i, true],
+    ['SECRET_NOT_ALLOWED', /not allowed on agents/i, true],
+    ['SECRET_UNAVAILABLE', /deleted or turned off/i, true],
+    ['PARTIAL_RUN_NEEDS_MASKED_OUTPUT', /saved without its secret values/i, true],
+  ])('explains why a run on an agent does not start: %s (D16)', (code, words, named) => {
+    const err = makeAxiosError(409, { code, message: 'Secret X' });
+    expect(messageFor(err, t)).toMatch(words);
+    expect(detailWithNamesOf(err)).toBe(named ? 'Secret X' : undefined);
   });
 
   it('keeps the general copy for a code it has no words for', () => {

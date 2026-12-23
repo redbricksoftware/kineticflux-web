@@ -77,6 +77,14 @@ describe('useRunPartial', () => {
     expect((capturedBody as Record<string, unknown>).reuseStrategy).toBeUndefined();
   });
 
+  it('says which secret an agent may not have, under the translated reason (D16)', async () => {
+    const message = 'Secret Billing DB is not allowed on agents. Ask someone who manages secrets.';
+    server.use(http.post('/organizations/:orgId/flows/:flowId/runs/partial', () => HttpResponse.json({ code: 'SECRET_NOT_ALLOWED', message }, { status: 409 })));
+    const { result } = renderHook(() => useRunPartial({ orgId: 'o', flowId: 'f' }), { wrapper: wrap });
+    await act(async () => { await result.current.mutateAsync({ targetVertexId: 'v-A' }).catch(() => {}); });
+    expect(useAlertStore.getState().alerts).toMatchObject([{ variant: 'error', title: expect.stringMatching(/A secret in this flow is not allowed on agents/), description: message }]);
+  });
+
   it('throws on non-2xx', async () => {
     server.use(
       http.post('/organizations/:orgId/flows/:flowId/runs/partial', () =>

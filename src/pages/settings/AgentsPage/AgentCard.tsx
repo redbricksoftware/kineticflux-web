@@ -16,6 +16,10 @@ interface Props {
   onRotate: (agentId: string) => void;
   onRevoke: (agentId: string) => void;
   onDelete: (agentId: string) => void;
+  onEnrol: (agentId: string) => void;
+  isEnrolling: boolean;
+  onRemoveKey: (agentId: string) => void;
+  onShowDelivered: (agent: AgentResponseDto) => void;
 }
 
 const STATUS_DOT: Record<ConnectionStatus, string> = {
@@ -42,6 +46,10 @@ export function AgentCard({
   onRotate,
   onRevoke,
   onDelete,
+  onEnrol,
+  isEnrolling,
+  onRemoveKey,
+  onShowDelivered,
 }: Props) {
   const { t } = useTranslation(['settings', 'common']);
   const has = useAuthStore((s) => s.hasPermission);
@@ -52,6 +60,11 @@ export function AgentCard({
 
   const canUpdate = has(orgId, PermissionENUM.AGENT_UPDATE);
   const canDelete = has(orgId, PermissionENUM.AGENT_DELETE);
+  const isActive = agent.status === 'ACTIVE';
+  // An older svc sends no secrets to agents, and says nothing of a key.
+  const knowsKeys = agent.keyFingerprint !== undefined;
+  // Who enrols a key gets the saved secrets of the runs.
+  const canChangeKey = knowsKeys && isActive && canUpdate && has(orgId, PermissionENUM.SECRET_MANAGE);
 
   const connectionLine = (): string => {
     if (isPending) return t('agents.waitingRegistration');
@@ -104,6 +117,20 @@ export function AgentCard({
             )}
           </div>
 
+          {isActive && knowsKeys && (
+            <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
+              {agent.keyFingerprint ? (
+                <>
+                  {t('agents.key.label')}{' '}
+                  <code className="break-all rounded bg-zinc-100 dark:bg-zinc-800 px-1.5 py-0.5">{agent.keyFingerprint}</code>
+                  {agent.keyEnrolledAt && <> {t('agents.key.since', { time: formatRelativeTime(agent.keyEnrolledAt, t) })}</>}
+                </>
+              ) : (
+                t('agents.key.none')
+              )}
+            </p>
+          )}
+
           {agent.egressIpAllowlist && agent.egressIpAllowlist.length > 0 && (
             <div className="mt-2 flex flex-wrap gap-1.5">
               {agent.egressIpAllowlist.map((cidr) => (
@@ -118,7 +145,7 @@ export function AgentCard({
           )}
         </div>
 
-        <div className="ml-4 flex shrink-0 gap-2">
+        <div className="ml-4 flex flex-wrap justify-end gap-2">
           {isPending && canUpdate && (
             <SecondaryButton
               onClick={() => onRegenerate(agent.agentId)}
@@ -140,6 +167,15 @@ export function AgentCard({
                 {t('agents.actions.revoke')}
               </SecondaryButton>
             </>
+          )}
+          {canChangeKey && (
+            <SecondaryButton disabled={isEnrolling} onClick={() => onEnrol(agent.agentId)}>{t(agent.keyFingerprint ? 'agents.actions.replaceKey' : 'agents.actions.enrolKey')}</SecondaryButton>
+          )}
+          {canChangeKey && agent.keyFingerprint && (
+            <SecondaryButton onClick={() => onRemoveKey(agent.agentId)}>{t('agents.actions.removeKey')}</SecondaryButton>
+          )}
+          {knowsKeys && canUpdate && !isPending && (
+            <SecondaryButton onClick={() => onShowDelivered(agent)}>{t('agents.actions.delivered')}</SecondaryButton>
           )}
           {canDelete && (
             <DeleteButton

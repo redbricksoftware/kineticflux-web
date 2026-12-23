@@ -99,6 +99,11 @@
   "secrets.kind.pollingSecret": "Secret d'interrogation",
   "secrets.kind.generic": "Générique",
   "secrets.vaultManaged": "Géré par Vault",
+  "secrets.agents.column": "Sur les agents",
+  "secrets.agents.allow": "Autoriser sur les agents sur site",
+  "secrets.agents.allowNamed": "Autoriser {{name}} sur les agents sur site",
+  "secrets.agents.help": "Sa valeur est alors envoyée à un agent dont l'exécution l'utilise dans une étape. Ce qu'un agent a reçu, il le conserve, même après sa révocation.",
+  "secrets.agents.notForSteps": "Pas pour les étapes",
   "connectors.oauth.canceled": "La connexion OAuth a été annulée.",
   "secrets.deleted": "Secret supprimé",
   "connectors.page.title": "Connecteurs",
@@ -129,6 +134,11 @@
   "connectors.form.slack.oauth.helpHint": "Connectez-vous pour autoriser cet espace de travail. Nous enregistrerons le jeton automatiquement.",
   "connectors.form.slack.oauth.popupBlocked": "La fenêtre contextuelle Slack a été bloquée. Autorisez les fenêtres contextuelles pour ce site et réessayez.",
   "connectors.form.slack.oauth.unsafeUrl": "L'URL d'autorisation renvoyée par le serveur n'est pas une URL HTTPS valide. Contactez votre administrateur.",
+  "connectors.form.docusign.oauth.connectButton": "Se connecter à DocuSign",
+  "connectors.form.docusign.oauth.connecting": "Ouverture de DocuSign…",
+  "connectors.form.docusign.oauth.helpHint": "Connectez-vous à DocuSign, et la connexion se renouvelle d'elle-même. Un jeton d'accès collé ci-dessous expire après quelques heures.",
+  "connectors.form.docusign.oauth.popupBlocked": "La fenêtre de DocuSign a été bloquée. Autorisez les fenêtres contextuelles pour ce site et réessayez.",
+  "connectors.form.docusign.oauth.unsafeUrl": "L'URL d'autorisation renvoyée par le serveur n'est pas une URL HTTPS valide. Contactez votre administrateur.",
   "connectors.form.google.oauth.connectButton": "Se connecter avec Google",
   "connectors.form.google.oauth.connecting": "Ouverture de Google…",
   "connectors.form.google.oauth.helpHint": "Connectez-vous pour autoriser ce compte Google. Nous enregistrerons le jeton d'actualisation automatiquement.",
@@ -231,7 +241,11 @@
       "delete": "Supprimer",
       "regenerate": "Régénérer le jeton",
       "revoke": "Révoquer",
-      "rotate": "Faire pivoter le jeton"
+      "rotate": "Faire pivoter le jeton",
+      "enrolKey": "Enregistrer une clé",
+      "replaceKey": "Remplacer la clé",
+      "removeKey": "Retirer la clé",
+      "delivered": "Secrets reçus"
     },
     "confirm": {
       "delete": {
@@ -245,12 +259,19 @@
       "rotate": {
         "body": "La rotation du jeton de session déconnectera immédiatement l'agent en cours d'exécution. Vous devrez redéployer le nouveau fichier d'identifiants. Continuer ?",
         "title": "Faire pivoter le jeton de session"
-      }
+      },
+      "removeKey": {
+        "title": "Retirer la clé",
+        "body": "Pour un agent revenu à une version antérieure. Il ne reçoit alors plus de secrets enregistrés, seulement les identifiants des connexions, et un code d'enregistrement encore ouvert n'est plus valable. Vous pourrez enregistrer une nouvelle clé."
+      },
+      "hasReceived_one": "Il a reçu un secret et le conserve : changez-en la valeur ensuite.",
+      "hasReceived_other": "Il a reçu {{count}} secrets et les conserve : changez-en les valeurs ensuite."
     },
     "error": {
       "inUse": "Cet agent ne peut pas être supprimé car il est référencé par un ou plusieurs flux. Retirez d'abord l'affectation de l'agent de ces flux.",
       "onePerOrg": "Un seul agent par organisation est pris en charge.",
-      "regenerateWrongStatus": "Le jeton d'enregistrement ne peut être régénéré que pour les agents au statut « En attente d'enregistrement »."
+      "regenerateWrongStatus": "Le jeton d'enregistrement ne peut être régénéré que pour les agents au statut « En attente d'enregistrement ».",
+      "enrolNotActive": "Seul un agent actif peut enregistrer une clé. Un nouvel agent apporte la sienne lorsqu'il s'enregistre."
     },
     "form": {
       "cancel": "Annuler",
@@ -289,6 +310,46 @@
       "active": "Actif",
       "pending": "En attente d'enregistrement",
       "revoked": "Révoqué"
+    },
+    "key": {
+      "label": "Clé :",
+      "since": "(enregistrée {{time}})",
+      "none": "Sans clé : cet agent reçoit les identifiants des connexions, mais pas les secrets enregistrés."
+    },
+    "secrets": {
+      "title": "Secrets enregistrés sur les agents",
+      "switch": "Envoyer les secrets enregistrés aux agents",
+      "description": "Un agent reçoit les secrets enregistrés qu'utilisent les étapes de ses exécutions, si chacun est autorisé sur les agents (page Secrets) et si l'agent a une clé. Tant que cette option est désactivée, un flux avec un secret enregistré dans une étape ne démarre pas sur un agent.",
+      "notYet": "Pas encore disponible : sur cette installation, les secrets ne peuvent pas encore être chiffrés pour les agents. Les agents continuent de fonctionner avec les identifiants des connexions.",
+      "needsPermission": "Pour modifier ceci, il vous faut l'autorisation de modifier les agents et de gérer les secrets.",
+      "withoutKey_one": "Cet agent n'a pas de clé et ne reçoit aucun secret enregistré : {{names}}",
+      "withoutKey_other": "Ces {{count}} agents n'ont pas de clé et ne reçoivent aucun secret enregistré : {{names}}",
+      "couldNotLoad": "Impossible de savoir si les secrets enregistrés sont envoyés aux agents."
+    },
+    "enrol": {
+      "title": "Enregistrer une clé pour cet agent",
+      "warning": "Ce code n'est affiché qu'une fois et ne sert qu'une fois. La personne qui l'utilise sur l'agent reçoit les secrets enregistrés de ses exécutions : ne le transmettez qu'à la personne qui exploite l'agent.",
+      "command": "Exécutez ceci sur l'agent",
+      "code": "Code d'enregistrement",
+      "expiry": "Le code est valable jusqu'au {{when}}. Tant qu'il n'est pas utilisé, l'agent conserve sa clé actuelle.",
+      "compare": "Ensuite, comparez l'empreinte affichée par la commande avec celle de la carte de l'agent ici. Elles doivent être identiques.",
+      "done": "Terminé, j'ai copié le code"
+    },
+    "delivered": {
+      "title": "Secrets reçus par {{name}}",
+      "changeThem": "Une révocation ne reprend pas ce que l'agent a déjà reçu. Changez les valeurs de ces secrets.",
+      "none": "Cet agent n'a reçu aucun secret.",
+      "couldNotLoad": "Impossible de charger les secrets reçus par cet agent.",
+      "deleted": "Secret supprimé ({{id}})",
+      "openRun": "Ouvrir l'exécution",
+      "close": "Fermer",
+      "column": {
+        "name": "Secret",
+        "first": "Première réception",
+        "last": "Dernière réception",
+        "count": "Nombre de fois",
+        "run": "Dernière exécution"
+      }
     }
   },
   "nav.agents": "Agents",

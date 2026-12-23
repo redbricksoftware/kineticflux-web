@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { AppLink } from '@/components/ui';
 import type { PlatformCostUsageOrgRowDTO } from '@/api/platform/platformCostUsage.types';
-import { formatUsdCents } from '@/lib/format/money';
+import { UsdTotal } from '@/components/common/UsdTotal';
 
 interface Props {
   rows: PlatformCostUsageOrgRowDTO[];
@@ -41,8 +41,8 @@ export function TopSpendersStrip({ rows }: Props) {
                 <span className="font-medium truncate">
                   {r.organizationName ?? r.organizationId}
                 </span>
-                <span className="tabular-nums font-semibold">
-                  {formatUsdCents(r.spend7dCents)}
+                <span className="text-right tabular-nums font-semibold">
+                  <UsdTotal cents={r.spend7dCents} unknownEvents={r.unknownCostEventCount7d} />
                 </span>
               </div>
               <div className="h-1.5 rounded-full bg-zinc-100 overflow-hidden dark:bg-zinc-800">

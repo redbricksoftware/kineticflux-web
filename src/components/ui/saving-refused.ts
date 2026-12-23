@@ -1,4 +1,4 @@
 import { createContext } from 'react';
 
-/** Given by `EditsOf`, read by `SaveButton`. */
+/** Given by `EditsOf` and `RequirePermission`, read by `SaveButton`. */
 export const SavingRefusedContext = createContext(false);

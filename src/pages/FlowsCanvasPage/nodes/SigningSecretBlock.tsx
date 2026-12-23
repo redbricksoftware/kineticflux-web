@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { isElevationCanceled } from '@/api/queryClient';
-import { isSigningSecret, useFlowTriggers, useSetTriggerSigningSecret, vendorSecretOf } from '@/api/triggers';
+import { isSigningSecret, useFlowTriggers, takesTokens, useSetTriggerSigningSecret, useWebhookHandshakes, vendorSecretOf } from '@/api/triggers';
+import { dateTimeOrNull } from '@/lib/format/dateTime';
 import { useWebhookSecret } from '@/canvas/WebhookSecretCacheContext';
-import { CompactDescription, CompactField, CompactLabel, Input, LoadFailed, SecondaryButton, UnsavedWork } from '@/components/ui';
-import { messageFor } from '@/lib/httpError';
+import { Banner, CompactDescription, CompactField, CompactLabel, ConfirmDialog, Input, LoadFailed, RefreshFailed, SecondaryButton, UnsavedWork } from '@/components/ui';
+import { isRefusal, messageFor } from '@/lib/httpError';
 import { RotateApiKeyButton } from '../RotateApiKeyButton';
 import { InputRow } from './inputs/InputRow';
 import { MultilineStringInput } from './inputs/MultilineStringInput';
@@ -75,8 +76,7 @@ function VendorSecretField({ orgId, flowId, triggerId, isStored, componentId, re
   const [isSaved, setIsSaved] = useState(false);
   const vendor = componentId.split('.')[0] ?? '';
 
-  async function store() {
-    const signingSecret = typed.trim();
+  async function store(signingSecret = typed.trim()) {
     if (!signingSecret || save.isPending) return;
     if (!isSigningSecret(signingSecret)) {
       setError(t('input.vendorSecret.invalid'));
@@ -128,6 +128,9 @@ function VendorSecretField({ orgId, flowId, triggerId, isStored, componentId, re
           {t(save.isPending ? 'input.vendorSecret.saving' : 'input.vendorSecret.save')}
         </SecondaryButton>
       </div>
+      {vendor === 'notion' && !readOnly && (
+        <NotionHandshake isStored={isStored} orgId={orgId} flowId={flowId} triggerId={triggerId} isSaving={save.isPending} onConfirm={(token) => void store(token)} />
+      )}
       {error && (
         <CompactDescription role="alert" className="text-red-600 dark:text-red-400">
           {error}
@@ -142,6 +145,68 @@ function VendorSecretField({ orgId, flowId, triggerId, isStored, componentId, re
     </CompactField>
   );
 }
+
+/**
+ * Notion sends its token once, to the address of the trigger, and shows it nowhere (runner-101-02).
+ * Anybody who knows that address can send one too, and only Notion can tell its own: so the order of
+ * the steps matters, none is chosen beforehand, and the one that is used is named in a question.
+ */
+function NotionHandshake({ isStored, orgId, flowId, triggerId, isSaving, onConfirm }: { isStored: boolean; orgId: string; flowId: string; triggerId: string; isSaving: boolean; onConfirm: (token: string) => void }) {
+  const { t } = useTranslation('canvas');
+  const query = useWebhookHandshakes(orgId, flowId, triggerId, true);
+  const [asked, setAsked] = useState<string | null>(null);
+  const closed = isStored ? <p className="text-muted-fg">{t('input.handshake.closed')}</p> : null;
+  if (!query.data) {
+    if (!query.isError) return null;
+    // An older svc does not have the route: the field above is all there is then.
+    return isRefusal(query.error) ? closed : <LoadFailed query={query} />;
+  }
+  if (!takesTokens(query.data)) return closed;
+  const { handshakes } = query.data;
+
+  return (
+    <div className="mt-2 space-y-2 rounded border border-border p-2">
+      {isStored && <p className="text-fg">{t('input.handshake.stored')}</p>}
+      <ol className="list-decimal space-y-1 pl-4 text-fg">
+        {(['publish', 'subscribe', 'verify', 'use'] as const).map((step) => (
+          <li key={step}>{t(`input.handshake.step.${step}`)}</li>
+        ))}
+      </ol>
+      <RefreshFailed query={query} />
+      {handshakes.length > 1 && (
+        <Banner intent="warning">{t('input.handshake.several')}</Banner>
+      )}
+      <p role="status" className="text-muted-fg">
+        {handshakes.length === 0 ? t('input.handshake.none') : t('input.handshake.received', { count: handshakes.length })}
+      </p>
+      <ul className="space-y-2">
+        {handshakes.map(({ token, receivedAt }) => (
+          <li key={token} className="space-y-1">
+            <span className="text-muted-fg">{t('input.handshake.receivedAt', { when: dateTimeOrNull(receivedAt) ?? '—' })}</span>
+            <MultilineStringInput value={token} onChange={() => {}} readOnly copyButton aria-label={t('input.handshake.token', { end: endOf(token) })} />
+            <SecondaryButton type="button" disabled={isSaving} onClick={() => setAsked(token)}>
+              {t('input.handshake.use')}
+            </SecondaryButton>
+          </li>
+        ))}
+      </ul>
+      <ConfirmDialog
+        open={asked !== null}
+        onClose={() => setAsked(null)}
+        onConfirm={() => {
+          if (asked) onConfirm(asked);
+          setAsked(null);
+        }}
+        title={t('input.handshake.confirm.title', { end: endOf(asked ?? '') })}
+        description={t('input.handshake.confirm.description')}
+        confirmLabel={t('input.handshake.use')}
+        cancelLabel={t('actions.cancel', { ns: 'common' })}
+      />
+    </div>
+  );
+}
+
+const endOf = (token: string): string => token.slice(-6);
 
 /** svc learns with the next save of the flow that the vendor makes the secret of a trigger. */
 function isMadeHere(err: unknown): boolean {

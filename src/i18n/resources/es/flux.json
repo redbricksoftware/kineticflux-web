@@ -39,7 +39,13 @@
       "couldNotLoadCatalog": "No se pudo cargar el catálogo de modelos.",
       "couldNotLoadProviders": "No se pudo cargar la lista de proveedores.",
       "ratesMustBeWhole": "Las tasas de tokens deben ser números enteros positivos.",
-      "publisherMissing": "No se puede publicar sin un editor con sesión iniciada."
+      "publisherMissing": "No se puede publicar sin un editor con sesión iniciada.",
+      "titleEdit": "Editar el borrador de {{tier}} {{version}}",
+      "draftIsFixed": "El nivel y la versión de un borrador no cambian.",
+      "asNewVersion": "Crear otra versión",
+      "draftNotSaved": "Otra persona ha cambiado este borrador mientras tanto, así que no se ha guardado nada. Guarda de nuevo para sustituir sus valores por los de la pantalla, o abre el borrador desde la lista para ver los suyos.",
+      "draftGone": "Este borrador ya no existe. Guarda para crearlo de nuevo con lo que hay en pantalla.",
+      "draftReloaded": "Este borrador ha cambiado mientras tanto y no se ha publicado nada. Se muestran sus nuevos valores: revíselos y vuelva a publicar."
     },
     "margin": {
       "input": "Entrada",
@@ -55,6 +61,21 @@
         "green": "Dentro de rango"
       },
       "serverReadout": "Lectura de margen confirmada por el servidor"
+    },
+    "drafts": {
+      "title": "Borradores",
+      "empty": "No hay borradores.",
+      "couldNotLoad": "No se pudieron cargar los borradores.",
+      "createdAt": "Creado",
+      "actions": "Acciones",
+      "edit": "Editar",
+      "editNamed": "Editar borrador {{tier}} {{version}}",
+      "delete": "Eliminar",
+      "deleteNamed": "Eliminar borrador {{tier}} {{version}}",
+      "deleteBody": "Su versión queda libre de nuevo. Esto no se puede deshacer.",
+      "replaceTitle": "¿Reemplazar lo que hay en el formulario?",
+      "replaceBody": "El formulario tiene cambios sin guardar. Se pierden si abres este borrador.",
+      "replaceConfirm": "Abrir el borrador"
     }
   },
   "rateCard": {

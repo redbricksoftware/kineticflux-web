@@ -41,8 +41,9 @@ describe('SaveConflictDialog', () => {
     expect(screen.queryByText(/3f2a0b5e/)).not.toBeInTheDocument();
   });
 
-  it('omits the timestamp clause when the server sent no time', () => {
-    render(<SaveConflictDialog conflict={{ ...conflict, updatedAt: null }} {...handlers()} />);
+  it.each([[null], [{}], ['']])('omits the timestamp clause when the server sent no time, but %j', (updatedAt) => {
+    render(<SaveConflictDialog conflict={{ ...conflict, updatedAt: updatedAt as string }} {...handlers()} />);
+    expect(screen.queryByText(/Invalid Date/)).not.toBeInTheDocument();
     // The with-time variant is the only copy containing ", at" — its absence
     // proves we took the plain branch rather than rendering "at null".
     expect(screen.queryByText(/at null/)).not.toBeInTheDocument();

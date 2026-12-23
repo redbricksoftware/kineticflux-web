@@ -3,7 +3,7 @@ import type { AxiosError } from 'axios';
 import { useTranslation } from 'react-i18next';
 import { client } from '@/api/client';
 import { runListsFilter } from '@/api/runs/useListRuns';
-import { messageFor } from '@/lib/httpError';
+import { detailWithNamesOf, messageFor } from '@/lib/httpError';
 import { useAlertStore } from '@/stores/alertStore';
 
 export interface RunPartialResponse {
@@ -37,6 +37,7 @@ export function useRunPartial(args: { orgId: string; flowId: string }) {
       push({
         variant: 'error',
         title: messageFor(err, t),
+        description: detailWithNamesOf(err),
       });
     },
   });
