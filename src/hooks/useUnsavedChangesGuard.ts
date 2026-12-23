@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef } from 'react';
-import { useBlocker } from 'react-router';
+import { useBlocker, type BlockerFunction } from 'react-router';
 import { useTranslation } from 'react-i18next';
 
 /** What would be lost if the page were loaded anew now: the question to ask before that. */
@@ -58,7 +58,13 @@ export function useUnsavedChangesGuard(active: boolean, question?: string): void
 
   useBeforeUnloadGuard(active, ask);
 
-  const blocker = useBlocker(useCallback(() => active && !answered, [active]));
+  // Another query string is still this page: `?run=` of the canvas loses nothing (web-013-03).
+  const blocker = useBlocker(
+    useCallback<BlockerFunction>(
+      ({ currentLocation, nextLocation }) => active && !answered && currentLocation.pathname !== nextLocation.pathname,
+      [active],
+    ),
+  );
   // web-12-F1: guard against re-entrancy. useBlocker() returns a fresh object
   // reference on every render, so the effect fires again whenever the parent
   // re-renders while the blocker is still 'blocked'. Without this flag a
