@@ -2,6 +2,8 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, act, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { RunEvent } from '@kineticflux/shared-dto/runs/runEvent.dto';
+import { http, HttpResponse } from 'msw';
+import { server } from '@/mocks/server';
 import { usePipelineRun } from './usePipelineRun';
 import { useAssistantStore } from '@/stores/assistantStore';
 
@@ -9,6 +11,7 @@ import { useAssistantStore } from '@/stores/assistantStore';
 // the stream synchronously. The implementation calls onmessage(ev) per
 // event line, where ev = { event, data, id }.
 interface SseHooks {
+  onclose?: () => void;
   onmessage?: (ev: { event: string; data: string; id?: string }) => void;
 }
 const sseHooks: SseHooks = {};
@@ -23,10 +26,12 @@ vi.mock('@microsoft/fetch-event-source', () => ({
       _url: string,
       opts: {
         onmessage?: (ev: unknown) => void;
+        onclose?: () => void;
         headers?: Record<string, string>;
       },
     ) => {
       sseHooks.onmessage = opts.onmessage as SseHooks['onmessage'];
+      sseHooks.onclose = opts.onclose;
       // Snapshot the headers the wrapper seeded at connect time (includes
       // Last-Event-ID read live from getLastEventId()).
       fetchCalls.push({ headers: { ...opts.headers } });
@@ -70,6 +75,11 @@ function wrapper({ children }: { children: React.ReactNode }) {
 describe('usePipelineRun', () => {
   beforeEach(() => {
     sseHooks.onmessage = undefined;
+    sseHooks.onclose = undefined;
+    server.use(
+      http.get('*/organizations/:orgId/runs/:runId', () => HttpResponse.json({ status: 'RUNNING' })),
+      http.get('*/organizations/:orgId/runs/:runId/vertex-results', () => HttpResponse.json([])),
+    );
     fetchCalls.length = 0;
     runFlowMutate.mockReset();
     runFlowMutate.mockResolvedValue({ flowRunId: 'run-abc' });
@@ -118,6 +128,32 @@ describe('usePipelineRun', () => {
       expect(result.current.vertexStatus.get('v-1')).toBe('built');
       expect(result.current.vertexDurationMs.get('v-1')).toBe(250);
     });
+  });
+
+  // web-026-03
+  it('knows how a run ended before the pane was opened', async () => {
+    server.use(
+      http.get('*/organizations/org-1/runs/run-abc', () => HttpResponse.json({ flowRunId: 'run-abc', status: 'FAILED' })),
+      http.get('*/organizations/org-1/runs/run-abc/vertex-results', () =>
+        HttpResponse.json([{ vertexId: 'v-1', status: 'BUILT', durationMs: 40 }, { vertexId: 'v-2', status: 'FAILED', durationMs: 7, error: { message: 'oops' } }]),
+      ),
+    );
+    useAssistantStore.setState({ testRunId: 'run-abc' });
+    const { result } = renderHook(() => usePipelineRun('org-1', 'flow-1'), { wrapper });
+    expect(result.current.isInFlight).toBe(true);
+    await waitFor(() => expect(result.current).toMatchObject({ runStatus: 'failed', isInFlight: false }));
+    await waitFor(() => expect(Object.fromEntries(result.current.vertexStatus)).toEqual({ 'v-1': 'built', 'v-2': 'failed' }));
+    expect(Object.fromEntries(result.current.vertexDurationMs)).toEqual({ 'v-1': 40, 'v-2': 7 });
+    expect(result.current.vertexError.get('v-2')).toEqual({ message: 'oops' });
+  });
+
+  it('does not wait for a run that neither the stream nor svc knows any more', async () => {
+    server.use(http.get('*/organizations/org-1/runs/run-abc', () => new HttpResponse(null, { status: 404 })));
+    useAssistantStore.setState({ testRunId: 'run-abc' });
+    const { result } = renderHook(() => usePipelineRun('org-1', 'flow-1'), { wrapper });
+    await waitFor(() => expect(sseHooks.onclose).toBeDefined());
+    act(() => sseHooks.onclose!());
+    await waitFor(() => expect(result.current.isInFlight).toBe(false));
   });
 
   it('failed events populate vertexError', async () => {

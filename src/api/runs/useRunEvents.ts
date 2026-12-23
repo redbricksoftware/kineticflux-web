@@ -57,6 +57,16 @@ export interface RunEventsState {
   connectionStatus: SSEStatus;
 }
 
+/** With how long each finished step took. */
+export interface TimedRunEventsState extends RunEventsState {
+  vertexDurationMs: ReadonlyMap<string, number>;
+}
+
+/** When a step started, for its duration. */
+interface State extends TimedRunEventsState {
+  startedAtMs: ReadonlyMap<string, number>;
+}
+
 /**
  * Hard caps on the SSE-driven accumulator arrays. A long LLM run can stream
  * thousands of `log` and `vertex-content-block` events; without a bound the
@@ -184,13 +194,15 @@ export function useRunEvents(
   // RunEventsContext.tsx). Callers that DO need it (useRunStepsTrace, for the
   // run inspector's live step trace) keep the default.
   trackContentBlocks = true,
-): RunEventsState {
-  const [state, setState] = useState<RunEventsState>({
+): TimedRunEventsState {
+  const [state, setState] = useState<State>({
     runStatus: 'idle',
     vertexStatus: new Map(),
     vertexErrors: new Map(),
     vertexOutputSummaries: new Map(),
     loopProgress: new Map(),
+    startedAtMs: new Map(),
+    vertexDurationMs: new Map(),
     lastEventId: null,
     contentBlocks: [],
     logs: [],
@@ -248,6 +260,8 @@ export function useRunEvents(
       vertexErrors: new Map(),
       vertexOutputSummaries: new Map(),
       loopProgress: new Map(),
+      startedAtMs: new Map(),
+      vertexDurationMs: new Map(),
       lastEventId: null,
       contentBlocks: [],
       logs: [],
@@ -326,6 +340,8 @@ export function useRunEvents(
         const nextVertexErrors = new Map(prev.vertexErrors);
         const nextVertexOutputSummaries = new Map(prev.vertexOutputSummaries);
         const nextLoopProgress = new Map(prev.loopProgress);
+        const startedAtMs = new Map(prev.startedAtMs);
+        const vertexDurationMs = new Map(prev.vertexDurationMs);
         let nextRunStatus = prev.runStatus;
         if (parsed.type === 'run-started') {
           nextRunStatus = 'running';
@@ -371,6 +387,13 @@ export function useRunEvents(
             ? 'cached'
             : VERTEX_STATUS_BY_EVENT[parsed.type];
           if (vs) nextVertexStatus.set(parsed.vertexId, vs);
+          const at = Date.parse(parsed.ts);
+          if (parsed.type === 'vertex-started') {
+            startedAtMs.set(parsed.vertexId, at);
+          } else if (vs && CLIENT_VERTEX_TERMINAL_STATUSES.has(vs)) {
+            const tookMs = at - (startedAtMs.get(parsed.vertexId) ?? NaN);
+            if (Number.isFinite(tookMs)) vertexDurationMs.set(parsed.vertexId, tookMs);
+          }
           if (parsed.type === 'vertex-failed' || parsed.type === 'vertex-failed-handled') {
             nextVertexErrors.set(parsed.vertexId, parsed.error);
           }
@@ -384,6 +407,8 @@ export function useRunEvents(
           vertexErrors: nextVertexErrors,
           vertexOutputSummaries: nextVertexOutputSummaries,
           loopProgress: nextLoopProgress,
+          startedAtMs,
+          vertexDurationMs,
           lastEventId: evId ?? prev.lastEventId,
           contentBlocks: prev.contentBlocks,
           logs: prev.logs,
@@ -583,9 +608,14 @@ export function useRunEvents(
       const nextVertexStatus = new Map(prev.vertexStatus);
       const nextVertexErrors = new Map(prev.vertexErrors);
       const nextVertexOutputSummaries = new Map(prev.vertexOutputSummaries);
+      const vertexDurationMs = new Map(prev.vertexDurationMs);
       // A step in a loop has a row for each iteration. The last one says how it is now.
       const lastRows = new Map(rows.map((row) => [row.vertexId, row]));
       for (const row of lastRows.values()) {
+        if (row.durationMs !== null && row.durationMs !== undefined && !vertexDurationMs.has(row.vertexId)) {
+          vertexDurationMs.set(row.vertexId, row.durationMs);
+          changed = true;
+        }
         const current = nextVertexStatus.get(row.vertexId);
         if (current !== undefined && CLIENT_VERTEX_TERMINAL_STATUSES.has(current)) {
           // SSE already resolved this vertex — REST resync only fills gaps,
@@ -612,6 +642,7 @@ export function useRunEvents(
         vertexStatus: nextVertexStatus,
         vertexErrors: nextVertexErrors,
         vertexOutputSummaries: nextVertexOutputSummaries,
+        vertexDurationMs,
       };
     });
   }, [vertexResync.data]);
