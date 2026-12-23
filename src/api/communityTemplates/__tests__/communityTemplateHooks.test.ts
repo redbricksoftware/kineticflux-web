@@ -296,7 +296,7 @@ describe('admin lifecycle mutations — approve/reject/suspend/reinstate', () =>
 
   it('reject POSTs the exact URL with the reason body', async () => {
     vi.mocked(client.post).mockResolvedValueOnce({ data: {} });
-    const body: RejectCommunityTemplateDTO = { reason: 'Contains PII' };
+    const body: RejectCommunityTemplateDTO & { contentVersion: string } = { reason: 'Contains PII', contentVersion: 'v1' };
 
     const { result } = renderHook(() => useRejectCommunityTemplate(), { wrapper: makeWrapper() });
     await act(async () => {

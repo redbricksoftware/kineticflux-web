@@ -59,8 +59,8 @@ vi.mock('@/pages/admin/TemplateEditor/api/useTemplateDetailQuery', () => ({
 }));
 
 vi.mock('@/auth/authStore', () => ({
-  useAuthStore: (sel: (s: { userPermissions: unknown[] }) => unknown) =>
-    sel({ userPermissions: [] }),
+  useAuthStore: (sel: (s: { userPermissions: unknown[]; hasPermission: () => boolean }) => unknown) =>
+    sel({ userPermissions: [], hasPermission: () => false }),
 }));
 
 vi.mock('@/pages/admin/TemplateEditor/hooks/useUnloadGuard', () => ({

@@ -36,6 +36,17 @@ describe('VaultSettingsCard', () => {
     expect(await screen.findByRole('button', { name: /card\.cta\.verify|verify token/i })).toBeInTheDocument();
   });
 
+  // What a lock by the platform team leaves (web-007-01, web-060-01).
+  it.each(['locked', 'cached'] as const)('a vault with status LOCKED can be opened with the token or with shares (%s here)', async (cacheState) => {
+    setMockVault('org-A', { ...defaultVaultView(), status: OrgVaultStatusENUM.LOCKED, kekVersion: 1, cacheState, pendingKekVersion: 2 });
+    renderCard('org-A');
+    expect(await screen.findByRole('button', { name: 'Verify token' })).toBeInTheDocument();
+    expect(screen.getByText('LOCKED')).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent(/vault is locked/i);
+    expect(screen.getByText('Recover with shares')).toBeInTheDocument();
+    for (const name of ['Rotate', 'Lock now', 'Resume rotation', 'Initialize']) expect(screen.queryByRole('button', { name })).not.toBeInTheDocument();
+  });
+
   // D36: what a lock does to a run in progress.
   it('says what locking does to runs, next to Lock now', async () => {
     setMockVault('org-A', { ...defaultVaultView(), status: OrgVaultStatusENUM.ACTIVE, kekVersion: 1, cacheState: 'cached' });
@@ -43,6 +54,12 @@ describe('VaultSettingsCard', () => {
     expect(await screen.findByRole('button', { name: 'Lock now' })).toHaveAccessibleDescription(
       'Locking the vault stops new runs that need secrets. Runs in progress can finish if auto-unseal is on; if it is off, they fail at the next encrypted secret they need, and the steps they already completed are not undone.',
     );
+  });
+
+  it('lets a person enter a new token that nobody has entered yet (web-910-02)', async () => {
+    setMockVault('org-A', { ...defaultVaultView(), status: OrgVaultStatusENUM.ACTIVE, kekVersion: 1, cacheState: 'cached', newTokenUnconfirmedSince: '2026-12-22T10:00:00.000Z' });
+    renderCard('org-A');
+    expect(await screen.findByRole('button', { name: 'Verify token' })).toBeInTheDocument();
   });
 
   it('shows Migrate CTA when migrationPending', async () => {

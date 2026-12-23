@@ -119,7 +119,7 @@ export function RecoveryShareConfigForm({ value, onChange, onValidityChange }: P
           className="mt-1 w-24"
         />
       </label>
-      {error && <div className="text-xs text-red-600">{error}</div>}
+      {error && <div role="alert" className="text-xs text-red-600 dark:text-red-400">{error}</div>}
       <div className="space-y-2">
         {holderHints.map((hint, i) => (
           <Input

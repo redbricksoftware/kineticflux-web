@@ -3,6 +3,13 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { PublishButton } from './PublishButton';
 import { useErrorConsoleStore } from '@/stores/errorConsoleStore';
+import { flowQueryKey } from '@/api/flows/useFlow';
+import { componentsQueryKey } from '@/hooks/useComponentManifests';
+
+/** The saved flow, as the canvas has loaded it. */
+const FLOW = {
+  draftVersion: { data: { nodes: [{ id: '5c5c5c5c-1', data: { componentId: 'slack.post' } }, { id: 'aaaaaaaa-1', data: { label: 'Tell the team' } }], edges: [] } },
+};
 
 const { mockMutateAsync, mockIsPending } = vi.hoisted(() => ({
   mockMutateAsync: vi.fn().mockResolvedValue({}),
@@ -27,7 +34,9 @@ vi.mock('@/stores/alertStore', () => {
 });
 
 function renderBtn(props: Partial<Parameters<typeof PublishButton>[0]> = {}) {
-  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
+  qc.setQueryData(flowQueryKey('org-1', 'flow-1'), FLOW);
+  qc.setQueryData(componentsQueryKey('org-1'), [{ componentId: 'slack.post', displayName: 'Post Message' }]);
   return render(
     <QueryClientProvider client={qc}>
       <PublishButton
@@ -104,10 +113,33 @@ describe('PublishButton', () => {
         {
           variant: 'warning',
           title: 'Flow published, but 2 steps can never run',
-          description: "Node aaaaaaaa: nothing ever starts it. Node bbbbbbbb: no run ever supplies 'subject', 'body'.",
+          description: "Node Tell the team: nothing ever starts it. Node bbbbbbbb: no run ever supplies 'subject', 'body'.",
           ttl: null,
         },
       ],
+    ]);
+  });
+
+  it('says which triggers stay switched off, beside the steps that never run', async () => {
+    mockMutateAsync.mockResolvedValue({
+      warnings: [
+        { code: 'STEP_NEVER_RUNS', nodeId: 'aaaaaaaa-1', inputNames: [] },
+        { code: 'TRIGGER_SWITCHED_OFF', nodeId: 'bbbbbbbb-2' },
+      ],
+    });
+    const onPublished = vi.fn();
+    renderBtn({ draftVersionId: 'draft-1', publishedVersionId: 'pub-1', onPublished });
+    fireEvent.click(screen.getByTestId('publish-button'));
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: /^publish$/i }));
+    await waitFor(() => expect(onPublished).toHaveBeenCalledWith(['aaaaaaaa-1']));
+    expect(mockPush.mock.calls.map(([a]) => a as object)).toEqual([
+      expect.objectContaining({ variant: 'warning', title: 'Flow published, but 1 step can never run' }),
+      {
+        variant: 'warning',
+        title: 'Flow published, but 1 trigger is switched off',
+        description: 'Node bbbbbbbb: it starts no runs until it is switched on again.',
+        ttl: null,
+      },
     ]);
   });
 
@@ -118,7 +150,7 @@ describe('PublishButton', () => {
           errors: [
             { code: 'MISSING_REQUIRED_INPUT', nodeId: 'n1', inputName: 'channel' },
             { code: 'MISSING_REQUIRED_INPUT', nodeId: 'n1', inputName: 'timestamp' },
-            { code: 'MISSING_REQUIRED_INPUT', nodeId: 'n2', inputName: 'subject' },
+            { code: 'MISSING_REQUIRED_INPUT', nodeId: '5c5c5c5c-1', inputName: 'subject' },
           ],
         },
       },
@@ -140,7 +172,7 @@ describe('PublishButton', () => {
     const dialog = screen.getByRole('dialog');
     fireEvent.click(within(dialog).getByRole('button', { name: 'Publish' }));
 
-    await waitFor(() => expect(onFailed).toHaveBeenCalledWith(['n1', 'n2']));
+    await waitFor(() => expect(onFailed).toHaveBeenCalledWith(['n1', '5c5c5c5c-1']));
     // BUG-QA-3: one toast PER error carrying the server's actual detail —
     // not a single "2 nodes have validation errors" count with the code,
     // inputName and referencedNodeId thrown away.
@@ -149,7 +181,8 @@ describe('PublishButton', () => {
     expect(titles).toEqual([
       "node n1: 'channel' is required",
       "node n1: 'timestamp' is required",
-      "node n2: 'subject' is required",
+      // By name, as on the canvas (web-910-09).
+      "node Post Message: 'subject' is required",
     ]);
   });
 

@@ -13,6 +13,14 @@ interface Props {
   onClose: () => void;
 }
 
+/** The declared default as the text of its control. */
+function initialText(field: FlowIoFieldDTO): string {
+  const value = field.default;
+  if (field.type === FlowIoTypeENUM.BOOLEAN) return String(value ?? false);
+  if (value === undefined || value === null) return '';
+  return typeof value === 'string' ? value : JSON.stringify(value);
+}
+
 // ── Component ─────────────────────────────────────────────────────────────────
 
 export function RunWithInputsDialog({ open, fields, onSubmit, onClose }: Props) {
@@ -20,7 +28,7 @@ export function RunWithInputsDialog({ open, fields, onSubmit, onClose }: Props) 
 
   // Track raw string values for each field (booleans stored as 'true'/'false').
   const [values, setValues] = useState<Record<string, string>>(() =>
-    Object.fromEntries(fields.map((f) => [f.name, f.type === FlowIoTypeENUM.BOOLEAN ? 'false' : ''])),
+    Object.fromEntries(fields.map((f) => [f.name, initialText(f)])),
   );
 
   function setValue(name: string, raw: string): void {
@@ -38,6 +46,9 @@ export function RunWithInputsDialog({ open, fields, onSubmit, onClose }: Props) 
       const raw = values[field.name] ?? '';
       if (field.type === FlowIoTypeENUM.BOOLEAN) {
         result[field.name] = raw === 'true';
+      } else if (raw.trim() === '') {
+        // Not an empty value: svc accepts none for most types, and takes the default for a field that is absent.
+        continue;
       } else if (
         field.type === FlowIoTypeENUM.OBJECT ||
         field.type === FlowIoTypeENUM.ARRAY

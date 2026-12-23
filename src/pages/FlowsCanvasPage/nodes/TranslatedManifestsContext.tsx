@@ -16,9 +16,11 @@ const emptyMap: TranslatedManifestsMap = new Map();
 
 const TranslatedManifestsContext = createContext<TranslatedManifestsMap>(emptyMap);
 
-export function TranslatedManifestsProvider({ children }: { children: ReactNode }) {
+/** `orgId` where the route does not tell one, null for none, see `useComponentManifests`. */
+export function TranslatedManifestsProvider({ orgId: givenOrgId, children }: { orgId?: string | null; children: ReactNode }) {
   const { t } = useTranslation('components');
-  const orgId = useActiveOrgId() ?? '';
+  const activeOrgId = useActiveOrgId() ?? '';
+  const orgId = givenOrgId === null ? null : givenOrgId || activeOrgId;
   const { data } = useComponentManifests(orgId);
 
   const value = useMemo<TranslatedManifestsMap>(() => {

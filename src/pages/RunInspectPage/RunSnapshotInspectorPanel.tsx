@@ -94,6 +94,8 @@ interface Props {
   flowRunId: string;
   vertexResult: FlowRunVertexResultRow;
   displayName: string;
+  /** The loop that the row belongs to; only for a step that has rows of several loops. */
+  loopName?: string;
   /**
    * The vertex's config data as authored in the flow's snapshotted graph
    * (`FlowGraph.nodes[].data`) — the same shape `ComponentNode`/
@@ -182,20 +184,29 @@ function JsonView({ value }: { value: unknown }) {
  * stop being a selector and start being a wall. See `MAX_ITERATION_PILLS`.
  */
 function IterationSelector({
+  loopName,
   total,
   selected,
   onSelect,
 }: {
+  loopName?: string;
   total: number;
   selected: number;
   onSelect: (index: number) => void;
 }) {
   const { t } = useTranslation('runs');
   return (
-    <div className="flex flex-wrap items-center gap-1 border-b border-border px-3 py-2">
+    <div
+      role="group"
+      aria-label={loopName ? t('snapshotInspector.iteration.inLoop', { name: loopName }) : t('snapshotInspector.iteration.label')}
+      className="flex flex-wrap items-center gap-1 border-b border-border px-3 py-2"
+    >
       <span className="mr-1 text-[10px] font-semibold uppercase tracking-wide text-muted-fg">
         {t('snapshotInspector.iteration.label')}
       </span>
+      {loopName && (
+        <span className="mr-1 text-[11px] font-medium text-fg">{t('inspect.iterationDrawer.title', { name: loopName })}</span>
+      )}
       {total <= MAX_ITERATION_PILLS ? (
         Array.from({ length: total }, (_, i) => (
           // eslint-disable-next-line no-restricted-syntax -- aria-pressed iteration-selector pill; no intent-button covers a numbered pill selector
@@ -337,6 +348,7 @@ export function RunSnapshotInspectorPanel({
   flowRunId,
   vertexResult,
   displayName,
+  loopName,
   vertexNodeData,
   onClose,
 }: Props) {
@@ -667,8 +679,9 @@ export function RunSnapshotInspectorPanel({
         {showIO && (
           <>
             {/* Loop iteration selector — visible only when vertex ran multiple iterations */}
-            {hasMultipleIterations && (
+            {(hasMultipleIterations || (loopName && iterationTotal !== null)) && (
               <IterationSelector
+                loopName={loopName}
                 total={iterationTotal}
                 selected={selectedIteration ?? 0}
                 onSelect={setSelectedIteration}

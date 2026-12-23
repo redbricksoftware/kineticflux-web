@@ -51,7 +51,7 @@ export function MemberOrgSwitcherModal({
         {!isLoading && !isError && orgs.length === 0 && (
           <p className="px-2 py-3 text-sm text-zinc-500">{t('orgSwitcher.empty')}</p>
         )}
-        {!isLoading && !isError && orgs.length > 0 && (
+        {!isLoading && orgs.length > 0 && (
           <ul className="flex flex-col">
             {orgs.map((org) => {
               const isCurrent = org.organizationId === currentOrgId;

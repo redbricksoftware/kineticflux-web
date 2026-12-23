@@ -219,6 +219,12 @@ export const flowsHandlers = [
 
   // Empty catalogs so the canvas + palette mount cleanly without a live
   // component/connector registry behind them.
+  http.get('/admin/components', ({ request }) => {
+    const auth = requireBearer(request);
+    if (!auth.ok) return authError(auth);
+    return HttpResponse.json([]);
+  }),
+
   http.get('/organizations/:orgId/components', ({ request }) => {
     const auth = requireBearer(request);
     if (!auth.ok) return authError(auth);

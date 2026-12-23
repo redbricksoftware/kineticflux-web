@@ -1,6 +1,7 @@
 import type { Node } from '@xyflow/react';
 import type { ComponentManifestDTO, InputDefinitionDTO } from '@kineticflux/shared-dto/components/component.dto';
 import { InputTypeENUM } from '@kineticflux/shared-dto/enums/index';
+import { isInputActive } from '../canvasHelpers';
 
 export interface ConnectorInstanceTarget {
   nodeId: string;
@@ -17,47 +18,49 @@ interface NodeDataWithComponentId {
   [key: string]: unknown;
 }
 
-function getConnectorInstanceInput(
-  manifest: ComponentManifestDTO | undefined,
-  nodeData?: Record<string, unknown>,
-): ConnectorInstanceInput | undefined {
-  if (!manifest) return undefined;
-  const ciInputs = manifest.inputs.filter(
-    (input): input is ConnectorInstanceInput => input.type === InputTypeENUM.CONNECTOR_INSTANCE,
+/** The connections that a step uses as it is set. */
+function activeConnectorInstanceInputs(manifest: ComponentManifestDTO, nodeData: Record<string, unknown>): ConnectorInstanceInput[] {
+  return manifest.inputs.filter(
+    (input): input is ConnectorInstanceInput => input.type === InputTypeENUM.CONNECTOR_INSTANCE && isInputActive(input, nodeData, manifest.inputs),
   );
-  if (ciInputs.length === 0) return undefined;
-  if (ciInputs.length === 1 || !nodeData) return ciInputs[0];
-
-  const active = ciInputs.find((input) => {
-    const aw = input.activeWhen;
-    if (!aw || typeof aw !== 'object') return true;
-    return Object.entries(aw).every(([key, val]) => nodeData[key] === val);
-  });
-  return active ?? ciInputs[0];
 }
 
+/** One target for each connection input: a step may need several, of different vendors. */
 export function deriveConnectorInstanceTargets(
   nodes: ReadonlyArray<Node>,
   manifestsById: ReadonlyMap<string, ComponentManifestDTO>,
 ): ConnectorInstanceTarget[] {
-  const targets: ConnectorInstanceTarget[] = [];
-  for (const node of nodes) {
+  return nodes.flatMap((node) => {
     const data = (node.data ?? {}) as NodeDataWithComponentId;
-    const componentId = typeof data.componentId === 'string' ? data.componentId : '';
-    const manifest = manifestsById.get(componentId);
-    const input = getConnectorInstanceInput(manifest, data as Record<string, unknown>);
-    if (!input || !manifest || !input.vendor) continue;
-    const currentInstanceId =
-      typeof data[input.name] === 'string' ? (data[input.name] as string) : '';
-    targets.push({
-      nodeId: node.id,
-      label: manifest.displayName ?? node.id,
-      vendor: input.vendor,
-      inputName: input.name,
-      currentInstanceId,
+    const manifest = typeof data.componentId === 'string' ? manifestsById.get(data.componentId) : undefined;
+    if (!manifest) return [];
+    return activeConnectorInstanceInputs(manifest, data).flatMap((input) => {
+      if (!input.vendor) return [];
+      const current = data[input.name];
+      return {
+        nodeId: node.id,
+        label: manifest.displayName ?? node.id,
+        vendor: input.vendor,
+        inputName: input.name,
+        currentInstanceId: typeof current === 'string' ? current : '',
+      };
     });
-  }
-  return targets;
+  });
+}
+
+export interface InstanceAssignment {
+  nodeId: string;
+  inputName: string;
+  instanceId: string;
+}
+
+/** Writes each connection into the input that its step has for it. Two components may name it differently. */
+export function assignInstances(nodes: Node[], assignments: ReadonlyArray<InstanceAssignment>): Node[] {
+  return nodes.map((node) => {
+    const own = assignments.filter((a) => a.nodeId === node.id);
+    if (own.length === 0) return node;
+    return { ...node, data: { ...node.data, ...Object.fromEntries(own.map((a) => [a.inputName, a.instanceId])) } };
+  });
 }
 
 export interface ConnectorInstanceSectionData {

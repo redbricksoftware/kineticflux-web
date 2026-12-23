@@ -345,4 +345,75 @@ describe('DataMapperModal', () => {
       ),
     );
   });
+
+  describe('what a mapping starts from and ends in', () => {
+    // Not by a selector with the path: jsdom's takes $.firstName for $.FirstName.
+    const pip = (path: string) => [...document.querySelectorAll<HTMLElement>('[data-mapper-pip]')].find((el) => el.dataset['fieldPath'] === path);
+    const lines = () => document.querySelectorAll('[data-testid^="line-"]').length;
+    const opened = (config: DataMapperConfigDTO) => {
+      const onSave = vi.fn();
+      render(<DataMapperModal open initial={config} onOpenChange={() => {}} onSave={onSave} />, { wrapper });
+      return () => {
+        fireEvent.click(screen.getByTestId('modal-save'));
+        return onSave.mock.lastCall![0] as DataMapperConfigDTO;
+      };
+    };
+    const drag = (from: string, to: string) => {
+      fireEvent.mouseDown(pip(from)!);
+      fireEvent.mouseUp(pip(to)!);
+    };
+    const type = (input: HTMLElement, value: string) => {
+      fireEvent.change(input, { target: { value } });
+      fireEvent.blur(input);
+    };
+    const field = (over: object) => ({ id: 'd1', name: 'full', scope: '$', outputType: 'string', kind: 'template', template: { tokens: [] }, ...over }) as DataMapperConfigDTO['dynamicFields'][number];
+
+    it('draws the line to a field that was added after it opened (web-039-01)', async () => {
+      opened(initial);
+      fireEvent.click(screen.getByText('Add field'));
+      drag('$.firstName', '$.newField');
+      await waitFor(() => expect(lines()).toBe(1));
+    });
+
+    it('a renamed target field keeps its mapping (web-039-02)', () => {
+      const saved = opened(initialWithMappings);
+      type(screen.getByTestId('field-name-FirstName'), 'GivenName');
+      expect(saved().mappings).toEqual([{ ...initialWithMappings.mappings[0], targetPath: '$.GivenName' }]);
+    });
+
+    it('a removed target field takes its mapping with it (web-039-02)', () => {
+      const saved = opened(initialWithMappings);
+      fireEvent.click(screen.getByRole('button', { name: 'Remove FirstName' }));
+      expect(saved().mappings).toEqual([]);
+    });
+
+    it('lists a mapping whose field is gone, so that it can be removed (web-039-02)', () => {
+      const lost = { ...initialWithMappings.mappings[0]!, id: 'm2', targetPath: '$.Gone' };
+      const saved = opened({ ...initialWithMappings, mappings: [initialWithMappings.mappings[0]!, lost] });
+      expect(screen.getAllByRole('button', { name: /^remove mapping/i })).toHaveLength(1);
+      fireEvent.click(screen.getByRole('button', { name: 'Remove mapping $.firstName → $.Gone' }));
+      expect(saved().mappings).toEqual(initialWithMappings.mappings);
+    });
+
+    it('a new dynamic field gets a name that no other has (web-908-03)', () => {
+      const saved = opened({ ...initial, dynamicFields: [field({ name: 'field_2' })] });
+      fireEvent.click(screen.getByText('+ Dynamic'));
+      expect(saved().dynamicFields.map((f: { name: string }) => f.name)).toEqual(['field_2', 'field_3']);
+    });
+
+    it('a dynamic field can be mapped, and keeps its mapping under a new name (web-039-06)', () => {
+      const saved = opened({ ...initial, dynamicFields: [field({}), field({ id: 'd2', name: 'other' })] });
+      drag('$.$dynamic.full', '$.FirstName');
+      fireEvent.click(screen.getByText('full'));
+      const name = () => screen.getByPlaceholderText('fieldName');
+      fireEvent.change(name(), { target: { value: 'two words' } });
+      expect(name()).toHaveAttribute('aria-invalid', 'true');
+      for (const refused of ['two words', 'other', '', '__proto__']) {
+        type(name(), refused);
+        expect(name()).toHaveValue('full');
+      }
+      type(name(), 'whole');
+      expect(saved()).toMatchObject({ dynamicFields: [{ name: 'whole' }, { name: 'other' }], mappings: [{ sourcePath: '$.$dynamic.whole', targetPath: '$.FirstName' }] });
+    });
+  });
 });

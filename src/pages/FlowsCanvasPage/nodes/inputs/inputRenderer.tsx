@@ -156,9 +156,9 @@ export function renderInput(
       );
     }
     case InputTypeENUM.BOOLEAN:
-      return <BooleanInput value={value} onChange={onChange as (v: boolean) => void} />;
+      return <BooleanInput value={value ?? input.value} onChange={onChange as (v: boolean) => void} />;
     case InputTypeENUM.INTEGER:
-      return <IntegerInput value={value} onChange={onChange as (v: number | undefined) => void} />;
+      return <IntegerInput value={value} placeholder={input.value === undefined ? undefined : String(input.value)} onChange={onChange as (v: number | undefined) => void} />;
     case InputTypeENUM.DROPDOWN: {
       const dropDef = input as DropdownInputDTO;
       return (
@@ -174,7 +174,7 @@ export function renderInput(
       );
     }
     case InputTypeENUM.MULTISELECT:
-      return <MultiselectInput options={input.options} value={value} onChange={onChange as (v: string[]) => void} />;
+      return <MultiselectInput options={input.options} value={value ?? input.value} onChange={onChange as (v: string[]) => void} />;
     case InputTypeENUM.TAB: {
       const tabDef = input as TabInputDTO;
       return (

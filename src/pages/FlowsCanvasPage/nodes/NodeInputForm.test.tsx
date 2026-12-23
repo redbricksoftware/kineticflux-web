@@ -61,6 +61,39 @@ describe('NodeInputForm', () => {
     expect(screen.getByText(/from Node A\.out/i)).toBeInTheDocument();
   });
 
+  describe('a DATA input with JSON around variables', () => {
+    const show = (type: InputTypeENUM, value: string, more = {}) =>
+      render(
+        <NodeInputForm
+          manifest={{ ...manifest, inputs: [{ type, name: 'body', displayName: 'Body' } as InputDefinitionDTO] }}
+          data={{ body: value }}
+          organizationId="o"
+          onChange={vi.fn()}
+          {...more}
+        />,
+      );
+
+    it('is warned about when it is wrong whatever the variables hold, because publishing refuses it', () => {
+      show(InputTypeENUM.DATA, '{"a": {{up.result}} "b": 1}');
+      expect(screen.getByRole('status')).toHaveTextContent(/cannot be published.*not valid JSON/i);
+    });
+
+    it.each(['{"a": {{up.result}}}', '[INFO] {{up.result}}', '{"a" 1}', '{{'])('is not warned about for %s', (value) => {
+      show(InputTypeENUM.DATA, value);
+      expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    });
+
+    it('is not warned about in a text input', () => {
+      show(InputTypeENUM.STRING, '{"a": {{up.result}} "b": 1}');
+      expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    });
+
+    it('is warned about under an edge too, because publishing reads the text all the same', () => {
+      show(InputTypeENUM.DATA, '{"a": {{up.result}} "b": 1}', { incomingByInput: new Map([['body', { upstreamLabel: 'A', sourceHandle: 'out', upstreamNodeId: 'a' }]]) });
+      expect(screen.getByRole('status')).toBeInTheDocument();
+    });
+  });
+
   it('hides connector auth-tagged inputs from the node form', () => {
     render(
       <NodeInputForm
@@ -197,5 +230,31 @@ describe('NodeInputForm', () => {
       const plainRow = document.querySelector('[data-input-name="plain"]');
       expect(plainRow?.textContent).toContain('name');
     });
+  });
+
+  it('shows the fields and the options that belong to the default of a choice (svc-927-01)', () => {
+    const inputs = [
+      { type: InputTypeENUM.DROPDOWN, name: 'provider', displayName: 'Provider', options: ['a', 'b'], value: 'b' },
+      { type: InputTypeENUM.STRING, name: 'onlyA', displayName: 'Only A', activeWhen: { provider: 'a' } },
+      { type: InputTypeENUM.STRING, name: 'onlyB', displayName: 'Only B', activeWhen: { provider: 'b' } },
+      { type: InputTypeENUM.DROPDOWN, name: 'model', displayName: 'Model', options: ['a-1'], dependsOn: ['provider'], optionsByDep: { a: ['a-1'], b: ['b-1'] } },
+    ] as InputDefinitionDTO[];
+    render(withQueryClient(<NodeInputForm manifest={{ ...manifest, inputs }} data={{}} organizationId="o" onChange={vi.fn()} />));
+    expect(screen.getByText('Only B')).toBeInTheDocument();
+    expect(screen.queryByText('Only A')).not.toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'b-1' })).toBeInTheDocument();
+  });
+
+  it('warns of a time zone that does not exist, for a schedule (web-910-10)', () => {
+    const schedule = { ...manifest, componentId: 'generic.schedule_trigger', inputs: [{ type: InputTypeENUM.STRING, name: 'timezone', displayName: 'Timezone' }] as InputDefinitionDTO[] };
+    const form = (m: ComponentManifestDTO, timezone: string) => <NodeInputForm manifest={m} data={{ timezone }} organizationId="o" onChange={vi.fn()} />;
+    const { rerender } = render(form(schedule, 'Mars/Olympus'));
+    expect(screen.getByText(/Mars\/Olympus is not a time zone/)).toBeInTheDocument();
+    for (const ok of [' Europe/Berlin ', '', '  ']) {
+      rerender(form(schedule, ok));
+      expect(screen.queryByText(/is not a time zone/)).not.toBeInTheDocument();
+    }
+    rerender(form({ ...schedule, componentId: 'other' }, 'Mars/Olympus'));
+    expect(screen.queryByText(/is not a time zone/)).not.toBeInTheDocument();
   });
 });

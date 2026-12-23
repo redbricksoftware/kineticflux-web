@@ -50,3 +50,27 @@ it('WEB-XUX-006: STRING/NUMBER, ENUM, and OBJECT/ARRAY fields have a programmati
   expect(screen.getByLabelText('color')).toHaveAttribute('data-testid', 'run-input-color');
   expect(screen.getByLabelText('payload')).toHaveAttribute('data-testid', 'run-input-payload');
 });
+
+it('leaves out what was left blank: svc then takes the default, or none (web-046-02)', () => {
+  const onSubmit = vi.fn();
+  const fields = ['STRING', 'NUMBER', 'ENUM', 'OBJECT', 'ARRAY'].map((type) => ({ name: type, type: type as never, required: false, enumValues: ['a'] }));
+  render(<RunWithInputsDialog open fields={fields} onSubmit={onSubmit} onClose={vi.fn()} />);
+  fireEvent.click(screen.getByTestId('run-submit'));
+  expect(onSubmit).toHaveBeenCalledWith({});
+});
+
+it('starts with the declared defaults, which can be changed (web-046-02)', () => {
+  const onSubmit = vi.fn();
+  const field = (type: string, value: unknown) => ({ name: type, type: type as never, required: true, default: value, enumValues: ['a', 'b'] });
+  render(
+    <RunWithInputsDialog
+      open
+      fields={[field('STRING', 'hi'), field('NUMBER', 0), field('ENUM', 'b'), field('OBJECT', { x: 1 }), field('BOOLEAN', true)]}
+      onSubmit={onSubmit}
+      onClose={vi.fn()}
+    />,
+  );
+  fireEvent.change(screen.getByTestId('run-input-STRING'), { target: { value: 'ho' } });
+  fireEvent.click(screen.getByTestId('run-submit'));
+  expect(onSubmit).toHaveBeenCalledWith({ STRING: 'ho', NUMBER: '0', ENUM: 'b', OBJECT: { x: 1 }, BOOLEAN: true });
+});

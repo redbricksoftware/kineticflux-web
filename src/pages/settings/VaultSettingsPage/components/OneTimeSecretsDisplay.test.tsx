@@ -31,7 +31,9 @@ describe('OneTimeSecretsDisplay', () => {
     const done = screen.getByRole('button', { name: /done/i });
     expect(done).toBeDisabled();
 
-    await userEvent.click(screen.getByRole('checkbox'));
+    // By its text: a screen reader names it so, and a click on the words counts (web-910-04).
+    expect(screen.getByRole('checkbox', { name: /saved/i })).not.toBeChecked();
+    await userEvent.click(screen.getByText(/I.*saved/i));
     expect(done).not.toBeDisabled();
 
     await userEvent.click(done);

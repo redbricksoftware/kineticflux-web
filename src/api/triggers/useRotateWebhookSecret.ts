@@ -29,16 +29,14 @@ export function useRotateWebhookSecret(orgId: string, flowId: string) {
       const res = await client.patch<TriggerWithSecretDTO>(
         `/organizations/${encodeURIComponent(orgId)}/flows/${encodeURIComponent(flowId)}/triggers/by-vertex/${encodeURIComponent(vertexId)}/rotate`,
       );
-      return res.data;
-    },
-    onSuccess: (data, { vertexId }) => {
-      if (data.signingSecret && cache) {
-        cache.setSigning(vertexId, data.signingSecret);
-      }
+      // Not returned, because react-query keeps what is (web-908-02).
+      const { signingSecret, ...rest } = res.data;
+      if (signingSecret) cache?.setSigning(vertexId, signingSecret);
       // Note: this bare PATCH sends no body, so svc defaults target='signing'
       // and pollingSecret is always null in the response. The pollingSecret
       // branch would never execute here — polling rotation has its own hook
       // (useRotatePollingSecret). Dead branch removed (web-08-F1).
+      return { ...rest, signingSecret: null, pollingSecret: null };
     },
     onError: (err) => {
       if (err.response?.status === 404) {

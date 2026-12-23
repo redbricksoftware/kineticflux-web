@@ -268,6 +268,18 @@ describe('buildIsValidConnection — loop routing rules', () => {
     })).toBe(true);
   });
 
+  it('Rule 1 — goes by the innermost loop', () => {
+    const nested = buildIsValidConnection(loopNodes, loopManifestsById, [
+      ...loopEdges,
+      { id: 'n1', source: LOOP_A_ID, sourceHandle: 'item', target: LOOP_B_ID },
+      { id: 'n2', source: LOOP_END_B_ID, sourceHandle: 'out', target: LOOP_END_A_ID },
+      { id: 'n3', source: LOOP_B_ID, sourceHandle: 'item', target: OUTSIDE_ID },
+    ]);
+    const toEnd = (target: string) => nested({ source: OUTSIDE_ID, sourceHandle: 'out', target, targetHandle: 'bodyResult' });
+    expect(toEnd(LOOP_END_B_ID)).toBe(true);
+    expect(toEnd(LOOP_END_A_ID)).toBe(false);
+  });
+
   // Rule 2: Loop done → body vertices rejected
   it('Rule 2 — rejects: Loop done connecting to a body vertex', () => {
     expect(isValid({
@@ -283,12 +295,50 @@ describe('buildIsValidConnection — loop routing rules', () => {
     })).toBe(true);
   });
 
-  // Rule 3: Loop item → only body vertices or LoopEnd
-  it('Rule 3 — rejects: Loop item connecting to a non-body, non-LoopEnd vertex', () => {
-    expect(isValid({
-      source: LOOP_A_ID, sourceHandle: 'item',
+  it('Rule 2 — allows: Loop done connecting to a side branch, which then also runs after the loop', () => {
+    const connections = [...loopEdges, { id: 'side', source: BODY_1_ID, sourceHandle: 'out', target: OUTSIDE_ID, targetHandle: 'inp' }];
+    expect(buildIsValidConnection(loopNodes, loopManifestsById, connections)({
+      source: LOOP_A_ID, sourceHandle: 'done',
       target: OUTSIDE_ID, targetHandle: 'inp',
-    })).toBe(false);
+    })).toBe(true);
+  });
+
+  it('Rule 2 — rejects: Loop done connecting to a step in the body of an earlier loop, which never sees it (web-908-06)', () => {
+    const connections = [
+      ...loopEdges,
+      { id: 'then', source: LOOP_A_ID, sourceHandle: 'done', target: LOOP_B_ID, targetHandle: 'items' },
+      { id: 'side1', source: BODY_1_ID, sourceHandle: 'out', target: OUTSIDE_ID, targetHandle: 'other' },
+      { id: 'side2', source: BODY_2_ID, sourceHandle: 'out', target: OUTSIDE_ID, targetHandle: 'inp' },
+    ];
+    const done = { source: LOOP_B_ID, sourceHandle: 'done', target: OUTSIDE_ID, targetHandle: 'inp' };
+    expect(isValid(done)).toBe(true);
+    expect(buildIsValidConnection(loopNodes, loopManifestsById, connections)(done)).toBe(false);
+  });
+
+  // Rule 3: Loop item → anything that may be part of the body
+  const item = { source: LOOP_A_ID, sourceHandle: 'item', targetHandle: 'inp' };
+  const edge = (source: string, sourceHandle: string, target: string): Edge => ({ id: `${source}-${sourceHandle}-${target}`, source, sourceHandle, target });
+  const withEdges = (...more: Edge[]) => buildIsValidConnection(loopNodes, loopManifestsById, [...loopEdges, ...more]);
+
+  it('Rule 3 — allows: Loop item connecting to a new component, before or after that is wired to LoopEnd (web-036-01)', () => {
+    const fresh = { ...item, source: LOOP_B_ID, target: OUTSIDE_ID };
+    expect(isValid(fresh)).toBe(true);
+    expect(withEdges(edge(OUTSIDE_ID, 'out', LOOP_END_B_ID))(fresh)).toBe(true);
+    // The other order: the component is in the body, and goes on to its LoopEnd.
+    expect(withEdges(edge(LOOP_B_ID, 'item', OUTSIDE_ID))({ source: OUTSIDE_ID, sourceHandle: 'out', target: LOOP_END_B_ID, targetHandle: 'bodyResult' })).toBe(true);
+  });
+
+  it('Rule 3 — rejects: Loop item connecting to a step after or before the loop', () => {
+    expect(withEdges(edge(LOOP_A_ID, 'done', OUTSIDE_ID))({ ...item, target: OUTSIDE_ID })).toBe(false);
+    expect(withEdges(edge(OUTSIDE_ID, 'out', LOOP_A_ID))({ ...item, target: OUTSIDE_ID })).toBe(false);
+  });
+
+  it("Rule 3 — rejects: Loop item connecting to another loop's body, unless that loop is around it", () => {
+    const intoBody1 = { ...item, source: LOOP_B_ID, target: BODY_1_ID };
+    expect(isValid(intoBody1)).toBe(false);
+    // loopA → loopB → loopEndB → loopEndA, with a free component behind body-1
+    const nested = withEdges(edge(LOOP_A_ID, 'item', LOOP_B_ID), edge(LOOP_END_B_ID, 'out', LOOP_END_A_ID), edge(LOOP_A_ID, 'item', OUTSIDE_ID));
+    expect(nested({ ...item, source: LOOP_B_ID, target: OUTSIDE_ID })).toBe(true);
   });
 
   it('Rule 3 — allows: Loop item connecting to a body vertex', () => {
@@ -570,31 +620,39 @@ describe('isInputActive', () => {
     }) as unknown as InputDefinitionDTO;
 
   it('returns true when activeWhen is undefined', () => {
-    expect(isInputActive(gated(undefined), { provider: 'anthropic' })).toBe(true);
+    expect(isInputActive(gated(undefined), { provider: 'anthropic' }, [])).toBe(true);
   });
 
   it('returns true when every (k,v) in activeWhen matches data', () => {
-    expect(isInputActive(gated({ provider: 'openai' }), { provider: 'openai' })).toBe(true);
+    expect(isInputActive(gated({ provider: 'openai' }), { provider: 'openai' }, [])).toBe(true);
   });
 
   it('returns false when any key in activeWhen mismatches', () => {
-    expect(isInputActive(gated({ provider: 'openai' }), { provider: 'anthropic' })).toBe(false);
+    expect(isInputActive(gated({ provider: 'openai' }), { provider: 'anthropic' }, [])).toBe(false);
   });
 
   it('returns false when the gating key is missing from data', () => {
-    expect(isInputActive(gated({ provider: 'openai' }), {})).toBe(false);
+    expect(isInputActive(gated({ provider: 'openai' }), {}, [])).toBe(false);
   });
 
   it('uses strict equality — number and boolean comparisons are not coerced', () => {
-    expect(isInputActive(gated({ retries: 3 }), { retries: 3 })).toBe(true);
-    expect(isInputActive(gated({ retries: 3 }), { retries: '3' })).toBe(false);
-    expect(isInputActive(gated({ enabled: true }), { enabled: true })).toBe(true);
-    expect(isInputActive(gated({ enabled: true }), { enabled: 'true' })).toBe(false);
+    expect(isInputActive(gated({ retries: 3 }), { retries: 3 }, [])).toBe(true);
+    expect(isInputActive(gated({ retries: 3 }), { retries: '3' }, [])).toBe(false);
+    expect(isInputActive(gated({ enabled: true }), { enabled: true }, [])).toBe(true);
+    expect(isInputActive(gated({ enabled: true }), { enabled: 'true' }, [])).toBe(false);
   });
 
   it('requires ALL keys to match (multi-key activeWhen)', () => {
     const input = gated({ provider: 'openai', tier: 'pro' });
-    expect(isInputActive(input, { provider: 'openai', tier: 'pro' })).toBe(true);
-    expect(isInputActive(input, { provider: 'openai', tier: 'free' })).toBe(false);
+    expect(isInputActive(input, { provider: 'openai', tier: 'pro' }, [])).toBe(true);
+    expect(isInputActive(input, { provider: 'openai', tier: 'free' }, [])).toBe(false);
+  });
+
+  // The editor does not store a choice that was left at its default, and a run takes the default (svc-927-01).
+  it('goes by the default of the choice that is not stored', () => {
+    const inputs = [{ type: InputTypeENUM.DROPDOWN, name: 'provider', displayName: 'Provider', options: ['openai', 'cohere'], value: 'openai' }] as InputDefinitionDTO[];
+    expect(isInputActive(gated({ provider: 'openai' }), {}, inputs)).toBe(true);
+    expect(isInputActive(gated({ provider: 'cohere' }), {}, inputs)).toBe(false);
+    expect(isInputActive(gated({ provider: 'openai' }), { provider: 'cohere' }, inputs)).toBe(false);
   });
 });

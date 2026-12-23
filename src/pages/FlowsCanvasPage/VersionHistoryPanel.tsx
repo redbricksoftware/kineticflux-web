@@ -1,3 +1,5 @@
+import { stepNames } from '@/lib/stepNames';
+import { useComponentManifests } from '@/hooks/useComponentManifests';
 import { useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -13,8 +15,9 @@ import {
   type Edge,
 } from '@xyflow/react';
 import type { FlowVersionRowDTO } from '@kineticflux/shared-dto/runs/flowVersion.entity';
+import { isAxiosError } from 'axios';
 import { COMPONENT_NODE_TYPE } from '@kineticflux/shared-dto/components/component-node.dto';
-import { useFlowVersions, useFlowVersion, useRevertFlow } from '@/api/flows/useFlowVersions';
+import { flowVersionQuery, useFlowVersions, useFlowVersion, useRevertFlow } from '@/api/flows/useFlowVersions';
 import { ComponentNode } from './nodes/ComponentNode';
 import { useCanvasColorMode } from '@/canvas/useCanvasColorMode';
 import { useAlertStore } from '@/stores/alertStore';
@@ -170,6 +173,8 @@ interface ViewProps {
   canPublish: boolean;
   readOnly?: boolean;
   activeVersionId?: string;
+  /** Of the canvas behind it. A revert replaces them. */
+  hasUnsavedChanges?: boolean;
 }
 
 export function VersionHistoryView({
@@ -180,12 +185,14 @@ export function VersionHistoryView({
   canPublish,
   readOnly,
   activeVersionId,
+  hasUnsavedChanges = false,
 }: ViewProps) {
   const { data, isLoading, error, fetchNextPage, hasNextPage, isFetchingNextPage } =
     useFlowVersions(orgId, flowId);
   const { push } = useAlertStore();
   const qc = useQueryClient();
   const { revert } = useRevertFlow(orgId, flowId);
+  const { data: manifests } = useComponentManifests(orgId);
 
   const { t } = useTranslation('canvas');
   const [previewVersionId, setPreviewVersionId] = useState<string | null>(null);
@@ -194,6 +201,26 @@ export function VersionHistoryView({
 
   const allVersions = data?.pages.flatMap((p) => p.items) ?? [];
 
+  /**
+   * svc refuses with 422 to make a version live whose connections were deleted or whose
+   * schedule cannot run. Says which steps that is about; empty for any other error.
+   */
+  async function reasonsOfRefusal(err: unknown, versionId: string): Promise<string[]> {
+    if (!isAxiosError<{ errors?: { code: string; nodeId: string }[] }>(err) || err.response?.status !== 422) return [];
+    const errors = err.response.data?.errors ?? [];
+    const refused = [
+      { code: 'MISSING_REQUIRED_INPUT', text: 'versions.revertNoConnection' },
+      { code: 'INVALID_SCHEDULE', text: 'versions.revertBadSchedule' },
+    ].flatMap(({ code, text }) => {
+      const nodeIds = errors.filter((e) => e.code === code).map((e) => e.nodeId);
+      return nodeIds.length > 0 ? [{ text, nodeIds }] : [];
+    });
+    if (refused.length === 0) return [];
+    const version = await qc.fetchQuery(flowVersionQuery(orgId, flowId, versionId)).catch(() => null);
+    const nameOf = stepNames(version?.data.nodes ?? [], manifests);
+    return refused.map(({ text, nodeIds }) => t(text, { steps: [...new Set(nodeIds.map(nameOf))].join(', ') }));
+  }
+
   async function handleRevert(version: FlowVersionRowDTO): Promise<void> {
     setReverting(true);
     try {
@@ -201,8 +228,18 @@ export function VersionHistoryView({
       push({ variant: 'success', title: t('versions.revertSuccess', { version: version.versionNumber }) });
       await qc.invalidateQueries({ queryKey: flowQueryKey(orgId, flowId) });
       setRevertTarget(null);
-    } catch {
-      push({ variant: 'error', title: t('versions.revertFailed') });
+    } catch (err) {
+      const reasons = await reasonsOfRefusal(err, version.flowVersionId);
+      push(
+        reasons.length > 0
+          ? {
+              variant: 'error',
+              title: t('versions.revertRefused', { version: version.versionNumber }),
+              description: [...reasons, t('versions.revertUnchanged')].join(' '),
+              ttl: null,
+            }
+          : { variant: 'error', title: t('versions.revertFailed') },
+      );
     } finally {
       setReverting(false);
     }
@@ -248,7 +285,10 @@ export function VersionHistoryView({
         onClose={() => setRevertTarget(null)}
         onConfirm={() => revertTarget && void handleRevert(revertTarget)}
         title={t('versions.revertConfirmTitle', { version: revertTarget?.versionNumber ?? '' })}
-        description={t('versions.revertConfirmBody', { version: revertTarget?.versionNumber ?? '' })}
+        description={[
+          t('versions.revertConfirmBody', { version: revertTarget?.versionNumber ?? '' }),
+          ...(hasUnsavedChanges ? [t('versions.revertUnsaved')] : []),
+        ].join(' ')}
         confirmLabel={reverting ? t('versions.reverting') : t('versions.revertSubmit')}
         cancelLabel={t('versions.revertCancel')}
         busy={reverting}

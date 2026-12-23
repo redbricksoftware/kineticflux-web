@@ -5,6 +5,7 @@ import { OrgVaultStatusENUM } from '@kineticflux/shared-dto/enums/index';
 import { setMockVault, resetMockVaults, defaultVaultView } from '@/mocks/fixtures/vault';
 import {
   useVaultStatus,
+  newRetryKey,
   useInitializeVault,
   useVerifyToken,
   useLockVault,
@@ -61,7 +62,7 @@ describe('vault mutations', () => {
       status: useVaultStatus('org-A'),
     }), { wrapper: wrapper() });
     await waitFor(() => expect(result.current.status.data).toBeDefined());
-    await result.current.init.mutateAsync({});
+    await result.current.init.mutateAsync({ body: {}, retryKey: newRetryKey() });
     await waitFor(() => expect(result.current.status.data?.status).toBe(OrgVaultStatusENUM.ACTIVE));
   });
 
@@ -224,6 +225,13 @@ describe('useLockedOrgsForBanner', () => {
         { organizationId: null,    permissions: [PermissionENUM.MANAGE_ORG_VAULT] },
       ],
     } as Partial<ReturnType<typeof useAuthStore.getState>> as never);
+  });
+
+  it('also returns one with status LOCKED (web-007-01)', async () => {
+    setMockVault('org-B', { ...defaultVaultView(), status: OrgVaultStatusENUM.LOCKED, kekVersion: 1, cacheState: 'locked' });
+    server.use(http.get('/organizations/:orgId', ({ params }) => HttpResponse.json({ organizationId: params.orgId, name: 'B' })));
+    const { result } = renderHook(() => useLockedOrgsForBanner(), { wrapper: wrapper() });
+    await waitFor(() => expect(result.current.orgs).toEqual([{ orgId: 'org-B', orgName: 'B' }]));
   });
 
   it('returns only orgs that are ACTIVE+locked AND have a member-scoped MANAGE perm', async () => {

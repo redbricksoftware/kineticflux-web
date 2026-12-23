@@ -144,3 +144,12 @@ describe('MappingCanvas', () => {
     expect(svg.querySelector('path[stroke-dasharray]')).not.toBeInTheDocument();
   });
 });
+
+it('its lines follow a field that is scrolled in a list of a pane (web-908-06)', () => {
+  render(<Harness mappings={[makeMapping()]} />);
+  const pip = document.querySelector<HTMLElement>('[data-field-path="$.firstName"]')!;
+  const before = screen.getByTestId('line-m1').outerHTML;
+  pip.getBoundingClientRect = () => new DOMRect(0, 40, 10, 10);
+  fireEvent.scroll(pip); // which does not bubble
+  expect(screen.getByTestId('line-m1').outerHTML).not.toBe(before);
+});

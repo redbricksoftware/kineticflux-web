@@ -12,6 +12,7 @@ import {
 } from '@/components/ui';
 import { useResumeRotation } from '@/api/orgVault';
 import { useAlertStore } from '@/stores/alertStore';
+import { useGiveUpRotation } from '../hooks/useGiveUpRotation';
 
 type Step = 1 | 2 | 3;
 
@@ -24,6 +25,7 @@ interface Props {
 export function ResumeRotationWizard({ open, orgId, onClose }: Props) {
   const { t } = useTranslation('vault');
   const resume = useResumeRotation(orgId);
+  const { giveUp, error: giveUpError, isPending: givingUp } = useGiveUpRotation(orgId);
   const [step, setStep] = useState<Step>(1);
   const [currentToken, setCurrentToken] = useState('');
   const [newToken, setNewToken] = useState('');
@@ -48,7 +50,7 @@ export function ResumeRotationWizard({ open, orgId, onClose }: Props) {
   }
 
   function close() {
-    if (step === 3) return;
+    if (step === 3 || givingUp) return;
     onClose();
   }
 
@@ -58,7 +60,7 @@ export function ResumeRotationWizard({ open, orgId, onClose }: Props) {
         <>
           <CancelButton onClick={onClose}>{t('wizard.common.cancel')}</CancelButton>
           <PrimaryButton
-            disabled={!currentToken || !newToken}
+            disabled={!currentToken || !newToken || givingUp}
             onClick={() => setStep(2)}
           >
             {t('wizard.common.continue')}
@@ -102,10 +104,21 @@ export function ResumeRotationWizard({ open, orgId, onClose }: Props) {
               />
             </Field>
             {newTokenError && (
-              <div className="text-xs text-red-600 dark:text-red-400">
+              <div role="alert" className="text-xs text-red-600 dark:text-red-400">
                 {t('wizard.common.errors.newTokenMismatch')}
               </div>
             )}
+            <div className="space-y-1 border-t border-border pt-3">
+              <p className="text-xs text-muted-fg">{t('wizard.giveUp.help')}</p>
+              {giveUpError && <div role="alert" className="text-xs text-red-600 dark:text-red-400">{giveUpError}</div>}
+              <SecondaryButton
+                type="button"
+                disabled={!currentToken || givingUp}
+                onClick={() => { void giveUp(currentToken).then((problem) => { if (!problem) onClose(); }); }}
+              >
+                {t('wizard.giveUp.cta')}
+              </SecondaryButton>
+            </div>
           </>
         )}
 

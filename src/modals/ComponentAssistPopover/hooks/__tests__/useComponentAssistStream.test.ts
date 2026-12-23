@@ -113,7 +113,7 @@ describe('useComponentAssistStream', () => {
     expect(mockRefreshAccessToken).not.toHaveBeenCalled();
   });
 
-  it('onopen throws RetriableError for 5xx', async () => {
+  it('onopen throws for 5xx, see streamEnd.test.ts', async () => {
     const { result } = renderHook(() => useComponentAssistStream('org-1', 'flow-1'));
     await act(async () => {
       void result.current('v-1', 'tweak this');

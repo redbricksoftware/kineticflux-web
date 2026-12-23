@@ -1,4 +1,5 @@
 import type { ComponentManifestDTO } from '@kineticflux/shared-dto/components/component.dto';
+import { holdsWrittenCredential } from './writtenCredential';
 import {
   LOCKED_INPUT_TYPES,
   RESERVED_NODE_DATA_KEYS,
@@ -30,8 +31,8 @@ import {
  *     CONNECTOR_INSTANCE}. Always blanked (a bound secret field stores a bare
  *     secretRefId UUID that the value heuristic can't see; a connector-instance
  *     id is org-specific and useless cross-org). No opt-out.
- *   - SECRET_SUSPECTED — a non-secret-typed field whose value looks like a raw
- *     credential, either directly or NESTED inside an object/array value
+ *   - SECRET_SUSPECTED — a non-secret-typed field that is named like a
+ *     credential (runner-202-01), or whose value looks like a raw one, either directly or NESTED inside an object/array value
  *     (WEB-SEC-005 / WEB-SEC-171). Blanked by default; the user may untick to
  *     keep, but svc still strips it server-authoritatively.
  *   - CAPTURED_SAMPLE — `__sampleOutputs` holding samples captured from a real
@@ -109,6 +110,7 @@ export interface FieldRow {
  *  classifyTemplateField — the manifest input TYPE is the load-bearing gate. */
 function classify(input: ComponentManifestDTO['inputs'][number] | undefined, fieldName: string, value: unknown): FieldKind {
   if (input && LOCKED_INPUT_TYPES.has(input.type)) return 'SECRET_LOCKED';
+  if (input && holdsWrittenCredential(fieldName, value)) return 'SECRET_SUSPECTED';
   // Sample data is scanned as sample data, never as a config value — a plain
   // secret scan would flag the whole key and hide the captured/authored split.
   if (fieldName === VERTEX_SAMPLE_OUTPUTS_KEY) {

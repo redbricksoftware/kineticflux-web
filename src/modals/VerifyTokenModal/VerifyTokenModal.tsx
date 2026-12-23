@@ -9,6 +9,7 @@ import {
   Label,
 } from '@/components/ui';
 import { useVerifyToken } from '@/api/orgVault';
+import { vaultTokenErrorOf } from '@/lib/vaultTokenError';
 import { useAlertStore } from '@/stores/alertStore';
 
 interface Props {
@@ -21,7 +22,7 @@ export function VerifyTokenModal({ open, orgId, onClose }: Props) {
   const { t } = useTranslation('vault');
   const verify = useVerifyToken(orgId);
   const [token, setToken] = useState('');
-  const [showError, setShowError] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -29,17 +30,17 @@ export function VerifyTokenModal({ open, orgId, onClose }: Props) {
   }, [open]);
 
   async function submit() {
-    setShowError(false);
+    setError(null);
     try {
       const r = await verify.mutateAsync({ orgToken: token });
       if (r.valid) {
         useAlertStore.getState().push({ variant: 'success', title: t('wizard.verify.toast.success') });
         onClose();
       } else {
-        setShowError(true);
+        setError(t('wizard.common.errors.canaryMismatch'));
       }
-    } catch {
-      setShowError(true);
+    } catch (err) {
+      setError(vaultTokenErrorOf(err, t));
     }
   }
 
@@ -73,11 +74,7 @@ export function VerifyTokenModal({ open, orgId, onClose }: Props) {
             aria-label={t('wizard.verify.tokenLabel')}
           />
         </Field>
-        {showError && (
-          <div className="text-xs text-red-600 dark:text-red-400">
-            {t('wizard.common.errors.canaryMismatch')}
-          </div>
-        )}
+        {error && <div role="alert" className="text-xs text-red-600 dark:text-red-400">{error}</div>}
       </form>
     </FormDialog>
   );

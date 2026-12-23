@@ -123,7 +123,10 @@ export function FlowRow({ row, canEdit, canDelete, drift }: Props) {
       tabIndex={0}
       onClick={handleRowClick}
       onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') handleRowClick();
+        // Keys pressed in the menu or in a dialog of the row arrive here too.
+        if (e.target !== e.currentTarget || (e.key !== 'Enter' && e.key !== ' ')) return;
+        e.preventDefault();
+        handleRowClick();
       }}
       className={cn(
         'relative flex cursor-pointer items-center justify-between rounded-lg border border-border bg-background px-4 py-3 transition-shadow hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',

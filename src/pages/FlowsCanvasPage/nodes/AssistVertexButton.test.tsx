@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { AssistVertexButton } from './AssistVertexButton';
+import { useAssistAvailability } from '@/hooks/useAssistAvailability';
 import { useComponentAssistStore } from '@/stores/componentAssistStore';
 
 // useActiveOrgId uses react-router hooks; mock at module level so no Router
@@ -35,6 +36,13 @@ describe('AssistVertexButton', () => {
       <AssistVertexButton vertexId="v-1" assistEnabled={false} />,
     );
     expect(container).toBeEmptyDOMElement();
+  });
+
+  it('goes by the key of the organization, for svc does not use a personal one here (web-908-06)', () => {
+    vi.mocked(useAssistAvailability).mockImplementation((_orgId, purpose) => ({ available: purpose !== 'org', reason: null }));
+    const { container } = render(<AssistVertexButton vertexId="v-1" assistEnabled={true} />);
+    expect(container).toBeEmptyDOMElement();
+    vi.mocked(useAssistAvailability).mockReset().mockReturnValue({ available: true, reason: null });
   });
 
   it('opens the popover directly when no popover is currently open', async () => {

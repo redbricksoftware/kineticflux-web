@@ -3,6 +3,7 @@ import type { DataMapperConfigDTO } from '@kineticflux/shared-dto/components/dat
 import type { FieldMappingDTO } from '@kineticflux/shared-dto/components/data-mapper/field-mapping.dto';
 import type { SchemaConfigDTO } from '@kineticflux/shared-dto/components/data-mapper/schema-config.dto';
 import type { DynamicFieldDTO } from '@kineticflux/shared-dto/components/data-mapper/dynamic-field.dto';
+import { movedPath, withDynamicFieldRenamed } from './dmUtils';
 import type { AiConfigDTO } from '@kineticflux/shared-dto/components/data-mapper/ai-config.dto';
 
 export interface UseMapperConfigResult {
@@ -23,7 +24,8 @@ export interface UseMapperConfigResult {
    * Both draft and snapshot move forward in lockstep.
    */
   syncSourceSilently: (s: SchemaConfigDTO) => void;
-  setTarget: (t: SchemaConfigDTO) => void;
+  /** `moved`: the field that got another path, or none any more. Its mappings follow. */
+  setTarget: (t: SchemaConfigDTO, moved?: { from: string; to: string | null }) => void;
   addMapping: (m: FieldMappingDTO) => void;
   removeMapping: (id: string) => void;
   updateMapping: (id: string, patch: Partial<FieldMappingDTO>) => void;
@@ -83,7 +85,20 @@ export function useMapperConfig(initial: DataMapperConfigDTO): UseMapperConfigRe
     });
   }, []);
   const setTarget = useCallback(
-    (t: SchemaConfigDTO) => setPair((p) => ({ ...p, draft: { ...p.draft, target: t } })),
+    (t: SchemaConfigDTO, moved?: { from: string; to: string | null }) =>
+      setPair((p) => ({
+        ...p,
+        draft: {
+          ...p.draft,
+          target: t,
+          mappings: moved
+            ? p.draft.mappings.flatMap((m) => {
+                const targetPath = m.scope === '$' ? movedPath(m.targetPath, moved.from, moved.to) : m.targetPath;
+                return targetPath === null ? [] : [{ ...m, targetPath }];
+              })
+            : p.draft.mappings,
+        },
+      })),
     [],
   );
   const addMapping = useCallback(
@@ -137,13 +152,16 @@ export function useMapperConfig(initial: DataMapperConfigDTO): UseMapperConfigRe
   );
   const updateDynamicField = useCallback(
     (id: string, patch: Partial<DynamicFieldDTO>) =>
-      setPair((p) => ({
-        ...p,
-        draft: {
-          ...p.draft,
-          dynamicFields: p.draft.dynamicFields.map((x: DynamicFieldDTO) => (x.id === id ? { ...x, ...patch } : x)),
-        },
-      })),
+      setPair((p) => {
+        const from = p.draft.dynamicFields.find((x) => x.id === id)?.name;
+        const to = patch.name;
+        const isRename = from !== undefined && to !== undefined && from !== to;
+        const draft = isRename ? withDynamicFieldRenamed(p.draft, from, to) : p.draft;
+        return {
+          ...p,
+          draft: { ...draft, dynamicFields: draft.dynamicFields.map((x: DynamicFieldDTO) => (x.id === id ? { ...x, ...patch } : x)) },
+        };
+      }),
     [],
   );
   const setMode = useCallback(

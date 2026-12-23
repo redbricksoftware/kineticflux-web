@@ -160,4 +160,20 @@ describe('previewMapping', () => {
       expect(out.output).toEqual({ X: undefined });
     });
   });
+
+  it('fills in template fields, also those that use another, and leaves out what only a run can tell (web-039-06)', () => {
+    const base = { scope: '$', outputType: 'string' as const };
+    const map = (name: string) => ({ id: name, scope: '$', sourcePath: `$.$dynamic.${name}`, targetPath: `$.${name}`, transforms: [] });
+    const out = previewMapping({ first: 'Ann', address: { city: 'Rome' } }, {
+      ...cfg([map('greeting'), map('full'), map('ai'), map('loop')]),
+      dynamicFields: [
+        { ...base, id: '1', name: 'greeting', kind: 'template', template: { tokens: [{ kind: 'literal', value: 'Hi ' }, { kind: 'fieldRef', path: '$dynamic.full' }] } },
+        { ...base, id: '2', name: 'full', kind: 'template', template: { tokens: [{ kind: 'fieldRef', path: '$.first' }, { kind: 'fieldRef', path: '$.address' }] } },
+        { ...base, id: '3', name: 'ai', kind: 'llm', llm: { prompt: 'x', bindings: [], model: '' } },
+        { ...base, id: '4', name: 'loop', kind: 'template', template: { tokens: [{ kind: 'fieldRef', path: '$dynamic.loop' }] } },
+      ],
+    });
+    expect(out.output).toEqual({ greeting: 'Hi Ann{"city":"Rome"}', full: 'Ann{"city":"Rome"}', ai: undefined, loop: '' });
+    expect(out.diagnostics).toEqual([expect.objectContaining({ mappingId: 'ai', level: 'info' })]);
+  });
 });

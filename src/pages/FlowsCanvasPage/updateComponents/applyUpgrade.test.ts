@@ -49,6 +49,13 @@ describe('applyUpgrade', () => {
     expect((out.node.data as Record<string, unknown>).oldField).toBeUndefined();
   });
 
+  it('takes out a value of a type that the input does not have any more: the runner refuses a null there (web-906-05)', () => {
+    const inputs = [...liveManifest.inputs, { name: 'mode', type: InputTypeENUM.DROPDOWN, options: ['a', 'b'], displayName: 'Mode' }];
+    const out = applyUpgrade({ ...node, data: { ...node.data, message: ['hi'], mode: 1 } }, { ...liveManifest, inputs } as ComponentManifestDTO);
+    expect(out.requiresReview).toEqual(['message', 'mode']);
+    expect(Object.keys(out.node.data).sort()).toEqual(['componentId', 'componentVersion']);
+  });
+
   it('flags newly required missing inputs for review', () => {
     const nodeWithoutMessage: Node<ComponentNodeData> = {
       ...node,

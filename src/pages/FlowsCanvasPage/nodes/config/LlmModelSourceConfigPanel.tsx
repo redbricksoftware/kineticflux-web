@@ -123,13 +123,14 @@ export function LlmModelSourceConfigPanel({
   // Auto-correct a stale pin (tier switched, or the pinned version was
   // retired) back to "latest" — mirrors DropdownInput's auto-correction
   // effect, except the empty/unset value ("latest") is always valid here, so
-  // there is no equivalent to falling back to options[0].
+  // there is no equivalent to falling back to options[0]. Only once the published
+  // tiers are known: until then no pin is in the list.
   useEffect(() => {
-    if (!isKfTier) return;
+    if (!isKfTier || readOnly || !publishedTiers) return;
     if (versionPin !== undefined && !versionOptions.includes(versionPin)) {
       (onNormalize ?? onChange)('versionPin', '');
     }
-  }, [isKfTier, versionPin, versionOptions, onNormalize, onChange]);
+  }, [isKfTier, readOnly, publishedTiers, versionPin, versionOptions, onNormalize, onChange]);
 
   const selectedTierVersion = useMemo(() => {
     const items = publishedTiers?.items ?? [];
@@ -204,6 +205,7 @@ export function LlmModelSourceConfigPanel({
               className="w-full rounded border border-input bg-card-bg text-fg px-1.5 py-1 text-[11px]"
             >
               <option value="">{t('node.modelSource.versionPin.latest')}</option>
+              {versionPin !== undefined && !versionOptions.includes(versionPin) && <option value={versionPin}>{versionPin}</option>}
               {versionOptions.map((v) => (
                 <option key={v} value={v}>{v}</option>
               ))}

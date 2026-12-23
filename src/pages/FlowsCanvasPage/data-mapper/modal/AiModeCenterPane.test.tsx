@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
 import type { AiConfigDTO } from '@kineticflux/shared-dto/components/data-mapper/ai-config.dto';
 import { AiModeCenterPane } from './AiModeCenterPane';
@@ -13,30 +13,9 @@ const ai: AiConfigDTO = {
 describe('AiModeCenterPane', () => {
   // WEB-XUX-006: the model + temperature labels were unassociated siblings
   // of their controls (no htmlFor/id).
-  it('WEB-XUX-006: model and temperature each have a programmatically associated label', () => {
+  it('WEB-XUX-006: temperature has a programmatically associated label', () => {
     render(<AiModeCenterPane ai={ai} onChange={vi.fn()} />);
-    expect(screen.getByLabelText('Model')).toBeInTheDocument();
     expect(screen.getByLabelText('Temperature')).toBeInTheDocument();
-  });
-
-  it('offers only the current Claude and GPT models', () => {
-    render(<AiModeCenterPane ai={ai} onChange={vi.fn()} />);
-    const options = within(screen.getByLabelText('Model')).getAllByRole<HTMLOptionElement>('option');
-    expect(options.map((o) => o.value)).toEqual([
-      'claude-fable-5-2',
-      'claude-opus-5-6',
-      'claude-sonnet-5-6',
-      'claude-haiku-5-5',
-      'gpt-6.3-astra',
-      'gpt-6.2-sol',
-      'gpt-6.1-terra',
-      'gpt-6-luna',
-    ]);
-  });
-
-  it('shows a saved model outside the list instead of another one', () => {
-    render(<AiModeCenterPane ai={{ ...ai, model: 'gemini-3.8-flash' }} onChange={vi.fn()} />);
-    expect(screen.getByLabelText('Model')).toHaveValue('gemini-3.8-flash');
   });
 
   it('clearing the temperature leaves it unset', () => {
@@ -45,5 +24,44 @@ describe('AiModeCenterPane', () => {
     fireEvent.change(screen.getByLabelText('Temperature'), { target: { value: '' } });
     expect(onChange).toHaveBeenCalledOnce();
     expect(onChange.mock.lastCall?.[0]).not.toHaveProperty('temperature');
+  });
+
+  it('says whose model it uses instead of offering one, and stores none (web-039-03, runner-191-02)', () => {
+    const onChange = vi.fn();
+    render(<AiModeCenterPane ai={ai} onChange={onChange} />);
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
+    expect(screen.getByText(/connected Language Model step/)).toBeInTheDocument();
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'x' } });
+    expect(onChange).toHaveBeenCalledWith({ ...ai, prompt: 'x', model: '' });
+  });
+
+  it('without the whole payload it sends the fields that the prompt names (as web-039-07)', () => {
+    const onChange = vi.fn();
+    render(<AiModeCenterPane ai={{ ...ai, prompt: 'Sum {{$.a}}' }} onChange={onChange} />);
+    fireEvent.click(screen.getByRole('checkbox'));
+    expect(onChange.mock.lastCall![0]).toMatchObject({ bindings: ['$.a'] });
+  });
+
+  it('and those that it names after an edit (web-908-06)', () => {
+    const onChange = vi.fn();
+    render(<AiModeCenterPane ai={{ ...ai, prompt: 'Sum {{$.a}}', bindings: ['$.a'] }} onChange={onChange} />);
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Sum {{$.b}}' } });
+    expect(onChange.mock.lastCall![0]).toMatchObject({ prompt: 'Sum {{$.b}}', bindings: ['$.b'] });
+  });
+
+  // Shown by the runner's runAiMapping: a listed `$dynamic.x` fails the run, `$.$dynamic.x` becomes
+  // "undefined", and what is not listed reaches the model as it is written (web-909-01).
+  it('neither sends nor hides a placeholder that a run does not fill in', () => {
+    const onChange = vi.fn();
+    const prompt = 'Sum {{$.a}}, {{$dynamic.x}}, {{$.$dynamic.x}} and {{$.first-name}}';
+    const { rerender } = render(<AiModeCenterPane ai={{ ...ai, bindings: [], prompt: '' }} onChange={onChange} />);
+    expect(screen.queryByText(/does not fill in/)).not.toBeInTheDocument();
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: prompt } });
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ prompt, bindings: ['$.a'] }));
+
+    rerender(<AiModeCenterPane ai={{ ...ai, bindings: ['$.a'], prompt }} onChange={onChange} />);
+    expect(screen.getByText(/does not fill in/)).toHaveTextContent('$dynamic.x, $.$dynamic.x, $.first-name');
+    rerender(<AiModeCenterPane ai={{ ...ai, prompt }} onChange={onChange} />); // the whole payload: no placeholder is filled in
+    expect(screen.getByText(/does not fill in/)).toHaveTextContent('$.a, $dynamic.x');
   });
 });

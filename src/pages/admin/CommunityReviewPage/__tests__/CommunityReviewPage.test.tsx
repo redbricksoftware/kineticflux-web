@@ -91,7 +91,8 @@ const suspendedRow: AdminCommunityTemplateRowDTO = {
   updatedAt: '2026-06-20T00:00:00Z',
 };
 
-const queueRows: AdminCommunityTemplateRowDTO[] = [pendingRow, liveWithPendingUpdateRow, suspendedRow];
+const initialRows: AdminCommunityTemplateRowDTO[] = [pendingRow, liveWithPendingUpdateRow, suspendedRow];
+let queueRows = initialRows;
 
 const reportsFixture: TemplateReportRowDTO[] = [
   {
@@ -158,6 +159,7 @@ function rowContainerFor(name: string): HTMLElement {
 }
 
 beforeEach(() => {
+  queueRows = initialRows;
   vi.clearAllMocks();
 });
 
@@ -181,6 +183,13 @@ describe('CommunityReviewPage', () => {
     // Open-report-org count column.
     const liveRowEl = rowContainerFor('CRM Lead Router');
     expect(within(liveRowEl).getByText('2')).toBeInTheDocument();
+  });
+
+  it('shows lookalike and invisible characters in the names (web-905-01, web-906-06)', () => {
+    queueRows = [{ ...pendingRow, name: 'Slаck', organizationName: 'Ac\u200Bme' }];
+    render(withProviders(<CommunityReviewPage />));
+    expect(screen.getByText('Sl⟦а U+0430⟧ck')).toBeInTheDocument();
+    expect(screen.getByText('Ac⟦U+200B⟧me')).toBeInTheDocument();
   });
 
   it('scan findings render inside an expandable per-row region (finding code + detail)', async () => {

@@ -1,32 +1,16 @@
 import { useTranslation } from 'react-i18next';
-import { Textarea, SecondaryButton } from '@/components/ui';
+import { Textarea } from '@/components/ui';
 import type { SchemaTreeDTO } from '@kineticflux/shared-dto/components/data-mapper/schema-tree.dto';
 import type {
   DynamicFieldTemplateConfigDTO,
   TemplateTokenDTO,
 } from '@kineticflux/shared-dto/components/data-mapper/dynamic-field.dto';
+import { FieldChips } from './FieldChips.js';
 
 interface TemplateTabProps {
   config: DynamicFieldTemplateConfigDTO;
   sourceSchema: SchemaTreeDTO;
   onChange: (config: DynamicFieldTemplateConfigDTO) => void;
-}
-
-/** Recursively collect all leaf paths from a SchemaTreeDTO as JSONPath strings. */
-function collectLeafPaths(node: SchemaTreeDTO, prefix = '$'): string[] {
-  switch (node.kind) {
-    case 'scalar':
-      return [prefix];
-    case 'array':
-      return collectLeafPaths(node.element, `${prefix}[*]`);
-    case 'object': {
-      const paths: string[] = [];
-      for (const [key, child] of Object.entries(node.fields)) {
-        paths.push(...collectLeafPaths(child, `${prefix}.${key}`));
-      }
-      return paths;
-    }
-  }
 }
 
 /** Convert a token array to a display string with `{{path}}` placeholders. */
@@ -58,7 +42,6 @@ function parseTemplate(text: string): TemplateTokenDTO[] {
 
 export function TemplateTab({ config, sourceSchema, onChange }: TemplateTabProps) {
   const { t } = useTranslation('canvas');
-  const leafPaths = collectLeafPaths(sourceSchema);
   const text = tokensToText(config.tokens);
 
   function handleTextChange(value: string) {
@@ -80,21 +63,7 @@ export function TemplateTab({ config, sourceSchema, onChange }: TemplateTabProps
         className="font-mono text-sm"
         spellCheck={false}
       />
-      {leafPaths.length > 0 && (
-        <div className="flex flex-wrap gap-1.5">
-          {leafPaths.map((path) => (
-            <SecondaryButton
-              key={path}
-              type="button"
-              onClick={() => insertFieldRef(path)}
-              title={path}
-              className="max-w-[200px] truncate font-mono text-xs"
-            >
-              {path.replace(/^\$\.?/, '')}
-            </SecondaryButton>
-          ))}
-        </div>
-      )}
+      <FieldChips sourceSchema={sourceSchema} onInsert={insertFieldRef} />
     </div>
   );
 }

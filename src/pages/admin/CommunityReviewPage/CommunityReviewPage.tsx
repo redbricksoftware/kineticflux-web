@@ -26,6 +26,7 @@ import {
   useReinstateCommunityTemplate,
 } from '@/api/adminCommunity/useCommunityReview';
 import { useAlertStore } from '@/stores/alertStore';
+import { showHiddenCharacters } from '@/lib/hiddenCharacters';
 import { messageFor } from '@/lib/httpError';
 import { ReportsDialog, type ReportsDialogTarget } from './ReportsDialog';
 import { ScanFindings } from './ScanFindings';
@@ -121,7 +122,7 @@ export function CommunityReviewPage() {
                 return (
                   <TableRow key={row.templateId}>
                     <TableCell className="max-w-[220px]">
-                      <div className="font-medium">{row.name}</div>
+                      <div className="font-medium">{showHiddenCharacters(row.name)}</div>
                       {isUpdateAwaitingReview(row) && (
                         <Badge color="sky" className="mt-1">
                           {t('communityReview.updatePending')}
@@ -134,7 +135,7 @@ export function CommunityReviewPage() {
                       />
                     </TableCell>
                     <TableCell>
-                      <div>{row.organizationName}</div>
+                      <div>{showHiddenCharacters(row.organizationName)}</div>
                       {row.attribution === TemplateAttributionENUM.ANONYMOUS && (
                         <div className="text-xs text-muted-fg">{t('communityReview.anonymous')}</div>
                       )}

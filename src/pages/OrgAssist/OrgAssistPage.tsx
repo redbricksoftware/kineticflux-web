@@ -8,6 +8,7 @@ import { useOrgAssistStore } from '@/stores/orgAssistStore';
 import { useActiveOrgId } from '@/auth/useActiveOrgId';
 import { useOrgAssistStream } from './useOrgAssistStream';
 import { TextBlock } from '@/modals/AssistantPanel/blocks/TextBlock';
+import { ConfirmationDetail } from '@/modals/AssistantPanel/blocks/ConfirmationDetail';
 import { ErrorBlock } from '@/modals/AssistantPanel/blocks/ErrorBlock';
 import { WarningBlock } from '@/modals/AssistantPanel/blocks/WarningBlock';
 import { FormSubmissionBlock } from '@/modals/AssistantPanel/blocks/FormSubmissionBlock';
@@ -30,6 +31,7 @@ import { RunsCard } from './cards/RunsCard';
 import { StartBuildCard } from './cards/StartBuildCard';
 import { isListFlowsResult, isListRunsResult, isStartFlowBuildResult } from './cards/cardTypes';
 import { HistoryPane } from './HistoryPane';
+import { answeredCalls } from '@/modals/AssistantPanel/lib/answeredCalls';
 
 // ---------------------------------------------------------------------------
 // Tool-result rendering — DU11 card renderers
@@ -58,6 +60,7 @@ interface OrgFormPromptBlockProps {
   callId: string;
   form: AssistFormDescriptor;
   orgId: string;
+  answered: boolean;
   submitForm: (
     callId: string,
     values: AssistFormSubmissionValues | AssistConfirmationSubmission,
@@ -95,7 +98,7 @@ interface OrgFormPromptBlockProps {
  * that lands, restore the sibling's `messageId` prop, which the endpoint needs
  * to locate the form-prompt block it is minting against.
  */
-function OrgFormPromptBlock({ callId, form, orgId, submitForm }: OrgFormPromptBlockProps) {
+function OrgFormPromptBlock({ callId, form, orgId, answered, submitForm }: OrgFormPromptBlockProps) {
   const { t } = useTranslation(['org-assist', 'assist']);
   const [values, setValues] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
@@ -128,6 +131,16 @@ function OrgFormPromptBlock({ callId, form, orgId, submitForm }: OrgFormPromptBl
       setSubmitting(false);
     }
   };
+
+  if (answered) {
+    return (
+      <div className="my-2 rounded-lg border border-border bg-card-bg p-3 shadow-sm">
+        {form.title && <div className="mb-1 text-sm font-semibold text-fg">{form.title}</div>}
+        {form.description && <div className="mb-2 text-xs text-muted-fg">{form.description}</div>}
+        <div className="text-xs text-muted-fg">{t('assist:panel.answered')}</div>
+      </div>
+    );
+  }
 
   return (
     <form
@@ -230,17 +243,18 @@ function OrgFormPromptBlock({ callId, form, orgId, submitForm }: OrgFormPromptBl
 interface OrgConfirmationBlockProps {
   callId: string;
   summary: { title: string; detail: string };
+  answered: boolean;
   submitForm: (callId: string, values: AssistConfirmationSubmission) => Promise<void>;
 }
 
-function OrgConfirmationBlock({ callId, summary, submitForm }: OrgConfirmationBlockProps) {
+function OrgConfirmationBlock({ callId, summary, answered, submitForm }: OrgConfirmationBlockProps) {
   const { t } = useTranslation('assist');
   const [submitted, setSubmitted] = useState(false);
 
   const handleAction = (confirmed: boolean) => {
     if (submitted) return;
     setSubmitted(true);
-    void submitForm(callId, { __confirmation: true, confirmed });
+    void submitForm(callId, { __confirmation: true, confirmed }).catch(() => setSubmitted(false));
   };
 
   return (
@@ -250,15 +264,19 @@ function OrgConfirmationBlock({ callId, summary, submitForm }: OrgConfirmationBl
       className="my-2 max-w-sm rounded-lg border border-border bg-card-bg p-3 shadow-sm"
     >
       <div className="mb-1 text-sm font-semibold text-fg">{summary.title}</div>
-      <div className="mb-3 text-xs text-muted-fg">{summary.detail}</div>
-      <div className="flex gap-2">
-        <PrimaryButton type="button" disabled={submitted} onClick={() => handleAction(true)}>
-          {t('panel.confirmation.confirm')}
-        </PrimaryButton>
-        <CancelButton type="button" disabled={submitted} onClick={() => handleAction(false)}>
-          {t('panel.confirmation.cancel')}
-        </CancelButton>
-      </div>
+      <ConfirmationDetail detail={summary.detail} />
+      {answered ? (
+        <div className="text-xs text-muted-fg">{t('panel.answered')}</div>
+      ) : (
+        <div className="flex gap-2">
+          <PrimaryButton type="button" disabled={submitted} onClick={() => handleAction(true)}>
+            {t('panel.confirmation.confirm')}
+          </PrimaryButton>
+          <CancelButton type="button" disabled={submitted} onClick={() => handleAction(false)}>
+            {t('panel.confirmation.cancel')}
+          </CancelButton>
+        </div>
+      )}
     </div>
   );
 }
@@ -341,7 +359,7 @@ interface OrgConversationThreadProps {
   ) => Promise<void>;
 }
 
-function OrgConversationThread({ orgId, loading, submitForm }: OrgConversationThreadProps) {
+export function OrgConversationThread({ orgId, loading, submitForm }: OrgConversationThreadProps) {
   const { t } = useTranslation('org-assist');
   // assistT is scoped to the 'assist' namespace so it can be passed to ToolGroup,
   // which uses keys like panel.thread.toolGroup from that namespace.
@@ -360,6 +378,7 @@ function OrgConversationThread({ orgId, loading, submitForm }: OrgConversationTh
     () => messages.map((m) => ({ message: m, items: groupBlocks(m.blocks) })),
     [messages],
   );
+  const answered = useMemo(() => answeredCalls(messages), [messages]);
 
   useEffect(() => {
     if (pinnedToBottom && containerRef.current) {
@@ -435,6 +454,7 @@ function OrgConversationThread({ orgId, loading, submitForm }: OrgConversationTh
                         callId={b.callId}
                         form={b.form}
                         orgId={orgId}
+                        answered={answered.has(b.callId)}
                         submitForm={submitForm}
                       />
                     );
@@ -444,6 +464,7 @@ function OrgConversationThread({ orgId, loading, submitForm }: OrgConversationTh
                         key={i}
                         callId={b.callId}
                         summary={b.summary}
+                        answered={answered.has(b.callId)}
                         submitForm={submitForm}
                       />
                     );

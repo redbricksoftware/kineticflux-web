@@ -1,4 +1,5 @@
 import type { DataMapperConfigDTO } from '@kineticflux/shared-dto/components/data-mapper/data-mapper-config.dto';
+import type { DynamicFieldDTO } from '@kineticflux/shared-dto/components/data-mapper/dynamic-field.dto';
 import type { TransformStepDTO } from '@kineticflux/shared-dto/components/data-mapper/transform-step.dto';
 import { applyBuiltinInBrowser } from './transforms/applyBuiltinInBrowser';
 
@@ -10,16 +11,22 @@ export interface PreviewResult {
 
 export function previewMapping(
   record: unknown,
-  config: Pick<DataMapperConfigDTO, 'mappings' | 'outputMode'>,
+  config: Pick<DataMapperConfigDTO, 'mappings' | 'outputMode' | 'dynamicFields'>,
 ): PreviewResult {
   const diagnostics: PreviewResult['diagnostics'] = [];
   if (record === undefined || record === null) {
     return { output: null, diagnostics };
   }
   const out: Record<string, unknown> = {};
+  const dynamic = previewDynamicFields(record, config.dynamicFields);
   for (const m of config.mappings) {
     if (m.scope !== '$') continue;
-    let v = readPath(record, m.sourcePath);
+    const field = /^\$\.\$dynamic\.([^.[]+)$/.exec(m.sourcePath)?.[1];
+    if (field !== undefined && dynamic.has(field) && dynamic.get(field) === undefined) {
+      diagnostics.push({ mappingId: m.id, level: 'info', message: `${field}: preview not available in editor — filled in at execution time` });
+      continue;
+    }
+    let v = field === undefined ? readPath(record, m.sourcePath) : dynamic.get(field);
     try {
       v = runChainInBrowser(m.transforms, v, record, m.id, diagnostics);
       writePath(out, m.targetPath, v);
@@ -31,6 +38,34 @@ export function previewMapping(
     output: config.outputMode === 'wrapInArray' ? [out] : out,
     diagnostics,
   };
+}
+
+/** As the runner's evaluateTemplate. Undefined for what only a run can tell: JavaScript, AI, and templates that use them. */
+function previewDynamicFields(record: unknown, fields: DynamicFieldDTO[]): Map<string, string | undefined> {
+  const byName = new Map(fields.filter((f) => f.scope === '$').map((f) => [f.name, f]));
+  const values = new Map<string, string | undefined>();
+  const evaluate = (field: DynamicFieldDTO): string | undefined => {
+    if (values.has(field.name)) return values.get(field.name);
+    values.set(field.name, field.kind === 'template' ? '' : undefined); // '' for a field that uses itself
+    if (field.kind !== 'template') return undefined;
+    let text: string | undefined = '';
+    for (const token of field.template?.tokens ?? []) {
+      let part: string | undefined;
+      if (token.kind === 'literal') part = token.value;
+      else if (token.path.startsWith('$dynamic.')) {
+        const used = byName.get(token.path.slice('$dynamic.'.length).split('.')[0]!);
+        part = used ? evaluate(used) : '';
+      } else {
+        const value = readPath(record, token.path) ?? '';
+        part = typeof value === 'object' ? JSON.stringify(value) : String(value);
+      }
+      text = part === undefined || text === undefined ? undefined : text + part;
+    }
+    values.set(field.name, text);
+    return text;
+  };
+  for (const field of byName.values()) evaluate(field);
+  return values;
 }
 
 function runChainInBrowser(

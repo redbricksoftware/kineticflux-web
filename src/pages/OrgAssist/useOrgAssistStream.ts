@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef } from 'react';
 import { fetchEventSource } from '@microsoft/fetch-event-source';
 import { useQueryClient } from '@tanstack/react-query';
 import type { InfiniteData } from '@tanstack/react-query';
-import { orgMessagesUrl } from '@/api/orgAssist';
+import { fetchOrgConversationById, fetchOrgConversations, orgMessagesUrl } from '@/api/orgAssist';
 import { useOrgAssistStore } from '@/stores/orgAssistStore';
 import {
   AssistMessageRoleENUM,
@@ -17,6 +17,8 @@ import {
 import { isStartFlowBuildResult } from './cards/cardTypes';
 import { useAuthStore } from '@/auth/authStore';
 import { reportError } from '@/lib/reportError';
+import { afterLostConnection, CONNECTION_LOST, show, waitUntilSaved } from '@/modals/AssistantPanel/lib/connectionLost';
+import { isNotTaken, takeBack } from '@/modals/AssistantPanel/lib/notTaken';
 
 class RetriableError extends Error {}
 /**
@@ -55,6 +57,8 @@ function devLog(...args: unknown[]): void {
  */
 export function useOrgAssistStream(orgId: string) {
   const abortRef = useRef<AbortController | null>(null);
+  /** Finds out what svc has after a lost connection. */
+  const reloadRef = useRef<Promise<void>>(Promise.resolve());
   const queryClient = useQueryClient();
 
   // WEB-PERF-011: navigating away from /assist mid-turn used to unmount
@@ -78,6 +82,8 @@ export function useOrgAssistStream(orgId: string) {
       let inflight: PanelMessage | null = null;
       const assistantBlocks: PanelBlock[] = [];
       setStreaming({ messageId: '', pendingFormCallId: null });
+      /** svc closed the stream without keeping what was sent. */
+      const refusals: FatalError[] = [];
       devLog('consume start', body);
 
       const ensureInflight = (messageId: string): PanelMessage => {
@@ -119,6 +125,31 @@ export function useOrgAssistStream(orgId: string) {
         return fetch(input, { ...init, headers: merged });
       };
 
+      const load = (id: string) =>
+        queryClient.fetchQuery({
+          queryKey: ['org-assist-conversation', orgId, id],
+          queryFn: () => fetchOrgConversationById(orgId, id),
+          staleTime: 0,
+        });
+      const listed = queryClient.getQueryData<InfiniteData<ListOrgAssistConversationsResponse>>(['org-assist-conversations', orgId]);
+      const known = listed && new Set(listed.pages.flatMap((p) => p.items.map((c) => c.id)));
+      /**
+       * The conversation that svc made for this turn, when the frame that names it
+       * was lost: one that was not there before and begins with the same words.
+       */
+      const findNewChat = async (text: string) => {
+        if (!known) return undefined;
+        const { items } = await fetchOrgConversations(orgId);
+        for (const { id } of items.filter((c) => !known.has(c.id))) {
+          const chat = await load(id);
+          if (chat.messages[0]?.blocks.some((b) => b.kind === 'text' && b.text === text)) return chat;
+        }
+        return undefined;
+      };
+
+      // The turn before may have made a conversation that is not known yet.
+      if (!useOrgAssistStore.getState().conversationId) await reloadRef.current;
+      if (controller.signal.aborted) return;
       const activeConversationId = useOrgAssistStore.getState().conversationId;
       const outgoing = activeConversationId ? { ...body, conversationId: activeConversationId } : body;
 
@@ -156,7 +187,8 @@ export function useOrgAssistStream(orgId: string) {
             if (res.status >= 400 && res.status < 500) {
               throw new FatalError(`SSE rejected: ${res.status}`);
             }
-            throw new RetriableError(`SSE non-OK: ${res.status}`);
+            // A gateway may answer for svc while svc works on the turn.
+            throw new FatalError(`SSE non-OK: ${res.status}`, CONNECTION_LOST);
           },
           onmessage(ev) {
             if (!ev.event || !ev.data) return;
@@ -268,6 +300,7 @@ export function useOrgAssistStream(orgId: string) {
                 message: event.message,
               });
               updateMessage(msg.id, { blocks: [...assistantBlocks] });
+              if (isNotTaken(event)) refusals.push(new FatalError(event.message, event.code));
             } else if (event.type === 'warning') {
               // Non-fatal advisory — the turn keeps going, so `streaming` stays
               // as-is. Same class as the flow panel's handler; without it the
@@ -318,25 +351,50 @@ export function useOrgAssistStream(orgId: string) {
           onerror(err) {
             if (controller.signal.aborted) return;
             devLog('stream onerror', err);
-            if (err instanceof FatalError) {
-              if (DEV) console.error('[org-assist] fatal stream error', err);
-              const msg = ensureInflight('');
-              assistantBlocks.push({
-                kind: 'error',
-                code: err.code,
-                message: err.message,
-              });
-              updateMessage(msg.id, { blocks: [...assistantBlocks] });
-              setStreaming(null);
-              throw err;
-            }
+            // Only a turn that svc refused for an expired token is sent again. After any
+            // other failure svc may have taken it: a second time could store the message
+            // twice or start a second production run (web-026-01, web-051-02).
+            if (err instanceof RetriableError) return;
+            const fatal =
+              err instanceof FatalError
+                ? err
+                : new FatalError(err instanceof Error ? err.message : String(err), CONNECTION_LOST);
+            if (DEV) console.error('[org-assist] fatal stream error', fatal);
+            const msg = ensureInflight('');
+            assistantBlocks.push({
+              kind: 'error',
+              code: fatal.code,
+              message: fatal.message,
+            });
+            updateMessage(msg.id, { blocks: [...assistantBlocks] });
+            setStreaming(null);
+            throw fatal;
           },
         });
         devLog('consume completed');
-      } catch (err) {
-        if (DEV && !controller.signal.aborted) {
-          console.error('[org-assist] consume threw', err);
+        const [refusal] = refusals;
+        if (refusal && !controller.signal.aborted) {
+          if (body.text !== undefined) takeBack(body.text, useOrgAssistStore);
+          throw refusal;
         }
+      } catch (err) {
+        if (controller.signal.aborted) return;
+        if (DEV) console.error('[org-assist] consume threw', err);
+        if (err instanceof FatalError && err.code === CONNECTION_LOST) {
+          const { conversationId, messages: shown } = useOrgAssistStore.getState();
+          const reload = async () => {
+            await waitUntilSaved();
+            const saved = conversationId ? await load(conversationId) : body.text !== undefined && (await findNewChat(body.text));
+            const st = useOrgAssistStore.getState();
+            // A person who went to another chat, or to an empty one, stays there.
+            if (!saved || st.conversationId !== conversationId || !st.messages.some((m) => m.id === shown[0]?.id)) return;
+            if (!st.streaming) show(afterLostConnection(saved, err.message, { text: body.text, shown }), st);
+            else if (!conversationId) st.setConversationId(saved.id); // for the message that waits for this
+          };
+          reloadRef.current = reload().catch((e: unknown) => devLog('could not reload the conversation', e));
+        }
+        // Already shown as an error block. Whoever awaits submitForm unlocks its buttons.
+        throw err;
       } finally {
         // Only the CURRENT stream may reset `streaming`. `fetchEventSource`
         // resolves on external abort, so an aborted predecessor reaches this
@@ -370,7 +428,9 @@ export function useOrgAssistStream(orgId: string) {
         modelId: null,
         createdAt: new Date().toISOString(),
       });
-      return consume({ text });
+      return consume({ text }).catch((err) => {
+        devLog('sendUserText: fatal stream error (already shown as an error block)', err);
+      });
     },
     [consume],
   );

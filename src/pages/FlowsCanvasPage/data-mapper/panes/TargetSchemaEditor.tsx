@@ -2,10 +2,13 @@ import { Plus, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Input, Select, Checkbox, Field, Label, DeleteButton, CancelButton } from '@/components/ui';
 import type { SchemaTreeDTO, SchemaScalarType } from '@kineticflux/shared-dto/components/data-mapper/schema-tree.dto';
+import { isFieldName } from '../dmUtils';
+import { UnusableFields } from './UnusableFields';
 
 interface Props {
   schema: SchemaTreeDTO;
-  onChange: (next: SchemaTreeDTO) => void;
+  /** `moved`: the field that got another path, or none any more. */
+  onChange: (next: SchemaTreeDTO, moved?: { from: string; to: string | null }) => void;
   /** R3 finding #19: keyboard mapping callback — called when a target Pip is keyboard-activated. */
   onPipKeyboardActivate?: (path: string) => void;
   /** Whether a source field is currently "picked up" — highlights available targets. */
@@ -42,7 +45,7 @@ export function TargetSchemaEditor({ schema, onChange, onPipKeyboardActivate, ha
     for (const [k, v] of Object.entries(fields)) {
       next[k === oldName ? trimmed : k] = v;
     }
-    onChange({ ...schema, fields: next });
+    onChange({ ...schema, fields: next }, { from: `$.${oldName}`, to: `$.${trimmed}` });
   };
 
   const setFieldType = (name: string, scalarType: SchemaScalarType) => {
@@ -59,7 +62,7 @@ export function TargetSchemaEditor({ schema, onChange, onPipKeyboardActivate, ha
   const removeField = (name: string) => {
     const { [name]: _removed, ...rest } = fields;
     void _removed;
-    onChange({ ...schema, fields: rest });
+    onChange({ ...schema, fields: rest }, { from: `$.${name}`, to: null });
   };
 
   return (
@@ -67,12 +70,14 @@ export function TargetSchemaEditor({ schema, onChange, onPipKeyboardActivate, ha
       {Object.entries(fields).map(([name, field]) => (
         <div key={name} className="flex items-center gap-2 px-2 py-1 text-xs hover:bg-muted">
           {/* Drag interaction is owned by MappingCanvas (Task 9) — this is a positioning anchor only. */}
-          <Pip
-            side="left"
-            path={`$.${name}`}
-            onKeyboardActivate={onPipKeyboardActivate}
-            hasPickedSource={hasPickedSource}
-          />
+          {isFieldName(name) && (
+            <Pip
+              side="left"
+              path={`$.${name}`}
+              onKeyboardActivate={onPipKeyboardActivate}
+              hasPickedSource={hasPickedSource}
+            />
+          )}
           <Input
             defaultValue={name}
             onBlur={(e) => renameField(name, e.target.value, e.target)}
@@ -110,6 +115,7 @@ export function TargetSchemaEditor({ schema, onChange, onPipKeyboardActivate, ha
           </DeleteButton>
         </div>
       ))}
+      <UnusableFields names={Object.keys(fields).filter((name) => !isFieldName(name))} />
       <CancelButton
         type="button"
         onClick={addField}

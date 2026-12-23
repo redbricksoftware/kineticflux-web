@@ -6,8 +6,12 @@ import { ConfirmDialog } from '@/components/ui';
 import { usePublishFlow } from '@/api/flows/usePublishFlow';
 import { useAlertStore } from '@/stores/alertStore';
 import { formatNeverRuns, formatValidationError } from '@/lib/saveErrors';
+import { stepNames } from '@/lib/stepNames';
+import { useFlow } from '@/api/flows/useFlow';
+import { useComponentManifests } from '@/hooks/useComponentManifests';
 import { reportError } from '@/lib/reportError';
 import { PillCtaButton } from './toolbar/pill/pillAtoms';
+import { resolveFlowGraph } from './useCanvasVersionSeed';
 
 // ── Types ──────────────────────────────────────────────────────────────────────
 
@@ -56,6 +60,9 @@ export function PublishButton({
 }: Props) {
   const { t } = useTranslation('canvas');
   const publish = usePublishFlow(orgId, flowId);
+  // svc publishes what is saved, so the names are those of the saved flow.
+  const { data: flow } = useFlow(orgId, flowId);
+  const { data: manifests } = useComponentManifests(orgId);
   const { push } = useAlertStore();
   const [confirmOpen, setConfirmOpen] = useState(false);
 
@@ -86,20 +93,31 @@ export function PublishButton({
   }
 
   async function handlePublish(): Promise<void> {
+    const nameOf = stepNames((flow && resolveFlowGraph(flow)?.nodes) ?? [], manifests);
     try {
       const { warnings = [] } = await publish.mutateAsync();
       // Filtered, because svc may learn other warnings before this file does.
       const neverRuns = warnings.filter((w) => w.code === 'STEP_NEVER_RUNS');
-      push(
-        neverRuns.length === 0
-          ? { variant: 'success', title: t('publish.success') }
-          : {
-              variant: 'warning',
-              title: t('publish.neverRuns', { count: neverRuns.length }),
-              description: neverRuns.map((w) => formatNeverRuns(w, t)).join(' '),
-              ttl: null,
-            },
-      );
+      const triggersOff = warnings.filter((w) => w.code === 'TRIGGER_SWITCHED_OFF');
+      if (neverRuns.length === 0 && triggersOff.length === 0) {
+        push({ variant: 'success', title: t('publish.success') });
+      }
+      if (neverRuns.length > 0) {
+        push({
+          variant: 'warning',
+          title: t('publish.neverRuns', { count: neverRuns.length }),
+          description: neverRuns.map((w) => formatNeverRuns(w, t, nameOf)).join(' '),
+          ttl: null,
+        });
+      }
+      if (triggersOff.length > 0) {
+        push({
+          variant: 'warning',
+          title: t('publish.triggersOff', { count: triggersOff.length }),
+          description: triggersOff.map((w) => t('publish.triggerOff', { nodeId: nameOf(w.nodeId) })).join(' '),
+          ttl: null,
+        });
+      }
       onPublished?.(neverRuns.map((w) => w.nodeId));
     } catch (err) {
       // BUG-QA-3: the payload used to be typed as `Array<{ nodeId?: string }>`,
@@ -121,7 +139,7 @@ export function PublishButton({
       if (errs.length > 0) {
         reportError({ id: 'canvas.publish', boundary: 'publish', error: err, toast: false });
         for (const e of errs) {
-          push({ variant: 'error', title: formatValidationError(e, t) });
+          push({ variant: 'error', title: formatValidationError(e, t, nameOf) });
         }
         if (nodeIds.length > 0) onPublishFailed?.(nodeIds);
       } else {

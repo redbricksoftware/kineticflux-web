@@ -5,7 +5,7 @@ import type { FlowRunVertexResultDTO } from '@kineticflux/shared-dto/runs/flowRu
 import { VertexResultStatusENUM } from '@kineticflux/shared-dto/enums/flowRunVertexResult.enum';
 import { cn } from '@/lib/utils';
 import { IconButton } from '@/components/ui';
-import { iterationPathOf, vertexSelectionOf, type VertexSelection } from './useRunSnapshot';
+import { loopItemOf, vertexSelectionOf, type VertexSelection } from './useRunSnapshot';
 
 // ── Status dot colors ──────────────────────────────────────────────────────────
 
@@ -128,16 +128,16 @@ export function LoopIterationDrawer({
   // and grouping on it silently merged distinct iterations (and undercounted
   // them). The path is injective, so each real iteration gets its own group.
   // Rows with no path fall back to the index, which is what a flat loop's path
-  // is anyway — so non-nested behavior is unchanged.
+  // is anyway — so non-nested behavior is unchanged. A step in several loops has the
+  // tag of the loop in its path; without it, it joins the other steps of its item.
   const byIteration = useMemo(() => {
-    const m = new Map<string, { displayIndex: number; path: string | null; rows: FlowRunVertexResultDTO[] }>();
+    const m = new Map<string, { displayIndex: number; path: string; rows: FlowRunVertexResultDTO[] }>();
     for (const r of loopResults) {
-      const path = iterationPathOf(r);
       const displayIndex = r.iterationIndex ?? 0;
-      const key = path ?? String(displayIndex);
-      const existing = m.get(key);
+      const path = loopItemOf(r) ?? String(displayIndex);
+      const existing = m.get(path);
       if (existing) existing.rows.push(r);
-      else m.set(key, { displayIndex, path, rows: [r] });
+      else m.set(path, { displayIndex, path, rows: [r] });
     }
     return m;
   }, [loopResults]);
@@ -148,8 +148,8 @@ export function LoopIterationDrawer({
   const iterationGroups = useMemo(
     () =>
       Array.from(byIteration.values()).sort((a, b) => {
-        const as = (a.path ?? String(a.displayIndex)).split('.').map(Number);
-        const bs = (b.path ?? String(b.displayIndex)).split('.').map(Number);
+        const as = a.path.split('.').map(Number);
+        const bs = b.path.split('.').map(Number);
         for (let i = 0; i < Math.max(as.length, bs.length); i += 1) {
           const d = (as[i] ?? -1) - (bs[i] ?? -1);
           if (d !== 0) return d;
@@ -253,7 +253,7 @@ export function LoopIterationDrawer({
                 index: currentIterIdx + 1,
                 total: totalIterations,
               })}
-              {hasAmbiguousDisplayIndex && currentGroup?.path != null && (
+              {hasAmbiguousDisplayIndex && currentGroup && (
                 <span className="ml-1 font-normal text-muted-fg">
                   {t('inspect.iterationDrawer.iterationPath', { path: currentGroup.path })}
                 </span>
@@ -297,7 +297,7 @@ export function LoopIterationDrawer({
           ) : (
             iterationGroups.map((group) => {
               return (
-                <div key={group.path ?? String(group.displayIndex)}>
+                <div key={group.path}>
                   <IterationHeader
                     index={group.displayIndex}
                     total={totalIterations}

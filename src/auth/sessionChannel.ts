@@ -1,9 +1,10 @@
 import { useAuthStore } from './authStore';
+import { rememberSignIn, type SignIn } from './lastSignIn';
 
 /** All tabs share the session cookie, so what one tab does to the session is true for the others. */
 export type SessionMessage =
   | { type: 'signed-out' }
-  | { type: 'signed-in'; userId: string }
+  | ({ type: 'signed-in' } & SignIn)
   | { type: 'impersonation-changed' };
 
 let channel: BroadcastChannel | null = null;
@@ -25,7 +26,10 @@ export function listenToOtherTabs(): () => void {
     else if (message.type === 'impersonation-changed' || message.userId !== user.userId) leave('/home');
   };
   channel = new BroadcastChannel('kf-session');
-  channel.onmessage = ({ data }: MessageEvent<SessionMessage>) => obey(data);
+  channel.onmessage = ({ data }: MessageEvent<SessionMessage>) => {
+    if (data.type === 'signed-in') rememberSignIn(data);
+    obey(data);
+  };
   const unsubscribe = useAuthStore.subscribe(({ isRefreshing }) => {
     if (isRefreshing || !kept) return;
     const message = kept;

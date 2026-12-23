@@ -316,6 +316,18 @@ describe('ComponentNode', () => {
     expect(badge).toHaveAttribute('aria-label', expect.stringContaining('1'));
   });
 
+  it('nor when an edge supplies the input (svc-059-02, web-907-05)', () => {
+    const edges = [{ id: 'e1', source: 'llm-1', target: 'one', sourceHandle: 'llm', targetHandle: 'token_url' } as Edge];
+    const nodes = [{ id: 'llm-1', position: { x: 0, y: 0 }, data: { componentId: 'kineticflux.llm' } } as Node];
+    render(
+      <IncomingByInputProvider nodes={nodes} edges={edges} manifests={manifestMap}>
+        <ComponentNode {...baseProps} id="one" data={{ componentId: 'test.one_required' }} />
+      </IncomingByInputProvider>,
+      { wrapper },
+    );
+    expect(screen.queryByTestId('node-incompleteness-badge')).not.toBeInTheDocument();
+  });
+
   it('does not render the badge when all required inputs are filled', () => {
     render(
       <ComponentNode {...baseProps} data={{ componentId: 'test.one_required', token_url: 'https://x' }} />,
@@ -594,6 +606,9 @@ describe('ComponentNode — publish-failed red ring persistence (QA finding #10)
     );
     const card = container.querySelector('[data-status]');
     expect(card?.className).toContain('ring-red-500');
+    // `animate-pulse` fades what it is on to half: only the frame, never the texts in it (web-910-08).
+    expect(card?.className).not.toContain('animate-pulse');
+    expect(screen.getByTestId('node-publish-failed-pulse')).toBeEmptyDOMElement();
     expect(screen.getByTestId('node-publish-failed-badge')).toBeInTheDocument();
   });
 
@@ -817,7 +832,7 @@ describe('ComponentNode — output preview eye + auto-reopen guard (roulette F5/
     expect(screen.getByTestId('output-preview-modal')).toBeInTheDocument();
   });
 
-  it('does NOT auto-reopen the preview when a cleared run is re-set by a new run (F5)', async () => {
+  it('does NOT auto-reopen the preview for a new run (F5)', async () => {
     const user = userEvent.setup();
     const { rerender } = render(
       <RunContextHarness activeFlowRunId="run-1" status="built">
@@ -830,16 +845,7 @@ describe('ComponentNode — output preview eye + auto-reopen guard (roulette F5/
     await user.click(screen.getByRole('button', { name: 'Preview output' }));
     expect(screen.getByTestId('output-preview-modal')).toBeInTheDocument();
 
-    // Run terminates → RunParamClearer drops the `run` param → activeFlowRunId null.
-    // The modal unmounts; the node stays mounted (no run-keyed remount in xyflow).
-    rerender(
-      <RunContextHarness activeFlowRunId={null} status="built">
-        <ComponentNode {...baseProps} data={{ componentId: 'adp.adp_api_request' }} />
-      </RunContextHarness>,
-    );
-    expect(screen.queryByTestId('output-preview-modal')).not.toBeInTheDocument();
-
-    // A NEW run re-sets activeFlowRunId while the vertex is still 'built'. The
+    // A NEW run takes the place of the finished one while the vertex is still 'built'. The
     // modal MUST stay closed — reopening requires an explicit eye click.
     rerender(
       <RunContextHarness activeFlowRunId="run-2" status="built">

@@ -27,12 +27,21 @@ import { useAuthStore } from '@/auth/authStore';
  */
 
 // Mirrors useAssistStream's POST-stream error taxonomy: RetriableError tells
-// fetch-event-source to back off and reconnect (used for 401-after-refresh and
-// transient 5xx); FatalError stops the stream (non-retryable 4xx / proxy
-// misroute). Both are POST streams, so they cannot route through the GET-only
+// fetch-event-source to back off and reconnect (a refreshed token only); FatalError
+// stops the stream. The library retries without a limit, and each request that
+// reaches svc runs the model, so a 5xx is not retried. Both are POST streams, so they cannot route through the GET-only
 // `authenticatedFetchEventSource` wrapper — the onopen handler is inlined here.
 class RetriableError extends Error {}
-class FatalError extends Error {}
+class FatalError extends Error {
+  readonly code: string;
+  constructor(message: string, code = 'STREAM_ERROR') {
+    super(message);
+    this.code = code;
+  }
+}
+
+/** How often a token that was just refreshed may be refused, as in useAssistStream. */
+const MAX_REFRESH_RETRIES = 3;
 
 const apiBase = (import.meta.env.VITE_API_BASE_URL as string | undefined) ?? '';
 
@@ -81,6 +90,10 @@ export function useComponentAssistStream(orgId: string, flowId: string) {
 
       const url = `${apiBase}/organizations/${orgId}/flows/${flowId}/component-assist/stream`;
 
+      let refreshRetries = 0;
+      /** svc has sent the proposal, an error or `done`. */
+      let answered = false;
+
       try {
         await fetchEventSource(url, {
           method: 'POST',
@@ -97,7 +110,15 @@ export function useComponentAssistStream(orgId: string, flowId: string) {
               // reconnects with the fresh Bearer injected by authedFetch.
               // Without this a 401 fell straight through to onerror and surfaced
               // as a terminal STREAM_ERROR with no refresh attempt.
-              await useAuthStore.getState().refreshAccessToken();
+              if (refreshRetries >= MAX_REFRESH_RETRIES) {
+                throw new FatalError('auth retry limit exceeded', 'auth_retry_exhausted');
+              }
+              refreshRetries += 1;
+              try {
+                await useAuthStore.getState().refreshAccessToken();
+              } catch (e) {
+                throw new FatalError(e instanceof Error ? e.message : 'token refresh failed', 'auth_refresh_failed');
+              }
               throw new RetriableError('auth refreshed, retry');
             }
             // 200 OK with a non-event-stream body means the request hit the SPA
@@ -108,10 +129,14 @@ export function useComponentAssistStream(orgId: string, flowId: string) {
             if (res.status >= 400 && res.status < 500) {
               throw new FatalError(`SSE rejected: ${res.status}`);
             }
-            throw new RetriableError(`SSE non-OK: ${res.status}`);
+            throw new FatalError(`SSE non-OK: ${res.status}`);
+          },
+          onclose() {
+            if (!answered) throw new FatalError('The stream ended before an answer.');
           },
           onmessage(ev) {
             if (!ev.event) return;
+            answered ||= ev.event === 'tool-result' || ev.event === 'error' || ev.event === 'done';
             if (ev.event === 'tool-result') {
               if (!ev.data) return;
               const data = JSON.parse(ev.data) as ToolResultEventData;
@@ -135,14 +160,14 @@ export function useComponentAssistStream(orgId: string, flowId: string) {
             // Self-aborted (rapid re-ask or popover close): swallow — whoever
             // aborted owns state from here on.
             if (controller.signal.aborted) return;
-            // RetriableError (401-after-refresh, transient 5xx): let the library
+            // RetriableError (401-after-refresh): let the library
             // back off and reconnect — do NOT surface a terminal STREAM_ERROR
             // and do NOT rethrow (that would stop the stream).
             if (err instanceof RetriableError) return;
             const s = useComponentAssistStore.getState();
             s.setStreaming(false);
             s.setError({
-              code: 'STREAM_ERROR',
+              code: err instanceof FatalError ? err.code : 'STREAM_ERROR',
               message: err instanceof Error ? err.message : 'Stream failed',
             });
             // Re-throwing tells fetchEventSource not to retry (FatalError and
@@ -150,6 +175,8 @@ export function useComponentAssistStream(orgId: string, flowId: string) {
             throw err;
           },
         });
+      } catch {
+        // onerror has put it on the screen.
       } finally {
         // Only clear the store's controller if it's still ours — a newer
         // consume() may have already replaced it.

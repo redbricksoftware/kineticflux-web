@@ -1,12 +1,13 @@
 import { create } from 'zustand';
-import axios from 'axios';
+import axios, { AxiosError, type AxiosResponse } from 'axios';
 import { PermissionENUM } from '@kineticflux/shared-dto/enums/index';
 import { decodeAccessToken } from './jwt';
 import { MUTE_KEY } from '@/stores/errorConsoleStore';
 import { clearCachedElevationReason } from '@/auth/impersonation/elevationCache';
 import { httpStatusOf } from '@/lib/httpError';
 import { loadPage } from './loadPage';
-import { refreshOnceAcrossTabs } from './refreshLock';
+import { isFromBeforeLastSignIn, rememberIfNewer, rememberSignIn, signInOf } from './lastSignIn';
+import { afterRunningRefresh, onRefreshOfOtherTab, refreshOnceAcrossTabs } from './refreshLock';
 import { tellOtherTabs } from './sessionChannel';
 
 // SECURITY (audit web-H2): the access token lives in JS heap (Zustand state)
@@ -115,6 +116,26 @@ const SIGNED_OUT = {
   dbUnavailable: false,
 } satisfies Partial<AuthStore>;
 
+function isOfPersonBefore(accessToken: string): boolean {
+  try {
+    return isFromBeforeLastSignIn(signInOf(decodeAccessToken(accessToken)));
+  } catch {
+    return false; // a broken token has its own error
+  }
+}
+
+interface RefreshAnswer {
+  accessToken: string;
+  user?: AuthUser;
+}
+
+/** For a page that svc could not tell who is signed in: takes the session that another tab gets. Returns what stops it. */
+export function takeSessionOfOtherTab(): () => void {
+  return onRefreshOfOtherTab<RefreshAnswer>(({ accessToken, user }) => {
+    if (user && !isOfPersonBefore(accessToken)) useAuthStore.getState().applySession(accessToken, user);
+  });
+}
+
 /** For callers whose page is about to go: they must neither go on nor report an error. */
 const never = () => new Promise<never>(() => {});
 
@@ -123,6 +144,7 @@ export const useAuthStore = create<AuthStore>((set, get) => {
   function applyAccessToken(accessToken: string, user: AuthUser | null, next = '/home'): boolean {
     const decoded = decodeAccessToken(accessToken);
     if (get().isLeaving) return false;
+    rememberIfNewer(signInOf(decoded));
     const current = get().user;
     if (current && current.userId !== decoded.sub) {
       get().leave(next);
@@ -148,7 +170,7 @@ export const useAuthStore = create<AuthStore>((set, get) => {
     isLeaving: false,
 
     async login({ emailOrUserName, password }, next) {
-      const res = await authClient.post(`${apiBase}/auth/login`, { emailOrUserName, password });
+      const res = await afterRunningRefresh(() => authClient.post(`${apiBase}/auth/login`, { emailOrUserName, password }));
       // Real backend returns { accessToken, user } and sets kf_refresh cookie;
       // mocks may shape user differently. When absent, derive a minimal user
       // record from the JWT — the full profile loads on first /auth/profile fetch.
@@ -164,7 +186,9 @@ export const useAuthStore = create<AuthStore>((set, get) => {
         preferredTheme: 'light',
         mustChangePassword: false,
       };
-      tellOtherTabs({ type: 'signed-in', userId: decoded.sub });
+      const signIn = signInOf(decoded);
+      rememberSignIn(signIn);
+      tellOtherTabs({ type: 'signed-in', ...signIn });
       if (!applyAccessToken(res.data.accessToken, userFromJwt, next)) await never();
     },
 
@@ -197,14 +221,20 @@ export const useAuthStore = create<AuthStore>((set, get) => {
       if (refreshPromise) return refreshPromise;
       set({ isRefreshing: true });
       refreshPromise = (async () => {
-        const data = await refreshOnceAcrossTabs(async () =>
+        const ask = () => refreshOnceAcrossTabs(async () =>
           // Would rotate the cookie under the page that is being loaded. Asked here,
           // for the page may be left while it waits for its turn.
           get().isLeaving
             ? undefined
-            : (await authClient.post<{ accessToken: string; user?: AuthUser }>(`${apiBase}/auth/refresh_token`)).data,
+            : (await authClient.post<RefreshAnswer>(`${apiBase}/auth/refresh_token`)).data,
         );
+        let data = await ask();
+        if (data && isOfPersonBefore(data.accessToken)) data = await ask(); // by now the cookie may be the right one
         if (data === undefined) return never();
+        if (isOfPersonBefore(data.accessToken)) {
+          await authClient.post(`${apiBase}/auth/logout`).catch(() => undefined);
+          throw new AxiosError('The session is of the person before', undefined, undefined, undefined, { status: 401 } as AxiosResponse);
+        }
         // svc returns { accessToken, user } from refresh_token (same shape as login).
         // On page reload get().user is null, so we must take the user from the
         // response — otherwise the UserMenu falls back to its '?' placeholder.

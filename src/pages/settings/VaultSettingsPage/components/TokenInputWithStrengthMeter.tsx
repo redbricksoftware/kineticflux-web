@@ -91,13 +91,13 @@ export function TokenInputWithStrengthMeter({ value: externalValue, onChange, in
         }}
         className="w-full font-mono"
       />
-      <div className="text-xs text-zinc-600">
+      <div className="text-xs text-muted-fg">
         {t('wizard.init.step2.tokenHint', {
           len: internalValue.length,
           strength: t(`wizard.init.step2.strength.${['veryWeak', 'weak', 'fair', 'good', 'strong'][score]}`),
         })}
       </div>
-      <div className="h-1.5 w-full overflow-hidden rounded bg-zinc-200">
+      <div className="h-1.5 w-full overflow-hidden rounded bg-muted">
         <div
           className={`h-full transition-all ${score >= 4 ? 'bg-green-500' : score >= 3 ? 'bg-yellow-500' : 'bg-red-500'}`}
           style={{ width: `${(score / 4) * 100}%` }}

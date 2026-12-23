@@ -26,9 +26,10 @@ vi.mock('@/stores/alertStore', () => ({
   },
 }));
 
+const { versions } = vi.hoisted(() => ({ versions: [] as object[] }));
 vi.mock('@/api/flows/useFlowVersions', () => ({
   useFlowVersions: () => ({
-    data: { pages: [{ items: [] }] },
+    data: { pages: [{ items: versions }] },
     isLoading: false,
     error: null,
     fetchNextPage: vi.fn(),
@@ -101,6 +102,17 @@ describe('SettingsDrawer', () => {
     renderOpen();
     await user.click(screen.getByRole('tab', { name: /settings/i }));
     expect(screen.getByRole('tab', { name: /settings/i, selected: true })).toBeInTheDocument();
+  });
+
+  // web-048-03, web-907-05
+  it.each([true, false])('the history says that a revert loses unsaved changes only if there are some (%s)', async (dirty) => {
+    versions.splice(0, versions.length, { flowVersionId: 'v1', flowId: 'flow-1', versionNumber: 1, createdAt: new Date().toISOString(), createdByUserId: 'u' });
+    renderOpen({ dirty });
+    await userEvent.click(screen.getByRole('tab', { name: /history/i }));
+    await userEvent.click(await screen.findByTestId('version-revert-v1'));
+    expect(await screen.findByText(/your draft is replaced/i)).toBeInTheDocument();
+    expect(screen.queryAllByText(/changes that you have not saved are lost/i)).toHaveLength(dirty ? 1 : 0);
+    versions.length = 0;
   });
 
   it('calls onClose on Escape', async () => {

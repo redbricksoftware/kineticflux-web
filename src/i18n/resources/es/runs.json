@@ -249,6 +249,7 @@
   "inspect.loopGroup.iterations": "{{count}} iteraciones",
   "inspect.loopGroup.someFailed": "{{count}} fallidas",
   "snapshotInspector.iteration.label": "Iteración",
+  "snapshotInspector.iteration.inLoop": "Iteración en el bucle {{name}}",
   "snapshotInspector.iteration.of": "de {{total}}",
   "snapshotInspector.iteration.prev": "Iteración anterior",
   "snapshotInspector.iteration.next": "Iteración siguiente",

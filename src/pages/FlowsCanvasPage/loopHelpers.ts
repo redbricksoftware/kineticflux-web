@@ -6,6 +6,8 @@
  * a DOM.
  */
 import type { Edge } from '@xyflow/react';
+import { FlowEdgeKindENUM } from '@kineticflux/shared-dto/enums/index';
+import { loopScopes, type LoopScopes } from '@kineticflux/shared-dto/flow-graph/loopBody';
 
 /** Minimal node shape needed by these helpers. */
 export interface LoopHelperNode {
@@ -64,64 +66,71 @@ export function isLoopPairVertex(
   return findPairedLoopVertex(nodeId, nodes) !== null;
 }
 
-/**
- * Returns the set of vertex IDs that belong to the body of the loop bounded
- * by `loopId` (Loop) and `loopEndId` (LoopEnd).
- *
- * Body vertices are those reachable from Loop's outputs (forward BFS) that
- * can also reach LoopEnd (backward BFS intersection). The Loop and LoopEnd
- * nodes themselves are NOT included.
- *
- * Algorithm:
- * 1. Forward BFS from loopId — collect all reachable vertex IDs.
- * 2. Backward BFS from loopEndId — collect all ancestor vertex IDs.
- * 3. Intersection minus {loopId, loopEndId} = body.
- */
-export function getLoopBodyVertexIds(
-  loopId: string,
-  loopEndId: string,
+type LoopEdge = Pick<Edge, 'source' | 'target'> & Partial<Pick<Edge, 'sourceHandle' | 'targetHandle' | 'data'>>;
+
+/** Where every vertex runs, by the rule of the engine (`loopScopes` in shared-dto). */
+function scopesOfGraph(
   nodes: ReadonlyArray<LoopHelperNode>,
-  edges: ReadonlyArray<Pick<Edge, 'source' | 'target'>>,
-): Set<string> {
-  const nodeIds = new Set(nodes.map((n) => n.id));
+  edges: ReadonlyArray<LoopEdge>,
+): { loops: { loopId: string; endId: string }[]; scopes: LoopScopes } {
+  const loops = nodes.flatMap(({ id, data }) => {
+    const { componentId, endVertexId } = toRecord(data);
+    return componentId === 'core.loop' && typeof endVertexId === 'string' && endVertexId
+      ? [{ loopId: id, endId: endVertexId }]
+      : [];
+  });
+  const scopes = loopScopes(loops, edges.map((e) => ({
+    from: e.source,
+    output: e.sourceHandle ?? '',
+    to: e.target,
+    input: e.targetHandle ?? '',
+    isError: e.data?.kind === FlowEdgeKindENUM.ERROR,
+  })));
+  return { loops, scopes };
+}
 
-  // Build adjacency maps.
-  const forward = new Map<string, string[]>(); // source → targets
-  const backward = new Map<string, string[]>(); // target → sources
-  for (const e of edges) {
-    if (!nodeIds.has(e.source) || !nodeIds.has(e.target)) continue;
-    const fwd = forward.get(e.source) ?? [];
-    fwd.push(e.target);
-    forward.set(e.source, fwd);
-    const bwd = backward.get(e.target) ?? [];
-    bwd.push(e.source);
-    backward.set(e.target, bwd);
-  }
+/**
+ * The body of every loop, by the ID of its Loop vertex: the steps that run once per
+ * item, side branches such as an error handler included. Loop and LoopEnd themselves
+ * are not in it. A step can be in the bodies of several loops, and run outside as well.
+ */
+export function loopBodyIds(
+  nodes: ReadonlyArray<LoopHelperNode>,
+  edges: ReadonlyArray<LoopEdge>,
+): Map<string, ReadonlySet<string>> {
+  const { loops, scopes } = scopesOfGraph(nodes, edges);
+  return new Map(loops.map(({ loopId }) => [loopId, scopes.bodyOf(loopId)]));
+}
 
-  function bfs(startId: string, adj: Map<string, string[]>): Set<string> {
-    const visited = new Set<string>();
-    const queue = [startId];
-    while (queue.length > 0) {
-      const cur = queue.shift()!;
-      if (visited.has(cur)) continue;
-      visited.add(cur);
-      for (const next of adj.get(cur) ?? []) {
-        if (!visited.has(next)) queue.push(next);
-      }
-    }
-    return visited;
-  }
+/** Whether the value of an edge can reach its target: not from behind a loop into its body. */
+export function edgeCounts(
+  edge: LoopEdge,
+  nodes: ReadonlyArray<LoopHelperNode>,
+  edges: ReadonlyArray<LoopEdge>,
+): boolean {
+  const { scopes } = scopesOfGraph(nodes, [...edges, edge]);
+  return scopes.scopesOf(edge.target).some((scope) =>
+    scopes.edgesInto(edge.target, scope).some((e) =>
+      e.from === edge.source && e.output === (edge.sourceHandle ?? '') && e.input === (edge.targetHandle ?? '')));
+}
 
-  const forwardReachable = bfs(loopId, forward);
-  const backwardReachable = bfs(loopEndId, backward);
+/** How many loops are around a vertex wherever it runs: 0 if it also runs outside of them. */
+export function loopDepth(
+  vertexId: string,
+  nodes: ReadonlyArray<LoopHelperNode>,
+  edges: ReadonlyArray<LoopEdge>,
+): number {
+  const { scopes } = scopesOfGraph(nodes, edges);
+  return Math.min(...scopes.scopesOf(vertexId).map((scope) => scopes.loopsAround(scope).length));
+}
 
-  const body = new Set<string>();
-  for (const id of forwardReachable) {
-    if (backwardReachable.has(id) && id !== loopId && id !== loopEndId) {
-      body.add(id);
-    }
-  }
-  return body;
+/** The IDs of all vertices that lead to `vertexId`. */
+export function getUpstreamNodeIds(vertexId: string, edges: ReadonlyArray<Pick<Edge, 'source' | 'target'>>): string[] {
+  const seen = new Set([vertexId]);
+  // The loop also visits the IDs it adds.
+  for (const id of seen) for (const e of edges) if (e.target === id) seen.add(e.source);
+  seen.delete(vertexId);
+  return [...seen];
 }
 
 /**
@@ -146,15 +155,11 @@ export function batchLoopDeleteRequired(
   return false;
 }
 
-/**
- * Returns the count of vertices in the loop body.
- * Convenience wrapper over `getLoopBodyVertexIds`.
- */
+/** The number of vertices in the body of a loop. */
 export function countLoopBodyVertices(
   loopId: string,
-  loopEndId: string,
   nodes: ReadonlyArray<LoopHelperNode>,
-  edges: ReadonlyArray<Pick<Edge, 'source' | 'target'>>,
+  edges: ReadonlyArray<LoopEdge>,
 ): number {
-  return getLoopBodyVertexIds(loopId, loopEndId, nodes, edges).size;
+  return loopBodyIds(nodes, edges).get(loopId)?.size ?? 0;
 }

@@ -96,24 +96,24 @@ export function RotationProgressView({ orgId, operationId, onCompleted, onFailed
   return (
     <div className="space-y-3 py-4">
       <h3 className="text-sm font-semibold">{t('wizard.rotate.progress.title')}</h3>
-      <p className="text-xs text-zinc-500">{t('wizard.rotate.progress.description')}</p>
+      <p className="text-xs text-muted-fg">{t('wizard.rotate.progress.description')}</p>
 
       {started && (
         <>
-          <div className="h-2 w-full rounded-full bg-zinc-100">
+          <div className="h-2 w-full rounded-full bg-muted">
             <div
-              className="h-2 rounded-full bg-zinc-900 transition-all duration-300"
+              className="h-2 rounded-full bg-fg transition-all duration-300"
               style={{ width: `${pct}%` }}
             />
           </div>
-          <p className="text-xs text-zinc-600">
+          <p className="text-xs text-muted-fg">
             {t('wizard.rotate.progress.counter', { rewrapped, total, pct })}
           </p>
         </>
       )}
 
       {!started && (
-        <div className="text-xs text-zinc-500">{t('wizard.common.dontClose')}</div>
+        <div className="text-xs text-muted-fg">{t('wizard.common.dontClose')}</div>
       )}
     </div>
   );

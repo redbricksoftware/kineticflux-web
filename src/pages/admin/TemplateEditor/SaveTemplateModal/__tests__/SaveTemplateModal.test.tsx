@@ -29,12 +29,10 @@ const { testManifests } = vi.hoisted(() => ({
     ],
   ]),
 }));
-// index-1-1 / index-1-4: mirror the REAL useManifests contract — a falsy org id
-// (undefined manifestOrgId AND a null active org, i.e. the /admin/templates
-// route) yields an EMPTY map; a concrete org id populates the catalog. This lets
-// the tests below exercise both the disabled and enabled secret-scan paths.
+// The real one reads the platform's manifests for null, and gives an empty map until they are there.
+const loaded = vi.hoisted(() => ({ value: true }));
 vi.mock('@/hooks/useComponentManifests', () => ({
-  useManifests: (orgId?: string) => (orgId ? testManifests : new Map()),
+  useManifests: (orgId?: string | null) => (orgId === null && loaded.value ? testManifests : new Map()),
 }));
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -56,15 +54,13 @@ const baseProps = {
   open: true,
   onClose: vi.fn(),
   templateId: 't1',
-  // A concrete org id so the manifest catalog populates (the ORG-scoped template
-  // case). The empty-manifest path is exercised explicitly by overriding this to
-  // undefined below.
-  manifestOrgId: 'org-1',
   currentMetadata: {
     name: 'Customer Onboarding',
     description: null,
     icon: null,
     gradient: null,
+    aiSummary: null,
+    aiUsageNotes: null,
     categoryIds: [] as string[],
   },
   currentGraph: {
@@ -127,6 +123,7 @@ describe('SaveTemplateModal', () => {
   let qc: QueryClient;
 
   beforeEach(() => {
+    loaded.value = true;
     qc = mkQC();
     vi.clearAllMocks();
   });
@@ -232,8 +229,9 @@ describe('SaveTemplateModal', () => {
     expect(payload.blankedFields).toContainEqual({ nodeId: 'n1', fieldName: 'apiKey' });
   });
 
-  it('empty manifest map (no manifestOrgId): SECRET_LOCKED gate never fires — field not masked, not force-blanked', () => {
-    render(<SaveTemplateModal {...secretProps} manifestOrgId={undefined} />, { wrapper: wrapper(qc) });
+  it('empty manifest map: SECRET_LOCKED gate never fires — field not masked, not force-blanked', () => {
+    loaded.value = false;
+    render(<SaveTemplateModal {...secretProps} />, { wrapper: wrapper(qc) });
     // Without a manifest the type gate can't fire; a canonical UUID is
     // content-heuristic-exempt, so nothing is masked.
     expect(screen.queryByText('••••••••')).not.toBeInTheDocument();
@@ -242,9 +240,7 @@ describe('SaveTemplateModal', () => {
     const [payload] = mutate.mock.calls[0] as [
       { blankedFields: { nodeId: string; fieldName: string }[] },
     ];
-    // The bug this pins: with an empty catalog the bound-secret field is NOT
-    // force-blanked (would ship the raw secretRefId). Passing the template org
-    // (previous test) closes it.
+    // svc blanks it.
     expect(payload.blankedFields).not.toContainEqual({ nodeId: 'n1', fieldName: 'apiKey' });
   });
 

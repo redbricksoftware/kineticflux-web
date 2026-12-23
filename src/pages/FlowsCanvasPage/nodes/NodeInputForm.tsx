@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Braces } from 'lucide-react';
 import type { ComponentManifestDTO, InputDefinitionDTO } from '@kineticflux/shared-dto/components/component.dto';
+import { readJsonTemplate } from '@kineticflux/shared-dto/template-expressions/jsonTemplate';
+import { parseTemplate } from '@kineticflux/shared-dto/template-expressions/parser';
 import { InputTypeENUM } from '@kineticflux/shared-dto/enums/index';
 import { InputRow } from './inputs/InputRow';
 import { MultilineStringInput } from './inputs/MultilineStringInput';
@@ -9,7 +11,7 @@ import { renderInput } from './inputs/inputRenderer';
 import { useWebhookSecret, useWebhookPollingKey } from '@/canvas/WebhookSecretCacheContext';
 import { RotateApiKeyButton } from '../RotateApiKeyButton';
 import { RotatePollingKeyButton } from '../RotatePollingKeyButton';
-import { isInputActive } from '../canvasHelpers';
+import { isInputActive, withDefaults } from '../canvasHelpers';
 import { TemplatePickerModal, DecodedPreview } from './inputs/TemplatePickerModal';
 
 interface IncomingEdgeInfo {
@@ -77,6 +79,28 @@ function ownsItsOwnBraces(input: InputDefinitionDTO): boolean {
   return (input as { templateExpressions?: unknown }).templateExpressions === false;
 }
 
+/**
+ * What is wrong with the JSON around the variables of a DATA input, whatever they
+ * hold. svc refuses to publish it by the same function; a draft may have it.
+ */
+function brokenJsonOf(input: InputDefinitionDTO, value: unknown): string | undefined {
+  if (input.type !== InputTypeENUM.DATA || typeof value !== 'string' || ownsItsOwnBraces(input)) return undefined;
+  const template = parseTemplate(value);
+  if (!template.ok || !template.segments.some((s) => s.kind === 'ref')) return undefined;
+  return readJsonTemplate(template.segments).error;
+}
+
+/** The name of a time zone that does not exist. svc takes a blank one for UTC. */
+function unknownZoneOf(value: unknown): string | undefined {
+  const zone = typeof value === 'string' ? value.trim() : '';
+  try {
+    if (zone) new Intl.DateTimeFormat('en-US', { timeZone: zone });
+    return undefined;
+  } catch {
+    return zone;
+  }
+}
+
 export function NodeInputForm({ manifest, data, organizationId, errors, incomingByInput, placeholders, nodeId, flowId, readOnly, onChange, onNormalize, onUpstreamSelect, allNodes, allEdges, manifests }: Props) {
   const { t } = useTranslation('canvas');
   const { t: tPicker } = useTranslation('template-picker');
@@ -86,11 +110,12 @@ export function NodeInputForm({ manifest, data, organizationId, errors, incoming
 
   const visible = manifest.inputs.filter(
     (i: InputDefinitionDTO) =>
-      !('advanced' in i && i.advanced === true) && !isConnectorAuthInput(i) && isInputActive(i, data),
+      !('advanced' in i && i.advanced === true) && !isConnectorAuthInput(i) && isInputActive(i, data, manifest.inputs),
   );
   // Webhook trigger gets two reveal blocks: signing secret (existing apiKey input)
   // and polling API key (new block rendered after the main input list).
   const isWebhookTrigger = manifest.componentId === 'generic.webhook_trigger';
+  const isScheduleTrigger = manifest.componentId === 'generic.schedule_trigger';
   const isManualTrigger = manifest.componentId === 'generic.manual_trigger';
   const webhookSecret = useWebhookSecret(nodeId ?? '');
   const webhookPollingKey = useWebhookPollingKey(nodeId ?? '');
@@ -145,6 +170,9 @@ export function NodeInputForm({ manifest, data, organizationId, errors, incoming
           typeof currentValue === 'string' &&
           currentValue.includes('{{');
 
+        const brokenJson = brokenJsonOf(input, currentValue);
+        const unknownZone = isScheduleTrigger && input.name === 'timezone' ? unknownZoneOf(currentValue) : undefined;
+
         return (
           <div key={input.name} data-input-row data-input-name={input.name}>
             <InputRow
@@ -152,6 +180,10 @@ export function NodeInputForm({ manifest, data, organizationId, errors, incoming
               required={'required' in input ? input.required : false}
               info={'info' in input ? (input as { info?: string }).info : undefined}
               error={errors?.get(input.name)}
+              warning={
+                (brokenJson && t('input.brokenJson', { message: brokenJson })) ??
+                (unknownZone && t('input.unknownZone', { zone: unknownZone }))
+              }
               connected={
                 incoming
                   ? {
@@ -184,7 +216,7 @@ export function NodeInputForm({ manifest, data, organizationId, errors, incoming
               }
             >
               {renderInput(input, data[input.name], (v) => onChange(input.name, v), organizationId, {
-                nodeData: data,
+                nodeData: withDefaults(manifest.inputs, data),
                 componentName: manifest.name,
                 placeholders,
                 webhookSecret: isApiKey ? webhookSecret : undefined,

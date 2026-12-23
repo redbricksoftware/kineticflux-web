@@ -101,6 +101,23 @@ describe('scanFields', () => {
     expect(byField('label').kind).toBe('OPTIONAL');
   });
 
+  // svc blanks these too: two triggers keep a credential in a plain input (runner-202-01).
+  it.each([
+    ['verifyToken', 'my own words', 'SECRET_SUSPECTED'],
+    ['apiKey', 12345678, 'SECRET_SUSPECTED'],
+    ['clientSecret', 'Bearer {{$json.token}} x', 'SECRET_SUSPECTED'],
+    ['apiKey', '{{$json.key}}', 'OPTIONAL'],
+    ['apiKey', 'KF_VAR_my_key_1a2b', 'OPTIONAL'],
+    ['pageToken', 'abc', 'OPTIONAL'],
+    ['projectKey', 'KF', 'OPTIONAL'],
+    ['monkey', 'abc', 'OPTIONAL'],
+  ])('a plain input %s with the value %s is %s', (name, value, kind) => {
+    const trigger = { ...manifest, componentId: 'x.trigger', inputs: [{ type: InputTypeENUM.STRING, name, displayName: name }] } as unknown as ComponentManifestDTO;
+    const [row] = scanFields({ nodes: [{ id: 'n', data: { componentId: 'x.trigger', [name]: value } }] }, new Map([['x.trigger', trigger]]));
+    expect(row!.kind).toBe(kind);
+    expect(row!.currentValue === '••••••••').toBe(kind === 'SECRET_SUSPECTED');
+  });
+
   it('truncates long non-secret values to 80 chars + ellipsis', () => {
     const long = 'x'.repeat(200);
     const rows = scanFields({ nodes: [node('n1', { channel: long })] }, MANIFESTS);

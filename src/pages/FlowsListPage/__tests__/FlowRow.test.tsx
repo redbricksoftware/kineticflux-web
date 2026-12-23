@@ -317,4 +317,25 @@ describe('FlowRow', () => {
 
     expect(screen.queryByLabelText('Component count')).toBeNull();
   });
+
+  it('stays on the page when a key is pressed in one of its dialogs (web-048-01)', async () => {
+    mockNavigate.mockClear();
+    renderRow(activeRow);
+    fireEvent.click(screen.getByRole('button', { name: /open menu/i }));
+    fireEvent.click(screen.getByRole('menuitem', { name: /edit info/i }));
+    const name = within(await screen.findByRole('dialog')).getAllByRole('textbox')[0]!;
+    fireEvent.keyDown(name, { key: ' ' });
+    fireEvent.keyDown(name, { key: 'Enter' });
+    expect(mockNavigate).not.toHaveBeenCalled();
+  });
+
+  it('opens the flow with Enter and Space on the row itself, without scrolling', () => {
+    renderRow(activeRow);
+    const row = screen.getByTestId('flow-row-flow-abc');
+    for (const key of ['Enter', ' ']) {
+      mockNavigate.mockClear();
+      expect(fireEvent.keyDown(row, { key })).toBe(false);
+      expect(mockNavigate).toHaveBeenCalledTimes(1);
+    }
+  });
 });

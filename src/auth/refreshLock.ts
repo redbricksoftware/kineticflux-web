@@ -5,6 +5,9 @@ const NAME = 'kf-refresh';
 /** A message and a lock come by different ways: the lock may be there first. */
 const MESSAGE_DELAY_MS = 250;
 
+/** A sign-in is not kept waiting longer by a refresh that hangs. */
+const MAX_WAIT_MS = 5_000;
+
 type Outcome<T> = { answer: T } | { failed: { message: string; status?: number } };
 
 /**
@@ -50,5 +53,38 @@ export async function refreshOnceAcrossTabs<T>(send: () => Promise<T>): Promise<
     });
   } finally {
     channel.close();
+  }
+}
+
+/** Calls `take` with what any other tab gets by a refresh. Returns what stops it. */
+export function onRefreshOfOtherTab<T>(take: (answer: T) => void): () => void {
+  if (typeof BroadcastChannel === 'undefined') return () => {};
+  const channel = new BroadcastChannel(NAME);
+  channel.onmessage = ({ data }: MessageEvent<Outcome<T>>) => {
+    if ('answer' in data) take(data.answer);
+  };
+  return () => channel.close();
+}
+
+/**
+ * Does `signIn` when no tab refreshes. The answer to a refresh brings a cookie,
+ * and the last cookie counts: it must be that of the sign-in (web-905-03).
+ */
+export async function afterRunningRefresh<T>(signIn: () => Promise<T>): Promise<T> {
+  const locks = (navigator as { locks?: LockManager }).locks;
+  if (!locks) return signIn();
+  const waiting = new AbortController();
+  const timer = setTimeout(() => waiting.abort(), MAX_WAIT_MS);
+  let started = false;
+  try {
+    return await locks.request(NAME, { signal: waiting.signal }, () => {
+      started = true;
+      return signIn();
+    });
+  } catch (e) {
+    if (started) throw e;
+    return await signIn();
+  } finally {
+    clearTimeout(timer);
   }
 }

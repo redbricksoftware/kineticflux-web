@@ -37,10 +37,12 @@ export function ComponentAssistPopover({
   orgId,
   flowId,
   onApplyPatch,
+  isSecretInput,
 }: {
   orgId: string;
   flowId: string;
   onApplyPatch: (vertexId: string, applied: Record<string, unknown>) => void;
+  isSecretInput?: (vertexId: string, name: string) => boolean | undefined;
 }) {
   const { t } = useTranslation('assist');
   const openVertexId = useComponentAssistStore((s) => s.openVertexId);
@@ -174,6 +176,7 @@ export function ComponentAssistPopover({
           vertexId={openVertexId}
           proposal={proposal}
           onApplyPatch={onApplyPatch}
+          isSecretInput={(name) => isSecretInput?.(openVertexId, name)}
         />
       )}
       {error && (

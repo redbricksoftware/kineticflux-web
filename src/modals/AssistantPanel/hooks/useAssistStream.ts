@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useMemo } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { fetchEventSource } from '@microsoft/fetch-event-source';
-import { messagesUrl } from '../../../api/assist';
+import { fetchConversation, messagesUrl } from '../../../api/assist';
 import { useAssistantStore } from '../../../stores/assistantStore';
 import {
   assistStreamKey,
@@ -25,6 +25,11 @@ import { connectorInstancesQueryKey } from '@/api/connectors/useConnectorInstanc
 import { useAuthStore } from '@/auth/authStore';
 import { reportError } from '@/lib/reportError';
 import { ASSIST_MESSAGE_MAX_TEXT_LENGTH } from '@/lib/assistMessageLimits';
+import { afterLostConnection, CONNECTION_LOST, show, waitUntilSaved } from '../lib/connectionLost';
+import { isNotTaken, takeBack, TURN_TAKEN_OVER } from '../lib/notTaken';
+import { getFlow } from '@/api/flows';
+import { flowQueryKey } from '@/api/flows/useFlow';
+import { resolveFlowGraph } from '@/pages/FlowsCanvasPage/useCanvasVersionSeed';
 
 class RetriableError extends Error {}
 /**
@@ -106,18 +111,16 @@ export function useAssistStream(orgId: string, flowId: string) {
   // The mount count is per (orgId, flowId) across ALL hook instances, not
   // per-instance: with a shared controller, a single FormPromptBlock leaving
   // the thread must not kill a turn the still-mounted Composer is watching.
-  const deferredAbortRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  //
+  // The timer is never cancelled: whether anything is still mounted for ITS key is
+  // decided when it fires. Cancelling it at the next setup also spared the stream of
+  // the flow that was just left for another one (web-026-02).
   useEffect(() => {
     retainStreamMount(streamKey);
-    if (deferredAbortRef.current !== null) {
-      clearTimeout(deferredAbortRef.current);
-      deferredAbortRef.current = null;
-    }
     return () => {
       releaseStreamMount(streamKey);
       const controller = getStreamController(streamKey);
-      deferredAbortRef.current = setTimeout(() => {
-        deferredAbortRef.current = null;
+      setTimeout(() => {
         if (!hasStreamMounts(streamKey)) controller?.abort();
       }, 0);
     };
@@ -141,7 +144,13 @@ export function useAssistStream(orgId: string, flowId: string) {
       // across reconnects because this closure is reused by the library; reset
       // to 0 on any healthy open or stream progress (see onopen / onmessage).
       let consecutiveRefreshRetries = 0;
+      let takenOver = false;
       setStreaming({ messageId: '', pendingFormCallId: null });
+      /** svc closed the stream without keeping what was sent. */
+      const refusals: FatalError[] = [];
+      // The store belongs to the flow on screen. A stream that outlives a switch to
+      // another flow for a moment must not touch it (web-026-02).
+      const isOnScreen = () => (useAssistantStore.getState().flowId ?? flowId) === flowId;
       devLog('consume start', body);
 
       // Lazily allocates the inflight assistant message and appends it to the
@@ -257,10 +266,11 @@ export function useAssistStream(orgId: string, flowId: string) {
             if (res.status >= 400 && res.status < 500) {
               throw new FatalError(`SSE rejected: ${res.status}`);
             }
-            throw new RetriableError(`SSE non-OK: ${res.status}`);
+            // A gateway may answer for svc while svc works on the turn.
+            throw new FatalError(`SSE non-OK: ${res.status}`, CONNECTION_LOST);
           },
           onmessage(ev) {
-            if (!ev.event || !ev.data) return;
+            if (!ev.event || !ev.data || !isOnScreen()) return;
             // A single malformed frame must not throw out of onmessage — the
             // library would treat it as a stream error and could resend the
             // turn. Report it (no toast — one bad frame isn't user-actionable)
@@ -400,6 +410,8 @@ export function useAssistStream(orgId: string, flowId: string) {
                 message: event.message,
               });
               updateMessage(msg.id, { blocks: [...assistantBlocks] });
+              if (isNotTaken(event)) refusals.push(new FatalError(event.message, event.code));
+              if (event.code === TURN_TAKEN_OVER) takenOver = true;
             } else if (event.type === 'warning') {
               // Non-fatal advisory — the turn keeps going, so `streaming` is
               // deliberately untouched. `warning` has no persisted counterpart
@@ -437,24 +449,43 @@ export function useAssistStream(orgId: string, flowId: string) {
             // swallow the error — the new consume() owns state from here on.
             if (controller.signal.aborted) return;
             devLog('stream onerror', err);
-            // FatalError (non-retryable 4xx): stop reconnecting immediately.
-            if (err instanceof FatalError) {
-              if (DEV) console.error('[assist] fatal stream error', err);
-              const msg = ensureInflight('');
-              assistantBlocks.push({
-                kind: 'error',
-                code: err.code,
-                message: err.message,
-              });
-              updateMessage(msg.id, { blocks: [...assistantBlocks] });
-              setStreaming(null);
-              throw err;
-            }
-            // RetriableError or transient network error: let the library
-            // reconnect after its default backoff; keep streaming state open.
+            // Only a turn that svc refused for an expired token is sent again. After any
+            // other failure svc may have taken it: a second time could store the message
+            // twice or start a second production run (web-026-01, web-051-02).
+            if (err instanceof RetriableError) return;
+            const fatal =
+              err instanceof FatalError
+                ? err
+                : new FatalError(err instanceof Error ? err.message : String(err), CONNECTION_LOST);
+            if (DEV) console.error('[assist] fatal stream error', fatal);
+            const msg = ensureInflight('');
+            assistantBlocks.push({
+              kind: 'error',
+              code: fatal.code,
+              message: fatal.message,
+            });
+            updateMessage(msg.id, { blocks: [...assistantBlocks] });
+            setStreaming(null);
+            throw fatal;
           },
         });
         devLog('consume completed');
+        if (controller.signal.aborted || !isOnScreen()) return;
+        const [refusal] = refusals;
+        if (refusal) {
+          if (body.text !== undefined) takeBack(body.text, useAssistantStore);
+          throw refusal;
+        }
+        if (takenOver) {
+          // The canvas still shows the steps that were not saved.
+          const saved = queryClient.fetchQuery({ queryKey: flowQueryKey(orgId, flowId), queryFn: () => getFlow(orgId, flowId), staleTime: 0 });
+          void saved
+            .then((flow) => {
+              const graph = resolveFlowGraph(flow);
+              if (graph && isOnScreen() && !useAssistantStore.getState().streaming) setLatestFlowSnapshot(graph);
+            })
+            .catch((e: unknown) => devLog('could not reload the flow', e));
+        }
       } catch (err) {
         // 1-3: a SELF-ABORT (rapid send / form submit / Stop / unmount) RESOLVES
         // the stream and never reaches here — anything that does is a genuine
@@ -463,10 +494,24 @@ export function useAssistStream(orgId: string, flowId: string) {
         // RETHROW it so callers awaiting submitForm — FormPromptBlock's catch,
         // which resets its spinner — can react. `submitForm` therefore REJECTS
         // on fatal; `sendUserText` swallows it (its fire-and-forget callers
-        // don't act on the error). Transient-retry cases never land here: the
-        // library keeps reconnecting and the promise stays pending.
+        // don't act on the error). A 401
+        // that was cured by a refresh never lands here.
         if (controller.signal.aborted) return;
         if (DEV) console.error('[assist] consume threw', err);
+        if (err instanceof FatalError && err.code === CONNECTION_LOST) {
+          const shown = useAssistantStore.getState().messages;
+          const reload = async () => {
+            await waitUntilSaved();
+            const saved = await queryClient.fetchQuery({
+              queryKey: ['assist-conversation', orgId, flowId],
+              queryFn: () => fetchConversation(orgId, flowId),
+              staleTime: 0,
+            });
+            const st = useAssistantStore.getState();
+            if (isOnScreen() && !st.streaming) show(afterLostConnection(saved, err.message, { text: body.text, shown }), st);
+          };
+          void reload().catch((e: unknown) => devLog('could not reload the conversation', e));
+        }
         throw err;
       } finally {
         // Reset streaming state when the stream terminates — without this, a
@@ -479,7 +524,7 @@ export function useAssistStream(orgId: string, flowId: string) {
         // clearing unconditionally unlocked the composer and hid the Stop
         // button while the successor was still running.
         const isCurrent = getStreamController(streamKey) === controller;
-        if (isCurrent) {
+        if (isCurrent && isOnScreen()) {
           const cur = useAssistantStore.getState().streaming;
           if (cur && !cur.pendingFormCallId) setStreaming(null);
         }

@@ -5,7 +5,7 @@ import { InputTypeENUM } from '@kineticflux/shared-dto/enums/index';
 import { InputRow } from './inputs/InputRow';
 import { renderInput } from './inputs/inputRenderer';
 import { DataMapperAdvancedSettings } from '../data-mapper/advanced/DataMapperAdvancedSettings';
-import { isInputActive } from '../canvasHelpers';
+import { isInputActive, withDefaults } from '../canvasHelpers';
 
 interface Props {
   manifest: ComponentManifestDTO;
@@ -42,7 +42,7 @@ export function AdvancedPanel({ manifest, data, organizationId, errors, onClose,
   }
 
   const advanced = manifest.inputs.filter(
-    (i) => i.type !== InputTypeENUM.HANDLE && 'advanced' in i && i.advanced === true && isInputActive(i, data),
+    (i) => i.type !== InputTypeENUM.HANDLE && 'advanced' in i && i.advanced === true && isInputActive(i, data, manifest.inputs),
   );
 
   return (
@@ -59,7 +59,7 @@ export function AdvancedPanel({ manifest, data, organizationId, errors, onClose,
           error={errors?.get(input.name)}
         >
           {renderInput(input, data[input.name], (v) => onChange(input.name, v), organizationId, {
-            nodeData: data,
+            nodeData: withDefaults(manifest.inputs, data),
             componentName: manifest.name,
             placeholders,
             onNormalize: onNormalize ? (v) => onNormalize(input.name, v) : undefined,

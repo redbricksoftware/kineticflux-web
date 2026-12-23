@@ -97,4 +97,29 @@ describe('ProposalBlock', () => {
     expect(alerts).toHaveLength(1);
     expect(alerts[0]?.title).toMatch(/applied 1 field/i);
   });
+
+  const show = (patch: Record<string, unknown>, isSecretInput?: (name: string) => boolean | undefined) =>
+    render(<ProposalBlock vertexId="v-1" proposal={{ callId: 'c', patch, rationale: 'r' }} onApplyPatch={onApplyPatchMock} isSecretInput={isSecretInput} />);
+
+  it('never writes what svc has hidden into the step, and says which fields to fill in (web-027-01)', async () => {
+    show({ bucket: 'reports', key: '[REDACTED]', headers: { Accept: 'a', authorization: ['[REDACTED]'] } });
+    await userEvent.click(screen.getByRole('button', { name: /^apply$/i }));
+    expect(onApplyPatchMock).toHaveBeenCalledWith('v-1', { bucket: 'reports' });
+    const alerts = useAlertStore.getState().alerts;
+    expect(alerts).toHaveLength(1);
+    expect(alerts[0]).toMatchObject({ variant: 'warning', title: '2 fields not filled in' });
+    expect(alerts[0]?.description).toMatch(/enter these yourself: key, headers/i);
+  });
+
+  it('applies nothing when every field is hidden', async () => {
+    show({ key: '[REDACTED]' });
+    await userEvent.click(screen.getByRole('button', { name: /^apply$/i }));
+    expect(onApplyPatchMock).not.toHaveBeenCalled();
+    expect(useAlertStore.getState().alerts).toMatchObject([{ title: '1 field not filled in' }]);
+  });
+
+  it('shows the value of a field with "key" in its name when the component says that it is no secret', () => {
+    const { container } = show({ key: 'exports/report.csv', api_key: 'x1', signing: 'x2' }, (name) => ({ key: false, signing: true })[name]);
+    expect(container.querySelector('pre')).toHaveTextContent('{ "key": "exports/report.csv", "api_key": "[redacted]", "signing": "[redacted]" }');
+  });
 });

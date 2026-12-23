@@ -1,12 +1,15 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor, act, fireEvent, within } from '@testing-library/react';
+import { render, screen, waitFor, act, cleanup, fireEvent, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { client } from '@/api/client';
 import { axiosResponse } from '@/test/axiosResponse';
+import { forget, keepForCanvas, waitingFor } from '@/canvas/triggerSecretHandover';
+import { useWebhookSecretCache } from '@/canvas/WebhookSecretCacheContext';
 import { FlowsCanvasPage } from './FlowsCanvasPage';
 import { useAssistantStore } from '@/stores/assistantStore';
 import { useAlertStore } from '@/stores/alertStore';
+import { useComponentAssistStore } from '@/stores/componentAssistStore';
 import type { PermissionENUM } from '@kineticflux/shared-dto/enums/index';
 import { ComponentCategoryENUM, ComponentKindENUM, InputTypeENUM } from '@kineticflux/shared-dto/enums/index';
 import type { InputDefinitionDTO } from '@kineticflux/shared-dto/components/component.dto';
@@ -142,9 +145,11 @@ vi.mock('./runs/RunEventsContext', () => {
 // Mock Palette to avoid nested API calls; capture props for assertions
 // ------------------------------------------------------------------
 let lastPaletteProps: { selectedNodes?: ReadonlyArray<{ id: string }>; manifestsById?: ReadonlyMap<string, unknown> } | null = null;
+let paletteSecrets: ReturnType<typeof useWebhookSecretCache>['get'];
 vi.mock('./Palette/Palette', () => ({
   Palette: (props: { selectedNodes?: ReadonlyArray<{ id: string }>; manifestsById?: ReadonlyMap<string, unknown> }) => {
     lastPaletteProps = props;
+    paletteSecrets = useWebhookSecretCache().get;
     return null;
   },
 }));
@@ -172,6 +177,9 @@ const advManifest = {
   inputs: [
     { type: InputTypeENUM.STRING, name: 'url', displayName: 'URL' },
     { type: InputTypeENUM.STRING, name: 'adv_url', displayName: 'Adv URL', advanced: true },
+    { type: InputTypeENUM.STRING, name: 'object_key', displayName: 'Object key', advanced: true },
+    { type: InputTypeENUM.SECRET, name: 'signing', displayName: 'Signing', advanced: true },
+    { type: InputTypeENUM.SECRET_FILE, name: 'certificate', displayName: 'Certificate', advanced: true },
   ],
   outputs: [],
 };
@@ -506,6 +514,32 @@ describe('FlowsCanvasPage', () => {
     // A declared reload leaking into the next test would let a version change
     // clobber a dirty canvas there — exactly what these tests check for.
     resetReseedIntents();
+  });
+
+  // The only place that still has the secrets of a new flow's triggers (svc-056-01, web-907-05).
+  it('takes the trigger secrets that wait for its flow, and only for that', async () => {
+    (getFlow as ReturnType<typeof vi.fn>).mockResolvedValue(emptyFlow);
+    setPermissions(['FLOW_EDIT']); // else there is no palette, which reads them here
+    keepForCanvas('f', [{ vertexId: 'hook', signingSecret: 'sign' }]);
+    keepForCanvas('g', [{ vertexId: 'other', signingSecret: 'x' }]);
+    render(wrap(<FlowsCanvasPage />));
+    await screen.findByTestId('pill-container');
+    expect(paletteSecrets('hook')).toEqual({ signing: 'sign' });
+    expect(paletteSecrets('other')).toBeUndefined();
+    expect(waitingFor('f')).toEqual([]);
+    forget('g');
+  });
+
+  it('hides the secrets in a proposal by what the component declares, a key file included (web-908-05, web-908-06)', async () => {
+    (getFlow as ReturnType<typeof vi.fn>).mockResolvedValue(flowWithNode);
+    setPermissions(['FLOW_EDIT']);
+    render(wrap(<FlowsCanvasPage />));
+    await screen.findByTestId('mock-node-n1');
+    const patch = { object_key: 'exports/report.csv', signing: 'x1', certificate: 'x2' };
+    act(() => useComponentAssistStore.setState({ openVertexId: 'n1', proposal: { callId: 'c', patch, rationale: 'r' } }));
+    const dialog = await screen.findByRole('dialog', { name: /assist/i });
+    expect(dialog.querySelector('pre')).toHaveTextContent('{ "object_key": "exports/report.csv", "signing": "[redacted]", "certificate": "[redacted]" }');
+    act(() => useComponentAssistStore.getState().close());
   });
 
   it('shows Save button only when caller has FLOW_EDIT', async () => {
@@ -906,29 +940,21 @@ describe('FlowsCanvasPage', () => {
   });
 
   // ------------------------------------------------------------------
-  // Finding #3: ?run= search param cleared on terminal run status
+  // web-041-02 / 046-01 / 063-02: a finished run stays on the canvas
   // ------------------------------------------------------------------
-  describe('RunParamClearer — clears ?run= on terminal status', () => {
-    it('removes ?run= from the URL when run status reaches "succeeded"', async () => {
-      mockRunStatus = 'succeeded';
+  describe('a finished run', () => {
+    async function open(status: typeof mockRunStatus) {
+      mockRunStatus = status;
       setPermissions(['FLOW_EDIT']);
       (getFlow as ReturnType<typeof vi.fn>).mockResolvedValue(emptyFlow);
-      const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-
-      // web-19-F4: use a location-probe component inside the MemoryRouter (but
-      // outside the Routes block) to directly observe the URL search param
-      // change rather than the tautological RunErrorPill-absence proxy.
-      let capturedSearch = '?run=fr-1';
+      let search = '';
       function LocationProbe() {
-        const { search } = useLocation();
-        capturedSearch = search;
+        search = useLocation().search;
         return null;
       }
-
       render(
-        <QueryClientProvider client={qc}>
+        <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
           <MemoryRouter initialEntries={['/flows/f?run=fr-1']}>
-            {/* LocationProbe sits outside Routes so it renders on every location change */}
             <LocationProbe />
             <Routes>
               <Route path="/flows/:id" element={<FlowsCanvasPage />} />
@@ -937,8 +963,28 @@ describe('FlowsCanvasPage', () => {
         </QueryClientProvider>,
       );
       await screen.findByTestId('react-flow');
-      // Wait for RunParamClearer to delete the ?run= param on terminal status.
-      await waitFor(() => expect(capturedSearch).not.toContain('run='));
+      // Let effects and navigation settle.
+      await act(() => new Promise((r) => setTimeout(r, 50)));
+      return () => search;
+    }
+
+    it('keeps its error until the user puts it away', async () => {
+      const search = await open('failed');
+      expect(search()).toBe('?run=fr-1');
+      expect(screen.getByTestId('run-error-pill')).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Clear run results' }));
+      expect(search()).toBe('');
+      expect(screen.queryByTestId('run-error-pill')).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Clear run results' })).toBeNull();
+    });
+
+    it('that succeeded stays too, and a run that goes on cannot be put away', async () => {
+      const search = await open('succeeded');
+      expect(search()).toBe('?run=fr-1');
+      expect(screen.getByRole('button', { name: 'Clear run results' })).toBeInTheDocument();
+      cleanup();
+      await open('running');
+      expect(screen.queryByRole('button', { name: 'Clear run results' })).toBeNull();
     });
   });
 

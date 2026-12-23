@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { formatValidationError } from './saveErrors';
 import type { ValidationError } from '@kineticflux/shared-dto/validators/types';
 
@@ -228,6 +228,18 @@ describe('formatValidationError', () => {
     expect(params['fieldName']).toBe('x');
     expect(params['value']).toBeUndefined();
     expect(params['allowed']).toBeUndefined();
+  });
+
+  it('formats INVALID_SCHEDULE with the step and the reason of svc', () => {
+    const t = vi.fn((key: string) => key);
+    formatValidationError(e('INVALID_SCHEDULE', { nodeId, message: 'fires every 60s' }), t as never);
+    expect(t).toHaveBeenCalledWith('saveErrors.invalidSchedule', expect.objectContaining({ message: 'fires every 60s' }));
+  });
+
+  it('formats INVALID_SCHEDULE with the zone when it is that which does not exist (web-910-10)', () => {
+    const t = vi.fn((key: string) => key);
+    formatValidationError(e('INVALID_SCHEDULE', { nodeId, message: 'raw', zone: 'Mars/Olympus' }), t as never);
+    expect(t).toHaveBeenCalledWith('saveErrors.invalidScheduleZone', { nodeId: expect.any(String) as string, zone: 'Mars/Olympus' });
   });
 
   it('formats INVALID_TIMEZONE', () => {

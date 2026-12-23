@@ -59,13 +59,13 @@ export function applyUpgrade(
 
   // 2. No migrators in v1 — skip the migration loop.
 
-  // 3. Walk live inputs: null type-changed values, flag review.
+  // 3. Walk live inputs: take out type-changed values, flag review.
   const requiresReview: string[] = [];
   const liveInputNames = new Set<string>();
   for (const input of liveManifest.inputs) {
     liveInputNames.add(input.name);
     // The canvas hides it, and save and run skip it, so nobody could review it.
-    if (!isInputActive(input, inputs)) continue;
+    if (!isInputActive(input, inputs, liveManifest.inputs)) continue;
     const value = inputs[input.name];
     const isMissing = value === undefined || value === null;
     const required = 'required' in input && (input as { required?: boolean }).required === true;
@@ -74,7 +74,7 @@ export function applyUpgrade(
       continue;
     }
     if (!isCompatible(input.type, value)) {
-      inputs[input.name] = null;
+      delete inputs[input.name]; // not null, which is a wrong value too
       requiresReview.push(input.name);
     }
   }

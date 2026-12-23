@@ -1,59 +1,57 @@
-import { describe, it, expect, vi } from 'vitest';
-import React from 'react';
-import { renderHook } from '@testing-library/react';
+import { describe, it, expect } from 'vitest';
+import type { ReactNode } from 'react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { http, HttpResponse } from 'msw';
+import { server } from '@/mocks/server';
+import { useUpdateMyAssistConfig } from '@/api/assistConfig';
 import { useAssistAvailability } from './useAssistAvailability';
 
-vi.mock('@/api/assistConfig', () => ({ useOrgAssistConfig: vi.fn() }));
+const yes = { available: true, reason: null };
+const no = { available: false, reason: 'org_not_configured' };
 
-import * as assistConfigApi from '@/api/assistConfig';
-const useOrgAssistConfigMock = vi.mocked(assistConfigApi.useOrgAssistConfig);
-
-function wrap() {
-  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return ({ children }: { children: React.ReactNode }) => (
-    <QueryClientProvider client={qc}>{children}</QueryClientProvider>
+/** The configuration itself is only for those who may change it. */
+function svcAnswers(availability: () => object) {
+  server.use(
+    http.get('*/organizations/o1/assist-config', () => new HttpResponse(null, { status: 403 })),
+    http.get('*/organizations/o1/assist-config/me/availability', () => HttpResponse.json(availability())),
+    http.patch('*/organizations/o1/assist-config/me', () => HttpResponse.json({})),
   );
 }
 
+function wrapper() {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return ({ children }: { children: ReactNode }) => <QueryClientProvider client={qc}>{children}</QueryClientProvider>;
+}
+
 describe('useAssistAvailability', () => {
-  it('returns available=true when status OK', () => {
-    useOrgAssistConfigMock.mockReturnValue({
-      data: { mode: 'ORG_KEY', hasApiKey: true },
-    } as ReturnType<typeof assistConfigApi.useOrgAssistConfig>);
-
-    const { result } = renderHook(() => useAssistAvailability('org-1'), { wrapper: wrap() });
-    expect(result.current).toEqual({ available: true, reason: null });
+  it('tells a member who may not see the configuration that Assist is available (web-007-02, web-013-01)', async () => {
+    svcAnswers(() => ({ mine: yes, org: yes }));
+    const { result } = renderHook(() => useAssistAvailability('o1'), { wrapper: wrapper() });
+    expect(result.current).toEqual({ available: false, reason: null });
+    await waitFor(() => expect(result.current).toEqual(yes));
   });
 
-  it('returns disabled when mode=DISABLED', () => {
-    useOrgAssistConfigMock.mockReturnValue({
-      data: { mode: 'DISABLED', hasApiKey: false },
-    } as ReturnType<typeof assistConfigApi.useOrgAssistConfig>);
-
-    const { result } = renderHook(() => useAssistAvailability('org-1'), { wrapper: wrap() });
-    expect(result.current).toEqual({ available: false, reason: 'disabled' });
+  it('keeps apart what a personal key gives and what needs the key of the organization', async () => {
+    svcAnswers(() => ({ mine: yes, org: no }));
+    const { result } = renderHook(() => ({ mine: useAssistAvailability('o1'), org: useAssistAvailability('o1', 'org') }), { wrapper: wrapper() });
+    await waitFor(() => expect(result.current).toEqual({ mine: yes, org: no }));
   });
 
-  it('returns org_not_configured when ORG_KEY without key', () => {
-    useOrgAssistConfigMock.mockReturnValue({
-      data: { mode: 'ORG_KEY', hasApiKey: false },
-    } as ReturnType<typeof assistConfigApi.useOrgAssistConfig>);
-
-    const { result } = renderHook(() => useAssistAvailability('org-1'), { wrapper: wrap() });
-    expect(result.current).toEqual({ available: false, reason: 'org_not_configured' });
+  it('asks again when a personal key was saved', async () => {
+    let mine: object = no;
+    svcAnswers(() => ({ mine, org: no }));
+    const { result } = renderHook(() => ({ mine: useAssistAvailability('o1'), save: useUpdateMyAssistConfig('o1') }), { wrapper: wrapper() });
+    await waitFor(() => expect(result.current.mine).toEqual(no));
+    mine = yes;
+    act(() => result.current.save.mutate({ apiKey: 'k' } as never));
+    await waitFor(() => expect(result.current.mine).toEqual(yes));
   });
 
-  it('returns available=true for PLATFORM_KEY (server determines availability at click-time via 503)', () => {
-    // PLATFORM_KEY availability is determined server-side — `hasApiKey` is null
-    // for org-side because we don't echo platform state. The hook treats
-    // PLATFORM_KEY as available; the canvas only learns of "platform_not_configured"
-    // when the runtime call returns 503.
-    useOrgAssistConfigMock.mockReturnValue({
-      data: { mode: 'PLATFORM_KEY', hasApiKey: false },
-    } as ReturnType<typeof assistConfigApi.useOrgAssistConfig>);
-
-    const { result } = renderHook(() => useAssistAvailability('org-1'), { wrapper: wrap() });
-    expect(result.current).toEqual({ available: true, reason: null });
+  it('is not available when the answer cannot be read', async () => {
+    svcAnswers(() => { throw new Error('down'); });
+    const { result } = renderHook(() => useAssistAvailability('o1'), { wrapper: wrapper() });
+    await new Promise((r) => setTimeout(r, 50));
+    expect(result.current).toEqual({ available: false, reason: null });
   });
 });

@@ -29,11 +29,14 @@ export function useCommunityReviewQueue() {
 
 /** What GET /admin/templates/review/:templateId answers (`AdminCommunityTemplateDetailDTO` in svc). */
 export interface CommunityTemplateReviewDTO extends AdminCommunityTemplateRowDTO {
+  /** Of the live content, like `name`. Those of an update are in `pendingMetadata`. */
+  icon: string | null;
+  gradient: string | null;
   /** What the catalog serves, or the content of a first publish that waits for review. */
   current: FlowGraph;
   /** An update that waits for review; its texts are in `pendingMetadata`. */
   staged: FlowGraph | null;
-  /** Names the content that was sent. The approval says it back. */
+  /** Names the content that was sent. The approval or rejection says it back. */
   contentVersion: string;
 }
 
@@ -75,10 +78,10 @@ export function useApproveCommunityTemplate() {
   });
 }
 
-/** Initial mode: PENDING_REVIEW -> REJECTED. Pending-update mode: discards the staged update. */
+/** Initial mode: PENDING_REVIEW -> REJECTED. Pending-update mode: discards the staged update. 409 if the content is not `contentVersion`. */
 export function useRejectCommunityTemplate() {
   const qc = useQueryClient();
-  return useMutation<Template, AxiosError<unknown>, { templateId: string; body: RejectCommunityTemplateDTO }>({
+  return useMutation<Template, AxiosError<unknown>, { templateId: string; body: RejectCommunityTemplateDTO & { contentVersion: string } }>({
     onError: shownByCaller,
     mutationFn: async ({ templateId, body }) => {
       const res = await client.post<Template>(

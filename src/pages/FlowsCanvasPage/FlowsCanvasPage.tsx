@@ -10,6 +10,7 @@ import {
 } from '@xyflow/react';
 import { X } from 'lucide-react';
 import { DangerConfirmDialog, EmptyState, IconButton, SecondaryButton } from '@/components/ui';
+import { InputTypeENUM } from '@kineticflux/shared-dto/enums/index';
 import { COMPONENT_NODE_TYPE } from '@kineticflux/shared-dto/components/component-node.dto';
 import { PermissionENUM, FlowEdgeKindENUM } from '@kineticflux/shared-dto/enums/index';
 import type { ComponentNodeData } from '@kineticflux/shared-dto/components/component-node.dto';
@@ -45,22 +46,25 @@ import { reportError } from '@/lib/reportError';
 import { httpStatusOf, refusalReasonOf } from '@/lib/httpError';
 import { normalizeFlowForSave } from './normalizeFlowForSave';
 import { formatValidationError } from '@/lib/saveErrors';
+import { stepNames } from '@/lib/stepNames';
 import type { ValidationError } from '@kineticflux/shared-dto/validators/types';
 import { RunEventsProvider, useRunNodeStatusContext, useRunLogsContext } from './runs/RunEventsContext';
-import { CANVAS_TERMINAL_RUN_STATUSES } from '@/lib/runStatus';
 import { applyRunStyledEdges } from './runs/runStyledEdges';
 import { LogPanel } from './runs/LogPanel';
 import { NodeEditorPanel } from './NodeEditorPanel';
+import { ClearRunButton } from './runs/ClearRunButton';
 import { RunErrorPill } from './runs/RunErrorPill';
 import { DiagnosisBanner } from './DiagnosisBanner';
 import { CanvasToolbarPill } from './toolbar/pill/CanvasToolbarPill';
 import { PublishFailedContext } from './publishFailedContext';
 import { WebhookSecretCacheProvider } from '@/canvas/WebhookSecretCacheProvider';
 import {
+  assignInstances,
   deriveConnectorInstanceTargets,
   groupConnectorInstanceTargetsByVendor,
+  type ConnectorInstanceTarget,
 } from './connectorInstance/connectorInstanceTargets';
-import { computeAutoInheritUpdates } from './connectorInstance/computeAutoInheritUpdates';
+import { computeAutoInheritUpdates, targetKey } from './connectorInstance/computeAutoInheritUpdates';
 import { ConnectorInstanceSelectionSection } from './connectorInstance/ConnectorInstanceSelectionSection';
 import { useConnectorInstances } from '@/api/connectors/useConnectorInstances';
 import { useCatalog } from '@/api/connectors/useCatalog';
@@ -229,11 +233,11 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
   const latestFlowSnapshot = useAssistantStore((s) => s.latestFlowSnapshot);
   // Auto-inherit consensus state (see the consensus effect below). Declared
   // here so the flow-load effect can re-arm the baseline on each flow load.
-  // `seenTargetNodeIds` tracks already-observed connector-instance targets so we
+  // `seenTargets` tracks already-observed connector-instance targets so we
   // never re-fill a node the user intentionally cleared; the targets present on
   // first load are the baseline, not "new" additions, so loading a flow whose
   // sibling assignments already agree must NOT auto-fill or dirty the canvas.
-  const seenTargetNodeIds = useRef<Set<string>>(new Set());
+  const seenTargets = useRef<Set<string>>(new Set());
   // Set true by the flow-load effect once it has seeded the baseline; gates the
   // consensus effect so first-load targets are never treated as new additions.
   const consensusInitializedRef = useRef(false);
@@ -325,7 +329,7 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
       // Use the shared canonical predicate (same logic the test exercises).
       if (batchLoopDeleteRequired(deletedIds, nodes)) {
         // Find the first Loop/LoopEnd whose partner is not in the batch — used
-        // to populate the confirmation dialog payload (loopId, loopEndId, bodyCount).
+        // to populate the confirmation dialog payload (loopId, bodyCount).
         for (const rc of removeChanges) {
           const nodeId = rc.id;
           const pairedId = findPairedLoopVertex(nodeId, nodes);
@@ -334,8 +338,7 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
               (nodes.find((n) => n.id === nodeId)?.data as Record<string, unknown>)?.componentId === 'core.loop'
                 ? nodeId
                 : pairedId;
-            const loopEndId = loopId === nodeId ? pairedId : nodeId;
-            const bodyCount = countLoopBodyVertices(loopId, loopEndId, nodes, edges);
+            const bodyCount = countLoopBodyVertices(loopId, nodes, edges);
             setLoopDeletePending({ nodeId, pairedId, bodyCount, pendingRemoveIds: deletedIds });
             return; // Don't apply any removes yet — wait for user confirmation.
           }
@@ -460,8 +463,9 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
         // dismissing it would take the only recovery affordance with it.
         setSaveConflict((axErr.response?.data ?? null) as FlowVersionConflict | null);
       } else if (Array.isArray(validationErrors) && validationErrors.length > 0) {
+        const nameOf = stepNames(rfInstance.toObject().nodes, manifests);
         for (const e of validationErrors) {
-          push({ variant: 'error', title: formatValidationError(e, t) });
+          push({ variant: 'error', title: formatValidationError(e, t, nameOf) });
         }
       } else {
         reportError({ id: 'canvas.save', boundary: 'save', error: err, toast: false });
@@ -469,7 +473,7 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
       }
       return false;
     }
-  }, [rfInstance, isLockedByOther, lockedByUserId, patch, push, t, markSaved, savedVersionIdRef]);
+  }, [rfInstance, isLockedByOther, lockedByUserId, patch, push, t, markSaved, savedVersionIdRef, manifests]);
 
   // Discard: revert canvas to the last saved server state
   const handleDiscard = useCallback(() => {
@@ -531,46 +535,22 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
     [connectorCatalog],
   );
 
-  const onAssignAllInstance = useCallback(
-    (vendor: string, connectorInstanceId: string) => {
-      if (isReadOnly) return;
-      const targets = instanceTargets.filter((t) => t.vendor === vendor);
-      if (targets.length === 0) return;
-      const inputName = targets[0]!.inputName;
-      const targetNodeIds = new Set(targets.map((t) => t.nodeId));
-      setNodes((nds) =>
-        nds.map((n) =>
-          targetNodeIds.has(n.id)
-            ? {
-                ...n,
-                data: { ...(n.data as Record<string, unknown>), [inputName]: connectorInstanceId },
-              }
-            : n,
-        ),
-      );
+  const assignInstance = useCallback(
+    (targets: ConnectorInstanceTarget[], instanceId: string) => {
+      if (isReadOnly || targets.length === 0) return;
+      setNodes((nds) => assignInstances(nds, targets.map((t) => ({ ...t, instanceId }))));
       setDirty(true);
     },
-    [instanceTargets, isReadOnly, setNodes, setDirty],
+    [isReadOnly, setNodes, setDirty],
   );
-
+  const onAssignAllInstance = useCallback(
+    (vendor: string, instanceId: string) => assignInstance(instanceTargets.filter((t) => t.vendor === vendor), instanceId),
+    [instanceTargets, assignInstance],
+  );
   const onAssignVertexInstance = useCallback(
-    (vendor: string, nodeId: string, connectorInstanceId: string) => {
-      if (isReadOnly) return;
-      const target = instanceTargets.find((t) => t.nodeId === nodeId && t.vendor === vendor);
-      if (!target) return;
-      setNodes((nds) =>
-        nds.map((n) =>
-          n.id === nodeId
-            ? {
-                ...n,
-                data: { ...(n.data as Record<string, unknown>), [target.inputName]: connectorInstanceId },
-              }
-            : n,
-        ),
-      );
-      setDirty(true);
-    },
-    [instanceTargets, isReadOnly, setNodes, setDirty],
+    (vendor: string, nodeId: string, instanceId: string) =>
+      assignInstance(instanceTargets.filter((t) => t.nodeId === nodeId && t.vendor === vendor), instanceId),
+    [instanceTargets, assignInstance],
   );
 
   // Manifests may resolve AFTER the flow loads. When that happens the load
@@ -581,9 +561,7 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
   // bucket regardless of flow/manifest resolution order.
   useEffect(() => {
     if (dirty || nodes.length === 0) return;
-    const seeded = new Set<string>();
-    for (const t of instanceTargets) seeded.add(t.nodeId);
-    seenTargetNodeIds.current = seeded;
+    seenTargets.current = new Set(instanceTargets.map(targetKey));
     consensusInitializedRef.current = true;
   // Intentionally keyed ONLY on `instanceTargets` (manifest/target arrival).
   // `dirty` and `nodes.length` are read as point-in-time guards, NOT triggers:
@@ -595,8 +573,8 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
   }, [instanceTargets]);
 
   // Auto-inherit sibling-consensus assignment when a NEW connector-instance
-  // target appears. Tracks already-seen nodeIds in a ref so we never re-fill
-  // a node the user intentionally cleared. See computeAutoInheritUpdates.
+  // target appears. Tracks already-seen targets in a ref so we never re-fill
+  // one the user intentionally cleared. See computeAutoInheritUpdates.
   useEffect(() => {
     if (isReadOnly) return;
     // The flow-load effect seeds the baseline (and sets this flag) before the
@@ -604,21 +582,12 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
     // baseline, not new additions, so the canvas must stay clean on open.
     if (!consensusInitializedRef.current) return;
     const { updates, nextSeen } = computeAutoInheritUpdates(
-      seenTargetNodeIds.current,
+      seenTargets.current,
       instanceTargets,
     );
-    seenTargetNodeIds.current = nextSeen;
+    seenTargets.current = nextSeen;
     if (updates.length === 0) return;
-    setNodes((nds) =>
-      nds.map((n) => {
-        const u = updates.find((x) => x.nodeId === n.id);
-        if (!u) return n;
-        return {
-          ...n,
-          data: { ...(n.data as Record<string, unknown>), [u.inputName]: u.instanceId },
-        };
-      }),
-    );
+    setNodes((nds) => assignInstances(nds, updates));
     setDirty(true);
   }, [instanceTargets, isReadOnly, setNodes, setDirty]);
 
@@ -688,6 +657,12 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
     },
     [rfInstance, setNodes, setEdges, setDirty, manifestsById],
   );
+
+  const isSecretInput = (vertexId: string, name: string): boolean | undefined => {
+    const componentId = (nodes.find((n) => n.id === vertexId)?.data as { componentId?: string } | undefined)?.componentId;
+    const input = componentId === undefined ? undefined : manifestsById.get(componentId)?.inputs.find((i) => i.name === name);
+    return input && (input.type === InputTypeENUM.SECRET || input.type === InputTypeENUM.SECRET_FILE);
+  };
 
   const applyConfigPatchToVertex = useCallback(
     (vertexId: string, applied: Record<string, unknown>) => {
@@ -882,8 +857,6 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
           manifests={manifestsById}
         >
         <CanvasRunControlsProvider value={runControlsValue}>
-        {/* Clear the ?run= param once the run reaches terminal status (finding #3) */}
-        <RunParamClearer activeFlowRunId={activeFlowRunId} setSearchParams={setSearchParams} />
         <div
           className="flex-1 relative"
           data-testid="flow-canvas-drop"
@@ -939,6 +912,7 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
                 onJumpToVertex={jumpToVertex}
               />
             )}
+            {activeFlowRunId && <ClearRunButton onClear={() => setSearchParams((prev) => { prev.delete('run'); return prev; }, { replace: true })} />}
             {/* AUTODIAG Task 8: "recommend a fix" banner — flow's latest run
                 failed AND a recent COMPLETED diagnosis exists. */}
             <DiagnosisBanner orgId={organizationId} flowId={flowId} />
@@ -1135,6 +1109,7 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
         orgId={organizationId}
         flowId={flowId}
         onApplyPatch={applyConfigPatchToVertex}
+        isSecretInput={isSecretInput}
       />
       {instanceSections.length > 0 && authPanelOpen && (
         <aside
@@ -1221,31 +1196,6 @@ function CanvasLogPanel({ selectedVertexId }: { selectedVertexId: string | null 
   return <LogPanel logs={logs} selectedVertexId={selectedVertexId} />;
 }
 
-// ── RunParamClearer ──────────────────────────────────────────────────────────
-// Clears the ?run= search param once a run reaches a terminal status so that
-// stale completed-run affordances don't persist (finding #3).
-// Must be rendered INSIDE RunEventsProvider so it can read runStatus from context.
-// Uses isTerminalRunStatus from @/api/runs/runStatus (web-19-F2: no duplicated literal set).
-function RunParamClearer({
-  activeFlowRunId,
-  setSearchParams,
-}: {
-  activeFlowRunId: string | null;
-  setSearchParams: ReturnType<typeof useSearchParams>[1];
-}) {
-  const { runStatus } = useRunNodeStatusContext();
-  useEffect(() => {
-    if (!activeFlowRunId) return;
-    if (!CANVAS_TERMINAL_RUN_STATUSES.has(runStatus)) return;
-    setSearchParams((prev) => {
-      const next = new URLSearchParams(prev);
-      next.delete('run');
-      return next;
-    }, { replace: true });
-  }, [runStatus, activeFlowRunId, setSearchParams]);
-  return null;
-}
-
 // ── RunStyledEdges ────────────────────────────────────────────────────────────
 // Render-prop wrapper that reads vertexStatus from RunNodeStatusContext and
 // overlays per-edge stroke styling reflecting whether each edge carried data
@@ -1305,7 +1255,7 @@ export function FlowsCanvasPage({ flowIdOverride, mode }: FlowsCanvasPageProps =
   const flowId = flowIdOverride ?? id;
   if (!flowId) return <div role="alert">{t('canvas.missingFlowId')}</div>;
   return (
-    <WebhookSecretCacheProvider>
+    <WebhookSecretCacheProvider flowId={flowId}>
       <ReactFlowProvider>
         <FlowsCanvasInner flowId={flowId} mode={mode} />
       </ReactFlowProvider>

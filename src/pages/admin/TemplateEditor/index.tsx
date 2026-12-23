@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import {
@@ -23,6 +23,10 @@ import { PermissionENUM, TemplateScopeENUM } from '@kineticflux/shared-dto/enums
 import { useAuthStore } from '@/auth/authStore';
 import { useCanvasColorMode } from '@/canvas/useCanvasColorMode';
 import { useListOrgs } from '@/api/organizations/useListOrgs';
+import { useManifests } from '@/hooks/useComponentManifests';
+import { CanvasRunControlsProvider } from '@/pages/FlowsCanvasPage/nodes/CanvasRunControlsContext';
+import { IncomingByInputProvider } from '@/pages/FlowsCanvasPage/nodes/IncomingByInputContext';
+import { TranslatedManifestsProvider } from '@/pages/FlowsCanvasPage/nodes/TranslatedManifestsContext';
 import { useTemplateDetailQuery } from './api/useTemplateDetailQuery';
 import { TemplateEditorToolbar } from './TemplateEditorToolbar';
 import { SaveTemplateModal } from './SaveTemplateModal';
@@ -35,6 +39,8 @@ interface TemplateMetadata {
   description: string | null;
   icon: string | null;
   gradient: string | null;
+  aiSummary: string | null;
+  aiUsageNotes: string | null;
   categoryIds: string[];
 }
 
@@ -43,6 +49,8 @@ const EMPTY_METADATA: TemplateMetadata = {
   description: null,
   icon: null,
   gradient: null,
+  aiSummary: null,
+  aiUsageNotes: null,
   categoryIds: [],
 };
 
@@ -70,6 +78,8 @@ function TemplateEditorInner({ templateId }: { templateId: string }) {
       description: template.description,
       icon: template.icon,
       gradient: template.gradient,
+      aiSummary: template.aiSummary ?? null,
+      aiUsageNotes: template.aiUsageNotes ?? null,
       categoryIds: (template.categories ?? []).map((c) => c.categoryId),
     });
     setLockVersion(template.lockVersion);
@@ -119,6 +129,27 @@ function TemplateEditorInner({ templateId }: { templateId: string }) {
     setDirty(true);
   };
 
+  // Without an organization: the administrator may belong to none, and the template to
+  // none that they can read. An empty map would hide the fields and miss the secrets.
+  const manifestsById = useManifests(null);
+
+  // What a step does on the canvas of a flow, without a run: it is no flow.
+  const stepControls = useMemo(
+    () => ({
+      flowId: null,
+      activeFlowRunId: null,
+      canExecute: false,
+      dirty: false,
+      ensureSaved: () => Promise.resolve(false),
+      onRunStarted: () => {},
+      onNodeInputChange: (nodeId: string, inputName: string, value: unknown) => {
+        setNodes((nds) => nds.map((n) => (n.id === nodeId ? { ...n, data: { ...n.data, [inputName]: value } } : n)));
+        setDirty(true);
+      },
+    }),
+    [setNodes],
+  );
+
   if (isPending || !template) {
     return (
       <div className="flex h-screen items-center justify-center text-sm text-muted-fg">
@@ -131,18 +162,6 @@ function TemplateEditorInner({ templateId }: { templateId: string }) {
     template.scope === TemplateScopeENUM.ORG
       ? (template.organizationId ?? '—')
       : null;
-
-  // index-1-1: the SaveTemplateModal secret-field scan is manifest-driven, and
-  // useActiveOrgId() resolves to null on /admin/templates (cross-org admin route)
-  // — an empty manifest map would disable the SECRET_LOCKED gate. Key manifests
-  // off the TEMPLATE's own org (mirrors SaveAsTemplateModal keying off the flow's
-  // org). PLATFORM-scoped templates carry a null org, so fall back to any concrete
-  // org the admin belongs to; the component catalog is global/org-agnostic, so
-  // any org the caller can read returns the identical manifest set.
-  const manifestOrgId =
-    template.organizationId ??
-    userPermissions.find((e) => e.organizationId !== null)?.organizationId ??
-    undefined;
 
   return (
     <div className="flex h-screen flex-col">
@@ -159,22 +178,28 @@ function TemplateEditorInner({ templateId }: { templateId: string }) {
       />
       <div className="flex flex-1 overflow-hidden">
         <div className="flex-1">
-          <ReactFlow
-            forceColorMode={canvasColorMode}
-            nodeTypes={nodeTypes}
-            nodes={nodes}
-            edges={edges}
-            defaultEdgeOptions={defaultEdgeOptions}
-            connectionLineType={ConnectionLineType.Bezier}
-            onNodesChange={onNodesChange}
-            onEdgesChange={onEdgesChange}
-            onConnect={onConnect}
-            fitView
-          >
-            <Background color="var(--color-border)" />
-            <Controls />
-            <MiniMap nodeColor="var(--color-muted)" maskColor="var(--color-bg)" />
-          </ReactFlow>
+          <TranslatedManifestsProvider orgId={null}>
+            <IncomingByInputProvider nodes={nodes} edges={edges} manifests={manifestsById}>
+              <CanvasRunControlsProvider value={stepControls}>
+                <ReactFlow
+                  forceColorMode={canvasColorMode}
+                  nodeTypes={nodeTypes}
+                  nodes={nodes}
+                  edges={edges}
+                  defaultEdgeOptions={defaultEdgeOptions}
+                  connectionLineType={ConnectionLineType.Bezier}
+                  onNodesChange={onNodesChange}
+                  onEdgesChange={onEdgesChange}
+                  onConnect={onConnect}
+                  fitView
+                >
+                  <Background color="var(--color-border)" />
+                  <Controls />
+                  <MiniMap nodeColor="var(--color-muted)" maskColor="var(--color-bg)" />
+                </ReactFlow>
+              </CanvasRunControlsProvider>
+            </IncomingByInputProvider>
+          </TranslatedManifestsProvider>
         </div>
         {testRunOpen && (
           <TestRunPanel
@@ -191,7 +216,6 @@ function TemplateEditorInner({ templateId }: { templateId: string }) {
         templateId={template.templateId}
         currentMetadata={meta}
         currentGraph={{ nodes: nodes as Parameters<typeof SaveTemplateModal>[0]['currentGraph']['nodes'], edges }}
-        manifestOrgId={manifestOrgId}
         lockVersion={lockVersion}
         onSaved={(newLockVersion) => {
           setLockVersion(newLockVersion);

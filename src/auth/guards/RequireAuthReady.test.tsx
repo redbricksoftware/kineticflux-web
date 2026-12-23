@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { setupI18nForTests } from '@/i18n/testUtils';
 import { useAuthStore, type AuthStore } from '@/auth/authStore';
 import { RequireAuthReady } from './RequireAuthReady';
@@ -37,6 +37,19 @@ describe('RequireAuthReady', () => {
 
     expect(screen.queryByTestId('protected')).toBeNull();
     expect(screen.getByRole('status')).toBeInTheDocument();
+  });
+
+  // Its own streams and requests ask for a fresh token; what is typed must stay (web-008-01).
+  it('keeps the page, and what is typed there, through every later refresh and until the session ends', () => {
+    seedAuth({ accessToken: 'first', isRefreshing: false });
+    render(<RequireAuthReady><input aria-label="Rate" /></RequireAuthReady>);
+    fireEvent.change(screen.getByLabelText('Rate'), { target: { value: '12' } });
+    act(() => seedAuth({ isRefreshing: true }));
+    expect(screen.getByLabelText('Rate')).toHaveValue('12');
+    act(() => seedAuth({ accessToken: 'second', isRefreshing: false }));
+    expect(screen.getByLabelText('Rate')).toHaveValue('12');
+    act(() => seedAuth({ accessToken: null }));
+    expect(screen.queryByLabelText('Rate')).toBeNull();
   });
 
   it('mounts children once the token is settled and non-refreshing', () => {

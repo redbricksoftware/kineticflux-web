@@ -46,6 +46,12 @@ describe('computeMissingRequiredInputs', () => {
     expect(computeMissingRequiredInputs(manifest, { componentId: 'test.thing', a: '1', b: '2' })).toEqual([]);
   });
 
+  it('does NOT include an input that an edge supplies: publishing accepts it empty (svc-058-03, svc-059-02)', () => {
+    expect(computeMissingRequiredInputs(manifest, { componentId: 'test.thing', b: '' }, new Set(['a']))).toEqual([
+      { name: 'b', displayName: 'B' },
+    ]);
+  });
+
   it('falls back to name when displayName is missing', () => {
     const bare: ComponentManifestDTO = {
       ...manifest,
@@ -70,5 +76,15 @@ describe('computeMissingRequiredInputs', () => {
       { name: 'always', displayName: 'Always' },
       { name: 'cred_a', displayName: 'Cred A' },
     ]);
+  });
+
+  it('asks for what the default of a choice needs (svc-927-01)', () => {
+    const gated = { ...manifest, inputs: [
+      { type: InputTypeENUM.DROPDOWN, name: 'provider', displayName: 'Provider', options: ['openai', 'cohere'], value: 'openai' },
+      { type: InputTypeENUM.CONNECTOR_INSTANCE, name: 'openai', displayName: 'OpenAI', required: true, activeWhen: { provider: 'openai' } },
+      { type: InputTypeENUM.CONNECTOR_INSTANCE, name: 'cohere', displayName: 'Cohere', required: true, activeWhen: { provider: 'cohere' } },
+    ] } as unknown as ComponentManifestDTO;
+    expect(computeMissingRequiredInputs(gated, {}).map((i) => i.name)).toEqual(['openai']);
+    expect(computeMissingRequiredInputs(gated, { provider: 'cohere' }).map((i) => i.name)).toEqual(['cohere']);
   });
 });

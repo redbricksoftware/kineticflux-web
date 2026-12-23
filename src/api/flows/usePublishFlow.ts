@@ -1,6 +1,10 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { client } from '@/api/client';
 import { shownByCaller } from '@/api/shownByCaller';
+import { flowTriggersQueryKey } from '@/api/triggers';
+import { takeSecrets } from '@/canvas/triggerSecretHandover';
+import { useWebhookSecretCacheOptional } from '@/canvas/WebhookSecretCacheContext';
+import type { FlowWithTriggerSecrets } from './types';
 import { flowQueryKey } from './useFlow';
 import { flowComponentDriftQueryKey } from './useFlowComponentDrift';
 import { orgFlowDriftSummaryQueryKey } from './useOrgFlowDriftSummary';
@@ -17,26 +21,36 @@ export interface FlowGraphWarning {
   inputNames: string[];
 }
 
+/** A trigger that stays off after publishing, because somebody switched it off. */
+export interface TriggerSwitchedOffWarning {
+  code: 'TRIGGER_SWITCHED_OFF';
+  nodeId: string;
+}
+
 export interface PublishFlowResult {
   flowId: string;
   publishedVersionId: string;
   publishedVersionNumber: number;
   publishedAt: string;
   /** Absent from an svc that does not check for them yet. */
-  warnings?: FlowGraphWarning[];
+  warnings?: (FlowGraphWarning | TriggerSwitchedOffWarning)[];
+  triggerSecrets?: FlowWithTriggerSecrets['triggerSecrets'];
 }
 
 export function usePublishFlow(orgId: string, flowId: string) {
   const qc = useQueryClient();
+  const cache = useWebhookSecretCacheOptional();
   return useMutation({
     onError: shownByCaller,
     mutationFn: async () => {
       const res = await client.post<PublishFlowResult>(
         `/organizations/${orgId}/flows/${flowId}/publish`,
       );
-      return res.data;
+      return takeSecrets(res.data, cache?.bulkSet);
     },
     onSuccess: () => {
+      // The triggers follow the published version.
+      void qc.invalidateQueries({ queryKey: flowTriggersQueryKey(orgId, flowId) });
       void qc.invalidateQueries({ queryKey: flowQueryKey(orgId, flowId) });
       // Refresh the canvas "Updates N" drift badge — drift is computed against
       // the published version, so publishing an upgrade should clear it live.

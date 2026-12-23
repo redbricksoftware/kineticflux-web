@@ -23,7 +23,13 @@ export interface VaultStatusView {
    */
   recoveryThreshold?: number | null;
   recoveryTotalShares?: number | null;
+  /** Since when there is a new token that nobody has entered yet, so that perhaps nobody has it. An older svc does not tell. */
+  newTokenUnconfirmedSince?: string | null;
 }
+
+/** Its secrets cannot be read until somebody shows the token: a person has locked it, or svc does not have the key at hand. */
+export const isVaultLocked = ({ status, cacheState }: VaultStatusView) =>
+  status === OrgVaultStatusENUM.LOCKED || (status === OrgVaultStatusENUM.ACTIVE && cacheState === 'locked');
 
 export interface RecoveryShareConfigInput {
   threshold: number;
@@ -35,6 +41,21 @@ export interface InitVaultBody {
   orgToken?: string;
   recovery?: RecoveryShareConfigInput;
 }
+/**
+ * The body, and a random key: whoever sends the same again with the same key gets the token
+ * again if the answer was lost (web-910-02). Treat the key like the token.
+ */
+export interface InitVaultRequest {
+  body: InitVaultBody;
+  retryKey: string;
+}
+
+/** 32 random bytes as base64url. */
+export function newRetryKey(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(32));
+  return btoa(String.fromCharCode(...bytes)).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');
+}
+
 export interface InitVaultResponse {
   orgVaultId: string;
   status: OrgVaultStatusENUM;
@@ -136,24 +157,31 @@ export interface AddRecoverySharesResponse {
   totalShares: number;
 }
 
+/** react-query keeps what a mutation sent and got: here tokens and shares, so only while its dialog is open. */
+const SECRETS_GC_TIME = 0;
+
 export function useInitializeVault(orgId: string) {
   const qc = useQueryClient();
   return useMutation({
+    gcTime: SECRETS_GC_TIME,
     onError: shownByCaller,
-    mutationFn: async (body: InitVaultBody) => {
+    mutationFn: async ({ body, retryKey }: InitVaultRequest) => {
       const res = await client.post<InitVaultResponse>(
         `/organizations/${orgId}/vault/initialize`,
         body,
+        { headers: { 'Idempotency-Key': retryKey } },
       );
       return res.data;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['vault', orgId] }),
+    // Also after an error: the vault may exist all the same.
+    onSettled: () => qc.invalidateQueries({ queryKey: ['vault', orgId] }),
   });
 }
 
 export function useVerifyToken(orgId: string) {
   const qc = useQueryClient();
   return useMutation({
+    gcTime: SECRETS_GC_TIME,
     onError: shownByCaller,
     mutationFn: async (body: VerifyTokenBody) => {
       const res = await client.post<VerifyTokenResponse>(
@@ -185,6 +213,7 @@ const LONG_TIMEOUT_MS = 600_000;
 export function useRotateVault(orgId: string) {
   const qc = useQueryClient();
   return useMutation({
+    gcTime: SECRETS_GC_TIME,
     mutationFn: async (body: RotateVaultBody) => {
       const res = await client.post<RotateVaultResponse>(
         `/organizations/${orgId}/vault/rotate`,
@@ -208,6 +237,7 @@ export function useRotateVaultPreview(orgId: string) {
   // queries here so the wizard's success modal can show against the prior
   // status. Commit's onSuccess invalidates.
   return useMutation({
+    gcTime: SECRETS_GC_TIME,
     onError: shownByCaller,
     mutationFn: async (body: RotatePreviewBody) => {
       const res = await client.post<RotatePreviewResponse>(
@@ -227,6 +257,7 @@ export function useRotateVaultPreview(orgId: string) {
  */
 export function useRotateVaultCommit(orgId: string) {
   return useMutation({
+    gcTime: SECRETS_GC_TIME,
     onError: shownByCaller,
     mutationFn: async (body: RotateCommitBody) => {
       const res = await client.post<RotateCommitAcceptedResponse>(
@@ -238,9 +269,23 @@ export function useRotateVaultCommit(orgId: string) {
   });
 }
 
+/** Gives up a rotation that was previewed but not committed: the current token and shares stay valid. */
+export function useCancelRotation(orgId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    gcTime: SECRETS_GC_TIME,
+    onError: shownByCaller,
+    mutationFn: async (body: { currentToken: string }) => {
+      await client.post(`/organizations/${orgId}/vault/rotate/cancel`, body);
+    },
+    onSettled: () => qc.invalidateQueries({ queryKey: ['vault', orgId] }),
+  });
+}
+
 export function useResumeRotation(orgId: string) {
   const qc = useQueryClient();
   return useMutation({
+    gcTime: SECRETS_GC_TIME,
     onError: shownByCaller,
     mutationFn: async (body: ResumeRotationBody) => {
       const res = await client.post<RotateVaultResponse>(
@@ -257,6 +302,7 @@ export function useResumeRotation(orgId: string) {
 export function useRecoverVault(orgId: string) {
   const qc = useQueryClient();
   return useMutation({
+    gcTime: SECRETS_GC_TIME,
     onError: shownByCaller,
     mutationFn: async (body: RecoverVaultBody) => {
       const res = await client.post<RecoverVaultResponse>(
@@ -335,8 +381,8 @@ export function useLockedOrgsForBanner(): { orgs: BannerOrg[]; isLoading: boolea
   });
 
   const lockedOrgIds = candidateOrgIds.filter((_, i) => {
-    const q = statusQueries[i];
-    return q?.data?.status === OrgVaultStatusENUM.ACTIVE && q?.data?.cacheState === 'locked';
+    const view = statusQueries[i]?.data;
+    return view !== undefined && isVaultLocked(view);
   });
 
   const nameQueries = useQueries({
@@ -366,6 +412,7 @@ export function useLockedOrgsForBanner(): { orgs: BannerOrg[]; isLoading: boolea
 export function useAddRecoveryShares(orgId: string) {
   const qc = useQueryClient();
   return useMutation({
+    gcTime: SECRETS_GC_TIME,
     onError: shownByCaller,
     mutationFn: async (body: AddRecoverySharesBody) => {
       const res = await client.post<AddRecoverySharesResponse>(

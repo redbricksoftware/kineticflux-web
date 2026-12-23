@@ -5,20 +5,32 @@ import type { ComponentManifestDTO, InputDefinitionDTO } from '@kineticflux/shar
 import { COMPONENT_NODE_TYPE } from '@kineticflux/shared-dto/components/component-node.dto';
 import { EMPTY_DATA_MAPPER_CONFIG } from './data-mapper/defaults';
 import { effectiveAcceptsForInputDef, effectiveSourceTypeForOutput, wireTypeSatisfies } from './handle-compat';
-import { getLoopBodyVertexIds } from './loopHelpers';
+import { edgeCounts, getUpstreamNodeIds, loopBodyIds } from './loopHelpers';
 
 /**
- * Evaluates an input-level `activeWhen` predicate against the node's data
- * snapshot. Returns true when no gate is declared OR when every (k,v) pair
- * matches `data[k] === v`. The canvas hides inactive input rows (both the
- * config tab via NodeInputForm and the Advanced panel) — keep this in sync
- * with svc/src/flows/services/flowGraph.validator.ts:activeWhenMatches so
- * canvas visibility and svc validation agree on the active set.
+ * What a step holds, with the default of each input that it holds nothing for.
+ * The editor does not store a choice that was left at its default, and a run takes the default.
  */
-export function isInputActive(input: InputDefinitionDTO, data: Record<string, unknown>): boolean {
-  const activeWhen = (input as { activeWhen?: Record<string, string | number | boolean> }).activeWhen;
+export function withDefaults(inputs: readonly InputDefinitionDTO[], data: Record<string, unknown>): Record<string, unknown> {
+  const out = { ...data };
+  for (const input of inputs) {
+    const { value } = input as { value?: unknown };
+    if (value !== undefined) out[input.name] ??= value;
+  }
+  return out;
+}
+
+/**
+ * Whether an input applies to a step as it is set: each condition of its `activeWhen`
+ * holds, or it has none. `inputs` are those of the component, for their defaults. The
+ * canvas hides the other inputs. Keep it in sync with svc's
+ * src/flows/services/activeInputs.ts, so that svc checks what the canvas shows.
+ */
+export function isInputActive(input: InputDefinitionDTO, data: Record<string, unknown>, inputs: readonly InputDefinitionDTO[]): boolean {
+  const { activeWhen } = input as { activeWhen?: Record<string, string | number | boolean> };
   if (!activeWhen) return true;
-  return Object.entries(activeWhen).every(([k, v]) => data[k] === v);
+  const set = withDefaults(inputs, data);
+  return Object.entries(activeWhen).every(([k, v]) => set[k] === v);
 }
 
 /**
@@ -117,12 +129,12 @@ function resolveTargetHandle(
 ): { accepts: string[]; label: string } | null {
   const tgtM = manifestsById.get((tgt.data as ComponentNodeData).componentId);
   const inp = tgtM?.inputs.find((i) => i.name === targetHandle);
-  if (inp) {
+  if (tgtM && inp) {
     // An input hidden by an unmet activeWhen renders no target handle
     // (ComponentNode omits it from wirableInputs), so it must not be a valid
     // wire target either — keep connection validity in sync with the rendered
     // handle so a connection can never target an input the user can't see.
-    if (!isInputActive(inp, tgt.data as Record<string, unknown>)) return null;
+    if (!isInputActive(inp, tgt.data as Record<string, unknown>, tgtM.inputs)) return null;
     const accepts = effectiveAcceptsForInputDef(inp);
     return accepts === null ? null : { accepts, label: inp.displayName ?? inp.name };
   }
@@ -175,22 +187,24 @@ export function buildIsValidConnection(
       }
 
       // Rules 2 & 3 only apply when the source is a Loop node.
-      if (srcComponentId === 'core.loop') {
-        const srcData = src.data as Record<string, unknown>;
-        const loopEndId = typeof srcData.endVertexId === 'string' ? srcData.endVertexId : null;
+      if (srcComponentId === 'core.loop' && (sourceHandle === 'done' || sourceHandle === 'item')) {
+        const loopId = src.id;
+        const { endVertexId } = src.data as { endVertexId?: unknown };
+        // What the graph would be: the edge being drawn is what makes a step part of the body.
+        const drawn = { source: loopId, sourceHandle, target: tgt.id, targetHandle };
+        const inBody = loopBodyIds(nodes, [...edges, drawn]).get(loopId)?.has(tgt.id);
 
-        if (loopEndId) {
-          const bodyIds = getLoopBodyVertexIds(c.source!, loopEndId, nodes, edges);
+        // Rule 2: Loop's `done` output can only connect to vertices that run outside its
+        // body. A step may run in both, for one input fed from either (`loopScopes`).
+        if (sourceHandle === 'done' && !edgeCounts(drawn, nodes, edges)) return false;
 
-          // Rule 2: Loop's `done` output can only connect to non-body vertices.
-          if (sourceHandle === 'done' && bodyIds.has(c.target!)) {
-            return false;
-          }
-
-          // Rule 3: Loop's `item` output can only connect to body vertices OR LoopEnd.
-          if (sourceHandle === 'item' && !bodyIds.has(c.target!) && c.target !== loopEndId) {
-            return false;
-          }
+        // Rule 3: Loop's `item` output can only connect to LoopEnd or to a vertex that
+        // becomes part of the body: none that comes after the loop, leads to it, or
+        // belongs to another loop, unless that loop is around this one.
+        if (sourceHandle === 'item' && inBody !== undefined && tgt.id !== endVertexId) {
+          if (!inBody || getUpstreamNodeIds(loopId, edges).includes(tgt.id)) return false;
+          const owner = findEnclosingLoopId(tgt.id, nodes, edges);
+          if (owner !== null && owner !== loopId && !loopBodyIds(nodes, edges).get(owner)!.has(loopId)) return false;
         }
       }
     }
@@ -243,27 +257,17 @@ export function explainRejectedConnection(
 }
 
 /**
- * Returns the Loop vertex ID that encloses `vertexId` (i.e., `vertexId` is a
- * body vertex of that loop), or `null` if the vertex is not inside any loop body.
- *
- * A vertex is inside a loop body when it is reachable from the Loop's outputs
- * AND can reach the Loop's paired LoopEnd (same BFS intersection as
- * `getLoopBodyVertexIds`). We check all Loop nodes in the graph.
+ * Returns the Loop vertex ID whose body `vertexId` is in, the innermost one if loops
+ * are nested, or `null` if the vertex is not inside any loop body.
  */
 export function findEnclosingLoopId(
   vertexId: string,
   nodes: ReadonlyArray<{ id: string; data: unknown }>,
   edges: ReadonlyArray<Edge>,
 ): string | null {
-  for (const node of nodes) {
-    const data = node.data as Record<string, unknown>;
-    if (data.componentId !== 'core.loop') continue;
-    const endVertexId = typeof data.endVertexId === 'string' ? data.endVertexId : null;
-    if (!endVertexId) continue;
-    const bodyIds = getLoopBodyVertexIds(node.id, endVertexId, nodes, edges);
-    if (bodyIds.has(vertexId)) return node.id;
-  }
-  return null;
+  const around = [...loopBodyIds(nodes, edges)].filter(([, body]) => body.has(vertexId));
+  // The body of an outer loop contains that of the inner one, and its Loop.
+  return around.sort(([, a], [, b]) => a.size - b.size)[0]?.[0] ?? null;
 }
 
 interface DropDeps {

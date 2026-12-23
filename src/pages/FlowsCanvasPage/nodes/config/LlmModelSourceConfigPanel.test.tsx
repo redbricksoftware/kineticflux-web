@@ -386,4 +386,32 @@ describe('LlmModelSourceConfigPanel', () => {
     expect(screen.getByText('100')).toBeInTheDocument();
     expect(screen.queryByText('150')).not.toBeInTheDocument();
   });
+
+  describe('a pinned version (web-042-03, web-043-01)', () => {
+    const pinned = { modelSource: ModelSourceENUM.KF_TIER, tier: TierKeyENUM.FOCUS, versionPin: '2' };
+    const select = () => screen.getByRole('combobox', { name: 'Version' });
+
+    it('stays while the published tiers are not known: they load, or could not be read', () => {
+      usePublishedTiersMock.mockReturnValue({ data: undefined });
+      const onNormalize = vi.fn();
+      const onChange = renderPanel(pinned, { onNormalize });
+      expect(onNormalize).not.toHaveBeenCalled();
+      expect(onChange).not.toHaveBeenCalled();
+      expect(select()).toHaveValue('2');
+    });
+
+    it('stays in a canvas that is only looked at', () => {
+      const onNormalize = vi.fn();
+      renderPanel(pinned, { onNormalize, readOnly: true });
+      expect(onNormalize).not.toHaveBeenCalled();
+      expect(select()).toHaveValue('2');
+    });
+
+    it('goes when the version is not published any more', () => {
+      usePublishedTiersMock.mockReturnValue({ data: { items: [capableFocusTier('3')], nextCursor: null } });
+      const onNormalize = vi.fn();
+      renderPanel(pinned, { onNormalize });
+      expect(onNormalize).toHaveBeenCalledWith('versionPin', '');
+    });
+  });
 });

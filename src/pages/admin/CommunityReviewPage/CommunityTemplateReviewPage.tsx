@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import type { AxiosError } from 'axios';
@@ -26,6 +26,7 @@ import {
   type CommunityTemplateReviewDTO,
 } from '@/api/adminCommunity/useCommunityReview';
 import { useAlertStore } from '@/stores/alertStore';
+import { hasHiddenCharacters, showHiddenCharacters } from '@/lib/hiddenCharacters';
 import { messageFor } from '@/lib/httpError';
 import { RejectDialog } from './RejectDialog';
 import { ScanFindings } from './ScanFindings';
@@ -56,14 +57,20 @@ function CatalogTexts({ review }: { review: CommunityTemplateReviewDTO }) {
           {TEXTS.filter((field) => proposed[field] !== undefined).map((field) => (
             <TableRow key={field}>
               <TableCell>{t(`communityReview.text.${field}`)}</TableCell>
-              <TableCell className="whitespace-pre-wrap break-words">{proposed[field] ?? '—'}</TableCell>
-              {isUpdate && <TableCell className="whitespace-pre-wrap break-words">{live[field] ?? '—'}</TableCell>}
+              <TableCell className="whitespace-pre-wrap wrap-anywhere">{showHiddenCharacters(proposed[field] ?? '—')}</TableCell>
+              {isUpdate && <TableCell className="whitespace-pre-wrap wrap-anywhere">{showHiddenCharacters(live[field] ?? '—')}</TableCell>}
             </TableRow>
           ))}
         </TableBody>
       </Table>
     </div>
   );
+}
+
+function HiddenCharactersNotice({ review }: { review: CommunityTemplateReviewDTO }) {
+  const { t } = useTranslation('admin');
+  const found = useMemo(() => hasHiddenCharacters(JSON.stringify(review)), [review]);
+  return found && <Banner intent="warning">{t('communityReview.hiddenCharacters')}</Banner>;
 }
 
 /** Where a moderator decides on a community template: beside everything that his approval puts into the catalog. */
@@ -127,7 +134,7 @@ export function CommunityTemplateReviewPage() {
   const handleReject = (reason: string) => {
     setNotice(null);
     reject.mutate(
-      { templateId, body: { reason } },
+      { templateId, body: { reason, contentVersion: review.contentVersion } },
       {
         onSuccess: () => decided(t('communityReview.rejected')),
         onError: (err) => {
@@ -141,8 +148,8 @@ export function CommunityTemplateReviewPage() {
     <div className="flex flex-col gap-6 p-6">
       {back}
       <PageHeader
-        title={review.name}
-        description={review.organizationName}
+        title={<span className="line-clamp-3">{showHiddenCharacters(review.name)}</span>} // in full below
+        description={showHiddenCharacters(review.organizationName)}
         actions={
           <>
             <Badge color={STATUS_BADGE_COLOR[review.reviewStatus]}>{t(STATUS_LABEL_KEY[review.reviewStatus])}</Badge>
@@ -159,6 +166,8 @@ export function CommunityTemplateReviewPage() {
         <Banner intent="warning" role="alert">{t(`communityReview.${notice}`)}</Banner>
       )}
 
+      <HiddenCharactersNotice review={review} />
+
       <section className="flex flex-col gap-2 text-sm">
         <h2 className="text-base font-semibold">{t('communityReview.findings')}</h2>
         <ScanFindings verdict={verdict} />
@@ -168,15 +177,16 @@ export function CommunityTemplateReviewPage() {
       {review.staged ? (
         <>
           <TemplateGraphView
+            key={`staged ${review.contentVersion}`}
             title={t('communityReview.graph.staged')}
             graph={review.staged}
             before={review.current}
             findings={verdict?.findings}
           />
-          <TemplateGraphView title={t('communityReview.graph.live')} graph={review.current} />
+          <TemplateGraphView key={`live ${review.contentVersion}`} title={t('communityReview.graph.live')} graph={review.current} />
         </>
       ) : (
-        <TemplateGraphView title={t('communityReview.graph.only')} graph={review.current} findings={verdict?.findings} />
+        <TemplateGraphView key={review.contentVersion} title={t('communityReview.graph.only')} graph={review.current} findings={verdict?.findings} />
       )}
 
       <RejectDialog

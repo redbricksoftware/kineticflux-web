@@ -24,6 +24,8 @@ interface Props {
   form: AssistFormDescriptor;
   orgId: string;
   flowId: string;
+  /** The answer is in the conversation already. */
+  answered?: boolean;
 }
 
 /**
@@ -79,6 +81,7 @@ export function FormPromptBlock({
   form,
   orgId,
   flowId,
+  answered,
 }: Props) {
   const { t } = useTranslation('assist');
   const [values, setValues] = useState<Record<string, string>>({});
@@ -191,6 +194,16 @@ export function FormPromptBlock({
       setSubmitting(false);
     }
   };
+
+  if (answered) {
+    return (
+      <div className="my-2 rounded-lg border border-border bg-card-bg p-3 shadow-sm">
+        {form.title && <div className="mb-1 text-sm font-semibold text-fg">{form.title}</div>}
+        {form.description && <div className="mb-2 text-xs text-muted-fg">{form.description}</div>}
+        <div className="text-xs text-muted-fg">{t('panel.answered')}</div>
+      </div>
+    );
+  }
 
   return (
     <form

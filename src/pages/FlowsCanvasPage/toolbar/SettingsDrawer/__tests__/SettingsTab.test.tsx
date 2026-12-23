@@ -43,7 +43,8 @@ let mockAssistAvailability: { available: boolean; reason: string | null } = {
   reason: null,
 };
 vi.mock('@/hooks/useAssistAvailability', () => ({
-  useAssistAvailability: () => mockAssistAvailability,
+  // Automatic diagnosis runs on the key of the organization, never on a personal one (web-908-06).
+  useAssistAvailability: (_orgId: string, purpose?: string) => (purpose === 'org' ? mockAssistAvailability : { available: !mockAssistAvailability.available, reason: null }),
 }));
 
 // ------------------------------------------------------------------

@@ -1,11 +1,12 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { server } from '@/mocks/server';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import type { VaultSSEEvent, VaultEventHandler } from '@/api/vaultEvents';
+import { useAlertStore } from '@/stores/alertStore';
 import { RotateVaultWizard } from './RotateVaultWizard';
 
 // Mock useVaultEventSource so the RotationProgressView SSE subscription does
@@ -88,6 +89,7 @@ describe('RotateVaultWizard', () => {
     renderWiz(onClose);
     await walkToRotate();
     await waitFor(() => expect(screen.getByTestId('one-time-secrets-display')).toBeInTheDocument());
+    await userEvent.type(screen.getByLabelText(/type the new token in again/i), PREVIEW_OK.newToken);
     await userEvent.click(screen.getByRole('checkbox'));
     await userEvent.click(screen.getByRole('button', { name: /wizard\.common\.done|^done$/i }));
     await waitFor(() => expect(commitCalled).toBe(true));
@@ -118,8 +120,8 @@ describe('RotateVaultWizard', () => {
     renderWiz();
     await walkToRotate();
     expect(
-      await screen.findByText(/wizard\.common\.errors\.canaryMismatch|that token didn't match/i),
-    ).toBeInTheDocument();
+      await screen.findByRole('alert'),
+    ).toHaveTextContent(/that token didn't match/i);
   });
 
   it('commit fires only after the user ticks the saved-everything checkbox, then closes on success', async () => {
@@ -143,6 +145,7 @@ describe('RotateVaultWizard', () => {
     expect(commitCalled).toBe(false);
 
     // Tick the gate, then click Done.
+    await userEvent.type(screen.getByLabelText(/type the new token in again/i), PREVIEW_OK.newToken);
     await userEvent.click(screen.getByRole('checkbox'));
     await userEvent.click(doneBtn);
 
@@ -170,6 +173,7 @@ describe('RotateVaultWizard', () => {
     await walkToRotate();
     await waitFor(() => expect(screen.getByTestId('one-time-secrets-display')).toBeInTheDocument());
 
+    await userEvent.type(screen.getByLabelText(/type the new token in again/i), PREVIEW_OK.newToken);
     await userEvent.click(screen.getByRole('checkbox'));
     await userEvent.click(screen.getByRole('button', { name: /wizard\.common\.done|^done$/i }));
 
@@ -178,5 +182,112 @@ describe('RotateVaultWizard', () => {
     ).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: /wizard\.common\.done|^done$/i }));
     expect(onClose).toHaveBeenCalled();
+  });
+
+  // Before anything is encrypted with it. svc checks the typed token once more in the commit.
+  it('starts only with the new token typed in again, and sends that', async () => {
+    const commits: unknown[] = [];
+    server.use(
+      http.post('/organizations/:orgId/vault/rotate/preview', () => HttpResponse.json(PREVIEW_OK)),
+      http.post('/organizations/:orgId/vault/rotate/commit', async ({ request }) => {
+        commits.push(await request.json());
+        return HttpResponse.json({ operationId: 'op' });
+      }),
+    );
+    renderWiz();
+    await walkToRotate();
+    const field = await screen.findByLabelText(/type the new token in again/i);
+    await userEvent.click(screen.getByRole('checkbox'));
+    expect(screen.getByRole('button', { name: 'Done' })).toBeDisabled();
+    await userEvent.type(field, 'x');
+    await userEvent.click(screen.getByRole('button', { name: 'Done' }));
+    expect(await screen.findByText(/not the token shown above/i)).toBeInTheDocument();
+    expect(commits).toEqual([]);
+    await userEvent.clear(field);
+    await userEvent.type(field, PREVIEW_OK.newToken);
+    await userEvent.click(screen.getByRole('button', { name: 'Done' }));
+    await waitFor(() => expect(commits).toEqual([{ currentToken: 'a'.repeat(40), newToken: PREVIEW_OK.newToken }]));
+  });
+
+  it('says so when svc goes on with the token of an earlier attempt instead of the one supplied', async () => {
+    server.use(http.post('/organizations/:orgId/vault/rotate/preview', () => HttpResponse.json(PREVIEW_OK)));
+    renderWiz();
+    const go = () => userEvent.click(screen.getAllByRole('button', { name: /continue/i })[0]!);
+    await go();
+    await userEvent.type(screen.getByLabelText(/current organization vault token/i), 'a'.repeat(40));
+    await go();
+    await userEvent.click(screen.getByLabelText(/supply my own/i));
+    await userEvent.type(screen.getByLabelText(/^organization vault token/i), 'Zq8!vN2#kL5@wR9$tY3%uP7^mX1&bC4*dF6(gH0)jS');
+    await go();
+    await userEvent.click(screen.getByRole('button', { name: /^rotate$/i }));
+    expect(await screen.findByText(/not the token that you supplied/i)).toBeInTheDocument();
+  });
+
+  describe('giving up after the preview', () => {
+    const cancels = (answer: () => Response) => {
+      const sent: unknown[] = [];
+      server.use(
+        http.post('/organizations/:orgId/vault/rotate/preview', () => HttpResponse.json(PREVIEW_OK)),
+        http.post('/organizations/:orgId/vault/rotate/cancel', async ({ request }) => { sent.push(await request.json()); return answer() as never; }),
+      );
+      return sent;
+    };
+    const giveUp = async () => userEvent.click(await screen.findByRole('button', { name: /give up the rotation/i }));
+
+    it('svc forgets the new token, and the current one stays', async () => {
+      const sent = cancels(() => HttpResponse.json({ status: 'ACTIVE', kekVersion: 1 }));
+      const onClose = vi.fn();
+      renderWiz(onClose);
+      await walkToRotate();
+      await giveUp();
+      await waitFor(() => expect(onClose).toHaveBeenCalled());
+      expect(sent).toEqual([{ currentToken: 'a'.repeat(40) }]);
+    });
+
+    it('is refused when secrets already use the new token, which stays on the screen', async () => {
+      cancels(() => HttpResponse.json({ code: 'ROTATION_NEEDS_NEW_TOKEN', message: 'x' }, { status: 409 }));
+      const onClose = vi.fn();
+      renderWiz(onClose);
+      await walkToRotate();
+      await giveUp();
+      expect(await screen.findByText(/can only be completed/i)).toBeInTheDocument();
+      expect(screen.getByText(PREVIEW_OK.newToken)).toBeInTheDocument();
+      expect(onClose).not.toHaveBeenCalled();
+    });
+
+    it('also happens when the page is left all the same', async () => {
+      const sent = cancels(() => HttpResponse.json({ status: 'ACTIVE', kekVersion: 1 }));
+      const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+      const router = createMemoryRouter([
+        { path: '/', element: <RotateVaultWizard open orgId="org-A" onClose={vi.fn()} /> },
+        { path: '/other', element: <p>other page</p> },
+      ]);
+      render(<QueryClientProvider client={qc}><RouterProvider router={router} /></QueryClientProvider>);
+      await walkToRotate();
+      expect(await screen.findByText(PREVIEW_OK.newToken)).toBeInTheDocument();
+      const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false);
+      await act(() => router.navigate('/other'));
+      expect(sent).toEqual([]);
+      confirm.mockReturnValueOnce(true);
+      await act(() => router.navigate('/other'));
+      expect(await screen.findByText('other page')).toBeInTheDocument();
+      await waitFor(() => expect(sent).toEqual([{ currentToken: 'a'.repeat(40) }]));
+      confirm.mockRestore();
+    });
+
+    it('says so on the next page when it did not work', async () => {
+      cancels(() => new HttpResponse(null, { status: 503 }));
+      const router = createMemoryRouter([
+        { path: '/', element: <RotateVaultWizard open orgId="org-A" onClose={vi.fn()} /> },
+        { path: '/other', element: <p>other page</p> },
+      ]);
+      render(<QueryClientProvider client={new QueryClient()}><RouterProvider router={router} /></QueryClientProvider>);
+      await walkToRotate();
+      expect(await screen.findByText(PREVIEW_OK.newToken)).toBeInTheDocument();
+      const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(true);
+      await act(() => router.navigate('/other'));
+      await waitFor(() => expect(useAlertStore.getState().alerts.at(-1)).toMatchObject({ variant: 'error' }));
+      confirm.mockRestore();
+    });
   });
 });

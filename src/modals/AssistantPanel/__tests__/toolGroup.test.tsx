@@ -67,4 +67,10 @@ describe('ToolGroup summary label', () => {
     expect(screen.getByText(/1 failed/)).toBeInTheDocument();
     expect(screen.getByText(/Assistant error: boom_code/)).toBeInTheDocument();
   });
+
+  it('says of a tool that Stop came before it', () => {
+    const pairs = [pairOf(AssistToolNameENUM.RUN_FLOW, { error: { code: 'turn_stopped', message: 'run_flow was not run' } }, true)];
+    render(<ToolGroup pairs={pairs} t={t} />);
+    expect(screen.getByText(/stopped before this step/)).toBeInTheDocument();
+  });
 });

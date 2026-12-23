@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { OrgVaultStatusENUM, PermissionENUM } from '@kineticflux/shared-dto/enums/index';
-import { useVaultStatus, useLockVault } from '@/api/orgVault';
+import { isVaultLocked, useVaultStatus, useLockVault } from '@/api/orgVault';
 import { useAuthStore } from '@/auth/authStore';
 import { useAlertStore } from '@/stores/alertStore';
 import {
@@ -45,7 +45,9 @@ export function VaultSettingsCard({ orgId, initializeBlockedReason }: Props) {
 
   const v = status.data;
   const isActive = v.status === OrgVaultStatusENUM.ACTIVE;
-  const isLocked = isActive && v.cacheState === 'locked';
+  const isLocked = isVaultLocked(v);
+  // By a person. The key can only be changed after it was opened again.
+  const isLockedByPerson = v.status === OrgVaultStatusENUM.LOCKED;
   const isInterrupted = v.pendingKekVersion !== null;
   const isStranded = v.status === OrgVaultStatusENUM.STRANDED;
 
@@ -63,7 +65,7 @@ export function VaultSettingsCard({ orgId, initializeBlockedReason }: Props) {
   if (isStranded) {
     statusLabel = t('status.stranded');
     statusIntent = 'danger';
-  } else if (isInterrupted) {
+  } else if (isInterrupted && !isLockedByPerson) {
     statusLabel = t('status.rotationInterrupted');
     statusIntent = 'danger';
   } else if (isLocked) {
@@ -111,12 +113,12 @@ export function VaultSettingsCard({ orgId, initializeBlockedReason }: Props) {
               {t('card.cta.initialize')}
             </PrimaryButton>
           )}
-          {isLocked && (
+          {(isLocked || (v.newTokenUnconfirmedSince && !isInterrupted)) && (
             <PrimaryButton onClick={() => setActive('verify')}>
               {t('card.cta.verify')}
             </PrimaryButton>
           )}
-          {isInterrupted && (
+          {isInterrupted && !isLockedByPerson && (
             <PrimaryButton onClick={() => setActive('resume')}>
               {t('card.cta.resume')}
             </PrimaryButton>
@@ -146,7 +148,7 @@ export function VaultSettingsCard({ orgId, initializeBlockedReason }: Props) {
         <p id="vault-lock-help" className="text-xs text-zinc-600 dark:text-zinc-400">{t('lock.help')}</p>
       )}
 
-      {canManage && isActive && !isStranded && (
+      {canManage && (isActive || isLockedByPerson) && (
         <details className="text-xs text-zinc-600 dark:text-zinc-400">
           <summary className="cursor-pointer">{t('card.disclosure.lostToken')}</summary>
           <div className="mt-2 space-y-2">

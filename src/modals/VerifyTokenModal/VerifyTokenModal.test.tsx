@@ -36,4 +36,17 @@ describe('VerifyTokenModal', () => {
     expect(onClose).not.toHaveBeenCalled();
     expect(input).not.toBeDisabled();
   });
+
+  it.each([
+    ['a failure of the vault', () => new HttpResponse(null, { status: 503 }), /could not be checked/i],
+    ['no connection', () => HttpResponse.error(), /could not be checked/i],
+    ['too many attempts', () => HttpResponse.json({ code: 'VAULT_VERIFY_LOCKED_OUT', message: 'raw' }, { status: 429 }), /too many attempts/i],
+    ['a vault without its key', () => HttpResponse.json({ code: 'VAULT_STRANDED', message: 'Vault is STRANDED' }, { status: 409 }), /vault is stranded/i],
+  ])('does not call the token wrong after %s', async (_what, answer, says) => {
+    server.use(http.post('/organizations/:orgId/vault/verify-token', () => answer() as never));
+    renderModal('org-A');
+    await userEvent.type(screen.getByLabelText(/organization vault token/i), 'a'.repeat(40) + '{Enter}');
+    expect(await screen.findByText(says)).toBeInTheDocument();
+    expect(screen.queryByText(/that token didn't match/i)).not.toBeInTheDocument();
+  });
 });

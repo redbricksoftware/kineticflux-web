@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useIsCanvasReadOnly } from '@/canvas/CanvasModeContext';
 
 interface Props {
   value: unknown;
@@ -6,6 +7,7 @@ interface Props {
 }
 
 export function DataInput({ value, onChange }: Props) {
+  const readOnly = useIsCanvasReadOnly();
   const initial = value === undefined ? '' : JSON.stringify(value, null, 2);
   const [raw, setRaw] = useState(initial);
   const [error, setError] = useState<string | null>(null);
@@ -28,6 +30,7 @@ export function DataInput({ value, onChange }: Props) {
     <div className="flex flex-col gap-1">
       <textarea
         value={raw}
+        readOnly={readOnly}
         onChange={(e) => { setRaw(e.target.value); setError(null); }}
         onBlur={() => {
           if (raw.trim() === '') { onChange(undefined); setError(null); return; }

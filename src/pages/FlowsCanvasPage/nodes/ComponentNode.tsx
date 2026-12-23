@@ -1,6 +1,6 @@
 import type { NodeProps } from '@xyflow/react';
 import { Handle, Position, useReactFlow, useNodeConnections } from '@xyflow/react';
-import React, { createElement, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { createElement, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router';
 import { Plug, Eye, ArrowRightLeft } from 'lucide-react';
@@ -87,14 +87,14 @@ export const ComponentNode = React.memo(function ComponentNode({
   const { isFailed, neverRuns, clear: clearFailed } = usePublishFailedContext();
   const publishFailed = isFailed(id);
 
-  // Close the output preview whenever the active run clears. RunParamClearer
-  // drops the `run` URL param on terminal, so activeFlowRunId goes falsy while
-  // this node stays mounted (xyflow has no run-keyed remount). Without this,
-  // previewOpen would survive the modal's unmount and a subsequent run
-  // re-setting activeFlowRunId would auto-reopen the modal with no user action.
-  useEffect(() => {
-    if (!activeFlowRunId) setPreviewOpen(false);
-  }, [activeFlowRunId]);
+  // Close the output preview when the run is put away or another one takes its place.
+  // This node stays mounted then (xyflow has no run-keyed remount), so the preview
+  // would show, or open again for, a run that the user did not choose.
+  const [previewedRunId, setPreviewedRunId] = useState(activeFlowRunId);
+  if (previewedRunId !== activeFlowRunId) {
+    setPreviewedRunId(activeFlowRunId);
+    setPreviewOpen(false);
+  }
 
   // ── Incoming-edges map ──────────────────────────────────────────────────────
   // Computed once per graph change in FlowsCanvasPage via IncomingByInputProvider
@@ -207,8 +207,8 @@ export const ComponentNode = React.memo(function ComponentNode({
   const isOutdated = useIsOutdated(id, organizationId, routeFlowId ?? '');
 
   const missingInputs = useMemo(
-    () => (manifest ? computeMissingRequiredInputs(manifest, data as Record<string, unknown>) : []),
-    [manifest, data],
+    () => (manifest ? computeMissingRequiredInputs(manifest, data as Record<string, unknown>, incomingByInput) : []),
+    [manifest, data, incomingByInput],
   );
   const missingCount = missingInputs.length;
   const visibleMissing = missingInputs.slice(0, 5);
@@ -239,7 +239,7 @@ export const ComponentNode = React.memo(function ComponentNode({
   const wirableInputs = manifest.inputs.filter(
     (i) =>
       !('advanced' in i && i.advanced === true) &&
-      isInputActive(i, data as Record<string, unknown>) &&
+      isInputActive(i, data as Record<string, unknown>, manifest.inputs) &&
       effectiveAcceptsForInputDef(i) !== null,
   );
 
@@ -252,9 +252,16 @@ export const ComponentNode = React.memo(function ComponentNode({
           STATUS_BORDER[status],
           status === 'building' ? 'kf-running-pulse' : '',
           selected ? 'ring-2 ring-indigo-200 dark:ring-indigo-800' : '',
-          publishFailed ? 'ring-2 ring-red-500 animate-pulse' : '',
+          publishFailed ? 'ring-2 ring-red-500' : '',
         ].join(' ')}
       >
+        {publishFailed && (
+          <span
+            aria-hidden="true"
+            data-testid="node-publish-failed-pulse"
+            className="pointer-events-none absolute inset-0 z-10 rounded-[4px] ring-2 ring-red-500 ring-inset motion-safe:animate-pulse"
+          />
+        )}
         {isOutdated && (
           <span
             role="img"

@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
+import { act, render, screen, fireEvent } from '@testing-library/react';
 import { InputTypeENUM } from '@kineticflux/shared-dto/enums/index';
 import type { JsonSchemaInputDTO } from '@kineticflux/shared-dto/components/llm-extract/json-schema-input.dto';
+import { CanvasModeProvider } from '@/canvas/CanvasModeContext';
 import { JsonSchemaInput } from './JsonSchemaInput';
 
 const def: JsonSchemaInputDTO = {
@@ -29,6 +30,12 @@ function Harness({ initial, spy }: { initial: object; spy?: (v: object) => void 
       }}
     />
   );
+}
+
+/** On the canvas card the value comes back later than the render of the change (web-907-01). */
+function LateHarness({ initial, spy }: { initial: object; spy?: (v: object) => void }) {
+  const [value, setValue] = useState<object>(initial);
+  return <JsonSchemaInput input={def} value={value} onChange={(v) => { spy?.(v); setTimeout(() => setValue(v), 10); }} />;
 }
 
 function rawTextbox(): HTMLTextAreaElement {
@@ -131,5 +138,118 @@ describe('JsonSchemaInput — Raw tab (WEB-BUG-010)', () => {
 
     rerender(<JsonSchemaInput input={def} value={{ b: 2 }} onChange={vi.fn()} />);
     expect(rawTextbox()).toHaveValue('{\n  "b": 2\n}');
+  });
+});
+
+describe.each([['at once', Harness], ['later', LateHarness]])('JsonSchemaInput — Visual tab, with the value back %s (web-044-01, web-907-01)', (_when, Harness) => {
+  beforeEach(() => void vi.useFakeTimers());
+  afterEach(() => void vi.useRealTimers());
+  const back = () => act(() => void vi.runAllTimers());
+  const names = () => screen.queryAllByPlaceholderText(/name/i) as HTMLInputElement[];
+  const add = () => fireEvent.click(screen.getByRole('button', { name: /add field/i }));
+
+  it('adds fields and commits those that have a name', () => {
+    const spy = vi.fn();
+    render(<Harness initial={{}} spy={spy} />);
+    add();
+    expect(names()).toHaveLength(1);
+    back();
+    expect(names()).toHaveLength(1);
+    fireEvent.change(names()[0]!, { target: { value: 'total' } });
+    add();
+    back();
+    expect(names().map((n) => n.value)).toEqual(['total', '']);
+    expect(spy).toHaveBeenLastCalledWith({ type: 'object', properties: { total: { type: 'string' } } });
+  });
+
+  it('keeps a field whose name is emptied to type another, with its other settings', () => {
+    const spy = vi.fn();
+    render(<Harness initial={{ type: 'object', properties: { a: { type: 'integer' }, b: { type: 'string' } } }} spy={spy} />);
+    fireEvent.change(names()[0]!, { target: { value: '' } });
+    back();
+    expect(names().map((n) => n.value)).toEqual(['', 'b']);
+    fireEvent.change(names()[0]!, { target: { value: 'c' } });
+    expect(spy).toHaveBeenLastCalledWith({ type: 'object', properties: { c: { type: 'integer' }, b: { type: 'string' } } });
+  });
+
+  it('keeps what is typed while an earlier value comes back', () => {
+    render(<Harness initial={{}} />);
+    add();
+    fireEvent.change(names()[0]!, { target: { value: 't' } });
+    act(() => void vi.advanceTimersByTime(5));
+    fireEvent.change(names()[0]!, { target: { value: 'to' } });
+    act(() => void vi.advanceTimersByTime(6)); // 't' is back, 'to' is not
+    expect(names().map((n) => n.value)).toEqual(['to']);
+    back();
+    expect(names().map((n) => n.value)).toEqual(['to']);
+  });
+
+  it('removes a field', () => {
+    const spy = vi.fn();
+    render(<Harness initial={{ type: 'object', properties: { a: { type: 'string' } } }} spy={spy} />);
+    fireEvent.click(screen.getByRole('button', { name: /remove/i }));
+    expect(names()).toHaveLength(0);
+    expect(spy).toHaveBeenLastCalledWith({ type: 'object', properties: {} });
+  });
+
+  it('shows a value that comes from elsewhere', () => {
+    const at = (name: string) => <JsonSchemaInput input={def} value={{ type: 'object', properties: { [name]: { type: 'string' } } }} onChange={vi.fn()} />;
+    const { rerender } = render(at('a'));
+    rerender(at('z'));
+    expect(names().map((n) => n.value)).toEqual(['z']);
+  });
+
+  it('goes back to an earlier value, as an undo does', () => {
+    const at = (value: object) => <JsonSchemaInput input={def} value={value} onChange={vi.fn()} />;
+    const a = { type: 'object', properties: { a: { type: 'string' } } };
+    const ab = { type: 'object', properties: { ab: { type: 'string' } } };
+    const { rerender } = render(at(a));
+    fireEvent.change(names()[0]!, { target: { value: 'ab' } });
+    rerender(at(ab));
+    rerender(at(a));
+    expect(names().map((n) => n.value)).toEqual(['a']);
+  });
+});
+
+describe('JsonSchemaInput — Visual tab, whose own values are not taken for others', () => {
+  const schema = (name: string) => ({ type: 'object', properties: { [name]: { type: 'string' } } });
+  const at = (name: string) => <JsonSchemaInput input={def} value={schema(name)} onChange={vi.fn()} />;
+  const names = () => (screen.getAllByPlaceholderText(/name/i) as HTMLInputElement[]).map((n) => n.value);
+  const type = (value: string) => fireEvent.change(screen.getByPlaceholderText(/name/i), { target: { value } });
+
+  it('shows a value typed earlier when it comes again from elsewhere (web-908-06)', () => {
+    const { rerender } = render(at('a'));
+    type('ab');
+    type('abc');
+    rerender(at('ab'));
+    rerender(at('abc'));
+    expect(names()).toEqual(['abc']);
+    rerender(at('ab'));
+    expect(names()).toEqual(['ab']);
+  });
+
+  it('does so too after another value has overtaken the typed one (web-908-04)', () => {
+    const { rerender } = render(at('a'));
+    type('ab');
+    rerender(at('x'));
+    expect(names()).toEqual(['x']);
+    rerender(at('ab'));
+    expect(names()).toEqual(['ab']);
+  });
+});
+
+describe('JsonSchemaInput on a read-only canvas (web-908-04)', () => {
+  it('can be read in both tabs, and takes no text', () => {
+    render(
+      <CanvasModeProvider value="readOnly">
+        <JsonSchemaInput input={def} value={{ type: 'object', properties: { a: { type: 'string' } } }} onChange={vi.fn()} />
+      </CanvasModeProvider>,
+    );
+    for (const control of [...screen.getAllByRole('textbox'), screen.getByRole('checkbox'), screen.getByRole('combobox'), screen.getByRole('button', { name: /add field/i }), screen.getByRole('button', { name: /remove/i })]) {
+      expect(control).toBeDisabled();
+    }
+    fireEvent.click(screen.getByRole('tab', { name: /raw/i }));
+    expect(rawTextbox()).toHaveAttribute('readonly');
+    expect(rawTextbox().value).toContain('"a"');
   });
 });

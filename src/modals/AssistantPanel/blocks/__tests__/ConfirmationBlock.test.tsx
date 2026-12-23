@@ -38,6 +38,18 @@ describe('ConfirmationBlock', () => {
     expect(screen.getByText(SUMMARY.detail)).toBeInTheDocument();
   });
 
+  it('shows the inputs of a run apart from the sentence, readable, and all of them', () => {
+    const inputs = { orderId: 'A 1', address: { city: 'Bern' } };
+    const show = (detail: string) => render(<ConfirmationBlock callId={CALL_ID} toolName="run_flow" summary={{ title: 'Run flow', detail }} orgId="org-1" flowId="flow-1" />);
+    const { unmount } = show(`Run this flow against production. Inputs: ${JSON.stringify(inputs)}`);
+    expect(screen.getByText('Run this flow against production.')).toBeInTheDocument();
+    expect(screen.getByLabelText('Inputs of the run').textContent).toBe(JSON.stringify(inputs, null, 2));
+    unmount();
+    // Cut off by svc: shown as it came.
+    show('Run this flow against production. Inputs: {"a":"xx… (3000 more characters)');
+    expect(screen.getByLabelText('Inputs of the run').textContent).toBe('{"a":"xx… (3000 more characters)');
+  });
+
   it('renders Confirm and Cancel buttons', () => {
     render(
       <ConfirmationBlock

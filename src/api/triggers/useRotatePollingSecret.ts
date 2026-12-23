@@ -29,12 +29,10 @@ export function useRotatePollingSecret(orgId: string, flowId: string) {
         `/organizations/${encodeURIComponent(orgId)}/flows/${encodeURIComponent(flowId)}/triggers/by-vertex/${encodeURIComponent(vertexId)}/rotate`,
         { target: 'polling' },
       );
-      return res.data;
-    },
-    onSuccess: (data, { vertexId }) => {
-      if (data.pollingSecret && cache) {
-        cache.setPolling(vertexId, data.pollingSecret);
-      }
+      // Not returned, because react-query keeps what is (web-908-02).
+      const { pollingSecret, ...rest } = res.data;
+      if (pollingSecret) cache?.setPolling(vertexId, pollingSecret);
+      return { ...rest, signingSecret: null, pollingSecret: null };
     },
     onError: (err) => {
       if (err.response?.status === 404) {

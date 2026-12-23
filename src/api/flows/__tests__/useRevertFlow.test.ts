@@ -14,6 +14,7 @@ vi.mock('@/api/client', () => ({
   },
 }));
 
+import { flowTriggersQueryKey } from '@/api/triggers';
 import { client } from '@/api/client';
 
 const ORG_ID = 'org-1';
@@ -71,7 +72,7 @@ describe('useRevertFlow', () => {
     expect(returnValue).toEqual(mockRevertPayload);
   });
 
-  it('invalidates flow detail, flows list, and flowVersions on success', async () => {
+  it('invalidates flow detail, flows list, triggers, and flowVersions on success', async () => {
     vi.mocked(client.post).mockResolvedValueOnce({ data: mockRevertPayload });
 
     const { wrapper, qc } = makeWrapper();
@@ -83,7 +84,9 @@ describe('useRevertFlow', () => {
       await result.current.revert(VERSION_ID);
     });
 
-    await waitFor(() => expect(invalidateSpy).toHaveBeenCalledTimes(3));
+    await waitFor(() => expect(invalidateSpy).toHaveBeenCalledTimes(4));
+    // The triggers follow the published version, which the revert moves.
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: flowTriggersQueryKey(ORG_ID, FLOW_ID) });
 
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['flow', ORG_ID, FLOW_ID] });
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['flows', ORG_ID] });

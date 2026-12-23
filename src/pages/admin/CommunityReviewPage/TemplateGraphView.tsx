@@ -1,15 +1,17 @@
-import { useId, useMemo } from 'react';
+import { Component, useId, useMemo, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Background, Controls, Handle, Position, ReactFlow, ReactFlowProvider, type Edge, type Node, type NodeProps } from '@xyflow/react';
 import type { FlowEdge, FlowGraph, FlowNode } from '@kineticflux/shared-dto/runs/flow.entity';
 import type { TemplateScanFinding } from '@kineticflux/shared-dto/templates/templateScanVerdict';
-import { Badge } from '@/components/ui';
+import { Badge, Banner } from '@/components/ui';
 import { useCanvasColorMode } from '@/canvas/useCanvasColorMode';
+import { showHiddenCharacters } from '@/lib/hiddenCharacters';
+import { reportError } from '@/lib/reportError';
 import { cn } from '@/lib/utils';
 
 type Change = 'added' | 'changed' | null;
 
-const componentOf = (node: FlowNode) => (typeof node.data?.componentId === 'string' ? node.data.componentId : node.id);
+const componentOf = (node: FlowNode) => showHiddenCharacters(typeof node.data?.componentId === 'string' ? node.data.componentId : node.id);
 
 /** Of `item` against what the catalog serves now. Both come from jsonb, which orders the keys. */
 function changeOf<T extends { id: string }>(item: T, before: readonly T[] | undefined): Change {
@@ -40,11 +42,29 @@ function ChangeBadge({ change }: { change: Change }) {
 }
 
 function Raw({ value }: { value: unknown }) {
+  const text = useMemo(() => showHiddenCharacters(JSON.stringify(value, null, 2)), [value]);
   return (
     <pre className="mt-1 max-h-96 overflow-auto rounded border border-border bg-muted p-2 text-xs whitespace-pre-wrap break-all">
-      {JSON.stringify(value, null, 2)}
+      {text}
     </pre>
   );
+}
+
+/** React Flow throws on a graph that it cannot place. The list below the picture still shows all of it. */
+class PictureBoundary extends Component<{ children: ReactNode; fallback: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  componentDidCatch(error: Error): void {
+    reportError({ id: 'communityReview.picture', boundary: 'render', error, toast: false });
+  }
+
+  render(): ReactNode {
+    return this.state.failed ? this.props.fallback : this.props.children;
+  }
 }
 
 /**
@@ -76,32 +96,34 @@ export function TemplateGraphView({ title, graph, before, findings = [] }: {
   );
   const removed = before
     ? [
-        ...before.nodes.filter((n) => !graph.nodes.some(({ id }) => id === n.id)).map((n) => `${componentOf(n)} (${n.id})`),
+        ...before.nodes.filter((n) => !graph.nodes.some(({ id }) => id === n.id)).map((n) => `${componentOf(n)} (${showHiddenCharacters(n.id)})`),
         ...before.edges.filter((e) => !graph.edges.some(({ id }) => id === e.id)).map(describeEdge),
       ]
     : [];
 
   return (
-    <section aria-labelledby={headingId} className="flex flex-col gap-3">
+    <section aria-labelledby={headingId} className="flex flex-col gap-3 wrap-anywhere">
       <h2 id={headingId} className="text-base font-semibold">{title}</h2>
-      <div className="h-96 w-full overflow-hidden rounded-md border border-border">
-        <ReactFlowProvider>
-          <ReactFlow
-            forceColorMode={colorMode}
-            nodes={nodes}
-            edges={edges}
-            nodeTypes={nodeTypes}
-            nodesDraggable={false}
-            nodesConnectable={false}
-            elementsSelectable={false}
-            deleteKeyCode={null}
-            fitView
-          >
-            <Background />
-            <Controls showInteractive={false} />
-          </ReactFlow>
-        </ReactFlowProvider>
-      </div>
+      <PictureBoundary fallback={<Banner intent="warning">{t('communityReview.noPicture')}</Banner>}>
+        <div className="h-96 w-full overflow-hidden rounded-md border border-border">
+          <ReactFlowProvider>
+            <ReactFlow
+              forceColorMode={colorMode}
+              nodes={nodes}
+              edges={edges}
+              nodeTypes={nodeTypes}
+              nodesDraggable={false}
+              nodesConnectable={false}
+              elementsSelectable={false}
+              deleteKeyCode={null}
+              fitView
+            >
+              <Background />
+              <Controls showInteractive={false} />
+            </ReactFlow>
+          </ReactFlowProvider>
+        </div>
+      </PictureBoundary>
 
       {removed.length > 0 && (
         <div className="text-sm">
@@ -114,11 +136,11 @@ export function TemplateGraphView({ title, graph, before, findings = [] }: {
       <ul className="flex flex-col gap-3">
         {graph.nodes.map((n) => (
           <li key={n.id} className="text-sm">
-            <span className="font-medium">{componentOf(n)}</span> <span className="font-mono text-xs text-muted-fg">{n.id}</span>{' '}
+            <span className="font-medium">{componentOf(n)}</span> <span className="font-mono text-xs text-muted-fg">{showHiddenCharacters(n.id)}</span>{' '}
             <ChangeBadge change={changeOf(n, before?.nodes)} />
             {findings.filter((f) => f.nodeId === n.id).map((f, i) => (
               <div key={i} className="text-xs text-destructive">
-                <span className="font-mono">{f.code}</span>: {f.detail}
+                <span className="font-mono">{f.code}</span>: {showHiddenCharacters(f.detail)}
               </div>
             ))}
             <Raw value={n} />
@@ -141,5 +163,5 @@ export function TemplateGraphView({ title, graph, before, findings = [] }: {
 
 function describeEdge(e: FlowEdge): string {
   const end = (id: string, handle?: string | null) => (handle ? `${id}.${handle}` : id);
-  return `${end(e.source, e.sourceHandle)} → ${end(e.target, e.targetHandle)}`;
+  return showHiddenCharacters(`${end(e.source, e.sourceHandle)} → ${end(e.target, e.targetHandle)}`);
 }

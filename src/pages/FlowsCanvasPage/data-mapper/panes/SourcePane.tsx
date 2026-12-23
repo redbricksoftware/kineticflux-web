@@ -3,7 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { RefreshCw } from 'lucide-react';
 import { Tabs, TabList, Tab, TabPanels, TabPanel, SecondaryButton, IconButton, CancelButton } from '@/components/ui';
 import type { SchemaConfigDTO } from '@kineticflux/shared-dto/components/data-mapper/schema-config.dto';
-import { SchemaTree } from './SchemaTree';
+import { Pip, SchemaTree } from './SchemaTree';
+import { dynamicPath, isFieldName } from '../dmUtils';
 import { SampleJson } from './SampleJson';
 
 interface Props {
@@ -140,6 +141,16 @@ export function SourcePane({
                 )}
                 <span className="text-sm">{f.name}</span>
                 <span className="text-xs text-zinc-400">: {f.outputType}</span>
+                {f.scope === '$' && isFieldName(f.name) && (
+                  <span className="ml-auto" onClick={(e) => e.stopPropagation()}>
+                    <Pip
+                      side="right"
+                      path={dynamicPath(f.name)}
+                      onKeyboardActivate={onPipKeyboardActivate}
+                      isPickedSource={keyboardPickedPath === dynamicPath(f.name)}
+                    />
+                  </span>
+                )}
               </div>
             ))}
             {onAddDynamicField && (

@@ -129,23 +129,28 @@ describe('vertexResultsRefetchInterval', () => {
 
   it('returns the poll interval when any row is still pendingEventSync', () => {
     expect(
-      vertexResultsRefetchInterval([row({ pendingEventSync: true }), row({ pendingEventSync: false })]),
+      vertexResultsRefetchInterval([row({ pendingEventSync: true }), row({ pendingEventSync: false })], 99),
     ).toBe(3000);
   });
 
   it('returns false when no row is pendingEventSync', () => {
-    expect(vertexResultsRefetchInterval([row({ pendingEventSync: false }), row({})])).toBe(false);
+    expect(vertexResultsRefetchInterval([row({ pendingEventSync: false }), row({})], 1)).toBe(false);
   });
 
-  it('returns false for an empty array', () => {
-    expect(vertexResultsRefetchInterval([])).toBe(false);
+  // web-056-01: svc writes the last rows a moment after the run has ended.
+  it.each([
+    ['no rows', []],
+    ['a step that has not ended', [row({ status: 'BUILDING' as FlowRunVertexResultRow['status'] })]],
+  ])('asks again for a while when a finished run has %s, and then takes that as the answer', (_name, rows) => {
+    expect(vertexResultsRefetchInterval(rows, 1)).toBe(3000);
+    expect(vertexResultsRefetchInterval(rows, 5)).toBe(false);
   });
 
   it('returns false for undefined (not yet loaded)', () => {
-    expect(vertexResultsRefetchInterval(undefined)).toBe(false);
+    expect(vertexResultsRefetchInterval(undefined, 0)).toBe(false);
   });
 
   it('treats a missing pendingEventSync field (pre-field server) as false, not pending', () => {
-    expect(vertexResultsRefetchInterval([row({})])).toBe(false);
+    expect(vertexResultsRefetchInterval([row({})], 1)).toBe(false);
   });
 });

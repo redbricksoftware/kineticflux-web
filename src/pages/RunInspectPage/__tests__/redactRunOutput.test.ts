@@ -341,8 +341,10 @@ describe('secrets marked by what stands around them', () => {
   });
 
   it('stays fast on long text that almost matches', () => {
-    const start = performance.now();
+    const start = process.cpuUsage();
     for (const piece of ['a://b:', 'password', 'Cookie: a', '-----BEGIN PRIVATE KEY-----', 'x-y_z.', 'Authorization: ', '"token":"\\', '\\', '/bot1', 'hooks.slack.com/services/']) redactRunText(piece.repeat(20_000));
-    expect(performance.now() - start).toBeLessThan(3_000);
-  });
+    // Computing time, not elapsed time: a busy machine must not decide (web-910-11).
+    const { user, system } = process.cpuUsage(start);
+    expect((user + system) / 1_000).toBeLessThan(3_000);
+  }, 60_000);
 });

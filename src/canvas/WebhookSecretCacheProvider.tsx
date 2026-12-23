@@ -1,10 +1,24 @@
 import type { ReactNode} from 'react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { forget, waitingFor } from './triggerSecretHandover';
 import {
   cacheCtx,
+  type BulkSetEntry,
   type TriggerCredentials,
   type WebhookSecretCacheApi,
 } from './WebhookSecretCacheContext';
+
+function withEntries(prev: Map<string, TriggerCredentials>, entries: BulkSetEntry[]): Map<string, TriggerCredentials> {
+  const next = new Map(prev);
+  for (const { vertexId, signingSecret, pollingSecret } of entries) {
+    next.set(vertexId, {
+      ...next.get(vertexId),
+      ...(signingSecret !== undefined && { signing: signingSecret }),
+      ...(pollingSecret !== undefined && { polling: pollingSecret }),
+    });
+  }
+  return next;
+}
 
 /**
  * Heap-only Map<vertexId, TriggerCredentials> scoped to the FlowsCanvasPage mount.
@@ -16,8 +30,10 @@ import {
  * instead of a bare string. setSigning / setPolling update each credential
  * independently without touching the other.
  */
-export function WebhookSecretCacheProvider({ children }: { children: ReactNode }) {
-  const [store, setStore] = useState<Map<string, TriggerCredentials>>(() => new Map());
+export function WebhookSecretCacheProvider({ flowId, children }: { flowId?: string; children: ReactNode }) {
+  const [store, setStore] = useState<Map<string, TriggerCredentials>>(() => withEntries(new Map(), waitingFor(flowId)));
+  // Not in the initializer, which React runs twice in development.
+  useEffect(() => forget(flowId), [flowId]);
 
   const api = useMemo<WebhookSecretCacheApi>(() => ({
     get(vertexId) {
@@ -38,17 +54,7 @@ export function WebhookSecretCacheProvider({ children }: { children: ReactNode }
       });
     },
     bulkSet(entries) {
-      setStore((prev) => {
-        const next = new Map(prev);
-        for (const entry of entries ?? []) {
-          const existing = next.get(entry.vertexId) ?? {};
-          const updated: TriggerCredentials = { ...existing };
-          if (entry.signingSecret !== undefined) updated.signing = entry.signingSecret;
-          if (entry.pollingSecret !== undefined) updated.polling = entry.pollingSecret;
-          next.set(entry.vertexId, updated);
-        }
-        return next;
-      });
+      setStore((prev) => withEntries(prev, entries ?? []));
     },
   }), [store]);
 
