@@ -27,6 +27,7 @@ describe('the signing secret of a trigger (web-922-01)', () => {
   function show({ rows, componentId = 'stripe.stripe_events_trigger', readOnly, answer = () => new HttpResponse(null, { status: 204 }) }: { rows: object[]; componentId?: string; readOnly?: boolean; answer?: () => Response }) {
     server.use(
       http.get(TRIGGERS, () => HttpResponse.json(rows)),
+      http.get(`${TRIGGERS}/:triggerId/deliveries`, () => HttpResponse.json({ deliveries: [], nextBefore: null, unverified: [] })),
       http.get('*/organizations/o1/flows/f1', () => HttpResponse.json({ draftVersion: { data: { nodes: [{ id: 'v1' }], edges: [] } } })),
       http.put(`${TRIGGERS}/:triggerId/signing-secret`, async ({ request }) => {
         sent.push({ url: new URL(request.url).pathname, body: await request.json() });

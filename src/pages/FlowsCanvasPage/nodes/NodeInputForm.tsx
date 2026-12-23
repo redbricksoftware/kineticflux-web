@@ -7,6 +7,7 @@ import { parseTemplate } from '@kineticflux/shared-dto/template-expressions/pars
 import { InputTypeENUM } from '@kineticflux/shared-dto/enums/index';
 import { InputRow } from './inputs/InputRow';
 import { renderInput } from './inputs/inputRenderer';
+import { RecentDeliveries } from './RecentDeliveries';
 import { SigningSecretBlock } from './SigningSecretBlock';
 import { useWebhookSecret, useWebhookPollingKey } from '@/canvas/WebhookSecretCacheContext';
 import { RotateApiKeyButton } from '../RotateApiKeyButton';
@@ -188,7 +189,7 @@ export function NodeInputForm({ manifest, data, organizationId, errors, incoming
             <InputRow
               label={input.displayName ?? input.name}
               required={'required' in input ? input.required : false}
-              info={'info' in input ? (input as { info?: string }).info : undefined}
+              info={[(input as { info?: string }).info, providesSigningSecret && input.name === 'eventTypes' && t('input.deliveries.publishFirst')].filter(Boolean).join(' ') || undefined}
               error={errors?.get(input.name)}
               warning={
                 (brokenJson && t('input.brokenJson', { message: brokenJson })) ??
@@ -276,6 +277,8 @@ export function NodeInputForm({ manifest, data, organizationId, errors, incoming
           <SigningSecretBlock key={nodeId} orgId={organizationId} flowId={flowId} vertexId={nodeId} componentId={manifest.componentId} readOnly={readOnly} />
         </div>
       )}
+
+      {providesSigningSecret && nodeId && flowId && <RecentDeliveries key={nodeId} orgId={organizationId} flowId={flowId} vertexId={nodeId} />}
 
       {/* Template picker modal — rendered outside the label tree to avoid nesting issues */}
       {hasPicker && pickerState && nodeId && allNodes && allEdges && manifests && (
