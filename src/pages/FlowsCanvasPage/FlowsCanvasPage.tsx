@@ -725,6 +725,8 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
     return input && (input.type === InputTypeENUM.SECRET || input.type === InputTypeENUM.SECRET_FILE);
   };
 
+  const settingsOf = (vertexId: string) => nodes.find((n) => n.id === vertexId)?.data as Record<string, unknown> | undefined;
+
   const applyConfigPatchToVertex = useCallback(
     (vertexId: string, applied: Record<string, unknown>) => {
       setNodes((nds) =>
@@ -1189,6 +1191,7 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
         flowId={flowId}
         onApplyPatch={applyConfigPatchToVertex}
         isSecretInput={isSecretInput}
+        settingsOf={settingsOf}
       />
       {instanceSections.length > 0 && authPanelOpen && (
         <aside

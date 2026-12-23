@@ -2,6 +2,9 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor, act, cleanup, fireEvent, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
+import userEvent from '@testing-library/user-event';
+import { http, HttpResponse } from 'msw';
+import { server } from '@/mocks/server';
 import { client } from '@/api/client';
 import { axiosResponse } from '@/test/axiosResponse';
 import { forget, keepForCanvas, waitingFor } from '@/canvas/triggerSecretHandover';
@@ -312,7 +315,7 @@ const authState: {
 };
 
 vi.mock('@/auth/authStore', () => ({
-  useAuthStore: <T,>(sel: (s: typeof authState) => T) => sel(authState),
+  useAuthStore: Object.assign(<T,>(sel: (s: typeof authState) => T) => sel(authState), { getState: () => ({ ...authState, accessToken: 'token' }) }),
   // `platformPerms` seeds a null-org entry — the only kind that satisfies a
   // hasPermission(null, …) gate. Org-scoped entries never match one.
   __setPermissions: (perms: string[], platformPerms: string[] = []) => {
@@ -518,6 +521,7 @@ describe('FlowsCanvasPage', () => {
     // A declared reload leaking into the next test would let a version change
     // clobber a dirty canvas there — exactly what these tests check for.
     resetReseedIntents();
+    useComponentAssistStore.getState().close();
   });
 
   // The only place that still has the secrets of a new flow's triggers (svc-056-01, web-907-05).
@@ -543,6 +547,26 @@ describe('FlowsCanvasPage', () => {
     act(() => useComponentAssistStore.setState({ openVertexId: 'n1', proposal: { callId: 'c', patch, rationale: 'r' } }));
     const dialog = await screen.findByRole('dialog', { name: /assist/i });
     expect(dialog.querySelector('pre')).toHaveTextContent('{ "object_key": "exports/report.csv", "signing": "[redacted]", "certificate": "[redacted]" }');
+    act(() => useComponentAssistStore.getState().close());
+  });
+
+  it("sends the step's settings with the question, also those that are not saved yet (web-027-04)", async () => {
+    const bodies: Array<{ vertexId: string; userPrompt: string; settings?: Record<string, unknown> }> = [];
+    server.use(http.post('*/component-assist/stream', async ({ request }) => {
+      bodies.push((await request.json()) as (typeof bodies)[number]);
+      return HttpResponse.json({ code: 'assist_disabled', message: 'x' }, { status: 403 });
+    }));
+    (getFlow as ReturnType<typeof vi.fn>).mockResolvedValue(flowWithNode);
+    setPermissions(['FLOW_EDIT']);
+    render(wrap(<FlowsCanvasPage />));
+    await screen.findByTestId('mock-node-n1');
+    const user = userEvent.setup();
+    act(() => useComponentAssistStore.setState({ openVertexId: 'n1', proposal: { callId: 'c', patch: { object_key: 'exports/new.csv' }, rationale: 'r' } }));
+    await user.click(await screen.findByRole('button', { name: /^apply$/i }));
+    act(() => useComponentAssistStore.setState({ openVertexId: 'n1', proposal: null, error: null, userPrompt: 'shorter' }));
+    await user.click(await screen.findByRole('button', { name: /^ask$/i }));
+    await waitFor(() => expect(bodies).toHaveLength(1));
+    expect(bodies[0]).toMatchObject({ vertexId: 'n1', userPrompt: 'shorter', settings: { object_key: 'exports/new.csv' } });
     act(() => useComponentAssistStore.getState().close());
   });
 

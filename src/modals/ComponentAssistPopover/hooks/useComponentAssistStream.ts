@@ -6,7 +6,7 @@ import { useAuthStore } from '@/auth/authStore';
 /**
  * SSE consumer for the per-component Assist popover.
  *
- * POSTs `{ vertexId, userPrompt }` to
+ * POSTs `{ vertexId, userPrompt, settings }` to
  * `/organizations/:orgId/flows/:flowId/component-assist/stream` and reads
  * server-sent events. The endpoint streams a single proposal flow:
  *
@@ -75,7 +75,8 @@ interface ErrorEventData {
 
 export function useComponentAssistStream(orgId: string, flowId: string) {
   return useCallback(
-    async (vertexId: string, userPrompt: string) => {
+    /** `settings`: those of the step as the canvas has them, saved or not. svc hides the secrets in them from the model. */
+    async (vertexId: string, userPrompt: string, settings?: Record<string, unknown>) => {
       // Abort any in-flight stream (rapid re-ask) before starting a new one,
       // then publish the new controller so close() can find it.
       const store = useComponentAssistStore.getState();
@@ -112,7 +113,7 @@ export function useComponentAssistStream(orgId: string, flowId: string) {
         await fetchEventSource(url, {
           method: 'POST',
           headers,
-          body: JSON.stringify({ vertexId, userPrompt }),
+          body: JSON.stringify({ vertexId, userPrompt, settings }),
           openWhenHidden: true,
           signal: controller.signal,
           fetch: authedFetch,

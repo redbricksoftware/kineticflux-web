@@ -63,6 +63,7 @@ describe('ComponentAssistPopover', () => {
         orgId="org-1"
         flowId="flow-1"
         onApplyPatch={onApplyPatchMock}
+        settingsOf={(vertexId) => ({ of: vertexId })}
       />,
     );
 
@@ -75,7 +76,7 @@ describe('ComponentAssistPopover', () => {
     await userEvent.click(screen.getByRole('button', { name: /^ask$/i }));
 
     expect(streamMock).toHaveBeenCalledTimes(1);
-    expect(streamMock).toHaveBeenCalledWith('v-1', 'fill out method as POST');
+    expect(streamMock).toHaveBeenCalledWith('v-1', 'fill out method as POST', { of: 'v-1' });
   });
 
   it('shows the proposal when streaming completes (proposal is set on the store)', () => {

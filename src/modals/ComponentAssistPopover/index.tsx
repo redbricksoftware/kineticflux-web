@@ -38,11 +38,14 @@ export function ComponentAssistPopover({
   flowId,
   onApplyPatch,
   isSecretInput,
+  settingsOf,
 }: {
   orgId: string;
   flowId: string;
   onApplyPatch: (vertexId: string, applied: Record<string, unknown>) => void;
   isSecretInput?: (vertexId: string, name: string) => boolean | undefined;
+  /** What the canvas has for the step, saved or not. */
+  settingsOf?: (vertexId: string) => Record<string, unknown> | undefined;
 }) {
   const { t } = useTranslation('assist');
   const openVertexId = useComponentAssistStore((s) => s.openVertexId);
@@ -117,7 +120,7 @@ export function ComponentAssistPopover({
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (!userPrompt.trim()) return;
-    await stream(openVertexId, userPrompt);
+    await stream(openVertexId, userPrompt, settingsOf?.(openVertexId));
   };
 
   return (
