@@ -33,6 +33,7 @@ vi.mock('@/auth/authStore', () => ({
   },
 }));
 
+import { fetchEventSource } from '@microsoft/fetch-event-source';
 import { useAuthenticatedSSE } from './useAuthenticatedSSE';
 import { FatalError } from './authenticatedFetchEventSource';
 
@@ -140,6 +141,19 @@ describe('useAuthenticatedSSE', () => {
         headers: { get: () => null },
       })
     ).rejects.toThrow(FatalError);
+  });
+
+  it('says that it has given up after a 403, and does not go on connecting (web-923-04)', async () => {
+    // As the library does it: what `onerror` throws ends the stream.
+    vi.mocked(fetchEventSource).mockImplementationOnce(async (_url, init) => {
+      try {
+        await init.onopen!({ ok: false, status: 403, headers: new Headers() } as Response);
+      } catch (err) {
+        init.onerror!(err);
+      }
+    });
+    const { result } = renderHook(() => useAuthenticatedSSE({ url: '/platform/event-log/stream', onEvent: () => {} }));
+    await waitFor(() => expect(result.current.status).toBe('error'));
   });
 
   it('does not call onEvent after unmount (cleanup aborts connection)', async () => {

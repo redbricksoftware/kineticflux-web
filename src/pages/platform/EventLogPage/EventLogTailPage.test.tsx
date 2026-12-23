@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, act } from '@testing-library/react';
+import type { StreamStatus } from '@/api/platform/useEventLogStream';
 import { setupI18nForTests } from '@/i18n/testUtils';
 
 setupI18nForTests();
@@ -8,7 +9,7 @@ const mockEntries: Array<{ kind: 'log' | 'gap'; row?: { id: string; occurredAt: 
 
 const useEventLogStreamMock = vi.fn((_filters: Record<string, string | undefined>) => ({
   entries: mockEntries,
-  status: 'streaming' as const,
+  status: 'streaming' as StreamStatus,
 }));
 
 vi.mock('../../../api/platform/useEventLogStream', () => ({
@@ -21,6 +22,12 @@ describe('EventLogTailPage stable keys (W10)', () => {
   it('renders without errors when entries are empty', () => {
     render(<EventLogTailPage />);
     expect(screen.getByText('Live event tail')).toBeInTheDocument();
+  });
+
+  it('says that the tail has stopped (web-923-04)', () => {
+    useEventLogStreamMock.mockReturnValueOnce({ entries: [], status: 'error' });
+    render(<EventLogTailPage />);
+    expect(screen.getByRole('status')).toHaveTextContent(/^Stopped: the server refused/);
   });
 
   it('renders log entries with stable row id keys (no index)', () => {

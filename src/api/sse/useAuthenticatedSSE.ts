@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { authenticatedFetchEventSource, FatalError } from './authenticatedFetchEventSource';
+import { authenticatedFetchEventSource } from './authenticatedFetchEventSource';
 
 // Authenticated SSE hook built on the shared refresh-aware wrapper. The wrapper
 // owns the conventions:
@@ -69,12 +69,8 @@ export function useAuthenticatedSSE({
             if (!ev.event && !ev.data) return;
             onEventRef.current(ev.event || 'message', ev.data);
           },
-          onerror(err) {
+          onerror() {
             if (cancelled) return;
-            if (err instanceof FatalError) {
-              setStatus('error');
-              throw err;
-            }
             setStatus('reconnecting');
             // Returning undefined lets authenticatedFetchEventSource apply its
             // own real capped exponential backoff (computeBackoffMs) — NOT the
@@ -89,7 +85,8 @@ export function useAuthenticatedSSE({
           },
         });
       } catch {
-        // FatalError already flipped status; nothing further to do.
+        // It has given up. The wrapper keeps a FatalError from `onerror` above, so it is seen only here.
+        if (!cancelled) setStatus('error');
       }
     })();
 

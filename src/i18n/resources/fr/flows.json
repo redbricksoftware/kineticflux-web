@@ -116,6 +116,7 @@
   "saveAsTemplate.community.errorUpdateInReview": "Ce modèle ne peut pas être mis à jour pour le moment — une mise à jour est déjà en cours de révision. Réessayez une fois qu'elle sera terminée.",
   "saveAsTemplate.community.errorUpdateNotFound": "Ce modèle communautaire n'existe plus. Publiez-le à nouveau pour en créer un nouveau.",
   "saveAsTemplate.noPermission": "Vous n'avez pas l'autorisation de créer des modèles. Contactez votre administrateur.",
+  "saveAsTemplate.noOrganization": "Un modèle est créé à partir d'un flux d'une organisation, et aucune organisation n'est sélectionnée ici. Ouvrez le flux depuis son organisation.",
   "saveAsTemplate.categoriesLabel": "Catégories",
   "saveAsTemplate.iconLabel": "Icône",
   "saveAsTemplate.colorLabel": "Couleur",

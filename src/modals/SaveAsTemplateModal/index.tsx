@@ -679,7 +679,8 @@ export interface SaveAsTemplateModalProps {
 
 export function SaveAsTemplateModal({ open, onClose, flow }: SaveAsTemplateModalProps) {
   const { t } = useTranslation('flows');
-  const activeOrgId = useActiveOrgId() ?? '';
+  const activeOrgId = useActiveOrgId();
+  const orgId = flow.organizationId || activeOrgId;
   return (
     <FormDialog
       open={open}
@@ -689,9 +690,11 @@ export function SaveAsTemplateModal({ open, onClose, flow }: SaveAsTemplateModal
       footer={null}
       size="xl"
     >
-      {open ? (
+      {/* Staff who are in no organization: there is no flow to make it from, and nothing would ever load. */}
+      {open && !orgId ? <Banner intent="info">{t('saveAsTemplate.noOrganization')}</Banner> : null}
+      {open && orgId ? (
         // The form ticks the fields with a suspected secret when it mounts, so it needs the components by then.
-        <ManifestsGate orgId={flow.organizationId || activeOrgId}>
+        <ManifestsGate orgId={orgId}>
           <SaveAsTemplateForm
             key="open"
             flow={flow}

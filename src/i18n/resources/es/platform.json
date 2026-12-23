@@ -169,7 +169,7 @@
     "tailConnecting": "Conectando…",
     "tailReconnecting": "Reconectando…",
     "tailStreaming": "En directo",
-    "tailError": "Error",
+    "tailError": "Detenido: el servidor rechazó la conexión. Recarga la página para volver a intentarlo.",
     "tailFilterRedactionStatus": "redacted, unredacted_safe, dropped",
     "openTail": "Abrir vista en tiempo real"
   },

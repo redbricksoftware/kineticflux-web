@@ -169,7 +169,7 @@
     "tailConnecting": "Connecting…",
     "tailReconnecting": "Reconnecting…",
     "tailStreaming": "Streaming",
-    "tailError": "Error",
+    "tailError": "Stopped: the server refused the connection. Reload the page to try again.",
     "tailFilterRedactionStatus": "redacted, unredacted_safe, dropped",
     "openTail": "Open live tail"
   },

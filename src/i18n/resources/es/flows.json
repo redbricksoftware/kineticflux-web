@@ -116,6 +116,7 @@
   "saveAsTemplate.community.errorUpdateInReview": "Esta plantilla no se puede actualizar ahora mismo: ya hay una actualización en revisión. Inténtalo de nuevo cuando termine.",
   "saveAsTemplate.community.errorUpdateNotFound": "Esa plantilla de la comunidad ya no existe. Publícala de nuevo para crear una nueva.",
   "saveAsTemplate.noPermission": "No tienes permiso para crear plantillas. Contacta a tu administrador.",
+  "saveAsTemplate.noOrganization": "Una plantilla se crea a partir de un flujo de una organización, y aquí no hay ninguna organización seleccionada. Abre el flujo desde su organización.",
   "saveAsTemplate.categoriesLabel": "Categorías",
   "saveAsTemplate.iconLabel": "Ícono",
   "saveAsTemplate.colorLabel": "Color",

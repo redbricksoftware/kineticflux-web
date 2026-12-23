@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 
 vi.mock('@/api/credits/useCreditBalance', () => ({ useCreditBalance: vi.fn() }));
 vi.mock('@/api/credits/useCreditPolicy', () => ({ useCreditPolicy: vi.fn() }));
@@ -188,6 +188,13 @@ describe('CreditMeter', () => {
     render(<CreditMeter orgId="org-1" />);
     expect(screen.getByText(/not configured/i)).toBeInTheDocument();
     expect(screen.queryByText(/% used/)).not.toBeInTheDocument();
+  });
+
+  it('says that the reload failed when credit tracking is not configured (web-923-05)', () => {
+    (useCreditBalance as ReturnType<typeof vi.fn>).mockReturnValue({ data: { configured: false }, isLoading: false, isError: true, refetch: vi.fn() });
+    render(<CreditMeter orgId="org-1" />);
+    expect(screen.getByText(/not configured/i)).toBeInTheDocument();
+    expect(within(screen.getByRole('alert')).getByRole('button')).toBeInTheDocument();
   });
 
   it('renders a loading state', () => {

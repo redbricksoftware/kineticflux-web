@@ -169,7 +169,7 @@
     "tailConnecting": "Connexion…",
     "tailReconnecting": "Reconnexion…",
     "tailStreaming": "En direct",
-    "tailError": "Erreur",
+    "tailError": "Arrêté : le serveur a refusé la connexion. Rechargez la page pour réessayer.",
     "tailFilterRedactionStatus": "redacted, unredacted_safe, dropped",
     "openTail": "Ouvrir le flux en direct"
   },

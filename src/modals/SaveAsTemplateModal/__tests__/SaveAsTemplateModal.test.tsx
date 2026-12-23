@@ -1189,6 +1189,19 @@ describe('SaveAsTemplateModal', () => {
 });
 
 describe('SaveAsTemplateModal before the components are loaded', () => {
+  it('says that an organization is needed, instead of loading for ever (web-923-03)', () => {
+    authState.userPermissions = [{ organizationId: null, permissions: [PermissionENUM.TEMPLATE_CREATE_PLATFORM] }];
+    loaded.value = false;
+    render(
+      <QueryClientProvider client={makeQC()}>
+        <MemoryRouter initialEntries={['/flows/new']}><SaveAsTemplateModal open onClose={vi.fn()} flow={{ organizationId: '' }} /></MemoryRouter>
+      </QueryClientProvider>,
+    );
+    expect(screen.getByText(/made from a flow of an organization/)).toBeInTheDocument();
+    expect(screen.queryByText(/Loading/)).not.toBeInTheDocument();
+    loaded.value = true;
+  });
+
   it('shows no form, and then shows the suspected secrets as always blanked (web-030-06)', () => {
     authState.userPermissions = [];
     loaded.value = false;

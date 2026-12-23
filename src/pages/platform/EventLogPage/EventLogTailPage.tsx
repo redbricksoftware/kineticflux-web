@@ -48,7 +48,7 @@ export function EventLogTailPage() {
       <PageHeader
         title={t('eventLog.tailTitle')}
         actions={
-          <span className="text-sm text-zinc-500">{t(statusKey(status))}</span>
+          <span role="status" className={status === 'error' ? 'text-sm text-destructive' : 'text-sm text-zinc-500'}>{t(statusKey(status))}</span>
         }
       />
 

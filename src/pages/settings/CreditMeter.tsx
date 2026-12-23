@@ -104,6 +104,7 @@ export function CreditMeter({ orgId }: CreditMeterProps) {
   if (!data || !data.configured) {
     return (
       <Section title={t('credits.meter.title')}>
+        <RefreshFailed query={query} />
         <Text>{t('credits.meter.notConfigured')}</Text>
       </Section>
     );
