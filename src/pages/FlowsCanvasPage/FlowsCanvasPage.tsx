@@ -230,7 +230,7 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
     // setActiveFlow's flow-change reset would wipe those under StrictMode before
     // the Composer mounts and drains them).
     openAssistPanel('panel');
-    setPendingSeedPrompt(seedPrompt);
+    setPendingSeedPrompt({ flowId, text: seedPrompt });
     // Clear the router state so a refresh does not re-trigger
     window.history.replaceState({ ...window.history.state, usr: {} }, '');
   // Run only on mount (empty dep array is intentional — we read location.state once)
@@ -841,10 +841,13 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
     [rfInstance, setNodes],
   );
 
-  // Resolve canvas graph data for SaveAsTemplateModal (pre-versioning compatibility)
+  // svc makes a template of the published version if there is one, so the modal has to show
+  // the fields of that one (web-029-01).
+  const templateLacksDraft = !!flow?.publishedVersionId && !!flow.draftVersionId && flow.publishedVersionId !== flow.draftVersionId;
   const flowGraphForTemplate = useMemo(() => {
     if (!flow) return undefined;
-    const graph = resolveFlowGraph(flow as { draftVersion?: unknown; publishedVersion?: unknown });
+    const { draftVersion, publishedVersion } = flow as FlowVersionSource;
+    const graph = resolveFlowGraph(flow.publishedVersionId ? { publishedVersion } : { draftVersion });
     if (!graph) return undefined;
     return { nodes: graph.nodes, edges: graph.edges };
   }, [flow]);
@@ -1078,6 +1081,7 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
                 description: (flow as { description?: string | null })?.description ?? null,
                 organizationId: (flow as { organizationId?: string })?.organizationId ?? organizationId,
                 data: flowGraphForTemplate,
+                hasUnpublishedChanges: templateLacksDraft,
               }}
             />
           )}

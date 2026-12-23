@@ -14,6 +14,7 @@ import {
   Textarea,
   Field,
   Label,
+  Text,
   ConfirmDialog,
 } from '@/components/ui';
 import { useAuthStore } from '@/auth/authStore';
@@ -91,7 +92,10 @@ export interface SaveAsTemplateFormProps {
     flowId?: string;
     description?: string | null;
     organizationId?: string;
+    /** The graph that svc stores: of the published version, or of the draft if there is none. */
     data?: { nodes?: unknown[]; edges?: unknown[] };
+    /** The draft is another version than the one in `data`. */
+    hasUnpublishedChanges?: boolean;
   };
   /** Optional Cancel handler — when omitted, the Cancel button is hidden. */
   onCancel?: () => void;
@@ -364,6 +368,9 @@ export function SaveAsTemplateForm({ flow, onCancel, onSaved }: SaveAsTemplateFo
           sourceFlowId: dto.sourceFlowId,
           name: dto.name,
           description: dto.description,
+          // svc replaces the whole template, and this form does not show these two (web-029-02).
+          aiSummary: conflict.aiSummary ?? undefined,
+          aiUsageNotes: conflict.aiUsageNotes ?? undefined,
           icon: dto.icon,
           gradient: dto.gradient,
           blankedFields: dto.blankedFields,
@@ -586,6 +593,8 @@ export function SaveAsTemplateForm({ flow, onCancel, onSaved }: SaveAsTemplateFo
           <p className="text-sm font-medium">{t('saveAsTemplate.colorLabel')}</p>
           <GradientPickerField value={gradient} onChange={setGradient} />
         </div>
+
+        {flow.hasUnpublishedChanges && <Text className="text-xs">{t('saveAsTemplate.publishedOnly')}</Text>}
 
         {/* Expanded strip panel — shows when any fields have values */}
         {rows.length > 0 && (

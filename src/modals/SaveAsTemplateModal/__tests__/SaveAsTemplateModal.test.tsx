@@ -74,6 +74,8 @@ type TemplateListFixture = {
   lockVersion: number;
   organizationId: string | null;
   createdBy: string | null;
+  aiSummary?: string | null;
+  aiUsageNotes?: string | null;
 };
 const mockTemplatesList: TemplateListFixture[] = [];
 
@@ -260,6 +262,11 @@ function renderModal(
 // ── Tests ─────────────────────────────────────────────────────────────────────
 
 describe('SaveAsTemplateModal', () => {
+  it.each([true, false])('says whether the draft has changes that are not stored: %s (web-029-01)', (hasUnpublishedChanges) => {
+    renderModal({ flow: { flowId: 'flow-1', organizationId: 'org-1', data: { nodes: [], edges: [] }, hasUnpublishedChanges } });
+    expect(screen.queryAllByText(/made from the published version/)).toHaveLength(hasUnpublishedChanges ? 1 : 0);
+  });
+
   beforeEach(() => {
     vi.clearAllMocks();
     authState.user = { userId: CURRENT_USER_ID };
@@ -486,6 +493,8 @@ describe('SaveAsTemplateModal', () => {
       lockVersion: 7,
       organizationId: 'org-1',
       createdBy: CURRENT_USER_ID,
+      aiSummary: 'Syncs orders',
+      aiUsageNotes: null,
     };
     mockTemplatesList.push(conflict);
 
@@ -515,9 +524,12 @@ describe('SaveAsTemplateModal', () => {
     expect(mockUpdateMutate).toHaveBeenCalledTimes(1);
     const updateArg = mockUpdateMutate.mock.calls[0]![0] as {
       templateId: string;
-      body: { lockVersion: number };
+      body: { lockVersion: number; aiSummary?: string; aiUsageNotes?: string };
     };
     expect(updateArg.templateId).toBe('t-conflict');
+    // svc clears both when they are left out (web-029-02).
+    expect(updateArg.body.aiSummary).toBe('Syncs orders');
+    expect(updateArg.body.aiUsageNotes).toBeUndefined();
     // Must forward the REAL optimistic-lock version from the conflicting row,
     // not the hardcoded 0 that never matches TypeORM's @VersionColumn (>=1) and
     // always produced a 409 TEMPLATE_STALE.

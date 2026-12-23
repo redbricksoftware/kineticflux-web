@@ -149,6 +149,7 @@
   "saveAsTemplate.stripPanel.sampleDataField": "Sample output data",
   "saveAsTemplate.stripPanel.capturedSamplesRemoved": "{{removed}} sample(s) captured from a real run will be removed; {{kept}} hand-written kept",
   "saveAsTemplate.stripPanel.counts": "{{locked}} locked-blank · {{kept}} kept · {{blanked}} blanked",
+  "saveAsTemplate.publishedOnly": "The template is made from the published version. Changes that are not published yet are not in it.",
   "canvas.flowPreview.unknownComponent": "Unknown component",
   "canvas.flowPreview.outputAvailable": "Output available",
   "canvas.flowPreview.statusHandledError": "handled error",

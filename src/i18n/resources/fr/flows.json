@@ -143,6 +143,7 @@
   "saveAsTemplate.stripPanel.sampleDataField": "Données de sortie d’exemple",
   "saveAsTemplate.stripPanel.capturedSamplesRemoved": "{{removed}} échantillon(s) capturé(s) lors d’une exécution réelle seront supprimés ; {{kept}} rédigé(s) à la main conservé(s)",
   "saveAsTemplate.stripPanel.counts": "{{locked}} verrouillé-vide · {{kept}} conservé · {{blanked}} vidé",
+  "saveAsTemplate.publishedOnly": "Le modèle est créé à partir de la version publiée. Les modifications qui ne sont pas encore publiées n’y figurent pas.",
   "canvas.flowPreview.unknownComponent": "Composant inconnu",
   "canvas.flowPreview.outputAvailable": "Sortie disponible",
   "canvas.flowPreview.statusHandledError": "erreur gérée",

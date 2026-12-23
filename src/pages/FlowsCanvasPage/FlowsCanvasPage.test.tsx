@@ -160,9 +160,10 @@ vi.mock('./Palette/Palette', () => ({
 // modal renders nothing while closed, so a null-rendering recorder is
 // behavior-neutral for every other test in this file.
 // ------------------------------------------------------------------
-let lastSaveAsTemplateFlow: { flowId?: string; description?: string | null; organizationId?: string } | null = null;
+interface TemplateFlow { flowId?: string; description?: string | null; organizationId?: string; data?: { nodes?: unknown[] }; hasUnpublishedChanges?: boolean }
+let lastSaveAsTemplateFlow: TemplateFlow | null = null;
 vi.mock('@/modals/SaveAsTemplateModal', () => ({
-  SaveAsTemplateModal: (props: { flow: { flowId?: string; description?: string | null; organizationId?: string } }) => {
+  SaveAsTemplateModal: (props: { flow: TemplateFlow }) => {
     lastSaveAsTemplateFlow = props.flow;
     return null;
   },
@@ -564,6 +565,17 @@ describe('FlowsCanvasPage', () => {
     setPermissions(['FLOW_EDIT']);
     render(wrap(<FlowsCanvasPage />));
     await waitFor(() => expect(screen.getByTestId('save-button')).toBeInTheDocument());
+  });
+
+  it('hands SaveAsTemplateModal the graph that svc stores: the published one, if there is one (web-029-01)', async () => {
+    setPermissions(['FLOW_EDIT'], ['TEMPLATE_CREATE_PLATFORM']);
+    const version = (flowVersionId: string) => ({ flowVersionId, versionNumber: 1, data: { nodes: [{ id: flowVersionId, position: { x: 0, y: 0 }, data: {} }], edges: [] } });
+    (getFlow as ReturnType<typeof vi.fn>).mockResolvedValue({
+      ...emptyFlow, draftVersionId: 'draft', draftVersion: version('draft'), publishedVersionId: 'published', publishedVersion: version('published'),
+    });
+    render(wrap(<FlowsCanvasPage />));
+    await waitFor(() => expect(lastSaveAsTemplateFlow?.data?.nodes).toMatchObject([{ id: 'published' }]));
+    expect(lastSaveAsTemplateFlow?.hasUnpublishedChanges).toBe(true);
   });
 
   it("hands SaveAsTemplateModal the flow's description so its prefill can fire", async () => {
