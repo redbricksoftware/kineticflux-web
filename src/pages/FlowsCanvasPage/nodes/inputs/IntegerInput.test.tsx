@@ -3,13 +3,14 @@ import { useState } from 'react';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { canBeSaved } from '@/canvas/stepsAreSaved';
+import { InputRow } from './InputRow';
 import { IntegerInput } from './IntegerInput';
 
-const field = () => screen.getByRole<HTMLInputElement>('textbox');
+const field = () => screen.getByRole<HTMLInputElement>('spinbutton');
 
-function Step({ stored, onChange }: { stored?: unknown; onChange: (v?: number) => void }) {
+function Step({ stored, placeholder, onChange }: { stored?: unknown; placeholder?: string; onChange: (v?: number) => void }) {
   const [value, setValue] = useState(stored);
-  return <IntegerInput value={value} onChange={(v) => { onChange(v); setValue(v); }} />;
+  return <IntegerInput value={value} placeholder={placeholder} onChange={(v) => { onChange(v); setValue(v); }} />;
 }
 
 /** Typed key by key over what is stored; what is stored then, and whether it can be saved. */
@@ -37,5 +38,21 @@ describe('IntegerInput', () => {
     expect(canBeSaved([container])).toBe(true);
     await userEvent.type(field(), 'x');
     expect(canBeSaved([container])).toBe(false);
+  });
+
+  it('has the name of its row, and says what is wrong as its description (web-931-03)', async () => {
+    render(<InputRow label="Limit" required><Step stored={7} onChange={() => {}} /></InputRow>);
+    expect(field()).toHaveAccessibleName('Limit');
+    await userEvent.type(field(), '-');
+    await userEvent.tab();
+    expect(field()).toHaveAccessibleDescription('Enter a whole number.');
+  });
+
+  it.each([[7, '{ArrowUp}', 8], [0, '{ArrowDown}{ArrowDown}', -2], [undefined, '{ArrowUp}', 31], ['abc', '{ArrowUp}', undefined]])('from %j, %s stores %j', async (stored, keys, expected) => {
+    const onChange = vi.fn();
+    render(<Step stored={stored} placeholder="30" onChange={onChange} />);
+    await userEvent.type(field(), keys);
+    expect(onChange.mock.lastCall?.[0]).toBe(expected);
+    if (expected !== undefined) expect(field()).toHaveValue(String(expected));
   });
 });

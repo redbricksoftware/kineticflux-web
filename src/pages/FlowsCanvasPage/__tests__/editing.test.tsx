@@ -164,6 +164,15 @@ describe('a field that does not say a value (web-924-05)', () => {
     expect(save.mutateAsync.mock.calls[0]![0]).toMatchObject({ data: { nodes: [{ data: { limit: -5 } }] } });
   });
 
+  it('keeps the number from before when another step is chosen over half a number (web-931-01)', async () => {
+    await open({ nodes: [node('n1', { componentId: 'x.step', limit: 7 }, { selected: true }), node('n2', { componentId: 'x.step' })], edges: [] });
+    await userEvent.clear(fieldOf('limit'));
+    await userEvent.type(fieldOf('limit'), '4-');
+    act(() => rf.current!.setNodes((all) => all.map((n) => ({ ...n, selected: n.id === 'n2' }))));
+    await waitFor(() => expect(fieldOf('limit')).toHaveValue(''));
+    expect(rf.current!.getNode('n1')!.data).toMatchObject({ limit: 7 });
+  });
+
   it('holds nothing after a save because the page writes the saved value in its own way', async () => {
     await open(withQuery);
     fieldOf('query').focus();

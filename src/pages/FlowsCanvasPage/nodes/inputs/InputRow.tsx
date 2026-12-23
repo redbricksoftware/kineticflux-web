@@ -1,6 +1,7 @@
 import { useId } from 'react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { InputLabelContext } from './inputLabelContext';
 import { ConnectedInputBadge } from './ConnectedInputBadge';
 
 interface Props {
@@ -30,11 +31,12 @@ interface Props {
  */
 export function InputRow({ label, required, info, error, warning, connected, templatePickerButton, decodedPreview, children }: Props) {
   const labelId = useId();
+  const nameId = useId();
   const { t } = useTranslation('canvas');
   return (
     <div role="group" aria-labelledby={labelId} className="flex flex-col gap-1 text-[11px]">
       <span id={labelId} className="flex items-center gap-1 font-medium text-fg">
-        {label}
+        <span id={nameId}>{label}</span>
         {required && <span aria-label={t('input.requiredAria')} className="ml-0.5 text-red-500">*</span>}
         {templatePickerButton}
       </span>
@@ -45,7 +47,7 @@ export function InputRow({ label, required, info, error, warning, connected, tem
           onClick={connected.onClick}
         />
       ) : (
-        children
+        <InputLabelContext value={nameId}>{children}</InputLabelContext>
       )}
       {decodedPreview}
       {info && <span className="text-[10px] text-muted-fg">{info}</span>}
