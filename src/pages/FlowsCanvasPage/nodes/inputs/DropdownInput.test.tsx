@@ -247,8 +247,48 @@ describe('DropdownInput — a saved value that only the server knows (web-043-02
     expect(onChange).not.toHaveBeenCalled();
   });
 
-  it('is replaced when the server answers without it', async () => {
-    const onChange = show('gone', () => HttpResponse.json({ options: [{ value: 'other' }] }));
+  // svc answers with a list of its own when there is no connection or the vendor cannot be reached.
+  it('stays when the server answers without it, so that opening a flow never replaces a model (web-927-01)', async () => {
+    const onChange = show('my-own-model:7b', () => HttpResponse.json({ options: [{ value: 'other' }] }));
+    expect(await screen.findByRole('option', { name: 'other' })).toBeInTheDocument();
+    expect(screen.getByRole('combobox')).toHaveValue('my-own-model:7b');
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('an empty one is still filled', async () => {
+    const onChange = show('', () => HttpResponse.json({ options: [{ value: 'other' }] }));
     await waitFor(() => expect(onChange).toHaveBeenCalledWith('other'));
+  });
+
+  describe('when what the list depends on changes', () => {
+    const at = (onChange: () => void, value: string, provider: string, other = 1) => (
+      <DropdownInput def={{ ...def, loadOptions: { ...def.loadOptions, activeWhen: { provider: 'ollama' } }, optionsByDep: { ...def.optionsByDep, openai: ['gpt'] } }} value={value} onChange={onChange} nodeData={{ provider, other }} orgId="o" componentId="llm" />
+    );
+    const start = (value: string, provider: string) => {
+      server.use(http.post('*/organizations/o/components/llm/inputs/model/options', () => HttpResponse.json({ options: [{ value: 'other' }] })));
+      const onChange = vi.fn();
+      return { onChange, ...render(at(onChange, value, provider), { wrapper }) };
+    };
+
+    it('the value of the provider before is replaced, in both directions', async () => {
+      const there = start('gpt', 'openai');
+      there.rerender(at(there.onChange, 'gpt', 'ollama'));
+      await waitFor(() => expect(there.onChange).toHaveBeenCalledWith('other'));
+      there.unmount();
+
+      const back = start('mine', 'ollama');
+      expect(await screen.findByRole('option', { name: 'other' })).toBeInTheDocument();
+      back.rerender(at(back.onChange, 'mine', 'openai'));
+      await waitFor(() => expect(back.onChange).toHaveBeenCalledWith('gpt'));
+    });
+
+    it('a value that came along with the change stays, as after an undo; and so does one when something else changes', async () => {
+      const { onChange, rerender } = start('gpt', 'openai');
+      rerender(at(onChange, 'mine', 'ollama'));
+      expect(await screen.findByRole('option', { name: 'other' })).toBeInTheDocument();
+      rerender(at(onChange, 'mine', 'ollama', 2));
+      expect(screen.getByRole('combobox')).toHaveValue('mine');
+      expect(onChange).not.toHaveBeenCalled();
+    });
   });
 });
