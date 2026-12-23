@@ -136,6 +136,8 @@
   "saveAsTemplate.errorSave": "Failed to save template",
   "saveAsTemplate.errorOverwrite": "Failed to overwrite template",
   "saveAsTemplate.errorOverwriteStale": "That template changed since you opened this dialog. We've loaded the latest version — press Overwrite again to apply your changes.",
+  "saveAsTemplate.staleNotesChanged": "Its notes for Assist changed too. Overwriting keeps them as they are now.",
+  "saveAsTemplate.errorStaleNotRead": "That template changed since you opened this dialog, and the latest version could not be loaded. Nothing was overwritten. Try again.",
   "saveAsTemplate.missingFlowId": "Flow ID is missing",
   "saveAsTemplate.successSaved": "Template \"{{name}}\" saved",
   "saveAsTemplate.successUpdated": "Template \"{{name}}\" updated",

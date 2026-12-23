@@ -79,6 +79,9 @@ type TemplateListFixture = {
 };
 const mockTemplatesList: TemplateListFixture[] = [];
 
+const mockGetTemplate = vi.fn();
+vi.mock('@/api/templates/useGetTemplate', () => ({ getTemplate: (id: string) => mockGetTemplate(id) }));
+
 vi.mock('@/api/templates/useListTemplates', () => ({
   useListTemplates: () => ({
     data: mockTemplatesList,
@@ -736,7 +739,7 @@ describe('SaveAsTemplateModal', () => {
   // ── TEMPLATE_STALE retry ──────────────────────────────────────────────────
 
   describe('overwrite against a stale lockVersion', () => {
-    function pushOwnedConflict(lockVersion: number) {
+    function pushOwnedConflict(lockVersion: number, notes: { aiSummary?: string; aiUsageNotes?: string } = {}) {
       mockTemplatesList.push({
         templateId: 't-conflict',
         name: 'Existing Template',
@@ -745,8 +748,37 @@ describe('SaveAsTemplateModal', () => {
         lockVersion,
         organizationId: 'org-1',
         createdBy: CURRENT_USER_ID,
+        ...notes,
       });
     }
+
+    const staleError = () =>
+      Object.assign(new Error('Conflict'), { response: { status: 409, data: { code: 'TEMPLATE_STALE', currentLockVersion: 6, yourLockVersion: 2, latestUpdatedAt: '2026-02-02T00:00:00.000Z', lastUpdatedByUserId: TEAMMATE_USER_ID } } });
+    const pressOverwrite = () => act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Overwrite' })); });
+
+    it("keeps a colleague's notes on the second press, and says that they changed (web-924-04)", async () => {
+      pushOwnedConflict(2, { aiSummary: 'old summary', aiUsageNotes: 'old notes' });
+      await openOverwriteDialog();
+      mockUpdateMutate.mockRejectedValueOnce(staleError());
+      mockGetTemplate.mockResolvedValueOnce({ ...mockTemplatesList[0], lockVersion: 7, aiSummary: 'old summary', aiUsageNotes: 'their notes' });
+      await pressOverwrite();
+      expect(mockGetTemplate).toHaveBeenCalledWith('t-conflict');
+      expect(mockPush).toHaveBeenLastCalledWith(expect.objectContaining({ title: expect.stringMatching(/changed since you opened/i), description: expect.stringMatching(/notes for Assist changed/) }));
+      await pressOverwrite();
+      // What was read, not what the refusal said: the notes belong to that version.
+      expect(mockUpdateMutate.mock.calls[1]![0].body).toMatchObject({ lockVersion: 7, aiSummary: 'old summary', aiUsageNotes: 'their notes' });
+    });
+
+    it('does not overwrite when the changed template cannot be read (web-924-04)', async () => {
+      pushOwnedConflict(2, { aiUsageNotes: 'old notes' });
+      await openOverwriteDialog();
+      mockUpdateMutate.mockRejectedValueOnce(staleError());
+      mockGetTemplate.mockRejectedValueOnce(new Error('Boom'));
+      await pressOverwrite();
+      expect(mockPush).toHaveBeenLastCalledWith(expect.objectContaining({ variant: 'error', title: expect.stringMatching(/could not be loaded/) }));
+      await pressOverwrite();
+      expect(mockUpdateMutate.mock.calls[1]![0].body.lockVersion).toBe(2);
+    });
 
     async function openOverwriteDialog() {
       mockCreateMutate.mockRejectedValueOnce(conflictError());
@@ -764,8 +796,8 @@ describe('SaveAsTemplateModal', () => {
       pushOwnedConflict(2);
       await openOverwriteDialog();
 
-      // First attempt loses the optimistic-lock race; svc replies with the
-      // row's CURRENT version.
+      // First attempt loses the optimistic-lock race; the template is read again.
+      mockGetTemplate.mockResolvedValueOnce({ ...mockTemplatesList[0], lockVersion: 6 });
       mockUpdateMutate.mockRejectedValueOnce(
         Object.assign(new Error('Conflict'), {
           response: {

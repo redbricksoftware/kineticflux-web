@@ -22,6 +22,7 @@ import { useAlertStore } from '@/stores/alertStore';
 import { useConsentGate } from '@/hooks/useConsentGate';
 import { ConsentModal } from '@/modals/ConsentModal/ConsentModal';
 import { useCreateTemplate } from '@/api/templates/useCreateTemplate';
+import { getTemplate } from '@/api/templates/useGetTemplate';
 import { useUpdateTemplate } from '@/api/templates/useUpdateTemplate';
 import { useListTemplates } from '@/api/templates/useListTemplates';
 import { useListCategories } from '@/api/categories/useListCategories';
@@ -69,20 +70,13 @@ function findConflictInBucket(
   );
 }
 
-/**
- * svc rejects a lost optimistic-lock race with
- * `{ code: 'TEMPLATE_STALE', currentLockVersion, latestUpdatedAt, … }`.
- * Retrying with the version the dialog opened on can never succeed, so the
- * fresh version has to be adopted before the next attempt.
- */
-function readStaleConflict(err: unknown): { currentLockVersion: number; latestUpdatedAt?: string } | null {
-  const res = (err as {
-    response?: { status?: number; data?: { code?: string; currentLockVersion?: number; latestUpdatedAt?: string } };
-  })?.response;
-  if (res?.status !== 409) return null;
-  const data = res.data;
-  if (data?.code !== 'TEMPLATE_STALE' || typeof data.currentLockVersion !== 'number') return null;
-  return { currentLockVersion: data.currentLockVersion, latestUpdatedAt: data.latestUpdatedAt };
+/** The notes for Assist. An overwrite has to send them, because svc replaces the whole template. */
+const NOTES = ['aiSummary', 'aiUsageNotes'] as const;
+
+/** Somebody else saved the template since it was read. Sending the same version again can never succeed. */
+function isStaleConflict(err: unknown): boolean {
+  const res = (err as { response?: { status?: number; data?: { code?: string } } })?.response;
+  return res?.status === 409 && res.data?.code === 'TEMPLATE_STALE';
 }
 
 // ── Form (chrome-less, used by the SaveAsTemplateModal wrapper) ──────────────
@@ -384,21 +378,23 @@ export function SaveAsTemplateForm({ flow, onCancel, onSaved }: SaveAsTemplateFo
       onSaved?.();
     } catch (err: unknown) {
       // A TEMPLATE_STALE 409 means someone else saved between this dialog
-      // opening and Overwrite being pressed. Adopt the version (and timestamp)
-      // svc reports and leave the dialog open — re-submitting the stale version
-      // could only ever produce the same 409 again.
-      const stale = readStaleConflict(err);
-      if (stale) {
-        setConflict((prev) =>
-          prev
-            ? {
-                ...prev,
-                lockVersion: stale.currentLockVersion,
-                updatedAt: stale.latestUpdatedAt ? new Date(stale.latestUpdatedAt) : prev.updatedAt,
-              }
-            : prev,
-        );
-        pushAlert({ variant: 'error', title: t('saveAsTemplate.errorOverwriteStale') });
+      // opening and Overwrite being pressed. Read the template again and leave the
+      // dialog open: the next press sends its version, and the notes in it, which
+      // this form does not show and would otherwise put back (web-924-04).
+      if (isStaleConflict(err)) {
+        try {
+          const latest = await getTemplate(conflict.templateId);
+          const notesChanged = NOTES.some((k) => (latest[k] ?? null) !== (conflict[k] ?? null));
+          setConflict({ ...conflict, ...latest });
+          pushAlert({
+            variant: 'error',
+            title: t('saveAsTemplate.errorOverwriteStale'),
+            ...(notesChanged && { description: t('saveAsTemplate.staleNotesChanged'), ttl: null }),
+          });
+        } catch (readError: unknown) {
+          // With the old version the next press is refused again, so nothing is lost.
+          pushAlert({ variant: 'error', title: t('saveAsTemplate.errorStaleNotRead'), description: refusalReasonOf(readError, t) });
+        }
         return;
       }
       pushAlert({ variant: 'error', title: t('saveAsTemplate.errorOverwrite'), description: refusalReasonOf(err, t) });

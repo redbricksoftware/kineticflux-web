@@ -130,6 +130,8 @@
   "saveAsTemplate.errorSave": "Échec de l'enregistrement du modèle",
   "saveAsTemplate.errorOverwrite": "Échec de l'écrasement du modèle",
   "saveAsTemplate.errorOverwriteStale": "Ce modèle a changé depuis l'ouverture de cette boîte de dialogue. Nous avons chargé la dernière version — appuyez de nouveau sur Écraser pour appliquer vos modifications.",
+  "saveAsTemplate.staleNotesChanged": "Ses notes pour Assist ont aussi changé. L'écrasement les conserve telles qu'elles sont maintenant.",
+  "saveAsTemplate.errorStaleNotRead": "Ce modèle a changé depuis l'ouverture de cette boîte de dialogue, et la dernière version n'a pas pu être chargée. Rien n'a été écrasé. Réessayez.",
   "saveAsTemplate.missingFlowId": "ID du flux manquant",
   "saveAsTemplate.successSaved": "Modèle « {{name}} » enregistré",
   "saveAsTemplate.successUpdated": "Modèle « {{name}} » mis à jour",

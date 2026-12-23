@@ -130,6 +130,8 @@
   "saveAsTemplate.errorSave": "Error al guardar la plantilla",
   "saveAsTemplate.errorOverwrite": "Error al sobrescribir la plantilla",
   "saveAsTemplate.errorOverwriteStale": "Esa plantilla cambió desde que abriste este diálogo. Cargamos la versión más reciente: pulsa Sobrescribir de nuevo para aplicar tus cambios.",
+  "saveAsTemplate.staleNotesChanged": "También cambiaron sus notas para Assist. Al sobrescribir se conservan como están ahora.",
+  "saveAsTemplate.errorStaleNotRead": "Esa plantilla cambió desde que abriste este diálogo y no se pudo cargar la versión más reciente. No se sobrescribió nada. Inténtalo de nuevo.",
   "saveAsTemplate.missingFlowId": "Falta el ID del flujo",
   "saveAsTemplate.successSaved": "Plantilla «{{name}}» guardada",
   "saveAsTemplate.successUpdated": "Plantilla «{{name}}» actualizada",
