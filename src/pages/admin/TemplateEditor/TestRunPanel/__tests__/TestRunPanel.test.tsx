@@ -4,6 +4,8 @@ import { http, HttpResponse } from 'msw';
 import type { GraphPayloadDTO } from '@kineticflux/shared-dto/templates/graphPayload.dto';
 import { server } from '@/mocks/server';
 import { renderWithProviders } from '@/test/renderWithProviders';
+import { useAlertStore } from '@/stores/alertStore';
+import { IntegerInput } from '@/pages/FlowsCanvasPage/nodes/inputs/IntegerInput';
 import { TestRunPanel } from '../index';
 
 // Each stream that is opened, for the test to send on.
@@ -45,6 +47,7 @@ async function start() {
 beforeEach(() => {
   streams.length = 0;
   started.length = 0;
+  useAlertStore.setState({ alerts: [] });
   run = () => HttpResponse.json({ flowRunId: 'run-1', status: 'RUNNING' });
   vi.useFakeTimers({ shouldAdvanceTime: true });
   server.use(
@@ -71,6 +74,15 @@ describe('TestRunPanel', () => {
   it('cannot start without an organization', () => {
     renderWithProviders(<TestRunPanel {...props} runFlowOrgs={[]} />);
     expect(startButton()).toBeDisabled();
+  });
+
+  it('starts nothing while a field of a step has text that cannot be read (web-931-04)', async () => {
+    const { container } = renderWithProviders(<><div className="react-flow"><IntegerInput value={7} onChange={() => {}} /></div><TestRunPanel {...props} /></>);
+    fireEvent.change(container.querySelector('input')!, { target: { value: '4-' } });
+    fireEvent.click(startButton()!);
+    expect(await screen.findByText('Enter a whole number.')).toBeInTheDocument();
+    expect(useAlertStore.getState().alerts).toMatchObject([{ title: expect.stringMatching(/^Not started/) as string }]);
+    expect(started).toEqual([]);
   });
 
   it('starts in the organization that is chosen, and can start again after another choice', async () => {

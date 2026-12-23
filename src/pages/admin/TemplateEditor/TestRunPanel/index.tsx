@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { canBeSaved } from '@/canvas/stepsAreSaved';
 import { PrimaryButton, CancelButton } from '@/components/ui';
 import type { GraphPayloadDTO } from '@kineticflux/shared-dto/templates/graphPayload.dto';
 import { useRun } from '@/api/runs/useRun';
 import { useRunEvents } from '@/api/runs/useRunEvents';
 import { httpStatusOf } from '@/lib/httpError';
 import { CANVAS_TERMINAL_RUN_STATUSES } from '@/lib/runStatus';
+import { useAlertStore } from '@/stores/alertStore';
 import { useStartTemplateTestRunMutation } from '../api/useStartTemplateTestRunMutation';
 import { OrgContextPicker } from './OrgContextPicker';
 import { RunStatusStrip } from './RunStatusStrip';
@@ -25,7 +27,8 @@ interface Props {
 const POLL_MS = 5000;
 
 export function TestRunPanel({ templateId, graph, runFlowOrgs, onClose }: Props) {
-  const { t } = useTranslation('admin');
+  const { t } = useTranslation(['admin', 'canvas']);
+  const push = useAlertStore((s) => s.push);
   const [orgId, setOrgId] = useState<string | null>(runFlowOrgs[0]?.orgId ?? null);
   const [runId, setRunId] = useState<string | null>(null);
   const [startedAt, setStartedAt] = useState(0);
@@ -56,6 +59,10 @@ export function TestRunPanel({ templateId, graph, runFlowOrgs, onClose }: Props)
 
   const start = () => {
     if (!orgId) return;
+    if (!canBeSaved()) {
+      push({ variant: 'error', title: t('canvas:canvas.unreadableField.run') }); // the run would take the value before it
+      return;
+    }
     startMutation.mutate(
       { templateId, graph },
       {
