@@ -129,19 +129,9 @@ function TemplateEditorInner({ templateId }: { templateId: string }) {
     setDirty(true);
   };
 
-  // index-1-1: the SaveTemplateModal secret-field scan is manifest-driven, and
-  // useActiveOrgId() resolves to null on /admin/templates (cross-org admin route)
-  // — an empty manifest map would disable the SECRET_LOCKED gate. Key manifests
-  // off the TEMPLATE's own org (mirrors SaveAsTemplateModal keying off the flow's
-  // org). PLATFORM-scoped templates carry a null org, so fall back to any concrete
-  // org the admin belongs to; the component catalog is global/org-agnostic, so
-  // any org the caller can read returns the identical manifest set.
-  const manifestOrgId =
-    template?.organizationId ??
-    userPermissions.find((e) => e.organizationId !== null)?.organizationId ??
-    undefined;
-
-  const manifestsById = useManifests(manifestOrgId);
+  // Without an organization: the administrator may belong to none, and the template to
+  // none that they can read. An empty map would hide the fields and miss the secrets.
+  const manifestsById = useManifests(null);
 
   // What a step does on the canvas of a flow, without a run: it is no flow.
   const stepControls = useMemo(
@@ -188,7 +178,7 @@ function TemplateEditorInner({ templateId }: { templateId: string }) {
       />
       <div className="flex flex-1 overflow-hidden">
         <div className="flex-1">
-          <TranslatedManifestsProvider orgId={manifestOrgId}>
+          <TranslatedManifestsProvider orgId={null}>
             <IncomingByInputProvider nodes={nodes} edges={edges} manifests={manifestsById}>
               <CanvasRunControlsProvider value={stepControls}>
                 <ReactFlow
@@ -226,7 +216,6 @@ function TemplateEditorInner({ templateId }: { templateId: string }) {
         templateId={template.templateId}
         currentMetadata={meta}
         currentGraph={{ nodes: nodes as Parameters<typeof SaveTemplateModal>[0]['currentGraph']['nodes'], edges }}
-        manifestOrgId={manifestOrgId}
         lockVersion={lockVersion}
         onSaved={(newLockVersion) => {
           setLockVersion(newLockVersion);

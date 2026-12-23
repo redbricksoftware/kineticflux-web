@@ -16,11 +16,11 @@ const emptyMap: TranslatedManifestsMap = new Map();
 
 const TranslatedManifestsContext = createContext<TranslatedManifestsMap>(emptyMap);
 
-/** `orgId` where the route does not tell one. The manifests are the same for every organization. */
-export function TranslatedManifestsProvider({ orgId: givenOrgId, children }: { orgId?: string; children: ReactNode }) {
+/** `orgId` where the route does not tell one, null for none, see `useComponentManifests`. */
+export function TranslatedManifestsProvider({ orgId: givenOrgId, children }: { orgId?: string | null; children: ReactNode }) {
   const { t } = useTranslation('components');
   const activeOrgId = useActiveOrgId() ?? '';
-  const orgId = givenOrgId || activeOrgId;
+  const orgId = givenOrgId === null ? null : givenOrgId || activeOrgId;
   const { data } = useComponentManifests(orgId);
 
   const value = useMemo<TranslatedManifestsMap>(() => {

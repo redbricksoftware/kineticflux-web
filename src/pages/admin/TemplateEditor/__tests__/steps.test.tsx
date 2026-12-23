@@ -2,7 +2,7 @@ import { beforeEach, expect, it, vi } from 'vitest';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { Route, Routes } from 'react-router';
-import { ComponentCategoryENUM, ComponentKindENUM, InputTypeENUM } from '@kineticflux/shared-dto/enums/index';
+import { ComponentCategoryENUM, ComponentKindENUM, InputTypeENUM, PermissionENUM } from '@kineticflux/shared-dto/enums/index';
 import { useAuthStore } from '@/auth/authStore';
 import { server } from '@/mocks/server';
 import { renderWithProviders } from '@/test/renderWithProviders';
@@ -24,11 +24,12 @@ const saved: object[] = [];
 
 beforeEach(() => {
   saved.length = 0;
-  useAuthStore.setState({ userPermissions: [{ organizationId: 'org-1', permissions: [] }] });
+  // A platform administrator who belongs to no organization (web-910-13).
+  useAuthStore.setState({ userPermissions: [{ organizationId: null, permissions: [PermissionENUM.PLATFORM_ADMIN] }] });
   server.use(
     http.get('*/templates/t1', () => HttpResponse.json(template)),
     http.put('*/templates/t1', async ({ request }) => { saved.push((await request.json()) as object); return HttpResponse.json({ lockVersion: 5 }); }),
-    http.get('*/organizations/org-1/components', () => HttpResponse.json([manifest])),
+    http.get('*/admin/components', () => HttpResponse.json([manifest])),
     http.get('*/organizations', () => HttpResponse.json({ items: [] })),
   );
 });

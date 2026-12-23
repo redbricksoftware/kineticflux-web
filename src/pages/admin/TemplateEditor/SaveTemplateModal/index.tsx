@@ -45,13 +45,6 @@ export interface SaveTemplateModalProps {
   onSaved: (newLockVersion: number) => void;
   /** Optional: called when the user clicks "Jump to node" in the 422 banner. */
   onJumpToNode?: (nodeId: string) => void;
-  /**
-   * Org id used to fetch the component-manifest catalog that drives the
-   * secret-field scan (scanFields). On /admin/templates the route heuristic
-   * (useActiveOrgId) resolves to null, so the parent threads in the TEMPLATE's
-   * own org (index-1-1); undefined → useManifests falls back to the active org.
-   */
-  manifestOrgId?: string;
 }
 
 interface ConflictState {
@@ -114,15 +107,10 @@ export function SaveTemplateModal(props: SaveTemplateModalProps) {
 
   const mutation = useUpdateTemplateMutation(props.templateId);
 
-  // Manifests drive the secret-field scan (scanFields). On /admin/templates the
-  // active-org heuristic (useActiveOrgId) resolves to null, which would leave the
-  // manifest map EMPTY and disable the SECRET_LOCKED gate — bound secret /
-  // connector-instance fields (bare secretRefId UUIDs) would then render UNMASKED
-  // and the onSubmit SECRET_LOCKED force-add never runs (index-1-1). The parent
-  // threads in the template's own org (mirrors SaveAsTemplateModal keying off
-  // flow.organizationId). svc re-blanks server-authoritatively regardless, so
-  // this remains a best-effort UI aid, not the security boundary.
-  const manifestById = useManifests(props.manifestOrgId);
+  // The scan for secret fields (scanFields) goes by the manifests: with an empty map, a
+  // bound secret would be shown and not be blanked. `null` as in the editor. svc blanks
+  // them again, so this helps the user and is not the boundary.
+  const manifestById = useManifests(null);
   const rows = scanFields(props.currentGraph, manifestById);
 
   const onSubmit = () => {
