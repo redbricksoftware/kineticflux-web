@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Textarea, Checkbox, Input, PrimaryButton } from '@/components/ui';
 import type { AiConfigDTO } from '@kineticflux/shared-dto/components/data-mapper/ai-config.dto';
 import { withTemperature } from '../defaults.js';
-import { bindingsOf } from '../dmUtils.js';
+import { aiBindingsOf, unfilledOf } from '../dmUtils.js';
 
 interface AiModeCenterPaneProps {
   ai: AiConfigDTO;
@@ -26,12 +26,13 @@ export function AiModeCenterPane({
   const temperatureId = useId();
 
   const isWholePayload = ai.bindings === 'wholePayload';
+  const unfilled = unfilledOf(ai);
 
   // The model is that of the connected step. Another one saved here makes the run fail.
   const change = (patch: Partial<AiConfigDTO>) => onChange({ ...ai, ...patch, model: '' });
 
   function handleWholePayloadToggle(checked: boolean) {
-    change({ bindings: checked ? 'wholePayload' : bindingsOf(ai.prompt) });
+    change({ bindings: checked ? 'wholePayload' : aiBindingsOf(ai.prompt) });
   }
 
   return (
@@ -42,10 +43,15 @@ export function AiModeCenterPane({
         <div className="flex flex-col gap-1.5">
           <Textarea
             value={ai.prompt}
-            onChange={(e) => change({ prompt: e.target.value, ...(!isWholePayload && { bindings: bindingsOf(e.target.value) }) })}
+            onChange={(e) => change({ prompt: e.target.value, ...(!isWholePayload && { bindings: aiBindingsOf(e.target.value) }) })}
             placeholder={t('dataMapper.aiPromptPlaceholder')}
             className="min-h-[200px] text-sm"
           />
+          {unfilled.length > 0 && (
+            <p className="text-xs text-amber-700 dark:text-amber-300">
+              {t(isWholePayload ? 'dataMapper.aiUnfilledWhole' : 'dataMapper.aiUnfilled', { fields: unfilled.join(', ') })}
+            </p>
+          )}
         </div>
 
         {/* Whole payload toggle */}

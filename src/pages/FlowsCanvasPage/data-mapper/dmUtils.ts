@@ -10,6 +10,7 @@
  */
 
 import type { DataMapperConfigDTO } from '@kineticflux/shared-dto/components/data-mapper/data-mapper-config.dto';
+import type { AiConfigDTO } from '@kineticflux/shared-dto/components/data-mapper/ai-config.dto';
 import type { SchemaTreeDTO } from '@kineticflux/shared-dto/components/data-mapper/schema-tree.dto';
 
 /** Canonical empty object schema tree. */
@@ -58,9 +59,9 @@ export const isReadablePath = (path: string): boolean => READABLE_PATH.test(path
 /** Where a mapping finds the value of a dynamic field. */
 export const dynamicPath = (name: string): string => `$.$dynamic.${name}`;
 
-/** The paths of the fields that the panes list. */
+/** The paths of the fields that a line can lead to. */
 export const fieldPaths = (schema: SchemaTreeDTO): string[] =>
-  schema.kind === 'object' ? Object.keys(schema.fields).map((name) => `$.${name}`) : [];
+  schema.kind === 'object' ? Object.keys(schema.fields).filter(isFieldName).map((name) => `$.${name}`) : [];
 
 /** `path` after the field `from` became `to`, or was removed (null). */
 export function movedPath(path: string, from: string, to: string | null): string | null {
@@ -96,7 +97,16 @@ export function withDynamicFieldRenamed(config: DataMapperConfigDTO, from: strin
   };
 }
 
-/** The placeholders of a prompt that a run can fill in. It fills in only those that `bindings` lists. */
-export const bindingsOf = (prompt: string): string[] => [
-  ...new Set([...prompt.matchAll(/\{\{([^}]+)\}\}/g)].map((m) => m[1]!.trim()).filter(isReadablePath)),
-];
+const placeholdersOf = (prompt: string): string[] => [...new Set([...prompt.matchAll(/\{\{([^}]+)\}\}/g)].map((m) => m[1]!.trim()))];
+
+/** The placeholders of a dynamic field's prompt that a run can fill in. It fills in only those that `bindings` lists. */
+export const bindingsOf = (prompt: string): string[] => placeholdersOf(prompt).filter(isReadablePath);
+
+/** The same for the prompt of the AI mode, where a run has no dynamic fields. */
+export const aiBindingsOf = (prompt: string): string[] => bindingsOf(prompt).filter((path) => !/^\$(?:\.\$)?dynamic(?![A-Za-z0-9_$])/.test(path));
+
+/** The placeholders that reach the model as they are written. With the whole payload, that is each of them. */
+export const unfilledOf = ({ prompt, bindings }: AiConfigDTO): string[] => {
+  const filled = bindings === 'wholePayload' ? [] : aiBindingsOf(prompt);
+  return placeholdersOf(prompt).filter((path) => !filled.includes(path));
+};

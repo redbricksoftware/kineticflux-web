@@ -1,5 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import type { SchemaTreeDTO } from '@kineticflux/shared-dto/components/data-mapper/schema-tree.dto';
+import { isFieldName } from '../dmUtils';
+import { UnusableFields } from './UnusableFields';
 
 interface Props {
   schema: SchemaTreeDTO;
@@ -48,7 +50,7 @@ export function SchemaTree({ schema, side, values, onPipKeyboardActivate, keyboa
     <div className="flex flex-col text-xs" data-testid={`schema-tree-${side}`}>
       {fields.map((f) => (
         <div key={f.path} className="flex items-center gap-2 px-2 py-1 hover:bg-muted">
-          {side === 'target' && (
+          {side === 'target' && isFieldName(f.name) && (
             <Pip
               side="left"
               path={f.path}
@@ -66,7 +68,7 @@ export function SchemaTree({ schema, side, values, onPipKeyboardActivate, keyboa
               {JSON.stringify(f.value)}
             </span>
           )}
-          {side === 'source' && (
+          {side === 'source' && isFieldName(f.name) && (
             <Pip
               side="right"
               path={f.path}
@@ -76,6 +78,7 @@ export function SchemaTree({ schema, side, values, onPipKeyboardActivate, keyboa
           )}
         </div>
       ))}
+      <UnusableFields names={fields.map((f) => f.name).filter((name) => !isFieldName(name))} />
     </div>
   );
 }

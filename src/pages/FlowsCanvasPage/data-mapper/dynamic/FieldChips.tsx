@@ -1,7 +1,7 @@
-import { useTranslation } from 'react-i18next';
 import { SecondaryButton } from '@/components/ui';
 import type { SchemaTreeDTO } from '@kineticflux/shared-dto/components/data-mapper/schema-tree.dto';
 import { isReadablePath } from '../dmUtils.js';
+import { UnusableFields } from '../panes/UnusableFields.js';
 
 /** An array as a whole: a run cannot read `[*]` here. */
 function leafPaths(node: SchemaTreeDTO, prefix = '$'): string[] {
@@ -13,7 +13,6 @@ const shown = (path: string) => path.replace(/^\$\.?/, '') || path;
 
 /** One button for each field of the source that a run can read, which inserts its path. */
 export function FieldChips({ sourceSchema, onInsert }: { sourceSchema: SchemaTreeDTO; onInsert: (path: string) => void }) {
-  const { t } = useTranslation('canvas');
   const all = leafPaths(sourceSchema);
   const paths = all.filter(isReadablePath);
   const unreadable = all.filter((path) => !isReadablePath(path));
@@ -31,11 +30,7 @@ export function FieldChips({ sourceSchema, onInsert }: { sourceSchema: SchemaTre
           {shown(path)}
         </SecondaryButton>
       ))}
-      {unreadable.length > 0 && (
-        <p className="basis-full text-xs text-zinc-500 dark:text-zinc-400">
-          {t('dataMapper.unreadableFields', { fields: unreadable.map(shown).join(', ') })}
-        </p>
-      )}
+      <UnusableFields names={unreadable.map(shown)} />
     </div>
   );
 }

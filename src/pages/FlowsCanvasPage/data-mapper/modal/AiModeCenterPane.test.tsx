@@ -48,4 +48,20 @@ describe('AiModeCenterPane', () => {
     fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Sum {{$.b}}' } });
     expect(onChange.mock.lastCall![0]).toMatchObject({ prompt: 'Sum {{$.b}}', bindings: ['$.b'] });
   });
+
+  // Shown by the runner's runAiMapping: a listed `$dynamic.x` fails the run, `$.$dynamic.x` becomes
+  // "undefined", and what is not listed reaches the model as it is written (web-909-01).
+  it('neither sends nor hides a placeholder that a run does not fill in', () => {
+    const onChange = vi.fn();
+    const prompt = 'Sum {{$.a}}, {{$dynamic.x}}, {{$.$dynamic.x}} and {{$.first-name}}';
+    const { rerender } = render(<AiModeCenterPane ai={{ ...ai, bindings: [], prompt: '' }} onChange={onChange} />);
+    expect(screen.queryByText(/does not fill in/)).not.toBeInTheDocument();
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: prompt } });
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ prompt, bindings: ['$.a'] }));
+
+    rerender(<AiModeCenterPane ai={{ ...ai, bindings: ['$.a'], prompt }} onChange={onChange} />);
+    expect(screen.getByText(/does not fill in/)).toHaveTextContent('$dynamic.x, $.$dynamic.x, $.first-name');
+    rerender(<AiModeCenterPane ai={{ ...ai, prompt }} onChange={onChange} />); // the whole payload: no placeholder is filled in
+    expect(screen.getByText(/does not fill in/)).toHaveTextContent('$.a, $dynamic.x');
+  });
 });

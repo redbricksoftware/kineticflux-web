@@ -433,6 +433,8 @@
   "dataMapper.undrawn.remove": "Supprimer la correspondance {{source}} → {{target}}",
   "dataMapper.dynamicField.nameRule": "Utilisez un nom unique, avec seulement des lettres, des chiffres, _ et $, sans chiffre au début.",
   "dataMapper.unreadableFields": "Ces champs ne sont pas utilisables ici, car une exécution ne lit que les noms composés de lettres, chiffres, _ et $ : {{fields}}",
+  "dataMapper.aiUnfilled": "Une exécution ne remplit pas ces espaces réservés, le modèle les reçoit donc tels quels : {{fields}}. Dans ce mode, elle peut lire les champs de la source, mais pas les champs dynamiques.",
+  "dataMapper.aiUnfilledWhole": "Avec les données complètes, une exécution ne remplit pas les espaces réservés. Le modèle reçoit ceux-ci tels quels, suivis de toutes les données : {{fields}}.",
   "dataMapper.aiTemperatureLabel": "Température",
   "dataMapper.aiPreviewEmpty": "Cliquez sur \"Exécuter l'aperçu\" pour voir le résultat du mappage IA",
   "dataMapper.aiCostEstimate": "~{{cost}} par enregistrement",

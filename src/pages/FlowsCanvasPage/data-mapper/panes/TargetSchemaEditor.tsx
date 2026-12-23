@@ -2,6 +2,8 @@ import { Plus, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Input, Select, Checkbox, Field, Label, DeleteButton, CancelButton } from '@/components/ui';
 import type { SchemaTreeDTO, SchemaScalarType } from '@kineticflux/shared-dto/components/data-mapper/schema-tree.dto';
+import { isFieldName } from '../dmUtils';
+import { UnusableFields } from './UnusableFields';
 
 interface Props {
   schema: SchemaTreeDTO;
@@ -68,12 +70,14 @@ export function TargetSchemaEditor({ schema, onChange, onPipKeyboardActivate, ha
       {Object.entries(fields).map(([name, field]) => (
         <div key={name} className="flex items-center gap-2 px-2 py-1 text-xs hover:bg-muted">
           {/* Drag interaction is owned by MappingCanvas (Task 9) — this is a positioning anchor only. */}
-          <Pip
-            side="left"
-            path={`$.${name}`}
-            onKeyboardActivate={onPipKeyboardActivate}
-            hasPickedSource={hasPickedSource}
-          />
+          {isFieldName(name) && (
+            <Pip
+              side="left"
+              path={`$.${name}`}
+              onKeyboardActivate={onPipKeyboardActivate}
+              hasPickedSource={hasPickedSource}
+            />
+          )}
           <Input
             defaultValue={name}
             onBlur={(e) => renameField(name, e.target.value, e.target)}
@@ -111,6 +115,7 @@ export function TargetSchemaEditor({ schema, onChange, onPipKeyboardActivate, ha
           </DeleteButton>
         </div>
       ))}
+      <UnusableFields names={Object.keys(fields).filter((name) => !isFieldName(name))} />
       <CancelButton
         type="button"
         onClick={addField}

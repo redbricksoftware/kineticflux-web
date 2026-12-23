@@ -112,4 +112,12 @@ describe('TargetSchemaEditor', () => {
     expect(pip!.getAttribute('data-side')).toBe('left');
     expect(pip!.getAttribute('data-field-path')).toBe('$.Name');
   });
+
+  it('offers no line for a field whose path a run cannot read, and says why (web-909-02)', () => {
+    const field = { kind: 'scalar', scalarType: 'string', optional: false } as const;
+    const schema: SchemaTreeDTO = { kind: 'object', optional: false, fields: { ok: field, 'first-name': field } };
+    render(<TargetSchemaEditor schema={schema} onChange={vi.fn()} />);
+    expect([...document.querySelectorAll('[data-mapper-pip]')].map((p) => p.getAttribute('data-field-path'))).toEqual(['$.ok']);
+    expect(screen.getByText(/cannot be used here/)).toHaveTextContent('first-name');
+  });
 });

@@ -433,6 +433,8 @@
   "dataMapper.undrawn.remove": "Quitar la asignación {{source}} → {{target}}",
   "dataMapper.dynamicField.nameRule": "Usa un nombre propio, solo con letras, dígitos, _ y $, y sin dígito al principio.",
   "dataMapper.unreadableFields": "Estos campos no se pueden usar aquí, porque una ejecución solo lee nombres con letras, dígitos, _ y $: {{fields}}",
+  "dataMapper.aiUnfilled": "Una ejecución no rellena estos marcadores, así que el modelo los recibe tal como están escritos: {{fields}}. En este modo puede leer campos del origen, pero no campos dinámicos.",
+  "dataMapper.aiUnfilledWhole": "Con la carga completa, una ejecución no rellena los marcadores. El modelo recibe estos tal como están escritos, seguidos de todos los datos: {{fields}}.",
   "dataMapper.aiTemperatureLabel": "Temperatura",
   "dataMapper.aiPreviewEmpty": "Haz clic en \"Ejecutar vista previa\" para ver el resultado del mapeo de IA",
   "dataMapper.aiCostEstimate": "~{{cost}} por registro",
