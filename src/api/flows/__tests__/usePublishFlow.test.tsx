@@ -24,7 +24,7 @@ describe('usePublishFlow', () => {
       <QueryClientProvider client={qc}>{children}</QueryClientProvider>
     );
     const { result } = renderHook(() => usePublishFlow('org1', 'f1'), { wrapper });
-    await result.current.mutateAsync();
+    await result.current.mutateAsync(undefined);
     await waitFor(() => {
       expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: flowQueryKey('org1', 'f1') });
       expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: flowComponentDriftQueryKey('org1', 'f1') });
@@ -42,9 +42,19 @@ describe('usePublishFlow', () => {
       <QueryClientProvider client={qc}>{children}</QueryClientProvider>
     );
     const { result } = renderHook(() => usePublishFlow('org1', 'f1'), { wrapper });
-    await result.current.mutateAsync();
+    await result.current.mutateAsync(undefined);
     await waitFor(() => {
       expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: orgFlowDriftSummaryQueryKey('org1') });
     });
+  });
+
+  it('names the version that is meant, when there is one (web-918-01)', async () => {
+    vi.mocked(client.post).mockResolvedValue({ data: {} });
+    const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={new QueryClient()}>{children}</QueryClientProvider>;
+    const { result } = renderHook(() => usePublishFlow('org1', 'f1'), { wrapper });
+    await result.current.mutateAsync('v7');
+    expect(client.post).toHaveBeenLastCalledWith('/organizations/org1/flows/f1/publish', { expectedVersionId: 'v7' });
+    await result.current.mutateAsync(undefined);
+    expect(client.post).toHaveBeenLastCalledWith('/organizations/org1/flows/f1/publish', undefined);
   });
 });

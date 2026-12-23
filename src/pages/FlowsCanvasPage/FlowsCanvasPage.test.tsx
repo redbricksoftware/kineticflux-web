@@ -614,7 +614,7 @@ describe('FlowsCanvasPage', () => {
     fireEvent.click(await screen.findByTestId('publish-button'));
     fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: /^publish$/i }));
     await waitFor(() => expect(screen.getByTestId('mock-node-n2')).toHaveAttribute('data-never-runs', 'true'));
-    expect(post).toHaveBeenCalledWith('/organizations/o/flows/f/publish');
+    expect(post).toHaveBeenCalledWith('/organizations/o/flows/f/publish', { expectedVersionId: 'v1' });
     post.mockRestore();
     expect(screen.getByTestId('mock-node-n1')).toHaveAttribute('data-never-runs', 'false');
   });

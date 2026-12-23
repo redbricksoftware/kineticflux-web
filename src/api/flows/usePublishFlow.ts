@@ -43,9 +43,11 @@ export function usePublishFlow(orgId: string, flowId: string) {
   const cache = useWebhookSecretCacheOptional();
   return useMutation({
     onError: shownByCaller,
-    mutationFn: async () => {
+    /** `expectedVersionId`: publish this version, or nothing if somebody has saved another one since (409 FLOW_VERSION_STALE). */
+    mutationFn: async (expectedVersionId: string | undefined) => {
       const res = await client.post<PublishFlowResult>(
         `/organizations/${orgId}/flows/${flowId}/publish`,
+        expectedVersionId ? { expectedVersionId } : undefined,
       );
       return takeSecrets(res.data, cache?.bulkSet);
     },

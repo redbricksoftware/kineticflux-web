@@ -1,7 +1,9 @@
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { useAuthStore } from '@/auth/authStore';
 import { PublishButton } from './PublishButton';
+import { ShownVersionContext } from './shownVersionContext';
 import { useErrorConsoleStore } from '@/stores/errorConsoleStore';
 import { flowQueryKey } from '@/api/flows/useFlow';
 import { componentsQueryKey } from '@/hooks/useComponentManifests';
@@ -276,5 +278,58 @@ describe('PublishButton', () => {
       ),
     );
     expect(useErrorConsoleStore.getState().entries[0]?.boundary).toBe('publish');
+  });
+
+  describe('when somebody saves in the meantime (web-918-01)', () => {
+    const confirm = () => fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Publish' }));
+    const open = () => fireEvent.click(screen.getByTestId('publish-button'));
+    const tree = (draftVersionId: string, shown?: () => string | null) => (
+      <QueryClientProvider client={qc}>
+        <ShownVersionContext.Provider value={shown ?? null}>
+          <PublishButton orgId="org-1" flowId="flow-1" dirty={false} draftVersionId={draftVersionId} publishedVersionId="pub-1" canPublish />
+        </ShownVersionContext.Provider>
+      </QueryClientProvider>
+    );
+    let qc: QueryClient;
+    beforeEach(() => {
+      qc = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
+      qc.setQueryData(flowQueryKey('org-1', 'flow-1'), FLOW);
+      qc.setQueryData(componentsQueryKey('org-1'), []);
+    });
+
+    it('publishes the version that was shown when the dialog was opened', async () => {
+      const { rerender } = render(tree('mine'));
+      open();
+      rerender(tree('theirs'));
+      confirm();
+      await waitFor(() => expect(mockMutateAsync).toHaveBeenCalledWith('mine'));
+    });
+
+    it('takes the version of the canvas, which is ahead of the flow just after a save', async () => {
+      render(tree('before-the-save', () => 'just-saved'));
+      open();
+      confirm();
+      await waitFor(() => expect(mockMutateAsync).toHaveBeenCalledWith('just-saved'));
+    });
+
+    it.each([
+      [{ updatedByUserId: 'u-2', updatedByName: 'Ada' }, 'Ada saved a newer version.'],
+      [{ updatedByUserId: 'u-2', updatedByName: null, updatedAt: '2026-12-22T10:00:00.000Z' }, /^Another user saved a newer version at .*2026/],
+      [{ updatedByUserId: 'u-me', updatedByName: 'Me' }, 'A newer version was saved with your account'],
+    ])('says that nothing was published, and loads the newer version', async (body, who) => {
+      useAuthStore.setState({ user: { userId: 'u-me' } as never });
+      const invalidate = vi.spyOn(qc, 'invalidateQueries');
+      mockMutateAsync.mockRejectedValueOnce({ response: { status: 409, data: { code: 'FLOW_VERSION_STALE', currentVersionId: 'v9', ...body } } });
+      render(tree('mine'));
+      open();
+      confirm();
+      await waitFor(() => expect(mockPush).toHaveBeenCalledTimes(1));
+      const alert = mockPush.mock.calls[0]![0] as { variant: string; title: string; description: string };
+      expect(alert).toMatchObject({ variant: 'warning', title: 'Nothing was published: the flow has changed in the meantime', ttl: null });
+      expect(alert.description).toMatch(who);
+      expect(alert.description).toMatch(/Look at it, and then publish again/);
+      expect(invalidate).toHaveBeenCalledWith({ queryKey: flowQueryKey('org-1', 'flow-1') });
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    });
   });
 });

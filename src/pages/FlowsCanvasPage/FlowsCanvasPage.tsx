@@ -61,6 +61,7 @@ import { DiagnosisBanner } from './DiagnosisBanner';
 import { CanvasToolbarPill } from './toolbar/pill/CanvasToolbarPill';
 import { withDeclaredOutputs, withMovedFields, type MovedFields } from './flowInterfaceEdges';
 import { PublishFailedContext } from './publishFailedContext';
+import { ShownVersionContext } from './shownVersionContext';
 import { WebhookSecretCacheProvider } from '@/canvas/WebhookSecretCacheProvider';
 import {
   assignInstances,
@@ -302,6 +303,8 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
     setEdges,
     setDirty,
   });
+
+  const shownVersion = useCallback(() => savedVersionIdRef.current, [savedVersionIdRef]);
 
   useEffect(() => {
     if (!latestFlowSnapshot) return;
@@ -895,6 +898,7 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
 
   return (
     <CanvasModeProvider value={isReadOnly ? 'readOnly' : 'edit'}>
+    <ShownVersionContext.Provider value={shownVersion}>
     <div className="h-full w-full flex">
       {!isReadOnly && (
         <Palette
@@ -1240,6 +1244,7 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
         cancelLabel={t('loop.deleteConfirm.cancel')}
       />
     </div>
+    </ShownVersionContext.Provider>
     </CanvasModeProvider>
   );
 }

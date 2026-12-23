@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useContext, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { Upload, AlertTriangle, Check } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { ValidationError } from '@kineticflux/shared-dto/validators/types';
@@ -7,10 +8,13 @@ import { usePublishFlow } from '@/api/flows/usePublishFlow';
 import { useAlertStore } from '@/stores/alertStore';
 import { formatNeverRuns, formatValidationError } from '@/lib/saveErrors';
 import { stepNames } from '@/lib/stepNames';
-import { useFlow } from '@/api/flows/useFlow';
+import { flowQueryKey, useFlow } from '@/api/flows/useFlow';
 import { useComponentManifests } from '@/hooks/useComponentManifests';
 import { reportError } from '@/lib/reportError';
 import { PillCtaButton } from './toolbar/pill/pillAtoms';
+import { useAuthStore } from '@/auth/authStore';
+import type { FlowVersionConflict } from './SaveConflictDialog';
+import { ShownVersionContext } from './shownVersionContext';
 import { resolveFlowGraph } from './useCanvasVersionSeed';
 
 // ── Types ──────────────────────────────────────────────────────────────────────
@@ -64,7 +68,12 @@ export function PublishButton({
   const { data: flow } = useFlow(orgId, flowId);
   const { data: manifests } = useComponentManifests(orgId);
   const { push } = useAlertStore();
+  const qc = useQueryClient();
+  const currentUserId = useAuthStore((s) => s.user?.userId);
+  const shownVersion = useContext(ShownVersionContext);
   const [confirmOpen, setConfirmOpen] = useState(false);
+  // What was on the screen when the person chose to publish. Behind the dialog a version of somebody else can arrive.
+  const [chosenVersionId, setChosenVersionId] = useState<string | null>(null);
 
   if (!canPublish) return null;
 
@@ -95,7 +104,7 @@ export function PublishButton({
   async function handlePublish(): Promise<void> {
     const nameOf = stepNames((flow && resolveFlowGraph(flow)?.nodes) ?? [], manifests);
     try {
-      const { warnings = [] } = await publish.mutateAsync();
+      const { warnings = [] } = await publish.mutateAsync(chosenVersionId ?? undefined);
       // Filtered, because svc may learn other warnings before this file does.
       const neverRuns = warnings.filter((w) => w.code === 'STEP_NEVER_RUNS');
       const triggersOff = warnings.filter((w) => w.code === 'TRIGGER_SWITCHED_OFF');
@@ -127,7 +136,26 @@ export function PublishButton({
       // right (FlowsCanvasPage handleSave -> formatValidationError); mirror it,
       // and record the raw payload in the error console so the full server
       // detail survives the toasts auto-dismissing.
-      const ax = err as { response?: { data?: { errors?: ValidationError[] } } };
+      const ax = err as { response?: { data?: { code?: string; errors?: ValidationError[] } } };
+      if (ax?.response?.data?.code === 'FLOW_VERSION_STALE') {
+        // Nothing here is unsaved, so the canvas takes over the newer version when it is loaded.
+        void qc.invalidateQueries({ queryKey: flowQueryKey(orgId, flowId) });
+        const { updatedByUserId, updatedByName, updatedAt } = ax.response.data as FlowVersionConflict;
+        const when = updatedAt ? new Date(updatedAt).toLocaleString() : null;
+        const byMe = updatedByUserId != null && updatedByUserId === currentUserId;
+        push({
+          variant: 'warning',
+          title: t('publish.stale'),
+          description: [
+            byMe
+              ? t('publish.stale.byMe')
+              : t(when ? 'publish.stale.byWithTime' : 'publish.stale.by', { who: updatedByName ?? t('saveConflict.unknownUser'), when }),
+            t('publish.stale.next'),
+          ].join(' '),
+          ttl: null,
+        });
+        return;
+      }
       const errs = ax?.response?.data?.errors ?? [];
       const nodeIds = Array.from(
         new Set(
@@ -166,7 +194,10 @@ export function PublishButton({
         disabled={isDisabled}
         aria-label={label}
         title={title}
-        onClick={() => setConfirmOpen(true)}
+        onClick={() => {
+          setChosenVersionId(shownVersion?.() ?? draftVersionId);
+          setConfirmOpen(true);
+        }}
       >
         {icon}
         {label}
