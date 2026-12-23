@@ -337,6 +337,48 @@ describe('a session that ends takes everything on the page with it', () => {
       expect(useAuthStore.getState()).toMatchObject({ user: null, accessToken: null, isAuthenticated: false, dbUnavailable: false });
     });
 
+    // A site that opens this one can choose the name of the window (web-913-01).
+    describe('or a name of the window says so', () => {
+      beforeEach(() => {
+        sessionStorage.clear();
+        window.name = 'kf-last-sign-in:{"userId":"mallory","startedAt":9999999999}';
+      });
+      afterEach(() => {
+        window.name = '';
+        vi.restoreAllMocks();
+      });
+
+      it('it is ignored', async () => {
+        const refresh = refreshesFor('anna');
+        await useAuthStore.getState().rehydrate();
+        expect(refresh).toHaveBeenCalledTimes(1);
+        expect(useAuthStore.getState().user).toEqual(user('anna'));
+        expect(logout).not.toHaveBeenCalled();
+      });
+
+      it('and ends no session where the browser stores nothing', async () => {
+        refreshesFor('anna');
+        vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+          throw new DOMException('off', 'SecurityError');
+        });
+        await useAuthStore.getState().rehydrate();
+        await settle();
+        expect(useAuthStore.getState()).toMatchObject({ user: null, isAuthenticated: false, dbUnavailable: false });
+        expect(logout).not.toHaveBeenCalled();
+      });
+    });
+
+    it('the person before is not seen where the browser stores nothing (web-910-12)', async () => {
+      refreshesFor('anna');
+      const off = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+        throw new DOMException('off', 'SecurityError');
+      });
+      await signInAndLoadAnew();
+      expect(useAuthStore.getState()).toMatchObject({ user: null, isAuthenticated: false });
+      off.mockRestore();
+      window.name = '';
+    });
+
     it('the other tabs know it too', async () => {
       const refresh = refreshesFor('anna', 'ben');
       otherTab.postMessage({ type: 'signed-in', userId: 'ben', startedAt: SIGNED_IN_AT.ben });

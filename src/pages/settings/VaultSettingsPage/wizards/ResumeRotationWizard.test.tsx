@@ -52,7 +52,7 @@ describe('ResumeRotationWizard', () => {
 
   // The bodies as svc sends them.
   it.each([
-    ['the new token', { statusCode: 422, message: 'NEWTOKEN_MISMATCH', error: 'Unprocessable Entity' }, /this new token doesn't match/i],
+    ['the new token', { statusCode: 422, message: 'NEWTOKEN_MISMATCH', error: 'Unprocessable Entity' }, /this is not the new token of the interrupted rotation/i],
     ['the current token', { statusCode: 422, message: 'Unprocessable Entity' }, /this is not the current token/i],
   ])('names the token that is wrong: %s (web-060-07)', async (_which, body, text) => {
     server.use(http.post('/organizations/:orgId/vault/resume-rotation', () => HttpResponse.json(body, { status: 422 })));

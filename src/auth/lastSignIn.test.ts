@@ -1,5 +1,5 @@
 import { beforeEach, expect, it, vi } from 'vitest';
-import { isFromBeforeLastSignIn, rememberIfNewer, rememberSignIn } from './lastSignIn';
+import { isFromBeforeLastSignIn, isKnownForSure, rememberIfNewer, rememberSignIn, storeLastSignInAgain } from './lastSignIn';
 
 beforeEach(() => {
   sessionStorage.clear();
@@ -41,4 +41,43 @@ it('knows it over the loading of the page too, without any storage (web-910-12)'
   const anew = await import('./lastSignIn');
   expect(anew.isFromBeforeLastSignIn({ userId: 'anna', startedAt: 10 })).toBe(true);
   spies.forEach((spy) => spy.mockRestore());
+});
+
+// Any site can open this one in a new tab and give the window a name (web-913-01).
+const nameOfAnotherSite = () => {
+  window.name = 'kf-last-sign-in:{"userId":"mallory","startedAt":99}';
+};
+const nothingFits = (free = 0) =>
+  vi.spyOn(Storage.prototype, 'setItem').mockImplementation((key, value) => {
+    if (key.length + value.length > free) throw new DOMException('full', 'QuotaExceededError');
+  });
+
+it('does not believe the name of the window where a sign-in can be stored', () => {
+  nameOfAnotherSite();
+  expect(isFromBeforeLastSignIn({ userId: 'anna', startedAt: 10 })).toBe(false);
+  expect(isKnownForSure()).toBe(true);
+});
+
+it('is not sure of what it knows where nothing can be stored', () => {
+  const full = nothingFits();
+  nameOfAnotherSite();
+  expect(isKnownForSure()).toBe(false);
+  full.mockRestore();
+});
+
+it('reads what was stored just before the storage was full', () => {
+  rememberSignIn({ userId: 'ben', startedAt: 20 });
+  const full = nothingFits(200);
+  expect(isFromBeforeLastSignIn({ userId: 'anna', startedAt: 10 })).toBe(true);
+  full.mockRestore();
+});
+
+it('stores it when there is room again: the name does not count then', () => {
+  rememberSignIn({ userId: 'anna', startedAt: 10 });
+  const full = nothingFits();
+  rememberSignIn({ userId: 'ben', startedAt: 20 });
+  full.mockRestore();
+  storeLastSignInAgain();
+  expect(isFromBeforeLastSignIn({ userId: 'anna', startedAt: 10 })).toBe(true);
+  expect(window.name).toBe('');
 });

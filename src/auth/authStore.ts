@@ -6,7 +6,7 @@ import { MUTE_KEY } from '@/stores/errorConsoleStore';
 import { clearCachedElevationReason } from '@/auth/impersonation/elevationCache';
 import { httpStatusOf } from '@/lib/httpError';
 import { loadPage } from './loadPage';
-import { isFromBeforeLastSignIn, rememberIfNewer, rememberSignIn, signInOf } from './lastSignIn';
+import { isFromBeforeLastSignIn, isKnownForSure, rememberIfNewer, rememberSignIn, signInOf, storeLastSignInAgain } from './lastSignIn';
 import { afterRunningRefresh, onRefreshOfOtherTab, refreshOnceAcrossTabs } from './refreshLock';
 import { tellOtherTabs } from './sessionChannel';
 
@@ -213,6 +213,7 @@ export const useAuthStore = create<AuthStore>((set, get) => {
       // visible to (or, pre-WEB-SEC-004, reusable by) whatever session comes
       // next on this tab.
       clearCachedElevationReason();
+      storeLastSignInAgain();
       loadPage(to);
     },
 
@@ -232,7 +233,8 @@ export const useAuthStore = create<AuthStore>((set, get) => {
         if (data && isOfPersonBefore(data.accessToken)) data = await ask(); // by now the cookie may be the right one
         if (data === undefined) return never();
         if (isOfPersonBefore(data.accessToken)) {
-          await authClient.post(`${apiBase}/auth/logout`).catch(() => undefined);
+          // Otherwise nobody is signed in on this page, and the session goes on for the other tabs.
+          if (isKnownForSure()) await authClient.post(`${apiBase}/auth/logout`).catch(() => undefined);
           throw new AxiosError('The session is of the person before', undefined, undefined, undefined, { status: 401 } as AxiosResponse);
         }
         // svc returns { accessToken, user } from refresh_token (same shape as login).
