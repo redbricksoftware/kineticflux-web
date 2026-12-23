@@ -17,6 +17,7 @@ vi.mock('@/api/flows/useFlowVersions', () => ({
 }));
 const manifest = vi.hoisted(() => ({ current: null as unknown }));
 vi.mock('../nodes/TranslatedManifestsContext', () => ({
+  useInUserLanguage: (manifests: unknown) => manifests,
   useTranslatedManifestsCtx: () => new Map([['x.step', manifest.current]]),
   useTranslatedManifestCtx: () => manifest.current,
 }));

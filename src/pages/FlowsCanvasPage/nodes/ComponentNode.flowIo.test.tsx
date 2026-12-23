@@ -75,6 +75,7 @@ const remeasure = vi.hoisted(() => vi.fn());
 vi.mock('@xyflow/react', async (importOriginal) => ({ ...(await importOriginal<typeof XyFlow>()), useUpdateNodeInternals: () => remeasure }));
 
 vi.mock('./TranslatedManifestsContext', () => ({
+  useInUserLanguage: (manifests: unknown) => manifests,
   useTranslatedManifestCtx: (id: string) => allManifests.find((m) => m.componentId === id),
   useTranslatedManifestsCtx: () => manifestMap,
 }));

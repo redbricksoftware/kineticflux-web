@@ -3,12 +3,15 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ReactFlowProvider, type Edge, type Node } from '@xyflow/react';
 import { createInstance } from 'i18next';
+import { MemoryRouter } from 'react-router';
 import { I18nextProvider } from 'react-i18next';
 import { ComponentCategoryENUM, ComponentKindENUM, FlowIoTypeENUM, InputTypeENUM } from '@kineticflux/shared-dto/enums/index';
 import type { ComponentManifestDTO } from '@kineticflux/shared-dto/components/component.dto';
 import frCanvas from '@/i18n/resources/fr/canvas.json';
 import { RunNodeStatusContext } from './runs/RunEventsContext';
 import type { RunEventsState } from '@/api/runs/useRunEvents';
+import { componentsQueryKey } from '@/hooks/useComponentManifests';
+import { TranslatedManifestsProvider } from './nodes/TranslatedManifestsContext';
 import { NodeEditorPanel } from './NodeEditorPanel';
 
 vi.mock('@/api/client', () => ({ client: { get: vi.fn() } }));
@@ -429,6 +432,55 @@ describe('NodeEditorPanel — wired-from input label (nodeeditorpa-1-3)', () => 
       manifestsById: new Map([['x.up', makeManifest({ vendor: 'x', name: 'up', displayName: 'Upstream Co' })]]),
     });
     expect(screen.getByText('from Upstream Co.out')).toBeInTheDocument();
+  });
+
+  it('shows the texts of the components in the language of the user (web-916-05)', async () => {
+    const up = makeManifest({ vendor: 'x', name: 'up', displayName: 'Upstream Co' });
+    const step: ComponentManifestDTO = { ...manifest, inputs: [{ type: InputTypeENUM.STRING, name: 'url', displayName: 'URL', info: 'Where to send it.' }, { type: InputTypeENUM.STRING, name: 'note', displayName: 'Note' }] };
+    const frI18n = createInstance();
+    void frI18n.init({
+      lng: 'fr',
+      fallbackLng: 'fr',
+      ns: ['canvas', 'components', 'template-picker'],
+      defaultNS: 'canvas',
+      resources: { fr: { canvas: frCanvas, 'template-picker': {}, components: { 'Test Component': 'Composant', 'Upstream Co': 'En amont', Note: 'Remarque' } } },
+      interpolation: { escapeValue: false },
+      initAsync: false,
+      react: { useSuspense: false },
+    });
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    qc.setQueryData(componentsQueryKey('org-1'), [up, step]);
+    render(
+      <QueryClientProvider client={qc}>
+        <ReactFlowProvider>
+          <I18nextProvider i18n={frI18n}>
+            <RunNodeStatusContext.Provider value={idleCtx}>
+              <MemoryRouter>
+              <TranslatedManifestsProvider orgId="org-1">
+                <NodeEditorPanel
+                  orgId="org-1"
+                  flowRunId={null}
+                  nodeId="n1"
+                  nodeData={{}}
+                  manifest={step}
+                  edges={wiredEdges}
+                  nodes={[{ id: 'up1', position: { x: 0, y: 0 }, data: { componentId: 'x.up' } }]}
+                  manifestsById={new Map([['x.up', up], ['x.y', step]])}
+                  sseError={undefined}
+                  outputSummary={undefined}
+                  onClose={vi.fn()}
+                  onChange={vi.fn()}
+                />
+              </TranslatedManifestsProvider>
+              </MemoryRouter>
+            </RunNodeStatusContext.Provider>
+          </I18nextProvider>
+        </ReactFlowProvider>
+      </QueryClientProvider>,
+    );
+    expect(screen.getByText('Composant')).toBeInTheDocument();
+    expect(screen.getByText('Remarque')).toBeInTheDocument();
+    expect(screen.getByText('de En amont.out')).toBeInTheDocument();
   });
 
   it('routes the fallback through t() — fr locale renders the French copy, not the English literal', () => {

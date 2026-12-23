@@ -47,3 +47,15 @@ export function useTranslatedManifestsCtx(): TranslatedManifestsMap {
 export function useTranslatedManifestCtx(componentId: string): ComponentManifestDTO | undefined {
   return useContext(TranslatedManifestsContext).get(componentId);
 }
+
+/**
+ * For what is given the manifests of the page, which are in English: the same ones in the
+ * language of the user. A component that is not in the translated catalog stays as it is.
+ */
+export function useInUserLanguage(manifests: ReadonlyMap<string, ComponentManifestDTO> | undefined): TranslatedManifestsMap | undefined {
+  const translated = useTranslatedManifestsCtx();
+  return useMemo(
+    () => manifests && new Map([...manifests].map(([id, manifest]) => [id, translated.get(id) ?? manifest])),
+    [manifests, translated],
+  );
+}

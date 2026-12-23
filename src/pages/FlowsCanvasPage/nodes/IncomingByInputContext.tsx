@@ -2,6 +2,7 @@
 import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
 import type { ComponentManifestDTO } from '@kineticflux/shared-dto/components/component.dto';
 import type { ComponentNodeData } from '@kineticflux/shared-dto/components/component-node.dto';
+import { useInUserLanguage } from './TranslatedManifestsContext';
 
 export interface IncomingEdgeInfo {
   upstreamLabel: string;
@@ -36,7 +37,8 @@ interface ProviderProps {
  * This replaces the O(E×N) per-node per-render computation that previously lived
  * inside ComponentNode's useMemo (finding WC-7).
  */
-export function IncomingByInputProvider({ nodes: currentNodes, edges, manifests, children }: ProviderProps) {
+export function IncomingByInputProvider({ nodes: currentNodes, edges, manifests: givenManifests, children }: ProviderProps) {
+  const manifests = useInUserLanguage(givenManifests);
   // A drag makes a new array of nodes at every frame. Every node card reads this context, so
   // the value changes only with what is in the nodes: a card also reads the other nodes' data then.
   const [nodes, setNodes] = useState(currentNodes);
@@ -52,7 +54,7 @@ export function IncomingByInputProvider({ nodes: currentNodes, edges, manifests,
     for (const e of edges) {
       if (typeof e.targetHandle !== 'string') continue;
       const upstreamData = nodeById.get(e.source) as ComponentNodeData | undefined;
-      const upstreamManifest = upstreamData?.componentId ? manifests.get(upstreamData.componentId) : undefined;
+      const upstreamManifest = upstreamData?.componentId ? manifests?.get(upstreamData.componentId) : undefined;
       const label = upstreamManifest?.displayName ?? upstreamData?.componentId ?? e.source;
       const info: IncomingEdgeInfo = {
         upstreamLabel: label,

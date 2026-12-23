@@ -6,6 +6,7 @@ import type { ComponentManifestDTO } from '@kineticflux/shared-dto/components/co
 import type { ComponentNodeData } from '@kineticflux/shared-dto/components/component-node.dto';
 import type { RunErrorSummary, VertexOutputSummary } from '@kineticflux/shared-dto/runs/runEvent.dto';
 import { InputTypeENUM } from '@kineticflux/shared-dto/enums/index';
+import { useInUserLanguage, useTranslatedManifestCtx } from './nodes/TranslatedManifestsContext';
 import { NodeInputForm } from './nodes/NodeInputForm';
 import { AdvancedPanel } from './nodes/AdvancedPanel';
 import { hasAdvancedSettings } from './nodes/advancedInputs';
@@ -60,10 +61,10 @@ export function NodeEditorPanel({
   flowId,
   nodeId,
   nodeData,
-  manifest,
+  manifest: givenManifest,
   edges,
   nodes,
-  manifestsById,
+  manifestsById: givenManifestsById,
   sseError,
   outputSummary,
   initialTab,
@@ -72,6 +73,8 @@ export function NodeEditorPanel({
   onChange,
   onNormalize,
 }: Props) {
+  const manifest = useTranslatedManifestCtx(givenManifest.componentId) ?? givenManifest;
+  const manifestsById = useInUserLanguage(givenManifestsById);
   // Substitution context for inputs that declare readOnly: true and contain
   // {{backendUrl}} / {{flowId}} / {{triggerId}} placeholders (Webhook
   // trigger's endpoint URL + curl example). `triggerId` is resolved from

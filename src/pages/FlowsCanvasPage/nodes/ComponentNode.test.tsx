@@ -117,6 +117,7 @@ const allManifests = [fakeManifest, fakeManifestWithAdvanced, llmManifest, agent
 const manifestMap = new Map(allManifests.map((m) => [m.componentId, m]));
 
 vi.mock('./TranslatedManifestsContext', () => ({
+  useInUserLanguage: (manifests: unknown) => manifests,
   useTranslatedManifestCtx: (id: string) => allManifests.find((m) => m.componentId === id),
   useTranslatedManifestsCtx: () => manifestMap,
 }));
