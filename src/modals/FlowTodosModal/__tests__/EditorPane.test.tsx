@@ -59,4 +59,55 @@ describe('EditorPane', () => {
     expect(screen.queryByTestId('todos-editor-delete')).toBeNull();
     expect(screen.queryByTestId('todos-editor-assist')).toBeNull();
   });
+
+  // Closing the pane saves what was typed. What somebody else changed meanwhile was not typed here.
+  describe('when somebody else changes the item while it is open (web-029-03)', () => {
+    const pane = (over: Partial<FlowTodoItemRead>, onSave: () => void, canEdit = true) => (
+      <EditorPane item={{ ...item, ...over }} canEdit={canEdit} onSave={onSave} onDelete={vi.fn()} onAssist={vi.fn()} assistEnabled onClose={vi.fn()} />
+    );
+    const type = (value: string) => fireEvent.change(screen.getByTestId('todos-editor-text'), { target: { value } });
+
+    it('shows the change and does not undo it', () => {
+      const onSave = vi.fn();
+      const { rerender, unmount } = renderWithProviders(pane({}, onSave));
+      rerender(pane({ text: 'theirs' }, onSave));
+      expect(screen.getByTestId('todos-editor-text')).toHaveValue('theirs');
+      unmount();
+      expect(onSave).not.toHaveBeenCalled();
+    });
+
+    it('sends only the field that was changed here', () => {
+      const onSave = vi.fn();
+      const { rerender, unmount } = renderWithProviders(pane({}, onSave));
+      fireEvent.click(screen.getByTestId('todos-editor-kind-idea'));
+      rerender(pane({ text: 'theirs' }, onSave));
+      unmount();
+      expect(onSave.mock.calls).toEqual([[{ kind: 'IDEA' }]]);
+    });
+
+    it('does not send again what was saved before their change', () => {
+      const onSave = vi.fn();
+      const { rerender, unmount } = renderWithProviders(pane({}, onSave));
+      type('mine');
+      fireEvent.click(screen.getByTestId('todos-editor-save'));
+      rerender(pane({ text: 'mine' }, onSave));
+      rerender(pane({ text: 'theirs' }, onSave));
+      unmount();
+      expect(onSave.mock.calls).toEqual([[{ text: 'mine' }]]);
+    });
+
+    it('still saves on closing what was typed, unless the person may not edit any more', () => {
+      const onSave = vi.fn();
+      const first = renderWithProviders(pane({}, onSave));
+      type('mine');
+      first.unmount();
+      expect(onSave.mock.calls).toEqual([[{ text: 'mine' }]]);
+
+      const second = renderWithProviders(pane({}, onSave));
+      type('mine');
+      second.rerender(pane({}, onSave, false));
+      second.unmount();
+      expect(onSave).toHaveBeenCalledOnce();
+    });
+  });
 });

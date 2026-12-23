@@ -20,34 +20,40 @@ export interface EditorPaneProps {
   onClose: () => void;
 }
 
-/** Computes the dirty diff between local draft state and the item. */
-function diffEditor(item: FlowTodoItemRead, text: string, kind: FlowTodoKindENUM): EditorPatch | null {
+/** What the person changed here and the item does not have. */
+function diffEditor(item: FlowTodoItemRead, edited: EditorPatch): EditorPatch | null {
   const patch: EditorPatch = {};
-  const trimmed = text.trim();
+  const trimmed = edited.text?.trim();
   if (trimmed && trimmed !== item.text) patch.text = trimmed;
-  if (kind !== item.kind) patch.kind = kind;
+  if (edited.kind !== undefined && edited.kind !== item.kind) patch.kind = edited.kind;
   return Object.keys(patch).length > 0 ? patch : null;
 }
 
 export function EditorPane({ item, canEdit, assistEnabled, onSave, onDelete, onAssist, onClose }: EditorPaneProps) {
   const { t, i18n } = useTranslation('canvas');
-  // Seeded once from the initial item; the parent keys the pane by
-  // flowTodoItemId, so switching items unmounts/remounts this component and
-  // these initializers re-seed fresh — no resync effect needed.
-  const [text, setText] = useState(item.text);
-  const [kind, setKind] = useState<FlowTodoKindENUM>(item.kind);
+  // Only what was changed here. The rest shows the item as it is now, so that the change of
+  // somebody else is seen, and is not undone by closing the pane (web-029-03). The parent keys
+  // the pane by flowTodoItemId, so another item starts afresh.
+  const [edited, setEdited] = useState<EditorPatch>({});
+  const text = edited.text ?? item.text;
+  const kind = edited.kind ?? item.kind;
+  const setText = (value: string) => setEdited((prev) => ({ ...prev, text: value }));
+  const setKind = (value: FlowTodoKindENUM) => setEdited((prev) => ({ ...prev, kind: value }));
+  // What was sent already: whoever changed the item since then did so later.
+  const savedRef = useRef<EditorPatch>({});
 
   const save = () => {
-    const patch = diffEditor(item, text, kind);
+    const patch = diffEditor(item, edited);
     if (patch) onSave(patch);
+    savedRef.current = edited;
   };
 
   // Implicit save: flush a dirty draft when the pane unmounts (row switch / pane close).
   // The ref is refreshed in its own post-commit effect (not during render) so the
   // unmount cleanup below always reads the latest draft without mutating a ref mid-render.
-  const ref = useRef({ item, text, kind, onSave });
+  const ref = useRef({ item, edited, canEdit, onSave });
   useEffect(() => {
-    ref.current = { item, text, kind, onSave };
+    ref.current = { item, edited, canEdit, onSave };
   });
   // Deleting the item also unmounts the pane; without this guard the unmount-flush
   // below would race an implicit-save PATCH against the DELETE for the same row.
@@ -58,8 +64,13 @@ export function EditorPane({ item, canEdit, assistEnabled, onSave, onDelete, onA
   };
   useEffect(() => () => {
     if (deletingRef.current) return;
-    const { item: i, text: tx, kind: k, onSave: cb } = ref.current;
-    const patch = diffEditor(i, tx, k);
+    const { item: i, edited: e, canEdit: may, onSave: cb } = ref.current;
+    if (!may) return;
+    const saved = savedRef.current;
+    const patch = diffEditor(i, {
+      text: e.text === saved.text ? undefined : e.text,
+      kind: e.kind === saved.kind ? undefined : e.kind,
+    });
     if (patch) cb(patch);
   }, []);
 
