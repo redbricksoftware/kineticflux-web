@@ -15,6 +15,8 @@
   "budgetCheckUnavailable": "El servicio de facturación no está disponible temporalmente — no se pudo comprobar tu saldo de crédito. Inténtalo de nuevo en un momento.",
   "suspendedByStaff": "El equipo de la plataforma suspendió esta organización y solo él puede reactivarla. Contacta con soporte.",
   "lastAdministrator": "Es el último propietario o administrador activo de una organización. Primero asigna el rol de propietario o administrador a otro miembro.",
+  "lastOwner": "Es el último propietario activo de una organización, y solo un propietario puede nombrar a otro. Primero asigna el rol de propietario a otro miembro.",
+  "lastSuperAdmin": "Es el último superadministrador activo. Primero asigna ese rol a otro usuario.",
   "passwordAlreadySet": "Esta persona ya estableció una contraseña. Puede elegir una nueva con «¿Olvidaste tu contraseña?» en la página de inicio de sesión.",
   "accountClosed": "Esta cuenta está desactivada, por lo que el enlace no funcionaría. Reactiva primero la cuenta.",
   "firstOwnerAlreadyNamed": "Esta organización tiene, o tuvo, un propietario o administrador. Solo su propietario o administrador puede agregar a otro.",

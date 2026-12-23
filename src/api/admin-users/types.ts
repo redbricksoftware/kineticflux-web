@@ -67,3 +67,17 @@ export interface UpdateUserPayload {
 export interface GrantPlatformRolePayload {
   roleENUM: RoleENUM;
 }
+
+export interface CloseAdministratorPayload {
+  /** 10 to 1000 characters. Kept in the audit log. */
+  reason: string;
+  /** One for each organization that the account is the last administrator or owner of. */
+  newOwners: Array<{ organizationId: string; email: string }>;
+}
+
+/** How many members were told by email, and how many could not be. */
+export interface ClosedAdministrator {
+  userId: string;
+  told: number;
+  notTold: number;
+}

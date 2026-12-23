@@ -15,6 +15,8 @@
   "budgetCheckUnavailable": "Billing service is temporarily unavailable — your credit balance could not be checked. Please try again in a moment.",
   "suspendedByStaff": "The platform team suspended this organization, and only they can reactivate it. Contact support.",
   "lastAdministrator": "This is the last active owner or admin of an organization. Make another member an owner or admin first.",
+  "lastOwner": "This is the last active owner of an organization, and only an owner can appoint another. Make another member an owner first.",
+  "lastSuperAdmin": "This is the last active super admin. Make another user a super admin first.",
   "passwordAlreadySet": "This person has already set a password. They can choose a new one with “Forgot password” on the sign-in page.",
   "accountClosed": "This account is deactivated, so the link would not work. Reactivate the account first.",
   "firstOwnerAlreadyNamed": "This organization has, or once had, an owner or admin. Only its own owner or admin can add another.",

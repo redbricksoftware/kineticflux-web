@@ -1,7 +1,8 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useParams } from 'react-router';
 import { useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
+import { PermissionENUM } from '@kineticflux/shared-dto/enums/index';
 import {
   Input,
   Label,
@@ -16,10 +17,13 @@ import {
   LoadFailed,
   RefreshFailed,
 } from '@/components/ui';
+import { organizationsLeftAlone } from '@/api/admin-users/useCloseAdministrator';
 import { useGetUser } from '@/api/admin-users/useGetUser';
 import { useSendSetPasswordLink } from '@/api/admin-users/useSendSetPasswordLink';
 import { useUpdateUser } from '@/api/admin-users/useUpdateUser';
+import { useAuthStore } from '@/auth/authStore';
 import { useAlertStore } from '@/stores/alertStore';
+import { CloseAdministrator } from './CloseAdministrator';
 import { PlatformRoleSection } from './PlatformRoleSection';
 
 interface ProfileForm {
@@ -41,6 +45,9 @@ export function UserDetailPage() {
   const updateUser = useUpdateUser(userId ?? '');
   const sendLink = useSendSetPasswordLink(userId ?? '');
   const pushAlert = useAlertStore((s) => s.push);
+  const isSuperAdmin = useAuthStore((s) => s.hasPermission(null, PermissionENUM.SUPER_ADMIN_SUPER_ADMIN));
+  // Why this person's account could not be closed: nobody else is left to administer these.
+  const [leftAlone, setLeftAlone] = useState<{ userId: string; organizationIds: string[] } | null>(null);
 
   const { register, handleSubmit, reset, control, formState } = useForm<ProfileForm>({
     defaultValues: { name: '', isAccountActive: true },
@@ -59,9 +66,11 @@ export function UserDetailPage() {
     if (Object.keys(patch).length === 0) return;
     try {
       await updateUser.mutateAsync(patch);
+      setLeftAlone(null);
       pushAlert({ variant: 'success', title: t('userDetail.updated') });
-    } catch {
+    } catch (e: unknown) {
       // The global MutationCache.onError sink says why, as in the organization's SettingsTab.
+      setLeftAlone({ userId: user.userId, organizationIds: organizationsLeftAlone(e) });
     }
   });
 
@@ -158,6 +167,12 @@ export function UserDetailPage() {
               {updateUser.isPending ? t('userDetail.saving') : t('userDetail.saveChanges')}
             </SaveButton>
           </form>
+          {/* Outside the form: what the dialog submits would reach it. */}
+          {isSuperAdmin && leftAlone?.userId === user.userId && leftAlone.organizationIds.length > 0 && (
+            <div className="mt-4">
+              <CloseAdministrator user={user} organizationIds={leftAlone.organizationIds} />
+            </div>
+          )}
         </div>
       </div>
 

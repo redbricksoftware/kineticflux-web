@@ -104,6 +104,8 @@ const LOCALIZED_SERVER_ERROR_KEYS: Readonly<Record<string, string>> = {
   BUDGET_CHECK_UNAVAILABLE: 'budgetCheckUnavailable',
   SUSPENDED_BY_STAFF: 'suspendedByStaff',
   LAST_ADMINISTRATOR: 'lastAdministrator',
+  LAST_OWNER: 'lastOwner',
+  LAST_SUPER_ADMIN: 'lastSuperAdmin',
   PASSWORD_ALREADY_SET: 'passwordAlreadySet',
   ACCOUNT_CLOSED: 'accountClosed',
   FIRST_OWNER_ALREADY_NAMED: 'firstOwnerAlreadyNamed',

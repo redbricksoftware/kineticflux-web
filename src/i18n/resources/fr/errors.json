@@ -15,6 +15,8 @@
   "budgetCheckUnavailable": "Le service de facturation est temporairement indisponible — votre solde de crédit n'a pas pu être vérifié. Veuillez réessayer dans un instant.",
   "suspendedByStaff": "L'équipe de la plateforme a suspendu cette organisation et elle seule peut la réactiver. Contactez le support.",
   "lastAdministrator": "C'est le dernier propriétaire ou administrateur actif d'une organisation. Donnez d'abord le rôle de propriétaire ou d'administrateur à un autre membre.",
+  "lastOwner": "C'est le dernier propriétaire actif d'une organisation, et seul un propriétaire peut en nommer un autre. Donnez d'abord le rôle de propriétaire à un autre membre.",
+  "lastSuperAdmin": "C'est le dernier super administrateur actif. Donnez d'abord ce rôle à un autre utilisateur.",
   "passwordAlreadySet": "Cette personne a déjà choisi un mot de passe. Elle peut en choisir un nouveau avec « Mot de passe oublié » sur la page de connexion.",
   "accountClosed": "Ce compte est désactivé, le lien ne fonctionnerait donc pas. Réactivez d'abord le compte.",
   "firstOwnerAlreadyNamed": "Cette organisation a, ou a déjà eu, un propriétaire ou un administrateur. Seul l'un d'eux peut en ajouter un autre.",
