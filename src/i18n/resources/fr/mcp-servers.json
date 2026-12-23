@@ -71,7 +71,9 @@
       "empty": "Aucun flux dans cette organisation pour l'instant.",
       "reason": {
         "NOT_PUBLISHED": "Non publié",
-        "NOT_CALLABLE": "Non appelable (aucun déclencheur d'entrée)"
+        "NOT_CALLABLE": "Non appelable (aucun déclencheur d'entrée)",
+        "FLOW_DISABLED": "Désactivé",
+        "SCHEMA_UNDERIVABLE": "Ses entrées ne peuvent pas être décrites comme un outil"
       },
       "status": {
         "included": "Inclus",

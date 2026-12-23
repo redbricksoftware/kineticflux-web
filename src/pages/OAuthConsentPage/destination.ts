@@ -19,8 +19,8 @@ const NOT_AN_APP = new RegExp(
     'https?|wss?|ftps?|sftp|tftp|gopher|nntp|news|telnet|ssh|ldaps?|smb|cifs|nfs|afp|webdavs?|davs?|rtsp|rtmp|mms|ircs?|git|svn|magnet|ipfs|ipns',
     'blob|data|javascript|vbscript|file|filesystem|about|view-source|content|resource|jar|cid|mid|urn',
     'chrome(-.+)?|devtools|edge|brave|opera(-.+)?|moz-extension|safari-.+|microsoft-edge(-.+)?',
-    'x-safari-.+|googlechromes?(-.+)?|firefox.*|touch-.+', // opens the address behind it in that browser
-    'intent|android-app|market|itms(-.+)?|x-apple.+|ms-.+|search|search-ms|shell|res|hcp|mk',
+    'x-safari-.+|googlechromes?(-.+)?|firefox.*|touch-.+|onionhttps|yandexbrowser-open-url|ddgquicklink|vivaldi', // opens the address behind it in that browser
+    'intent|android-app|market|itms(-.+)?|x-apple.+|ms-.+|search|search-ms|shell|res|hcp|mk|shortcuts',
     'mailto|tel|sms|smsto|sips?|facetime(-.+)?|callto|geo|webcals?|feed|xmpp',
     'web\\+.+|ext\\+.+', // handled by a website or an extension
   ].join('|')}):`,

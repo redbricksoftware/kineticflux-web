@@ -106,6 +106,7 @@ describe('OAuthConsentPage', () => {
       // They only wrap a web address (svc-980-01).
       'x-safari-https://evil.example', 'googlechrome://evil.example', 'googlechromes://evil.example', 'googlechrome-x-callback://x-callback-url', 'firefox://open-url', 'firefox-focus://open-url',
       'opera-https://evil.example', 'touch-https://evil.example', 'feed://evil.example', 'feed:', 'webcals://evil.example', 'cifs://evil.example',
+      'onionhttps://evil.example', 'yandexbrowser-open-url://evil.example', 'ddgQuickLink://evil.example', 'vivaldi://evil.example', 'shortcuts://run-shortcut', // svc-988-02
     ])('%s is no app: the request cannot be approved, not even by itself (web-919-01)', async (redirectHost) => {
       let approved = false;
       server.use(

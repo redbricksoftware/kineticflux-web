@@ -71,7 +71,9 @@
       "empty": "No flows in this organization yet.",
       "reason": {
         "NOT_PUBLISHED": "Not published",
-        "NOT_CALLABLE": "Not callable (no input trigger)"
+        "NOT_CALLABLE": "Not callable (no input trigger)",
+        "FLOW_DISABLED": "Switched off",
+        "SCHEMA_UNDERIVABLE": "Its inputs can't be described as a tool"
       },
       "status": {
         "included": "Included",

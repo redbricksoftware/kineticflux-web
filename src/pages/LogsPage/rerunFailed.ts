@@ -25,6 +25,7 @@ const REASON_KEYS: Readonly<Record<string, string>> = {
   FLOW_INPUT_VALIDATION_FAILED: 'inputs',
   BUDGET_EXCEEDED: 'budget',
   ORG_SUSPENDED: 'suspended',
+  ORG_NOT_FOUND: 'orgGone',
   VAULT_LOCKED: 'vaultLocked',
 };
 

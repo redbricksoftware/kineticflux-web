@@ -288,6 +288,7 @@
   "rerunAllFailed.reason.disabled": "The flow is switched off.",
   "rerunAllFailed.reason.budget": "The budget or the credits are used up.",
   "rerunAllFailed.reason.suspended": "The organization is suspended.",
+  "rerunAllFailed.reason.orgGone": "The organization no longer exists.",
   "rerunAllFailed.reason.inputs": "Its inputs do not fit the published version of the flow.",
   "rerunAllFailed.reason.vaultLocked": "The organization vault is locked.",
   "rerunAllFailed.error": "The runs could not be rerun.",

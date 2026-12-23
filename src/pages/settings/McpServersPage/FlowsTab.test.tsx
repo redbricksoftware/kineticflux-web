@@ -6,6 +6,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { McpServerModeENUM, McpServerFlowKindENUM } from '@kineticflux/shared-dto/enums/index';
 import type { EligibleFlowDTO, McpServerDetailResponseDTO } from '@/api/mcp-servers';
 import { FlowsTab } from './FlowsTab';
+import texts from '@/i18n/resources/en/mcp-servers.json';
+import { MCP_FLOW_INELIGIBILITY_REASONS } from '@kineticflux/shared-dto/mcp-server/mcpServerFlow.constants';
 
 vi.mock('@/api/mcp-servers/useMcpServers', () => ({
   useEligibleFlows: vi.fn(),
@@ -113,9 +115,13 @@ describe('FlowsTab — eligible-flow picker', () => {
         /^not callable \(no input trigger\)$/i,
       ),
     ).toBeInTheDocument();
-    // §15: reasons are ONLY NOT_PUBLISHED | NOT_CALLABLE — no PRIVATE/PUBLIC affordance.
+    // §15: no PRIVATE/PUBLIC affordance.
     expect(screen.queryByText(/private/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/public/i)).not.toBeInTheDocument();
+  });
+
+  it.each(MCP_FLOW_INELIGIBILITY_REASONS)('has words for the reason %s', (reason) => {
+    expect(Object.keys(texts.detail.flows.reason)).toContain(reason);
   });
 
   it('lets an attached flow that is not published any more be removed, but not edited (web-058-02)', async () => {

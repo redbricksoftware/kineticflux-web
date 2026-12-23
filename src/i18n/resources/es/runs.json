@@ -270,6 +270,7 @@
   "rerunAllFailed.reason.disabled": "El flujo está desactivado.",
   "rerunAllFailed.reason.budget": "Se agotó el presupuesto o los créditos.",
   "rerunAllFailed.reason.suspended": "La organización está suspendida.",
+  "rerunAllFailed.reason.orgGone": "La organización ya no existe.",
   "rerunAllFailed.reason.inputs": "Sus entradas no corresponden a la versión publicada del flujo.",
   "rerunAllFailed.reason.vaultLocked": "La bóveda de la organización está bloqueada.",
   "rerunAllFailed.error": "No se pudieron volver a ejecutar las ejecuciones.",

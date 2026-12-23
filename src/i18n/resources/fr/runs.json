@@ -288,6 +288,7 @@
   "rerunAllFailed.reason.disabled": "Le flux est désactivé.",
   "rerunAllFailed.reason.budget": "Le budget ou les crédits sont épuisés.",
   "rerunAllFailed.reason.suspended": "L'organisation est suspendue.",
+  "rerunAllFailed.reason.orgGone": "L'organisation n'existe plus.",
   "rerunAllFailed.reason.inputs": "Ses entrées ne correspondent pas à la version publiée du flux.",
   "rerunAllFailed.reason.vaultLocked": "Le coffre-fort de l'organisation est verrouillé.",
   "rerunAllFailed.error": "Les exécutions n'ont pas pu être relancées.",

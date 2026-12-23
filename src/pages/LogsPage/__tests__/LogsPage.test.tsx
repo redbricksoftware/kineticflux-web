@@ -15,6 +15,7 @@ import { client } from '@/api/client';
 import { makeAxiosError } from '@/test/makeAxiosError';
 import { useAlertStore } from '@/stores/alertStore';
 import { LogsPage } from '../LogsPage';
+import { rerunAlertFor } from '../rerunFailed';
 
 type RunsQueryResult = ReturnType<typeof useListRunsModule.useListRuns>;
 
@@ -922,6 +923,12 @@ describe('LogsPage', () => {
 
       await waitFor(() => expect(alerts()).toHaveLength(1));
       expect(alerts()[0]!.variant).toBe('warning');
+    });
+
+    it('says that the organization is gone in our words, not in those of svc', () => {
+      const rejected = [{ flowRunId: 'b', reason: 'This organization no longer exists, so it cannot start runs.', code: 'ORG_NOT_FOUND' }];
+      const { description } = rerunAlertFor({ accepted: [], rejected }, i18n.t, () => {});
+      expect(description).toBe('The organization no longer exists. (1)');
     });
 
     it('uses the error variant when every run was rejected', async () => {

@@ -31,7 +31,7 @@ interface Props {
 
 /**
  * One row of the Flows tab's eligible-flow picker (program D task 13, spec
- * §15). Eligibility annotation is ONLY `NOT_PUBLISHED` / `NOT_CALLABLE` — no
+ * §15). The reasons are those of `MCP_FLOW_INELIGIBILITY_REASONS` — no
  * PRIVATE/PUBLIC affordance exists on the wire (`EligibleFlowDTO.reason`), so
  * none is rendered here.
  *
