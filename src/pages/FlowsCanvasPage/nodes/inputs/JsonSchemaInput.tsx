@@ -130,6 +130,8 @@ export function JsonSchemaInput({ input, value, onChange }: JsonSchemaInputProps
       ) : (
         <textarea
           className="w-full rounded border border-input bg-card-bg text-fg placeholder:text-muted-fg px-2 py-1 text-[11px] font-mono"
+          ref={(field) => field?.setCustomValidity(rawError ?? '')}
+          aria-invalid={rawError ? true : undefined}
           value={rawText}
           readOnly={readOnly}
           onChange={(e) => {

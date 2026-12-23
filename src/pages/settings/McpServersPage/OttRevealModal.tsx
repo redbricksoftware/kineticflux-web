@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FormDialog, PrimaryButton, Banner } from '@/components/ui';
+import { LeaveGuard } from '@/components/LeaveGuard';
 import { useAlertStore } from '@/stores/alertStore';
 import type { McpClientSecretRevealDTO } from '@/api/mcp-servers';
 
@@ -68,6 +69,7 @@ export function OttRevealModal({ open, onClose, data }: Props) {
       size="xl"
       footer={<PrimaryButton onClick={onClose}>{t('detail.clients.ott.done')}</PrimaryButton>}
     >
+      <LeaveGuard question={t('detail.clients.ott.leave')} />
       <div className="space-y-4">
         <Banner intent="warning">
           <strong>{t('detail.clients.ott.warning')}</strong>

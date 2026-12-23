@@ -264,6 +264,7 @@
       "submit": "Crear agente"
     },
     "ott": {
+      "leave": "Si sales ahora, no podrás volver a ver el token de registro.",
       "copied": "¡Copiado!",
       "done": "Listo — he guardado el token",
       "expiry": "El token expira en {{minutes}} minutos. Si caduca antes del registro, use «Regenerar token» desde la tarjeta del agente.",
@@ -276,6 +277,7 @@
       "copyFailed": "No se pudo copiar al portapapeles. Selecciona el valor y cópialo manualmente."
     },
     "rotate": {
+      "leave": "Si sales ahora, no podrás volver a ver el token de sesión.",
       "done": "Listo",
       "label": "Token de sesión",
       "title": "Nuevo token de sesión",

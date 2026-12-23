@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -6,6 +6,7 @@ import type * as XyFlow from '@xyflow/react';
 import type { ReactFlowInstance, ReactFlowProps } from '@xyflow/react';
 import { InputTypeENUM } from '@kineticflux/shared-dto/enums/index';
 import { getFlow } from '@/api/flows';
+import { hasUnsavedWork } from '@/lib/unsavedWork';
 import { useAlertStore } from '@/stores/alertStore';
 import { useComponentAssistStore } from '@/stores/componentAssistStore';
 import { usePublishFailedContext } from '../publishFailedContext';
@@ -49,7 +50,7 @@ vi.mock('@/hooks/useComponentManifests', () => ({
   useManifest: () => undefined,
 }));
 manifests.data = [
-  { componentId: 'x.step', vendor: 'x', name: 'step', displayName: 'Step', inputs: [{ type: InputTypeENUM.STRING, name: 'url', displayName: 'URL' }], outputs: [] },
+  { componentId: 'x.step', vendor: 'x', name: 'step', displayName: 'Step', inputs: [{ type: InputTypeENUM.STRING, name: 'url', displayName: 'URL' }, { type: InputTypeENUM.DATA, name: 'query', displayName: 'Query' }, { type: InputTypeENUM.INTEGER, name: 'limit', displayName: 'Limit' }], outputs: [] },
   { componentId: 'generic.flow_input_trigger', vendor: 'generic', name: 'flow_input_trigger', displayName: 'Flow Input', inputs: [], outputs: [] },
   { componentId: 'core.flow_return', vendor: 'core', name: 'flow_return', displayName: 'Flow Return', inputs: [], outputs: [] },
   { componentId: 'core.loop', vendor: 'core', name: 'loop', displayName: 'Loop', inputs: [], outputs: [] },
@@ -120,6 +121,56 @@ describe('deleting one half of a loop', () => {
 });
 
 const selected = { nodes: [node('n1', { componentId: 'x.step', url: 'a' }, { selected: true })], edges: [] };
+
+const fieldOf = (name: string) => screen.getByTestId('node-editor-panel').querySelector<HTMLInputElement>(`[data-input-name="${name}"] :is(input, textarea)`)!;
+const type = (name: string, value: string) => fireEvent.input(fieldOf(name), { target: { value } });
+
+describe('a field that does not say a value (web-924-05)', () => {
+  const withQuery = { nodes: [node('n1', { componentId: 'x.step', query: { limit: 10 } }, { selected: true })], edges: [] };
+
+  it.each([
+    ['half of an object, from an empty field', ['', '{"limit":25,"next":']],
+    ['a number that goes on', ['12', '12.']],
+    ['a number that is none', ['12', '12a']],
+  ])('refuses the save, says so at the field, and stores no older value for it: %s', async (_what, texts) => {
+    await open(withQuery);
+    fieldOf('query').focus();
+    for (const text of texts) type('query', text);
+    pressSave();
+    expect(await within(screen.getByTestId('node-editor-panel')).findByRole('alert')).toHaveTextContent(/JSON/);
+    expect(useAlertStore.getState().alerts.map((a) => a.title)).toEqual([expect.stringMatching(/Not saved/)]);
+    expect(save.mutateAsync).not.toHaveBeenCalled();
+    expect(guard.active).toBe(true);
+    expect(fieldOf('query')).toHaveValue(texts.at(-1));
+    expect(hasUnsavedWork()).toBe(true);
+
+    type('query', '{"limit":25}');
+    pressSave();
+    await waitFor(() => expect(save.mutateAsync).toHaveBeenCalledTimes(1));
+    expect(save.mutateAsync.mock.calls[0]![0]).toMatchObject({ data: { nodes: [{ data: { query: { limit: 25 } } }] } });
+  });
+
+  it('refuses one for text in a field for a number', async () => {
+    await open(withQuery);
+    // jsdom takes no such text; a browser shows it and gives an empty value.
+    Object.defineProperty(fieldOf('limit'), 'validity', { value: { badInput: true } });
+    vi.spyOn(fieldOf('limit'), 'checkValidity').mockImplementation(function (this: HTMLInputElement) { return this.dispatchEvent(new Event('invalid')); });
+    act(() => pressSave());
+    expect(await screen.findByText('This is not a number.')).toBeInTheDocument();
+    expect(save.mutateAsync).not.toHaveBeenCalled();
+  });
+
+  it('holds nothing after a save because the page writes the saved value in its own way', async () => {
+    await open(withQuery);
+    fieldOf('query').focus();
+    type('query', '{"a":2}');
+    pressSave();
+    await waitFor(() => expect(guard.active).toBe(false));
+    fireEvent.blur(fieldOf('query'));
+    expect(fieldOf('query')).toHaveValue('{\n  "a": 2\n}');
+    await waitFor(() => expect(hasUnsavedWork()).toBe(false), { timeout: 3000 });
+  });
+});
 
 describe('saving', () => {
   it('keeps an edit made on the way as unsaved', async () => {

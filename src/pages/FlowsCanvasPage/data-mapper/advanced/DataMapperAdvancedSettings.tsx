@@ -50,6 +50,7 @@ export function DataMapperAdvancedSettings({ value, onChange, onClose, readOnly 
         {value.errorMode === 'fallback' && (
           <Setting label={t('dataMapper.advanced.fallback.label')} hint={t('dataMapper.advanced.fallback.hint')}>
             <Textarea
+              ref={(field) => field?.setCustomValidity(fallbackParseError ?? '')}
               value={fallbackText}
               onChange={e => {
                 setFallbackText(e.target.value);

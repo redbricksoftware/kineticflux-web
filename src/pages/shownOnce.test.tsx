@@ -41,6 +41,7 @@ const answers: Record<string, unknown> = {
 let failing: number | undefined;
 let sending: Promise<void> | undefined;
 let queryClient: QueryClient;
+let router: ReturnType<typeof createMemoryRouter>;
 beforeEach(() => {
   failing = undefined;
   sending = undefined;
@@ -61,7 +62,7 @@ afterEach(() => vi.restoreAllMocks());
 
 function show(page: ReactElement, tab = '') {
   queryClient = new QueryClient({ queryCache: newQueryCache(), mutationCache: new MutationCache(holdWhileRunning), defaultOptions: { queries: { retry: false } } });
-  const router = createMemoryRouter([{ path: '/x/:orgId/:id', element: <><RefusedBanner />{page}</> }], { initialEntries: [`/x/o-1/i-1${tab}`] });
+  router = createMemoryRouter([{ path: '/before' }, { path: '/x/:orgId/:id', element: <><RefusedBanner />{page}</> }], { initialEntries: ['/before', `/x/o-1/i-1${tab}`] });
   render(<QueryClientProvider client={queryClient}><RouterProvider router={router} /></QueryClientProvider>);
 }
 const refuse = (status: number) => {
@@ -101,6 +102,9 @@ const KINDS: [string, ReactElement, string, (user: UserEvent) => Promise<void>, 
     await click(user, /rotate/i);
     await click(user, /rotate/i);
   }],
+  ['the registration token of a new agent', <AgentsPage />, '', async (user) => {
+    await click(user, /regenerate/i);
+  }, () => { bodies[`${PATH}/agents`] = [{ ...(bodies[`${PATH}/agents`] as object[])[0], status: 'PENDING_REGISTRATION', connected: false }]; }],
   ['the secret of an MCP client', <McpServerDetail />, '?tab=clients', async (user) => {
     await user.type(await screen.findByLabelText('Client name'), 'mine');
     await click(user, /create|mint/i);
@@ -117,6 +121,20 @@ describe.each(KINDS)('%s, which is shown once (web-924-05)', (_name, page, tab, 
     expect(screen.getAllByText(new RegExp(TOKEN)).length).toBeGreaterThan(0);
     expect(screen.getByRole('dialog')).toHaveTextContent(KEPT);
     expect(JSON.stringify(queryClient.getQueryCache().getAll().map((q) => q.state))).not.toContain(TOKEN);
+  });
+
+  it("is not lost with the browser's Back before a question is answered", async () => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    prepare?.();
+    show(page, tab);
+    await act_(userEvent.setup());
+    await screen.findAllByText(new RegExp(TOKEN));
+    await act(() => router.navigate(-1));
+    expect(confirm).toHaveBeenCalledExactlyOnceWith(expect.stringMatching(/if you leave now/i));
+    expect(screen.getAllByText(new RegExp(TOKEN)).length).toBeGreaterThan(0);
+    confirm.mockReturnValue(true);
+    await act(() => router.navigate(-1));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/before'));
   });
 
   it('is shown although the refusal comes before it does', async () => {
@@ -227,6 +245,39 @@ describe('a page that knows nothing of all this (web-924-05)', () => {
       await new Promise((resolve) => setTimeout(resolve, 2200));
       expect(screen.getByLabelText('Reason')).toHaveValue('newer');
       expect(screen.getByText(KEPT)).toBeInTheDocument();
+    });
+
+    it('is not held by what the page writes into the field then, but by what is typed after that', async () => {
+      const user = userEvent.setup();
+      function Rate() {
+        const { data } = useQuery({ queryKey: ['any'], queryFn: async () => (await client.get<{ name: string }>('/any')).data });
+        const [text, setText] = useState('');
+        const save = useMutation({ mutationFn: async (rate: string) => client.post('/x', { rate }), onSuccess: () => setText((rate) => `${rate}.00`) });
+        if (!data) return <ErrorState title={REFUSED} />;
+        return <><p>{data.name}</p><Input aria-label="Reason" value={text} onChange={(e) => setText(e.target.value)} /><button onClick={() => save.mutate(text)}>Save</button></>;
+      }
+      await typeAndSave(user, <Rate />, '61');
+      await waitFor(() => expect(screen.getByLabelText('Reason')).toHaveValue('61.00'));
+      await user.type(screen.getByLabelText('Reason'), '5');
+      await refuse(403);
+      await new Promise((resolve) => setTimeout(resolve, 2200));
+      expect(screen.getByLabelText('Reason')).toHaveValue('61.005');
+      await user.type(screen.getByLabelText('Reason'), '{Backspace}');
+      expect(await screen.findByText(REFUSED, {}, { timeout: 4000 })).toBeInTheDocument();
+    }, 15_000);
+
+    it('counts text that the page puts into another form when the field is left', async () => {
+      function Trimmed() {
+        const { data } = useQuery({ queryKey: ['any'], queryFn: async () => (await client.get<{ name: string }>('/any')).data });
+        const [text, setText] = useState('');
+        return data ? <><p>{data.name}</p><Input aria-label="Reason" value={text} onChange={(e) => setText(e.target.value)} onBlur={() => setText(text.trim())} /></> : <ErrorState title={REFUSED} />;
+      }
+      show(<Trimmed />);
+      await userEvent.type(await screen.findByLabelText('Reason'), 'new ');
+      await userEvent.tab();
+      await refuse(403);
+      await new Promise((resolve) => setTimeout(resolve, 2200));
+      expect(screen.getByLabelText('Reason')).toHaveValue('new');
     });
 
     it('counts no text that something else on the page did not send', async () => {

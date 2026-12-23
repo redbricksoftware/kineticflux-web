@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { useBlocker } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { useBeforeUnloadGuard } from '@/hooks/useUnsavedChangesGuard';
+import { isAnswered, useBeforeUnloadGuard } from '@/hooks/useUnsavedChangesGuard';
 
 /**
  * Wires both `beforeunload` (refresh / tab-close) and react-router's `useBlocker`
@@ -13,7 +13,7 @@ export function useUnloadGuard(dirty: boolean): void {
 
   useBeforeUnloadGuard(dirty, t('unsavedChanges.confirm'));
 
-  const blocker = useBlocker(dirty);
+  const blocker = useBlocker(() => dirty && !isAnswered());
   useEffect(() => {
     if (blocker.state === 'blocked') {
       const ok = window.confirm(t('unsavedChanges.confirm'));

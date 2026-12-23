@@ -538,6 +538,7 @@ describe('FlowsCanvasPage', () => {
     await screen.findByTestId('pill-container');
     expect(paletteSecrets('hook')).toEqual({ signing: 'sign' });
     expect(paletteSecrets('other')).toBeUndefined();
+    expect(capturedActiveValues.at(-1)).toBe(true); // shown once: it asks before the canvas is left (web-924-05)
     expect(waitingFor('f')).toEqual([]);
     forget('g');
   });

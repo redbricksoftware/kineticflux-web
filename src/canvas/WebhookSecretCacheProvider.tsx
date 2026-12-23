@@ -40,6 +40,7 @@ export function WebhookSecretCacheProvider({ flowId, children }: { flowId?: stri
   useUnsavedWork(store.size > 0);
 
   const api = useMemo<WebhookSecretCacheApi>(() => ({
+    hasAny: store.size > 0,
     get(vertexId) {
       return store.get(vertexId);
     },

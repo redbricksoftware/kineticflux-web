@@ -125,6 +125,7 @@
         }
       },
       "ott": {
+        "leave": "Si sales ahora, no podrás volver a ver el secreto del cliente.",
         "title": "Cliente creado — Guarda el secreto ({{name}})",
         "warning": "Guarda esto ahora. El secreto del cliente se muestra solo una vez y no se puede recuperar después. Si lo pierdes, revoca este cliente y crea uno nuevo.",
         "clientIdLabel": "ID de cliente",

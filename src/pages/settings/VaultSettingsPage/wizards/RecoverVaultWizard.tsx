@@ -14,7 +14,7 @@ import { codeOf } from '../hooks/useGiveUpRotation';
 import { useCheckNewToken } from '../hooks/useCheckNewToken';
 import { useAlertStore } from '@/stores/alertStore';
 import { ShareCollectorList } from '../components/ShareCollectorList';
-import { LeaveGuard } from '../components/LeaveGuard';
+import { LeaveGuard } from '@/components/LeaveGuard';
 import { OneTimeSecretsDisplay } from '../components/OneTimeSecretsDisplay';
 
 // The numbers are those of the texts. 3 was the choice of a token of one's own (D80).

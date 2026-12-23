@@ -46,7 +46,8 @@ function hold(): () => void {
  * - a component says so (`useUnsavedWork`), as every open dialog does;
  * - something that changes data was sent and not answered (`holdWhileRunning`);
  * - a field on the page has another text than before a person typed in it, or than what was saved last.
- *   Nobody has to say this one: a page that nobody thought of here keeps what was typed too.
+ *   Nobody has to say this one: a page that nobody thought of here keeps what was typed too. What the page
+ *   itself writes into a field later, such as 61.00 for a saved 61, is where the next change begins.
  */
 export const hasUnsavedWork = (): boolean => holds.size > 0 || [...typedIn].some(isStillTyped);
 
@@ -88,7 +89,14 @@ export const holdWhileRunning = {
     const typed = running.get(mutation)?.typed ?? [];
     if (typed.length === 0) return;
     const sent = valuesIn(variables);
-    for (const [field, value] of typed) if (sent.has(value.trim()) || sent.has(canonicalJson(value))) before.set(field, value);
+    for (const [field, value] of typed) {
+      if (!isStillTyped(field)) continue;
+      // The field may have been put into another form on being left, while this was on its way.
+      const saved = [valueOf(field), value].find((text) => sent.has(text.trim()) || sent.has(canonicalJson(text)));
+      if (saved === undefined) continue;
+      before.set(field, saved);
+      beingTypedIn.delete(field);
+    }
   },
   onSettled: (_data: unknown, _error: unknown, _variables: unknown, _result: unknown, mutation: object): void => {
     const release = running.get(mutation)?.release;
@@ -137,6 +145,10 @@ function canonicalJson(text: string): string {
 type TextField = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
 const typedIn = new Set<TextField>();
 const before = new WeakMap<TextField, string>();
+/** The text as the person left it. Another one in the field was written by the page. */
+const left = new WeakMap<TextField, string>();
+/** Typed in, or left, just now: what the page makes of it is part of that. */
+const beingTypedIn = new Set<TextField>();
 
 // What only filters a list is no work: a search field, and all in a `role="search"`. Nor is a control that
 // saves or acts at once: it, or something around it, says `data-acts-at-once`.
@@ -144,13 +156,35 @@ const textFieldOf = ({ target }: Event): TextField | null =>
   target instanceof Element && target.matches('input:not([type=search], [role=searchbox]), textarea, select') && !target.closest('[role=search], [data-acts-at-once]') ? (target as TextField) : null;
 
 const valueOf = (field: TextField): string => (field instanceof HTMLInputElement && /^(checkbox|radio)$/.test(field.type) ? String(field.checked) : field.value);
-const isStillTyped = (field: TextField): boolean => field.isConnected && valueOf(field) !== before.get(field);
+/** Whether the text cannot be taken for a value: half of a JSON object, or no number in a field for one. */
+export const isUnreadable = (field: Element): boolean => 'validity' in field && ((field.validity as ValidityState).customError || (field.validity as ValidityState).badInput);
+
+function isStillTyped(field: TextField): boolean {
+  const value = valueOf(field);
+  if (value !== left.get(field)) {
+    left.set(field, value);
+    if (!beingTypedIn.has(field)) before.set(field, value);
+  }
+  return field.isConnected && value !== before.get(field);
+}
+
+/** What the page makes of the text in answer to the event is still what the person typed. */
+function isBeingTypedIn(field: TextField): void {
+  beingTypedIn.add(field);
+  setTimeout(() => {
+    isStillTyped(field);
+    beingTypedIn.delete(field);
+  });
+}
 
 /** Everything in these parts of the page is saved, also what was sent in another form than it is typed in. */
 export function fieldsAreSaved(...parts: (ParentNode & Node)[]): void {
   for (const field of typedIn) {
     // What is refused there and then was not sent.
-    if (field.getAttribute('aria-invalid') !== 'true' && parts.some((part) => part.contains(field))) before.set(field, valueOf(field));
+    if (field.getAttribute('aria-invalid') === 'true' || isUnreadable(field) || !parts.some((part) => part.contains(field))) continue;
+    before.set(field, valueOf(field));
+    left.set(field, valueOf(field));
+    beingTypedIn.delete(field);
   }
   queueMicrotask(dropWhenOver);
 }
@@ -158,14 +192,22 @@ export function fieldsAreSaved(...parts: (ParentNode & Node)[]): void {
 if (typeof document !== 'undefined') {
   document.addEventListener('focusin', (event) => {
     const field = textFieldOf(event);
-    if (field && !typedIn.has(field)) before.set(field, valueOf(field));
+    if (!field || (typedIn.has(field) && isStillTyped(field))) return;
+    before.set(field, valueOf(field));
+    left.set(field, valueOf(field));
+  }, true);
+  document.addEventListener('focusout', (event) => {
+    const field = textFieldOf(event);
+    if (field && typedIn.has(field) && isStillTyped(field)) isBeingTypedIn(field);
   }, true);
   document.addEventListener('input', (event) => {
     const field = textFieldOf(event);
     if (!field) return;
-    for (const other of typedIn) if (!isStillTyped(other)) typedIn.delete(other);
     if (!before.has(field)) before.set(field, 'defaultValue' in field ? field.defaultValue : '');
+    left.set(field, valueOf(field));
+    for (const other of typedIn) if (!isStillTyped(other)) typedIn.delete(other);
     typedIn.add(field);
+    isBeingTypedIn(field);
     queueMicrotask(dropWhenOver);
   }, true);
 }

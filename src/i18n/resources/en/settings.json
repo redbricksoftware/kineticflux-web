@@ -256,6 +256,7 @@
       "regenerate": "Regenerate Token"
     },
     "ott": {
+      "leave": "If you leave now, you cannot see the registration token again.",
       "title": "Agent Created — Save Your Registration Token",
       "warning": "Save this now. The registration token is shown only once and cannot be retrieved later. If you lose it, you'll need to regenerate a new one.",
       "step1": "Register the agent",
@@ -282,6 +283,7 @@
       }
     },
     "rotate": {
+      "leave": "If you leave now, you cannot see the session token again.",
       "title": "New Session Token",
       "warning": "The old token is now invalid. Save this new token and re-deploy it to your agent.",
       "label": "Session Token",

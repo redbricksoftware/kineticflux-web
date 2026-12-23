@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent, useState } from 'react';
 import { useBlocker } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { useBeforeUnloadGuard } from '@/hooks/useUnsavedChangesGuard';
+import { isAnswered, useBeforeUnloadGuard } from '@/hooks/useUnsavedChangesGuard';
 import { useAlertStore } from '@/stores/alertStore';
 import { CancelButton, SecondaryButton, PrimaryButton, Checkbox, Field, Input, Label } from '@/components/ui';
 
@@ -53,7 +53,7 @@ export function OneTimeSecretsDisplay({
   useBeforeUnloadGuard(hasSecrets || !!retype, question);
 
   // Block in-app navigation while secrets are visible and user has not confirmed.
-  const blocker = useBlocker(() => !saved || !!retype);
+  const blocker = useBlocker(() => !isAnswered() && (!saved || !!retype));
 
   const leave = useEffectEvent(() => onLeave?.());
   useEffect(() => {

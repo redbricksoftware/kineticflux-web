@@ -18,7 +18,7 @@ import { vaultTokenErrorOf } from '@/lib/vaultTokenError';
 import { useAlertStore } from '@/stores/alertStore';
 import { INIT_SHARE_LIMITS } from '../vaultConstants';
 import { RecoveryShareConfigForm, type RecoveryConfigValue } from '../components/RecoveryShareConfigForm';
-import { LeaveGuard } from '../components/LeaveGuard';
+import { LeaveGuard } from '@/components/LeaveGuard';
 import { OneTimeSecretsDisplay } from '../components/OneTimeSecretsDisplay';
 
 // The numbers are those of the texts. 2 was the choice of a token of one's own (D80).
