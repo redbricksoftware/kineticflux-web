@@ -457,6 +457,8 @@
   "dataMapper.transform.builtin.cancel": "Cancelar",
   "dataMapper.transform.builtin.addStep": "Agregar paso",
   "dataMapper.transform.builtin.removeStep": "Quitar paso {{index}}",
+  "dataMapper.transform.builtin.optional": "opcional",
+  "dataMapper.transform.builtin.parseDateFormat": "Formato de la fecha, opcional: YYYY, MM, DD, HH, mm, ss, por ejemplo DD/MM/YYYY",
   "dataMapper.swagger.title": "Importar OpenAPI / Swagger",
   "dataMapper.swagger.description": "Pega el spec (JSON o YAML). Elige un endpoint + estado de respuesta — su esquema se convierte en la fuente.",
   "dataMapper.swagger.placeholder": "pega el spec OpenAPI 3.0…",

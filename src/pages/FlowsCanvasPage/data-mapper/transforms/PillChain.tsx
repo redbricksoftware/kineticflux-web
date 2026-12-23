@@ -56,5 +56,6 @@ function labelFor(op: string, args?: Record<string, unknown>): string {
   if (op === 'DEFAULT' && 'value' in (args ?? {})) return `default ${JSON.stringify(args!['value'])}`;
   if (op === 'REGEX_REPLACE' && args?.['pattern']) return `regex /${args['pattern']}/`;
   if (op === 'FORMAT_DATE' && args?.['format']) return `format ${args['format']}`;
+  if (op === 'PARSE_DATE' && args?.['format']) return `parse_date ${args['format']}`;
   return op.toLowerCase();
 }

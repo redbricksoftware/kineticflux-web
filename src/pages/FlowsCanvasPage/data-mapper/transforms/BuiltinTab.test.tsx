@@ -34,4 +34,19 @@ describe('BuiltinTab', () => {
     />);
     expect(screen.getByText(/"HI"/)).toBeInTheDocument();
   });
+
+  it('takes an optional format for PARSE_DATE, and the preview reads the date by it (runner-009-11)', () => {
+    const onChange = vi.fn();
+    const step = { kind: 'builtin' as const, op: BuiltinOpENUM.PARSE_DATE };
+    const { rerender } = render(<BuiltinTab initialValue="03/05/2026" recordSource={{}} steps={[step]} onChange={onChange} />);
+    const box = screen.getByRole('textbox', { name: /^Format of the date, optional/ });
+    fireEvent.change(box, { target: { value: 'DD/MM/YYYY' } });
+    const withFormat = { ...step, args: { format: 'DD/MM/YYYY' } };
+    expect(onChange).toHaveBeenLastCalledWith([withFormat]);
+
+    rerender(<BuiltinTab initialValue="03/05/2026" recordSource={{}} steps={[withFormat]} onChange={onChange} />);
+    expect(screen.getByText(/"2026-05-03T00:00:00.000Z"/)).toBeInTheDocument();
+    fireEvent.change(box, { target: { value: '' } });
+    expect(onChange).toHaveBeenLastCalledWith([{ ...step, args: undefined }]);
+  });
 });
