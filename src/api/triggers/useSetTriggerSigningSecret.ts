@@ -3,6 +3,7 @@ import type { Trigger } from '@kineticflux/shared-dto/triggers/trigger.entity';
 import { client } from '@/api/client';
 import { shownByCaller } from '@/api/shownByCaller';
 import { flowTriggersQueryKey } from './useFlowTriggers';
+import { handshakesQueryKey } from './useWebhookHandshakes';
 
 /**
  * Whether the vendor makes the signing secret of a trigger, so that a person has to enter it,
@@ -33,6 +34,7 @@ export function useSetTriggerSigningSecret(orgId: string, flowId: string) {
     },
     onSuccess: async (_, { triggerId }) => {
       // Written here, not asked for: svc reads the list from a replica, which may not have it yet.
+      qc.removeQueries({ queryKey: handshakesQueryKey(orgId, flowId, triggerId) });
       const queryKey = flowTriggersQueryKey(orgId, flowId);
       await qc.cancelQueries({ queryKey });
       qc.setQueryData<Trigger[]>(queryKey, (rows) =>
