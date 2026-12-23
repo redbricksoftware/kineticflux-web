@@ -22,15 +22,19 @@ import {
   useRevokeAgent,
   useDeleteAgent,
 } from '@/api/agents/useAgentMutations';
+import { useCreateEnrolmentCode, useDeliveredSecrets, useRemoveAgentKey, type AgentEnrolmentCode } from '@/api/agents/agentSecrets';
 import type { AgentRegistrationResponseDto } from '@/api/agents';
 import { sortAgents } from './agentUtils';
 import { AgentCard } from './AgentCard';
 import { CreateAgentModal } from './CreateAgentModal';
 import { OttRevealModal } from './OttRevealModal';
 import { ConfirmActionModal } from './ConfirmActionModal';
+import { DeliveredSecretsDialog, type DeliveredTo } from './DeliveredSecretsDialog';
+import { EnrolmentCodeDialog } from './EnrolmentCodeDialog';
+import { SecretDelivery } from './SecretDelivery';
 
 type ConfirmAction = {
-  type: 'revoke' | 'delete' | 'rotate';
+  type: 'revoke' | 'delete' | 'rotate' | 'removeKey';
   agentId: string;
 };
 
@@ -50,6 +54,19 @@ export function AgentsPage() {
   const [ottData, setOttData] = useState<AgentRegistrationResponseDto | null>(null);
   const [confirmAction, setConfirmAction] = useState<ConfirmAction | null>(null);
   const [rotateResult, setRotateResult] = useState<string | null>(null);
+  const [enrolment, setEnrolment] = useState<AgentEnrolmentCode | null>(null);
+  const [deliveredTo, setDeliveredTo] = useState<DeliveredTo | null>(null);
+  const enrolMutation = useCreateEnrolmentCode(orgId);
+  const removeKeyMutation = useRemoveAgentKey(orgId);
+
+  // Loaded with the question, before the agent is gone (D16). An older svc sends no secrets to agents.
+  const ending = confirmAction?.type === 'revoke' || confirmAction?.type === 'delete' ? agents?.find(({ agentId }) => agentId === confirmAction.agentId) : undefined;
+  const asksDelivered = ending?.keyFingerprint !== undefined && has(orgId, PermissionENUM.AGENT_UPDATE);
+  const delivered = useDeliveredSecrets(orgId, asksDelivered ? ending.agentId : undefined);
+  /** What the agent has received, it keeps: shown with the advice, unless it is known that there is nothing. */
+  const showDelivered = (after: 'revoke' | 'delete') => {
+    if (asksDelivered && delivered.data?.length !== 0) setDeliveredTo({ agentId: ending.agentId, name: ending.name, after });
+  };
 
   const canCreate = has(orgId, PermissionENUM.AGENT_CREATE);
   const sorted = agents ? sortAgents(agents) : [];
@@ -68,13 +85,23 @@ export function AgentsPage() {
     });
   };
 
+  const handleEnrol = (agentId: string) => {
+    enrolMutation.mutate(agentId, {
+      onSuccess: setEnrolment,
+      onError: (err: unknown) => pushAlert({ variant: 'error', title: httpStatusOf(err) === 409 ? t('agents.error.enrolNotActive') : messageFor(err, t) }),
+    });
+  };
+
   const handleConfirm = () => {
     if (!confirmAction) return;
     const { type, agentId } = confirmAction;
 
     if (type === 'revoke') {
       revokeMutation.mutate(agentId, {
-        onSuccess: () => setConfirmAction(null),
+        onSuccess: () => {
+          setConfirmAction(null);
+          showDelivered('revoke');
+        },
         onError: (err: unknown) =>
           pushAlert({
             variant: 'error',
@@ -83,7 +110,10 @@ export function AgentsPage() {
       });
     } else if (type === 'delete') {
       deleteMutation.mutate(agentId, {
-        onSuccess: () => setConfirmAction(null),
+        onSuccess: () => {
+          setConfirmAction(null);
+          showDelivered('delete');
+        },
         onError: (err: unknown) => {
           const status = httpStatusOf(err);
           if (status === 409) {
@@ -93,6 +123,11 @@ export function AgentsPage() {
           }
           setConfirmAction(null);
         },
+      });
+    } else if (type === 'removeKey') {
+      removeKeyMutation.mutate(agentId, {
+        onSuccess: () => setConfirmAction(null),
+        onError: (err: unknown) => pushAlert({ variant: 'error', title: messageFor(err, t) }),
       });
     } else if (type === 'rotate') {
       rotateMutation.mutate(agentId, {
@@ -121,6 +156,11 @@ export function AgentsPage() {
           body: t('agents.confirm.delete.body'),
           label: t('agents.actions.delete'),
         },
+        removeKey: {
+          title: t('agents.confirm.removeKey.title'),
+          body: t('agents.confirm.removeKey.body'),
+          label: t('agents.actions.removeKey'),
+        },
         rotate: {
           title: t('agents.confirm.rotate.title'),
           body: t('agents.confirm.rotate.body'),
@@ -130,7 +170,7 @@ export function AgentsPage() {
     : null;
 
   const isPending =
-    revokeMutation.isPending || deleteMutation.isPending || rotateMutation.isPending;
+    revokeMutation.isPending || deleteMutation.isPending || rotateMutation.isPending || removeKeyMutation.isPending;
 
   // Shown once, and nobody can get them again: they do not depend on the list (web-924-05).
   const tokens = (
@@ -141,6 +181,18 @@ export function AgentsPage() {
         onClose={() => setOttData(null)}
         data={ottData}
       />
+
+      {enrolment && (
+        <EnrolmentCodeDialog
+          data={enrolment}
+          onClose={() => {
+            setEnrolment(null);
+            void refetch();
+          }}
+        />
+      )}
+
+      {deliveredTo && <DeliveredSecretsDialog orgId={orgId} to={deliveredTo} onClose={() => setDeliveredTo(null)} />}
 
       {/* Session token reveal (after rotate) */}
       {rotateResult !== null && (
@@ -181,6 +233,8 @@ export function AgentsPage() {
         }
       />
 
+      <SecretDelivery orgId={orgId} />
+
       {/* Empty state */}
       {sorted.length === 0 && (
         <EmptyState
@@ -207,6 +261,9 @@ export function AgentsPage() {
             onRotate={(id) => setConfirmAction({ type: 'rotate', agentId: id })}
             onRevoke={(id) => setConfirmAction({ type: 'revoke', agentId: id })}
             onDelete={(id) => setConfirmAction({ type: 'delete', agentId: id })}
+            onEnrol={handleEnrol}
+            onRemoveKey={(id) => setConfirmAction({ type: 'removeKey', agentId: id })}
+            onShowDelivered={({ agentId, name }) => setDeliveredTo({ agentId, name })}
           />
         ))}
       </div>
@@ -226,7 +283,7 @@ export function AgentsPage() {
           onClose={() => setConfirmAction(null)}
           onConfirm={handleConfirm}
           title={confirmMeta.title}
-          body={confirmMeta.body}
+          body={asksDelivered && delivered.data?.length ? `${confirmMeta.body} ${t('agents.confirm.hasReceived', { count: delivered.data.length })}` : confirmMeta.body}
           confirmLabel={confirmMeta.label}
           isPending={isPending}
         />

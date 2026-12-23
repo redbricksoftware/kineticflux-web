@@ -99,6 +99,11 @@
   "secrets.kind.pollingSecret": "Secreto de sondeo",
   "secrets.kind.generic": "Genérico",
   "secrets.vaultManaged": "Gestionado por Vault",
+  "secrets.agents.column": "En agentes",
+  "secrets.agents.allow": "Permitir en agentes locales",
+  "secrets.agents.allowNamed": "Permitir {{name}} en agentes locales",
+  "secrets.agents.help": "Su valor se envía entonces a un agente cuya ejecución lo use en un paso. Lo que un agente ha recibido lo conserva, también después de revocarlo.",
+  "secrets.agents.notForSteps": "No es para pasos",
   "secrets.deleted": "Secreto eliminado",
   "connectors.oauth.canceled": "La conexión OAuth fue cancelada.",
   "connectors.page.title": "Conectores",
@@ -236,7 +241,11 @@
       "delete": "Eliminar",
       "regenerate": "Regenerar token",
       "revoke": "Revocar",
-      "rotate": "Rotar token"
+      "rotate": "Rotar token",
+      "enrolKey": "Registrar clave",
+      "replaceKey": "Reemplazar clave",
+      "removeKey": "Quitar clave",
+      "delivered": "Secretos recibidos"
     },
     "confirm": {
       "delete": {
@@ -250,12 +259,19 @@
       "rotate": {
         "body": "Rotar el token de sesión desconectará de inmediato el agente en ejecución. Deberá volver a desplegar el nuevo archivo de credenciales. ¿Continuar?",
         "title": "Rotar token de sesión"
-      }
+      },
+      "removeKey": {
+        "title": "Quitar clave",
+        "body": "Para un agente que ha vuelto a una versión anterior. Ya no recibirá secretos guardados, solo las credenciales de las conexiones, y un código de registro pendiente deja de valer. Puedes volver a registrar una clave."
+      },
+      "hasReceived_one": "Ha recibido un secreto y lo conserva: cambia su valor después.",
+      "hasReceived_other": "Ha recibido {{count}} secretos y los conserva: cambia sus valores después."
     },
     "error": {
       "inUse": "Este agente no se puede eliminar porque está referenciado por uno o más flujos. Primero elimine la asignación del agente de esos flujos.",
       "onePerOrg": "Solo se admite un agente por organización.",
-      "regenerateWrongStatus": "El token de registro solo se puede regenerar para agentes en estado «Registro pendiente»."
+      "regenerateWrongStatus": "El token de registro solo se puede regenerar para agentes en estado «Registro pendiente».",
+      "enrolNotActive": "Solo un agente activo puede registrar una clave. Un agente nuevo trae la suya cuando se registra."
     },
     "form": {
       "cancel": "Cancelar",
@@ -292,6 +308,46 @@
       "active": "Activo",
       "pending": "Registro pendiente",
       "revoked": "Revocado"
+    },
+    "key": {
+      "label": "Clave:",
+      "since": "(registrada {{time}})",
+      "none": "Sin clave: este agente recibe credenciales de conexiones, pero no secretos guardados."
+    },
+    "secrets": {
+      "title": "Secretos guardados en los agentes",
+      "switch": "Enviar secretos guardados a los agentes",
+      "description": "Un agente recibe los secretos guardados que usan los pasos de sus ejecuciones, si cada uno está permitido en agentes (página Secretos) y el agente tiene una clave. Mientras esté desactivado, un flujo con un secreto guardado en un paso no se inicia en un agente.",
+      "notYet": "Todavía no disponible: en esta instalación aún no se pueden cifrar secretos para los agentes. Los agentes siguen funcionando con las credenciales de las conexiones.",
+      "needsPermission": "Para cambiarlo necesitas permiso para modificar agentes y para gestionar secretos.",
+      "withoutKey_one": "Este agente no tiene clave y no recibe secretos guardados: {{names}}",
+      "withoutKey_other": "Estos {{count}} agentes no tienen clave y no reciben secretos guardados: {{names}}",
+      "couldNotLoad": "No se pudo cargar si los secretos guardados se envían a los agentes."
+    },
+    "enrol": {
+      "title": "Registrar una clave para este agente",
+      "warning": "Este código se muestra una sola vez y sirve una vez. Quien lo use en el agente recibe los secretos guardados de sus ejecuciones: dáselo solo a la persona que gestiona el agente.",
+      "command": "Ejecuta esto en el agente",
+      "code": "Código de registro",
+      "expiry": "El código es válido hasta {{when}}. Hasta que se use, el agente conserva la clave que tiene ahora.",
+      "compare": "Después, compara la huella que muestra el comando con la de la tarjeta del agente aquí. Deben ser iguales.",
+      "done": "Listo: he copiado el código"
+    },
+    "delivered": {
+      "title": "Secretos que ha recibido {{name}}",
+      "changeThem": "Una revocación no retira lo que el agente ya ha recibido. Cambia los valores de estos secretos.",
+      "none": "Este agente no ha recibido ningún secreto.",
+      "couldNotLoad": "No se pudieron cargar los secretos que ha recibido este agente.",
+      "deleted": "Secreto eliminado ({{id}})",
+      "openRun": "Abrir ejecución",
+      "close": "Cerrar",
+      "column": {
+        "name": "Secreto",
+        "first": "Recibido por primera vez",
+        "last": "Recibido por última vez",
+        "count": "Veces",
+        "run": "Última ejecución"
+      }
     }
   },
   "nav.agents": "Agentes",

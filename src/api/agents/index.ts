@@ -15,6 +15,9 @@ export interface AgentResponseDto {
   egressIpAllowlist?: string[] | null;
   createdDate: string;
   updatedDate: string;
+  /** "SHA256:…", as the CLI shows it; null without a key. Absent from an older svc. */
+  keyFingerprint?: string | null;
+  keyEnrolledAt?: string | null;
 }
 
 export interface AgentRegistrationResponseDto {

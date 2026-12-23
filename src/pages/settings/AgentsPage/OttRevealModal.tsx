@@ -20,7 +20,7 @@ function getCloudUrl(): string {
   return window.location.origin;
 }
 
-function CopyBlock({ label, text }: { label: string; text: string }) {
+export function CopyBlock({ label, text }: { label: string; text: string }) {
   const { t } = useTranslation('settings');
   const pushAlert = useAlertStore((s) => s.push);
   const [copied, setCopied] = useState(false);
