@@ -140,6 +140,7 @@
   "panel.thread.undo.success_other": "{{count}} modifications annulées",
   "panel.thread.undo.error": "Impossible d'annuler — veuillez réessayer.",
   "panel.thread.undo.conflict": "Le flux a changé depuis — l'annulation n'est plus disponible.",
+  "panel.thread.undo.stillWorking": "L'assistant travaille encore sur ce flux. Rien n'a été annulé. Attendez qu'il ait terminé, puis réessayez.",
   "panel.thread.diff.heading": "Modifications à cette étape",
   "panel.thread.diff.nodesAdded_one": "{{count}} nœud ajouté",
   "panel.thread.diff.nodesAdded_other": "{{count}} nœuds ajoutés",

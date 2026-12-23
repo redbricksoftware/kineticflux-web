@@ -25,7 +25,7 @@ import {
 import { diffFlowGraphs } from './lib/diffFlowGraphs';
 import type { FlowGraphDiff } from './lib/diffFlowGraphs';
 import { answeredCalls } from './lib/answeredCalls';
-import { useAssistUndo } from './hooks/useAssistUndo';
+import { undoRefusalOf, useAssistUndo } from './hooks/useAssistUndo';
 import { AssistMessageRoleENUM, AssistToolNameENUM } from '../../api/assist/types';
 import type { PanelBlock } from '../../api/assist/types';
 
@@ -489,9 +489,13 @@ export function ToolGroup({
       diff.edgesRemoved.length
     : 0;
 
+  // The second of two fast clicks comes before the button is rendered as disabled.
+  const undoSent = useRef(false);
   const handleUndoClick = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
+    if (undoSent.current) return;
+    undoSent.current = true;
     void undo!
       .performUndo()
       .then(() => {
@@ -501,14 +505,19 @@ export function ToolGroup({
         });
       })
       .catch((err: unknown) => {
-        const code = (err as { response?: { data?: { code?: string } } })?.response?.data?.code;
+        const code = undoRefusalOf(err);
         useAlertStore.getState().push({
           variant: 'error',
           title:
             code === 'undo_conflict' || code === 'no_undo'
               ? t('panel.thread.undo.conflict')
-              : t('panel.thread.undo.error'),
+              : code === 'turn_in_progress'
+                ? t('panel.thread.undo.stillWorking')
+                : t('panel.thread.undo.error'),
         });
+      })
+      .finally(() => {
+        undoSent.current = false;
       });
   };
 
@@ -536,6 +545,7 @@ export function ToolGroup({
             className="ml-auto rounded px-1.5 py-0.5 text-[11px] font-medium text-primary hover:bg-primary/10 disabled:opacity-50"
             title={t('panel.thread.undo.tooltip')}
             disabled={undo.isUndoing}
+            aria-busy={undo.isUndoing}
             onClick={handleUndoClick}
           >
             {undo.isUndoing ? t('panel.thread.undo.busy') : t('panel.thread.undo.button')}

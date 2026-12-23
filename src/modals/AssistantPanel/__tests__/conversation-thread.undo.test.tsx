@@ -192,6 +192,41 @@ describe('ToolGroup — undo affordance', () => {
     });
   });
 
+  describe('while svc is still at it', () => {
+    it('sends one undo for two clicks that come before the button is rendered as disabled', async () => {
+      let done!: () => void;
+      const performUndo = vi.fn(() => new Promise<never>((resolve) => { done = resolve as () => void; }));
+      render(<ToolGroup pairs={SINGLE_TOOL_PAIR} t={getT()} undo={makeUndoHandle({ performUndo })} />);
+      const button = screen.getByTestId('assist-undo-button');
+      fireEvent.click(button);
+      fireEvent.click(button);
+      expect(performUndo).toHaveBeenCalledTimes(1);
+      done();
+      await vi.waitFor(() => expect(pushMock).toHaveBeenCalledTimes(1));
+      fireEvent.click(button);
+      expect(performUndo).toHaveBeenCalledTimes(2);
+    });
+
+    it('shows that it is working', () => {
+      render(<ToolGroup pairs={SINGLE_TOOL_PAIR} t={getT()} undo={makeUndoHandle({ isUndoing: true })} />);
+      const button = screen.getByTestId('assist-undo-button');
+      expect(button).toBeDisabled();
+      expect(button).toHaveAttribute('aria-busy', 'true');
+      expect(button).toHaveTextContent(/undoing/i);
+    });
+
+    it('says that nothing was undone when the assistant is still working', async () => {
+      const performUndo = vi.fn().mockRejectedValue({ response: { status: 409, data: { code: 'turn_in_progress' } } });
+      render(<ToolGroup pairs={SINGLE_TOOL_PAIR} t={getT()} undo={makeUndoHandle({ performUndo })} />);
+      fireEvent.click(screen.getByTestId('assist-undo-button'));
+      await vi.waitFor(() => expect(pushMock).toHaveBeenCalledWith({
+        variant: 'error',
+        title: 'The assistant is still working on this flow. Nothing was undone. Wait until it has finished, then try again.',
+      }));
+      expect(screen.getByTestId('assist-undo-button')).toBeEnabled();
+    });
+  });
+
   describe('clicking the undo button — conflict error path', () => {
     it('pushes the conflict error alert when performUndo rejects with undo_conflict', async () => {
       const t = getT();

@@ -140,6 +140,7 @@
   "panel.thread.undo.success_other": "Reverted {{count}} changes",
   "panel.thread.undo.error": "Couldn't undo — please try again.",
   "panel.thread.undo.conflict": "The flow changed since — undo is no longer available.",
+  "panel.thread.undo.stillWorking": "The assistant is still working on this flow. Nothing was undone. Wait until it has finished, then try again.",
   "panel.thread.diff.heading": "Changes in this step",
   "panel.thread.diff.nodesAdded_one": "{{count}} node added",
   "panel.thread.diff.nodesAdded_other": "{{count}} nodes added",

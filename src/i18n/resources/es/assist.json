@@ -140,6 +140,7 @@
   "panel.thread.undo.success_other": "{{count}} cambios revertidos",
   "panel.thread.undo.error": "No se pudo deshacer — por favor, inténtalo de nuevo.",
   "panel.thread.undo.conflict": "El flujo cambió desde entonces — deshacer ya no está disponible.",
+  "panel.thread.undo.stillWorking": "El asistente aún está trabajando en este flujo. No se deshizo nada. Espera a que termine y vuelve a intentarlo.",
   "panel.thread.diff.heading": "Cambios en este paso",
   "panel.thread.diff.nodesAdded_one": "{{count}} nodo añadido",
   "panel.thread.diff.nodesAdded_other": "{{count}} nodos añadidos",

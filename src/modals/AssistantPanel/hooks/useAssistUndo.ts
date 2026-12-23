@@ -4,6 +4,11 @@ import { fetchUndoAvailability, postUndo } from '../../../api/assist';
 import { flowQueryKey } from '../../../api/flows/useFlow';
 import { useAssistantStore } from '../../../stores/assistantStore';
 
+/** The code with which svc refused an undo. */
+export function undoRefusalOf(err: unknown): string | undefined {
+  return (err as { response?: { data?: { code?: string } } } | null)?.response?.data?.code;
+}
+
 /**
  * Loads undo availability for the active conversation and exposes a guarded
  * performUndo. Availability is server-authoritative (hash-checked); the POST
@@ -28,8 +33,10 @@ export function useAssistUndo(orgId: string, flowId: string) {
       void qc.invalidateQueries({ queryKey: ['assist-undo', orgId, flowId] });
     },
     // 409 (undo_conflict / no_undo): refetch availability so the button hides;
-    // the caller surfaces the conflict toast.
-    onError: () => {
+    // the caller surfaces the conflict toast. While the assistant is still working
+    // nothing was undone, and the user can try again: the button stays.
+    onError: (err) => {
+      if (undoRefusalOf(err) === 'turn_in_progress') return;
       void qc.invalidateQueries({ queryKey: ['assist-undo', orgId, flowId] });
     },
   });
