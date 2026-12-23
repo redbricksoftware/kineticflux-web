@@ -122,6 +122,21 @@ describe('useOrgAssistStream — start_flow_build auto-build handoff', () => {
     });
   });
 
+  it('nothing of a turn reaches the conversation that was opened meanwhile (web-051-03)', async () => {
+    const { result } = renderHook(() => useOrgAssistStream('org-1'), { wrapper });
+    await act(async () => {
+      void result.current.sendUserText('build me a flow');
+    });
+    const { init } = captured[0]!;
+    act(() => {
+      result.current.leave();
+      useOrgAssistStore.getState().resetConversation();
+    });
+    expect(init.signal?.aborted).toBe(true);
+    act(() => emitStartFlowBuildTurn(init.onmessage!));
+    expect(useOrgAssistStore.getState()).toMatchObject({ messages: [], streaming: null, pendingBuild: null });
+  });
+
   it('does NOT set pendingBuild for an unrelated tool-result', async () => {
     const { result } = renderHook(() => useOrgAssistStream('org-1'), { wrapper });
     await act(async () => {

@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter, Routes, Route, useLocation } from 'react-router';
+import { createMemoryRouter, MemoryRouter, RouterProvider, Routes, Route, useLocation } from 'react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { OrgAssistPage } from './OrgAssistPage';
 import { useOrgAssistStore } from '@/stores/orgAssistStore';
@@ -65,12 +65,14 @@ vi.mock('@/api/orgAssist', () => ({
 const sendUserTextMock = vi.fn();
 const submitFormMock = vi.fn((..._args: unknown[]) => Promise.resolve());
 const abortMock = vi.fn();
+const leaveMock = vi.fn(() => useOrgAssistStore.setState({ streaming: null, pendingBuild: null }));
 
 vi.mock('./useOrgAssistStream', () => ({
   useOrgAssistStream: () => ({
     sendUserText: sendUserTextMock,
     submitForm: submitFormMock,
     abort: abortMock,
+    leave: leaveMock,
   }),
 }));
 
@@ -287,6 +289,7 @@ describe('OrgAssistPage', () => {
   // -------------------------------------------------------------------------
   it('disables the composer and shows a Stop button while streaming', async () => {
     useOrgAssistStore.setState({
+      conversationId: FIXED_ID,
       streaming: { messageId: 'm-inflight', pendingFormCallId: null },
     });
     renderPage(`/assist/${FIXED_ID}`);
@@ -298,6 +301,7 @@ describe('OrgAssistPage', () => {
 
   it('calls abort and refetches conversation when Stop is clicked', async () => {
     useOrgAssistStore.setState({
+      conversationId: FIXED_ID,
       streaming: { messageId: 'm-inflight', pendingFormCallId: null },
     });
     renderPage(`/assist/${FIXED_ID}`);
@@ -308,6 +312,7 @@ describe('OrgAssistPage', () => {
 
   it('shows a thinking indicator while streaming without a pending form', async () => {
     useOrgAssistStore.setState({
+      conversationId: FIXED_ID,
       streaming: { messageId: 'm-inflight', pendingFormCallId: null },
     });
     renderPage(`/assist/${FIXED_ID}`);
@@ -316,6 +321,7 @@ describe('OrgAssistPage', () => {
 
   it('does not show thinking when pendingFormCallId is set (waiting for user input)', async () => {
     useOrgAssistStore.setState({
+      conversationId: FIXED_ID,
       streaming: { messageId: 'm-inflight', pendingFormCallId: 'cf-1' },
     });
     renderPage(`/assist/${FIXED_ID}`);
@@ -594,6 +600,29 @@ describe('OrgAssistPage', () => {
     ).toBe(false);
   });
 
+  it.each([
+    ['another conversation', '/assist/conv-b'],
+    ['a new one', '/assist'],
+  ])('ends the turn that waits for an answer when one goes to %s (web-051-03)', async (_name, to) => {
+    useOrgAssistStore.setState({
+      conversationId: FIXED_ID,
+      streaming: { messageId: 'm', pendingFormCallId: 'cf-1' },
+      pendingBuild: { flowId: 'flow-9', name: 'x', seedPrompt: 'y' },
+    });
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const router = createMemoryRouter(
+      [{ path: '/assist', element: <OrgAssistPage /> }, { path: '/assist/:conversationId', element: <OrgAssistPage /> }],
+      { initialEntries: [`/assist/${FIXED_ID}`] },
+    );
+    render(<QueryClientProvider client={qc}><RouterProvider router={router} /></QueryClientProvider>);
+    expect(await screen.findByTestId('org-assist-input')).toBeDisabled();
+    expect(leaveMock).not.toHaveBeenCalled();
+    await act(() => router.navigate(to));
+    expect(leaveMock).toHaveBeenCalled();
+    await waitFor(() => expect(screen.getByTestId('org-assist-input')).toBeEnabled());
+    expect(router.state.location.pathname).toBe(to); // and not in the flow builder
+  });
+
   // -------------------------------------------------------------------------
   // Bug A — auto-build handoff: navigate into the canvas builder once the org
   // turn finishes streaming. Mounted on an existing-conversation route so the
@@ -602,6 +631,7 @@ describe('OrgAssistPage', () => {
   it('navigates into the flow builder with the seed once a build is pending and streaming has ended', async () => {
     useOrgAssistStore.setState({
       pendingBuild: { flowId: 'flow-9', name: 'My Flow', seedPrompt: 'seed me' },
+      conversationId: FIXED_ID,
       streaming: null,
     });
     renderPage(`/assist/${FIXED_ID}`);
@@ -616,6 +646,7 @@ describe('OrgAssistPage', () => {
   it('does NOT navigate while the org turn is still streaming', async () => {
     useOrgAssistStore.setState({
       pendingBuild: { flowId: 'flow-9', name: 'My Flow', seedPrompt: 'seed me' },
+      conversationId: FIXED_ID,
       streaming: { messageId: 'm-inflight', pendingFormCallId: null },
     });
     renderPage(`/assist/${FIXED_ID}`);
@@ -667,6 +698,24 @@ describe('OrgAssistPage', () => {
       expect(isPending(pair)).toBe(false);
       // The intervening block still renders in its own right.
       expect(screen.getByTestId('assist-warning-block')).toHaveTextContent('Heads up');
+    });
+
+    // After a confirmation svc goes on in a new message, with the result only.
+    it.each([[undefined, false], [true, true]])('pairs a result of a later message with its call, isError=%s (web-051-05)', async (isError, failed) => {
+      useOrgAssistStore.setState({
+        conversationId: FIXED_ID,
+        messages: [
+          { ...makeMessage({ id: 'm-1' }), blocks: [
+            { kind: 'tool-call', callId: 'c-1', toolName: AssistToolNameENUM.LIST_CONNECTOR_INSTANCES, args: {} },
+            { kind: 'confirmation-required', callId: 'c-1', toolName: AssistToolNameENUM.LIST_CONNECTOR_INSTANCES, summary: { title: 'Sure?', detail: 'x' } },
+          ] },
+          { ...makeMessage({ id: 'm-2' }), blocks: [{ kind: 'tool-result', callId: 'c-1', isError, result: failed ? { error: { code: 'forbidden', message: 'Nope' } } : { instances: [] } }] },
+        ],
+      });
+      renderPage(`/assist/${FIXED_ID}`);
+      const pair = await screen.findByTestId('assist-tool-pair');
+      expect(isPending(pair)).toBe(false);
+      expect(pair.textContent?.includes('Nope')).toBe(failed);
     });
 
     // Negative control for the assertion above: a result whose callId matches

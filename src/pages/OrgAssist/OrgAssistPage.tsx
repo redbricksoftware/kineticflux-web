@@ -31,6 +31,7 @@ import { RunsCard } from './cards/RunsCard';
 import { StartBuildCard } from './cards/StartBuildCard';
 import { isListFlowsResult, isListRunsResult, isStartFlowBuildResult } from './cards/cardTypes';
 import { HistoryPane } from './HistoryPane';
+import { laterResults, type ToolCallBlock as ToolCallBlockT, type ToolResultBlock as ToolResultBlockT } from '@/modals/AssistantPanel/lib/laterResults';
 import { answeredCalls } from '@/modals/AssistantPanel/lib/answeredCalls';
 
 // ---------------------------------------------------------------------------
@@ -285,8 +286,6 @@ function OrgConfirmationBlock({ callId, summary, answered, submitForm }: OrgConf
 // Conversation thread (reads from orgAssistStore)
 // ---------------------------------------------------------------------------
 
-type ToolCallBlockT = Extract<PanelBlock, { kind: 'tool-call' }>;
-type ToolResultBlockT = Extract<PanelBlock, { kind: 'tool-result' }>;
 type ToolPair = { call: ToolCallBlockT; result?: ToolResultBlockT };
 
 type RenderItem =
@@ -297,7 +296,7 @@ type RenderItem =
 /** A tool-call's pair together with the group array it currently lives in. */
 type ToolSlot = { pair: ToolPair; group: ToolPair[] };
 
-function groupBlocks(blocks: PanelBlock[]): RenderItem[] {
+function groupBlocks(blocks: PanelBlock[], later: ReadonlyMap<ToolCallBlockT, ToolResultBlockT>): RenderItem[] {
   const out: RenderItem[] = [];
   let current: ToolPair[] | null = null;
   // A tool-result can arrive AFTER its group was closed: svc emits every
@@ -311,11 +310,18 @@ function groupBlocks(blocks: PanelBlock[]): RenderItem[] {
 
   for (const b of blocks) {
     if (b.kind === 'tool-call') {
+      const laterResult = later.get(b);
+      const laterCard = laterResult && renderToolResult(b.toolName, laterResult.result);
+      if (laterCard) {
+        current = null;
+        out.push({ kind: 'tool-card', node: laterCard });
+        continue;
+      }
       if (!current) {
         current = [];
         out.push({ kind: 'tool-group', pairs: current });
       }
-      const pair: ToolPair = { call: b };
+      const pair: ToolPair = { call: b, result: laterResult };
       current.push(pair);
       const slots = slotsByCallId.get(b.callId);
       if (slots) slots.push({ pair, group: current });
@@ -374,10 +380,10 @@ export function OrgConversationThread({ orgId, loading, submitForm }: OrgConvers
   // Group once per store update rather than on every render: during streaming
   // every text delta re-rendered this component, which re-grouped every block
   // of every message. Mirrors the flow panel's ConversationThread.
-  const renderMessages = useMemo(
-    () => messages.map((m) => ({ message: m, items: groupBlocks(m.blocks) })),
-    [messages],
-  );
+  const renderMessages = useMemo(() => {
+    const later = laterResults(messages);
+    return messages.map((m) => ({ message: m, items: groupBlocks(m.blocks, later) }));
+  }, [messages]);
   const answered = useMemo(() => answeredCalls(messages), [messages]);
 
   useEffect(() => {
@@ -633,7 +639,7 @@ export function OrgAssistPage() {
   const setConversation = useOrgAssistStore((s) => s.setConversation);
   const resetConversation = useOrgAssistStore((s) => s.resetConversation);
   const streaming = useOrgAssistStore((s) => s.streaming);
-  const { sendUserText, submitForm, abort } = useOrgAssistStream(orgId);
+  const { sendUserText, submitForm, abort, leave } = useOrgAssistStream(orgId);
 
   // URL → store sync. /assist (no id) is always a blank new chat; /assist/:id
   // claims that id so the by-id query below fetches it. Declared BEFORE the
@@ -660,14 +666,16 @@ export function OrgAssistPage() {
   // one conversation's messages for another's.
   useEffect(() => {
     if (!paramConversationId) {
+      leave();
       resetConversation(); // /assist is always a blank new chat
       return;
     }
     if (useOrgAssistStore.getState().conversationId === paramConversationId) {
       return; // already claimed — leave the live-streamed messages alone
     }
+    leave();
     setConversation(paramConversationId, []);
-  }, [paramConversationId, resetConversation, setConversation]);
+  }, [paramConversationId, resetConversation, setConversation, leave]);
 
   // Store → URL (lazy-create CLAIM only): once the server assigns a
   // conversation id for a brand-new chat, replace the URL to /assist/:id so a
@@ -833,9 +841,10 @@ export function OrgAssistPage() {
     prevOrgIdRef.current = orgId;
     if (prevOrgId === null || prevOrgId === '') return;
     if (prevOrgId === orgId) return;
+    leave();
     resetConversation();
     void navigate('/assist', { replace: true });
-  }, [orgId, resetConversation, navigate]);
+  }, [orgId, resetConversation, navigate, leave]);
 
   const messages = useOrgAssistStore((s) => s.messages);
   const showBlank = !paramConversationId && messages.length === 0 && !streaming;

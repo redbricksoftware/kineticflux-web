@@ -7,7 +7,7 @@ import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-q
 import { Plus, Trash2 } from 'lucide-react';
 import { fetchOrgConversations, deleteOrgConversation } from '@/api/orgAssist';
 import type { AssistConversationSummaryDTO } from '@/api/assist/types';
-import { PrimaryButton, IconButton } from '@/components/ui';
+import { PrimaryButton, SecondaryButton, IconButton } from '@/components/ui';
 import { useAlertStore } from '@/stores/alertStore';
 import { useOrgAssistStore } from '@/stores/orgAssistStore';
 
@@ -90,7 +90,13 @@ export function HistoryPane({ orgId, activeConversationId }: HistoryPaneProps) {
         </PrimaryButton>
       </div>
       <div className="flex-1 overflow-y-auto p-2">
-        {items.length === 0 && !q.isPending && (
+        {items.length === 0 && q.isError && (
+          <div role="alert" className="mt-6 space-y-2 text-center text-xs text-muted-fg">
+            <p>{t('history.loadFailed')}</p>
+            <SecondaryButton type="button" disabled={q.isFetching} onClick={() => void q.refetch()}>{t('error.retry')}</SecondaryButton>
+          </div>
+        )}
+        {items.length === 0 && q.isSuccess && (
           <p className="mt-6 text-center text-xs text-muted-fg">{t('history.empty')}</p>
         )}
         {GROUP_ORDER.map((g) =>
@@ -134,6 +140,9 @@ export function HistoryPane({ orgId, activeConversationId }: HistoryPaneProps) {
               </ul>
             </section>
           ),
+        )}
+        {q.isFetchNextPageError && !q.isFetchingNextPage && (
+          <p role="alert" className="px-2 pt-1 text-center text-xs text-red-600 dark:text-red-400">{t('history.loadMoreFailed')}</p>
         )}
         {q.hasNextPage && (
           // eslint-disable-next-line no-restricted-syntax -- plain inline "load more" pagination trigger; the intent buttons' fixed background/padding don't fit this text-only affordance

@@ -20,6 +20,8 @@
   "history.older": "Older",
   "history.untitled": "Untitled conversation",
   "history.empty": "No conversations yet.",
+  "history.loadFailed": "Your conversations couldn't be loaded.",
+  "history.loadMoreFailed": "The next conversations couldn't be loaded. Try again.",
   "history.loadMore": "Load more",
   "history.deleteAriaLabel": "Delete conversation",
   "history.deleteConfirm": "Delete this conversation? This cannot be undone.",

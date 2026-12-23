@@ -226,7 +226,8 @@ export function useOrgAssistStream(orgId: string) {
             throw new FatalError(`SSE non-OK: ${res.status}`, CONNECTION_LOST);
           },
           onmessage(ev) {
-            if (!ev.event || !ev.data) return;
+            // What was sent before the end of the turn may still arrive, when another conversation is on the screen.
+            if (controller.signal.aborted || !ev.event || !ev.data) return;
             let event: AssistStreamEvent;
             try {
               event = { type: ev.event, ...JSON.parse(ev.data) } as AssistStreamEvent;
@@ -477,5 +478,12 @@ export function useOrgAssistStream(orgId: string) {
     useOrgAssistStore.getState().setStreaming(null);
   }, []);
 
-  return { sendUserText, submitForm, abort };
+  /** Ends the turn of a conversation that is no longer shown. Nothing of it may reach the next one (web-051-03). */
+  const leave = useCallback(() => {
+    abortRef.current?.abort();
+    useOrgAssistStore.getState().setStreaming(null);
+    useOrgAssistStore.getState().clearPendingBuild();
+  }, []);
+
+  return { sendUserText, submitForm, abort, leave };
 }

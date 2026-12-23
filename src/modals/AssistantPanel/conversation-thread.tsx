@@ -26,6 +26,7 @@ import {
 } from './lib/summarizeToolGroup';
 import { diffFlowGraphs } from './lib/diffFlowGraphs';
 import type { FlowGraphDiff } from './lib/diffFlowGraphs';
+import { laterResults } from './lib/laterResults';
 import { answeredCalls } from './lib/answeredCalls';
 import { undoRefusalOf, useAssistUndo } from './hooks/useAssistUndo';
 import { AssistMessageRoleENUM, AssistToolNameENUM } from '../../api/assist/types';
@@ -102,7 +103,7 @@ function readProQuoteReason(result: unknown): string | null {
 // so a multi-iteration tool loop renders as one collapsed row instead of N×2.
 // SUGGEST_PRO_SERVICE_QUOTE is excluded because its result is a CTA card the
 // user must see, not a buried entry.
-function groupBlocks(blocks: PanelBlock[]): RenderItem[] {
+function groupBlocks(blocks: PanelBlock[], later: ReturnType<typeof laterResults>): RenderItem[] {
   const out: RenderItem[] = [];
   let current: ToolPair[] | null = null;
   const proQuoteCallIds = new Set<string>();
@@ -128,7 +129,7 @@ function groupBlocks(blocks: PanelBlock[]): RenderItem[] {
         current = [];
         out.push({ kind: 'tool-group', pairs: current });
       }
-      const pair: ToolPair = { call: b };
+      const pair: ToolPair = { call: b, result: later.get(b) };
       current.push(pair);
       const slots = slotsByCallId.get(b.callId);
       if (slots) slots.push(pair);
@@ -180,15 +181,17 @@ export function ConversationThread({ orgId, flowId }: Props) {
   // tool-group is last in each message — the undo handle attaches only there,
   // never to earlier groups in the same message.
   const renderMessages = useMemo(
-    () =>
-      messages.map((m) => {
-        const items = groupBlocks(m.blocks);
+    () => {
+      const later = laterResults(messages);
+      return messages.map((m) => {
+        const items = groupBlocks(m.blocks, later);
         let lastToolGroupIdx = -1;
         items.forEach((it, i) => {
           if (it.kind === 'tool-group') lastToolGroupIdx = i;
         });
         return { message: m, items, lastToolGroupIdx };
-      }),
+      });
+    },
     [messages],
   );
   const answered = useMemo(() => answeredCalls(messages), [messages]);

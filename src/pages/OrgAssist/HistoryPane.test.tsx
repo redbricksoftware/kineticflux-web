@@ -337,6 +337,25 @@ describe('HistoryPane', () => {
     );
   });
 
+  it('says that the list could not be loaded, and loads it again (web-050-02)', async () => {
+    fetchOrgConversationsMock.mockRejectedValueOnce(new Error('503')).mockResolvedValue({ items: [conv({ title: 'Page one' })], nextCursor: null });
+    renderPane();
+    expect(await screen.findByRole('alert')).toHaveTextContent("Your conversations couldn't be loaded.");
+    expect(screen.queryByText('No conversations yet.')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText('Page one')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('says that older conversations could not be loaded, and keeps the others (web-050-02)', async () => {
+    fetchOrgConversationsMock.mockResolvedValueOnce({ items: [conv({ title: 'Page one' })], nextCursor: 'c2' }).mockRejectedValueOnce(new Error('503'));
+    renderPane();
+    await userEvent.click(await screen.findByText('Load more'));
+    expect(await screen.findByRole('alert')).toHaveTextContent("The next conversations couldn't be loaded.");
+    expect(screen.getByText('Page one')).toBeInTheDocument();
+    expect(screen.getByText('Load more')).toBeEnabled();
+  });
+
   it('fetches the next page when Load more is clicked', async () => {
     fetchOrgConversationsMock.mockImplementation((_orgId: string, cursor?: string) => {
       if (!cursor) {

@@ -20,6 +20,8 @@
   "history.older": "Anteriores",
   "history.untitled": "Conversación sin título",
   "history.empty": "Aún no hay conversaciones.",
+  "history.loadFailed": "No se pudieron cargar tus conversaciones.",
+  "history.loadMoreFailed": "No se pudieron cargar las conversaciones siguientes. Vuelve a intentarlo.",
   "history.loadMore": "Cargar más",
   "history.deleteAriaLabel": "Eliminar conversación",
   "history.deleteConfirm": "¿Eliminar esta conversación? Esta acción no se puede deshacer.",
