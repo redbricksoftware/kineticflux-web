@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useVaultEventSource, type VaultSSEEvent } from '@/api/vaultEvents';
 import { useVaultOperationPoller } from '../hooks/useVaultOperationPoller';
 import type { VaultStatusView } from '@/api/orgVault';
+import { NoNewsNotice } from './NoNewsNotice';
 
 interface Props {
   orgId: string;
@@ -16,13 +17,16 @@ interface Props {
    */
   onCompleted: () => void;
   onFailed: (error: string) => void;
+  /** The user closes the dialog because nothing was heard for a while. */
+  onLeave: () => void;
 }
 
-export function RotationProgressView({ orgId, operationId, onCompleted, onFailed }: Props) {
+export function RotationProgressView({ orgId, operationId, onCompleted, onFailed, onLeave }: Props) {
   const { t } = useTranslation('vault');
   const [rewrapped, setRewrapped] = useState(0);
   const [total, setTotal] = useState(0);
   const [started, setStarted] = useState(false);
+  const [news, setNews] = useState(0);
 
   // Flipping this to false causes the poller's useEffect dep [orgId, enabled]
   // to change → the effect cleanup runs → clearInterval fires → no post-terminal
@@ -35,6 +39,7 @@ export function RotationProgressView({ orgId, operationId, onCompleted, onFailed
 
   const handleEvent = useCallback((event: VaultSSEEvent) => {
     if (event.operationId !== operationId) return;
+    setNews((n) => n + 1);
 
     switch (event.type) {
       case 'rotation.started':
@@ -115,6 +120,7 @@ export function RotationProgressView({ orgId, operationId, onCompleted, onFailed
       {!started && (
         <div className="text-xs text-muted-fg">{t('wizard.common.dontClose')}</div>
       )}
+      <NoNewsNotice news={news} text={t('wizard.rotate.progress.noNews')} onLeave={onLeave} />
     </div>
   );
 }

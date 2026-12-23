@@ -1,10 +1,11 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { server } from '@/mocks/server';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { VaultSSEEvent, VaultEventHandler } from '@/api/vaultEvents';
+import { useAlertStore } from '@/stores/alertStore';
 import { MigrateConfirmDialog } from './MigrateConfirmDialog';
 
 // Mock useVaultEventSource so the MigrationProgressView SSE subscription does
@@ -21,11 +22,12 @@ vi.mock('@/api/vaultEvents', () => ({
   },
 }));
 
-function emitMigrationCompleted(operationId: string) {
+function emitMigrationCompleted(operationId: string, counts: { failed?: number } = {}) {
   const event: VaultSSEEvent = {
     type: 'migration.completed',
     operationId,
     timestamp: new Date().toISOString(),
+    ...counts,
   };
   capturedHandlers.forEach((h) => h(event));
 }
@@ -124,5 +126,33 @@ describe('MigrateConfirmDialog', () => {
     const keys = invalidateSpy.mock.calls.map(c => (c[0] as { queryKey?: unknown })?.queryKey);
     expect(keys).toContainEqual(['vault', 'org-A']);
     expect(keys).toContainEqual(['secretRefs', 'org-A']);
+  });
+
+  it('does not call it complete when secrets failed, and can try again (web-059-04, web-060-04)', async () => {
+    capturedHandlers.length = 0;
+    let started = 0;
+    server.use(
+      http.post('/organizations/:orgId/vault/migrate', () => HttpResponse.json({ operationId: `op-${++started}` }, { status: 202 })),
+      http.get('/organizations/:orgId/vault/status', () =>
+        HttpResponse.json({ status: 'ACTIVE', kekVersion: 1, cacheState: 'cached', migrationPending: true, migrationPendingCount: 4, pendingKekVersion: null })),
+    );
+    useAlertStore.setState({ alerts: [] });
+    const onClose = vi.fn();
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const invalidate = vi.spyOn(qc, 'invalidateQueries');
+    render(<QueryClientProvider client={qc}><MigrateConfirmDialog open orgId="org-A" pendingCount={4} onClose={onClose} /></QueryClientProvider>);
+    await userEvent.click(screen.getByRole('button', { name: 'Migrate' }));
+    await waitFor(() => expect(capturedHandlers.length).toBeGreaterThan(0));
+    act(() => emitMigrationCompleted('op-1', { failed: 3 }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('3 secrets could not be migrated.');
+    expect(onClose).not.toHaveBeenCalled();
+    expect(useAlertStore.getState().alerts).toEqual([]);
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['vault', 'org-A'] });
+
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    await screen.findByText('Migrating secrets…');
+    act(() => emitMigrationCompleted('op-2', { failed: 0 }));
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(useAlertStore.getState().alerts).toMatchObject([{ variant: 'success' }]);
   });
 });

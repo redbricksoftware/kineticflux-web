@@ -63,6 +63,7 @@ describe('MigrationProgressView — poll backstop resolves the spinner when SSE 
         operationId="op-migrate-1"
         onCompleted={onCompleted}
         onFailed={onFailed}
+        onLeave={vi.fn()}
       />,
       { wrapper: wrapper() },
     );
@@ -118,6 +119,7 @@ describe('MigrationProgressView — poll backstop resolves the spinner when SSE 
         operationId="op-migrate-fail"
         onCompleted={onCompleted}
         onFailed={onFailed}
+        onLeave={vi.fn()}
       />,
       { wrapper: wrapper() },
     );
@@ -153,6 +155,7 @@ describe('MigrationProgressView — poll backstop resolves the spinner when SSE 
         operationId="op-migrate-dedup"
         onCompleted={onCompleted}
         onFailed={onFailed}
+        onLeave={vi.fn()}
       />,
       { wrapper: wrapper() },
     );
@@ -201,6 +204,7 @@ describe('RotationProgressView — poll backstop resolves the spinner when SSE e
         operationId="op-rotate-1"
         onCompleted={onCompleted}
         onFailed={onFailed}
+        onLeave={vi.fn()}
       />,
       { wrapper: wrapper() },
     );
@@ -250,6 +254,7 @@ describe('RotationProgressView — poll backstop resolves the spinner when SSE e
         operationId="op-rotate-dedup"
         onCompleted={onCompleted}
         onFailed={onFailed}
+        onLeave={vi.fn()}
       />,
       { wrapper: wrapper() },
     );
@@ -316,6 +321,7 @@ describe('MigrationProgressView — poller interval is proactively cleared on re
         operationId="op-migrate-effect-rerun"
         onCompleted={onCompleted}
         onFailed={vi.fn()}
+        onLeave={vi.fn()}
       />,
       { wrapper: wrapper() },
     );
@@ -388,6 +394,7 @@ describe('RotationProgressView — poller interval is proactively cleared on res
         operationId="op-rotate-effect-rerun"
         onCompleted={onCompleted}
         onFailed={vi.fn()}
+        onLeave={vi.fn()}
       />,
       { wrapper: wrapper() },
     );
@@ -429,11 +436,45 @@ describe('MigrationProgressView — renders progress title on mount', () => {
         operationId="op-title"
         onCompleted={vi.fn()}
         onFailed={vi.fn()}
+        onLeave={vi.fn()}
       />,
       { wrapper: wrapper() },
     );
 
     // i18n is active in tests; the key resolves to the English string.
     expect(screen.getByText('Migrating secrets…')).toBeInTheDocument();
+  });
+});
+
+describe('when nothing is heard of the operation (web-059-05, web-060-03)', () => {
+  const view = { ...defaultVaultView(), status: OrgVaultStatusENUM.ACTIVE, kekVersion: 1, cacheState: 'cached' as const };
+  beforeEach(() => {
+    resetMockVaults();
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+  });
+  afterEach(() => vi.useRealTimers());
+  const wait = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+
+  it('a rotation whose failure was missed can be left', async () => {
+    setMockVault('org-A', { ...view, pendingKekVersion: 2 });
+    const onLeave = vi.fn();
+    render(<RotationProgressView orgId="org-A" operationId="op" onCompleted={vi.fn()} onFailed={vi.fn()} onLeave={onLeave} />, { wrapper: wrapper() });
+    await wait(20_000);
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    await wait(12_000);
+    expect(screen.getByRole('alert')).toHaveTextContent(/nothing has been heard of the rotation/i);
+    screen.getByRole('button', { name: 'Close' }).click();
+    expect(onLeave).toHaveBeenCalledTimes(1);
+  });
+
+  it('a migration that still gets on is not taken for a stopped one', async () => {
+    setMockVault('org-A', { ...view, migrationPending: true, migrationPendingCount: 5 });
+    render(<MigrationProgressView orgId="org-A" operationId="op" onCompleted={vi.fn()} onFailed={vi.fn()} onLeave={vi.fn()} />, { wrapper: wrapper() });
+    await wait(20_000);
+    setMockVault('org-A', { ...view, migrationPending: true, migrationPendingCount: 2 });
+    await wait(20_000);
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    await wait(40_000);
+    expect(screen.getByRole('alert')).toHaveTextContent(/nothing has been heard of the migration/i);
   });
 });

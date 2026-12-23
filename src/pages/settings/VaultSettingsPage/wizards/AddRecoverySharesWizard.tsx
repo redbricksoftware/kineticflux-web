@@ -12,7 +12,7 @@ import {
 } from '@/components/ui';
 import { useAddRecoveryShares } from '@/api/orgVault';
 import { useAlertStore } from '@/stores/alertStore';
-import { MIN_ORG_TOKEN_LENGTH } from '../vaultConstants';
+import { ADD_SHARE_LIMITS, MIN_ORG_TOKEN_LENGTH } from '../vaultConstants';
 import { RecoveryShareConfigForm, type RecoveryConfigValue } from '../components/RecoveryShareConfigForm';
 import { OneTimeSecretsDisplay } from '../components/OneTimeSecretsDisplay';
 
@@ -163,7 +163,7 @@ export function AddRecoverySharesWizard({ open, orgId, onClose }: Props) {
         {step === 2 && (
           <>
             <p className="text-sm font-semibold">{t('wizard.recoveryShares.step2.title')}</p>
-            <RecoveryShareConfigForm value={shareConfig} onChange={setShareConfig} onValidityChange={setConfigValid} />
+            <RecoveryShareConfigForm limits={ADD_SHARE_LIMITS} value={shareConfig} onChange={setShareConfig} onValidityChange={setConfigValid} />
           </>
         )}
 

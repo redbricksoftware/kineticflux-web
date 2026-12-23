@@ -17,6 +17,7 @@ import { httpStatusOf, messageFor } from '@/lib/httpError';
 import { vaultTokenErrorOf } from '@/lib/vaultTokenError';
 import { useAlertStore } from '@/stores/alertStore';
 import { TokenInputWithStrengthMeter, type TokenValidity } from '../components/TokenInputWithStrengthMeter';
+import { INIT_SHARE_LIMITS } from '../vaultConstants';
 import { RecoveryShareConfigForm, type RecoveryConfigValue } from '../components/RecoveryShareConfigForm';
 import { LeaveGuard } from '../components/LeaveGuard';
 import { OneTimeSecretsDisplay } from '../components/OneTimeSecretsDisplay';
@@ -249,7 +250,7 @@ export function InitVaultWizard({ open, orgId, onClose }: Props) {
               <Label>{t('wizard.init.step3.toggle')}</Label>
             </Field>
             {recoveryEnabled ? (
-              <RecoveryShareConfigForm value={recovery} onChange={setRecovery} onValidityChange={setRecoveryConfigValid} />
+              <RecoveryShareConfigForm limits={INIT_SHARE_LIMITS} value={recovery} onChange={setRecovery} onValidityChange={setRecoveryConfigValid} />
             ) : (
               <Banner intent="warning">
                 {t('wizard.init.step3.warning')}

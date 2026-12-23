@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { messageFor } from '@/lib/httpError';
+import { httpStatusOf, messageFor, serverMessageOf, structuredServerMessageOf } from '@/lib/httpError';
 import {
   FormDialog,
   PrimaryButton,
@@ -29,9 +29,11 @@ export function ResumeRotationWizard({ open, orgId, onClose }: Props) {
   const [step, setStep] = useState<Step>(1);
   const [currentToken, setCurrentToken] = useState('');
   const [newToken, setNewToken] = useState('');
+  const [currentTokenError, setCurrentTokenError] = useState(false);
   const [newTokenError, setNewTokenError] = useState(false);
 
   async function submit() {
+    setCurrentTokenError(false);
     setNewTokenError(false);
     setStep(3);
     try {
@@ -39,9 +41,11 @@ export function ResumeRotationWizard({ open, orgId, onClose }: Props) {
       useAlertStore.getState().push({ variant: 'success', title: t('wizard.resume.toast.success') });
       onClose();
     } catch (err: unknown) {
-      const e = err as { response?: { status?: number } };
-      if (e?.response?.status === 422) {
+      // svc answers 422 to either token; only the new one is named. A body with a code is about something else.
+      if (serverMessageOf(err) === 'NEWTOKEN_MISMATCH') {
         setNewTokenError(true);
+      } else if (httpStatusOf(err) === 422 && !structuredServerMessageOf(err)) {
+        setCurrentTokenError(true);
       } else {
         useAlertStore.getState().push({ variant: 'error', title: messageFor(err, t) });
       }
@@ -93,6 +97,11 @@ export function ResumeRotationWizard({ open, orgId, onClose }: Props) {
                 aria-label={t('wizard.resume.currentLabel')}
               />
             </Field>
+            {currentTokenError && (
+              <div role="alert" className="text-xs text-red-600 dark:text-red-400">
+                {t('wizard.resume.currentMismatch')}
+              </div>
+            )}
             <Field>
               <Label>{t('wizard.resume.newLabel')}</Label>
               <Input

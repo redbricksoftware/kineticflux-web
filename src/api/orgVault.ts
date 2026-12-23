@@ -235,7 +235,7 @@ export function useRotateVaultPreview(orgId: string) {
   // Preview is read-mostly (it does rotate Transit + persist pending state,
   // but the rest of the vault is unchanged) — we do NOT invalidate vault
   // queries here so the wizard's success modal can show against the prior
-  // status. Commit's onSuccess invalidates.
+  // status. The wizard refreshes it when the commit has ended.
   return useMutation({
     gcTime: SECRETS_GC_TIME,
     onError: shownByCaller,
@@ -253,7 +253,7 @@ export function useRotateVaultPreview(orgId: string) {
 /**
  * Phase 2 of the two-phase Rotate (bug #34 + #36). Runs after the user has
  * explicitly confirmed they saved the new token AND every new share.
- * Returns 202 immediately; SSE rotation.completed event handles invalidation.
+ * Returns 202 immediately; the wizard refreshes the status once it knows how it ended.
  */
 export function useRotateVaultCommit(orgId: string) {
   return useMutation({

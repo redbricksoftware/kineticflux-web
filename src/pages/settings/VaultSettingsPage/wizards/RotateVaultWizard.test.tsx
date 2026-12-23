@@ -135,6 +135,7 @@ describe('RotateVaultWizard', () => {
       }),
     );
     const onClose = vi.fn();
+    const invalidate = vi.spyOn(QueryClient.prototype, 'invalidateQueries');
     renderWiz(onClose);
     await walkToRotate();
     await waitFor(() => expect(screen.getByTestId('one-time-secrets-display')).toBeInTheDocument());
@@ -159,6 +160,27 @@ describe('RotateVaultWizard', () => {
     emitRotationCompleted('mock-commit-op-1');
 
     await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['vault', 'org-A'] }); // (web-060-08)
+    invalidate.mockRestore();
+  });
+
+  it('shows the state afresh when the rotation fails on the way (web-060-08)', async () => {
+    server.use(
+      http.post('/organizations/:orgId/vault/rotate/preview', () => HttpResponse.json(PREVIEW_OK)),
+      http.post('/organizations/:orgId/vault/rotate/commit', () => HttpResponse.json({ operationId: 'op-f' })),
+      http.get('/organizations/:orgId/vault/status', () => HttpResponse.json({ status: 'ACTIVE', kekVersion: 1, cacheState: 'cached', migrationPending: false, migrationPendingCount: 0, pendingKekVersion: 2 })),
+    );
+    renderWiz();
+    await walkToRotate();
+    await userEvent.type(await screen.findByLabelText(/type the new token in again/i), PREVIEW_OK.newToken);
+    await userEvent.click(screen.getByRole('checkbox'));
+    await userEvent.click(screen.getByRole('button', { name: /^done$/i }));
+    await waitFor(() => expect(capturedHandlers.length).toBeGreaterThan(0));
+    const invalidate = vi.spyOn(QueryClient.prototype, 'invalidateQueries');
+    act(() => capturedHandlers.at(-1)!({ type: 'rotation.failed', operationId: 'op-f', timestamp: '', error: 'Vault is away' }));
+    expect(await screen.findByText(/rotation didn't finish/i)).toBeInTheDocument();
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['vault', 'org-A'] });
+    invalidate.mockRestore();
   });
 
   it('commit failure lands on the recoverable-incomplete terminal screen (user still holds the saved token)', async () => {
@@ -169,6 +191,7 @@ describe('RotateVaultWizard', () => {
       ),
     );
     const onClose = vi.fn();
+    const invalidate = vi.spyOn(QueryClient.prototype, 'invalidateQueries');
     renderWiz(onClose);
     await walkToRotate();
     await waitFor(() => expect(screen.getByTestId('one-time-secrets-display')).toBeInTheDocument());
@@ -180,6 +203,8 @@ describe('RotateVaultWizard', () => {
     expect(
       await screen.findByText(/wizard\.rotate\.terminal\.incomplete|rotation didn't finish/i),
     ).toBeInTheDocument();
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['vault', 'org-A'] }); // (web-060-08)
+    invalidate.mockRestore();
     await userEvent.click(screen.getByRole('button', { name: /wizard\.common\.done|^done$/i }));
     expect(onClose).toHaveBeenCalled();
   });

@@ -11,7 +11,7 @@ import { useMigrateVault } from '@/api/orgVault';
 import { useAlertStore } from '@/stores/alertStore';
 import { MigrationProgressView } from '../components/MigrationProgressView';
 
-type Step = 'confirm' | 'progress' | 'failed';
+type Step = 'confirm' | 'progress' | 'partly' | 'failed';
 
 interface Props {
   open: boolean;
@@ -26,6 +26,7 @@ export function MigrateConfirmDialog({ open, orgId, pendingCount, onClose }: Pro
   const qc = useQueryClient();
   const [step, setStep] = useState<Step>('confirm');
   const [operationId, setOperationId] = useState<string | null>(null);
+  const [failedCount, setFailedCount] = useState(0);
   const [failedError, setFailedError] = useState<string | null>(null);
 
   async function submit() {
@@ -38,14 +39,24 @@ export function MigrateConfirmDialog({ open, orgId, pendingCount, onClose }: Pro
     }
   }
 
-  function handleCompleted() {
+  function refresh() {
     void qc.invalidateQueries({ queryKey: ['vault', orgId] });
     void qc.invalidateQueries({ queryKey: ['secretRefs', orgId] });
+  }
+
+  function handleCompleted(failed: number) {
+    refresh();
+    if (failed > 0) {
+      setFailedCount(failed);
+      setStep('partly');
+      return;
+    }
     useAlertStore.getState().push({ variant: 'success', title: t('wizard.migrate.toast.success') });
     onClose();
   }
 
   function handleFailed(error: string) {
+    refresh();
     setFailedError(error);
     setStep('failed');
   }
@@ -67,6 +78,12 @@ export function MigrateConfirmDialog({ open, orgId, pendingCount, onClose }: Pro
         </>
       )}
       {step === 'progress' && <></>}
+      {step === 'partly' && (
+        <>
+          <CancelButton disabled={migrate.isPending} onClick={onClose}>{t('wizard.common.close')}</CancelButton>
+          <PrimaryButton disabled={migrate.isPending} onClick={submit}>{t('wizard.common.tryAgain')}</PrimaryButton>
+        </>
+      )}
       {step === 'failed' && (
         <PrimaryButton onClick={onClose}>{t('wizard.common.done')}</PrimaryButton>
       )}
@@ -103,7 +120,12 @@ export function MigrateConfirmDialog({ open, orgId, pendingCount, onClose }: Pro
             operationId={operationId}
             onCompleted={handleCompleted}
             onFailed={handleFailed}
+            onLeave={() => { refresh(); onClose(); }}
           />
+        )}
+
+        {step === 'partly' && (
+          <Banner intent="warning" role="alert">{t('wizard.migrate.partly', { count: failedCount })}</Banner>
         )}
 
         {step === 'failed' && (

@@ -1,5 +1,8 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { http, HttpResponse } from 'msw';
+import { server } from '@/mocks/server';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { OrgVaultStatusENUM, PermissionENUM } from '@kineticflux/shared-dto/enums/index';
 import { setMockVault, resetMockVaults, defaultVaultView } from '@/mocks/fixtures/vault';
@@ -24,6 +27,16 @@ beforeEach(() => {
 });
 
 describe('VaultSettingsCard', () => {
+  it('says that the status could not be loaded, and can ask again (web-060-10)', async () => {
+    let answers = 0;
+    server.use(http.get('/organizations/:orgId/vault/status', () =>
+      ++answers === 1 ? HttpResponse.json({ message: 'You may not see the vault.' }, { status: 403 }) : HttpResponse.json(defaultVaultView())));
+    renderCard('org-A');
+    expect(await screen.findByRole('alert')).toHaveTextContent('The state of the vault could not be loaded.');
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByRole('button', { name: /^initialize$/i })).toBeInTheDocument();
+  });
+
   it('shows Initialize CTA when UNINITIALIZED', async () => {
     setMockVault('org-A', defaultVaultView());
     renderCard('org-A');

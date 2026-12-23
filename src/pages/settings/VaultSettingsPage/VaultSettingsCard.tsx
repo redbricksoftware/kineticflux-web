@@ -4,11 +4,13 @@ import { OrgVaultStatusENUM, PermissionENUM } from '@kineticflux/shared-dto/enum
 import { isVaultLocked, useVaultStatus, useLockVault } from '@/api/orgVault';
 import { useAuthStore } from '@/auth/authStore';
 import { useAlertStore } from '@/stores/alertStore';
+import { messageFor } from '@/lib/httpError';
 import {
   PrimaryButton,
   SecondaryButton,
   StatusBadge,
   LoadingState,
+  ErrorState,
   DescriptionList,
   DescriptionTerm,
   DescriptionDetails,
@@ -39,8 +41,15 @@ export function VaultSettingsCard({ orgId, initializeBlockedReason }: Props) {
   const canManage = useAuthStore((s) => s.hasPermission(orgId, PermissionENUM.MANAGE_ORG_VAULT));
   const [active, setActive] = useState<ActiveModal>(null);
 
-  if (status.isLoading || !status.data) {
-    return <LoadingState label={t('page.loading')} />;
+  if (!status.data) {
+    if (!status.isError) return <LoadingState label={t('page.loading')} />;
+    return (
+      <ErrorState
+        title={t('page.couldNotLoad')}
+        description={messageFor(status.error, t)}
+        action={<SecondaryButton onClick={() => void status.refetch()}>{t('wizard.common.tryAgain')}</SecondaryButton>}
+      />
+    );
   }
 
   const v = status.data;

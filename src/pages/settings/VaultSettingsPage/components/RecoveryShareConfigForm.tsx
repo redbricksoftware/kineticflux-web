@@ -1,6 +1,7 @@
 import { useEffect, useEffectEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Input } from '@/components/ui';
+import type { RecoveryShareLimits } from '../vaultConstants';
 
 export interface RecoveryConfigValue {
   threshold: number;
@@ -11,6 +12,8 @@ export interface RecoveryConfigValue {
 interface Props {
   value: RecoveryConfigValue;
   onChange: (next: RecoveryConfigValue) => void;
+  /** They differ between the endpoints of svc. */
+  limits: RecoveryShareLimits;
   /**
    * Optional: informed whenever the form's internal validity changes (e.g.
    * threshold > totalShares). Callers that gate a Continue/Confirm button on
@@ -20,7 +23,7 @@ interface Props {
   onValidityChange?: (valid: boolean) => void;
 }
 
-export function RecoveryShareConfigForm({ value, onChange, onValidityChange }: Props) {
+export function RecoveryShareConfigForm({ value, onChange, limits, onValidityChange }: Props) {
   const { t } = useTranslation('vault');
 
   // Raw string state so userEvent.clear leaves an empty string rather than
@@ -40,17 +43,15 @@ export function RecoveryShareConfigForm({ value, onChange, onValidityChange }: P
     setHolderHints(value.holderHints);
   }
 
-  const thresholdNum = parseInt(thresholdRaw, 10);
-  const totalSharesNum = parseInt(totalSharesRaw, 10);
-  const validThreshold = !isNaN(thresholdNum);
-  const validTotal = !isNaN(totalSharesNum);
-  const error =
-    validThreshold && validTotal && thresholdNum > totalSharesNum
-      ? t('wizard.init.step3.thresholdGtTotal')
-      : null;
-  // A config is submittable when both fields parse to positive integers and
-  // threshold does not exceed totalShares (the same rule `error` guards).
-  const isValid = validThreshold && validTotal && thresholdNum >= 1 && totalSharesNum >= 1 && thresholdNum <= totalSharesNum;
+  const wholeIn = (raw: string, [min, max]: readonly [number, number]) => /^\d+$/.test(raw.trim()) && Number(raw) >= min && Number(raw) <= max;
+  const validThreshold = wholeIn(thresholdRaw, limits.threshold);
+  const validTotal = wholeIn(totalSharesRaw, limits.totalShares);
+  const isValid = validThreshold && validTotal && Number(thresholdRaw) <= Number(totalSharesRaw);
+  const range = ([min, max]: readonly [number, number]) => ({ min, max });
+  let error: string | null = null;
+  if (thresholdRaw && !validThreshold) error = t('wizard.init.step3.thresholdRange', range(limits.threshold));
+  else if (totalSharesRaw && !validTotal) error = t('wizard.init.step3.totalRange', range(limits.totalShares));
+  else if (validThreshold && validTotal && !isValid) error = t('wizard.init.step3.thresholdGtTotal');
 
   // Notify the parent whenever validity flips. useEffectEvent keeps this
   // keyed on the primitive `isValid` (never re-firing on parent re-renders
@@ -63,34 +64,29 @@ export function RecoveryShareConfigForm({ value, onChange, onValidityChange }: P
     notifyValidity(isValid);
   }, [isValid]);
 
+  /** The parent only gets what svc takes; until then the validity above blocks its button. */
+  function emit(threshold: string, totalShares: string, hints: string[]) {
+    if (!wholeIn(threshold, limits.threshold) || !wholeIn(totalShares, limits.totalShares) || Number(threshold) > Number(totalShares)) return;
+    onChange({ threshold: Number(threshold), totalShares: Number(totalShares), holderHints: hints });
+  }
+
   function handleThresholdChange(raw: string) {
     setThresholdRaw(raw);
-    const n = parseInt(raw, 10);
-    if (!isNaN(n)) {
-      onChange({ threshold: n, totalShares: totalSharesNum || value.totalShares, holderHints });
-    }
+    emit(raw, totalSharesRaw, holderHints);
   }
 
   function handleTotalChange(raw: string) {
     setTotalSharesRaw(raw);
-    const n = parseInt(raw, 10);
-    if (!isNaN(n)) {
-      const hints = holderHints.slice(0, n);
-      while (hints.length < n) hints.push('');
-      setHolderHints(hints);
-      onChange({ threshold: thresholdNum || value.threshold, totalShares: n, holderHints: hints });
-    }
+    if (!wholeIn(raw, limits.totalShares)) return;
+    const hints = Array.from({ length: Number(raw) }, (_, i) => holderHints[i] ?? '');
+    setHolderHints(hints);
+    emit(thresholdRaw, raw, hints);
   }
 
   function handleHint(i: number, s: string) {
-    const hints = holderHints.slice();
-    hints[i] = s;
+    const hints = holderHints.with(i, s);
     setHolderHints(hints);
-    onChange({
-      threshold: thresholdNum || value.threshold,
-      totalShares: totalSharesNum || value.totalShares,
-      holderHints: hints,
-    });
+    emit(thresholdRaw, totalSharesRaw, hints);
   }
 
   return (

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useQueryClient } from '@tanstack/react-query';
 import {
   FormDialog,
   PrimaryButton,
@@ -56,6 +57,7 @@ export function RotateVaultWizard({ open, orgId, onClose }: Props) {
   const { t } = useTranslation('vault');
   const preview = useRotateVaultPreview(orgId);
   const commit = useRotateVaultCommit(orgId);
+  const qc = useQueryClient();
   const { giveUp, error: giveUpError, isPending: givingUp } = useGiveUpRotation(orgId);
   const [step, setStep] = useState<Step>(1);
   const [currentToken, setCurrentToken] = useState('');
@@ -94,6 +96,11 @@ export function RotateVaultWizard({ open, orgId, onClose }: Props) {
     }
   }
 
+  /** What the page behind shows, and offers next, depends on how the rotation ended. */
+  function refreshStatus() {
+    void qc.invalidateQueries({ queryKey: ['vault', orgId] });
+  }
+
   async function runCommit() {
     if (!previewResp) return;
     setTopError(null);
@@ -109,6 +116,7 @@ export function RotateVaultWizard({ open, orgId, onClose }: Props) {
       // The user still has the new token from step 6 — they can
       // /resume-rotation later. Surface a terminal screen but do NOT
       // discard previewResp.
+      refreshStatus();
       setStep('commit-failed');
     }
   }
@@ -290,13 +298,16 @@ export function RotateVaultWizard({ open, orgId, onClose }: Props) {
               // (svc VaultEventBusService.stripShareData); the user already
               // saved the new token + shares from the preview HTTP body at
               // step 6. No step-8 share display is needed. (web-35-F2)
+              refreshStatus();
               useAlertStore.getState().push({ variant: 'success', title: t('wizard.rotate.toast.success') });
               onClose();
             }}
             onFailed={(error) => {
+              refreshStatus();
               setTopError(error);
               setStep('commit-failed');
             }}
+            onLeave={() => { refreshStatus(); onClose(); }}
           />
         )}
 

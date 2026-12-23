@@ -3,19 +3,25 @@ import { useTranslation } from 'react-i18next';
 import { useVaultEventSource, type VaultSSEEvent } from '@/api/vaultEvents';
 import { useVaultOperationPoller } from '../hooks/useVaultOperationPoller';
 import type { VaultStatusView } from '@/api/orgVault';
+import { NoNewsNotice } from './NoNewsNotice';
 
 interface Props {
   orgId: string;
   operationId: string;
-  onCompleted: () => void;
+  /** `failed`: how many secrets svc could not migrate. They stay as they were. */
+  onCompleted: (failed: number) => void;
   onFailed: (error: string) => void;
+  /** The user closes the dialog because nothing was heard for a while. */
+  onLeave: () => void;
 }
 
-export function MigrationProgressView({ orgId, operationId, onCompleted, onFailed }: Props) {
+export function MigrationProgressView({ orgId, operationId, onCompleted, onFailed, onLeave }: Props) {
   const { t } = useTranslation('vault');
   const [migrated, setMigrated] = useState(0);
   const [total, setTotal] = useState(0);
   const [started, setStarted] = useState(false);
+  const [news, setNews] = useState(0);
+  const pendingRef = useRef<number | null>(null);
 
   // Flipping this to false causes the poller's useEffect dep [orgId, enabled]
   // to change → the effect cleanup runs → clearInterval fires → no post-terminal
@@ -26,15 +32,16 @@ export function MigrationProgressView({ orgId, operationId, onCompleted, onFaile
   // calls from the other path arriving late.
   const resolvedRef = useRef(false);
 
-  const safeOnCompleted = useCallback(() => {
+  const safeOnCompleted = useCallback((failed = 0) => {
     if (resolvedRef.current) return;
     resolvedRef.current = true;
     setPollerActive(false); // proactively stop the interval before unmount
-    onCompleted();
+    onCompleted(failed);
   }, [onCompleted]);
 
   const handleEvent = useCallback((event: VaultSSEEvent) => {
     if (event.operationId !== operationId) return;
+    setNews((n) => n + 1);
 
     switch (event.type) {
       case 'migration.started':
@@ -46,7 +53,7 @@ export function MigrationProgressView({ orgId, operationId, onCompleted, onFaile
         setTotal(event.total as number);
         break;
       case 'migration.completed':
-        safeOnCompleted();
+        safeOnCompleted(typeof event.failed === 'number' ? event.failed : 0);
         break;
       case 'migration.failed':
         if (!resolvedRef.current) {
@@ -63,7 +70,12 @@ export function MigrationProgressView({ orgId, operationId, onCompleted, onFaile
   // Poll backstop — detects terminal state from authoritative server status,
   // resolves the view even if the terminal SSE event was lost (H50 / web-35-F1).
   const isMigrationComplete = useCallback(
-    (status: VaultStatusView) => status.migrationPendingCount === 0,
+    (status: VaultStatusView) => {
+      // Fewer left: it is still going, also when no event arrives.
+      if (pendingRef.current !== null && pendingRef.current !== status.migrationPendingCount) setNews((n) => n + 1);
+      pendingRef.current = status.migrationPendingCount;
+      return status.migrationPendingCount === 0;
+    },
     [],
   );
   useVaultOperationPoller({
@@ -97,6 +109,7 @@ export function MigrationProgressView({ orgId, operationId, onCompleted, onFaile
       {!started && (
         <div className="text-xs text-muted-fg">{t('wizard.common.dontClose')}</div>
       )}
+      <NoNewsNotice news={news} text={t('wizard.migrate.progress.noNews')} onLeave={onLeave} />
     </div>
   );
 }
