@@ -104,6 +104,7 @@ const LOCALIZED_SERVER_ERROR_KEYS: Readonly<Record<string, string>> = {
   FIRST_OWNER_NO_ACCOUNT: 'firstOwnerNoAccount',
   FIRST_OWNER_HAS_STAFF_PASSWORD: 'firstOwnerHasStaffPassword',
   FIRST_OWNER_IS_STAFF: 'firstOwnerIsStaff',
+  SECRET_IN_USE: 'secretInUse',
 };
 
 /** The translated copy for a code we have words for; undefined for every other error. */

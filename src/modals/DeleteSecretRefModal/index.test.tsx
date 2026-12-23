@@ -3,6 +3,7 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import type { DependentFlowDTO } from '@/api/dependency-graph';
 import type { PermissionENUM } from '@kineticflux/shared-dto/enums/permission.enum';
+import { makeAxiosError } from '@/test/makeAxiosError';
 import { DeleteSecretRefModal } from './index';
 
 // ── Module mocks ──────────────────────────────────────────────────────────────
@@ -242,6 +243,14 @@ describe('DeleteSecretRefModal', () => {
       expect(mockPush).toHaveBeenCalledWith(
         expect.objectContaining({ variant: 'error' }),
       );
+    });
+
+    it('says in words of its own that something still uses the secret (svc-934-01)', () => {
+      renderModal();
+      fireEvent.click(screen.getByRole('button', { name: /^delete$/i }));
+      const [, callbacks] = mockMutate.mock.calls[0] as [unknown, { onError: (e: unknown) => void }];
+      callbacks.onError(makeAxiosError(409, { code: 'SECRET_IN_USE', message: 'raw' }));
+      expect(mockPush).toHaveBeenCalledWith({ variant: 'error', title: expect.stringMatching(/still in use by a connection/i) });
     });
 
     it('pushes an error alert when force delete mutation fails', () => {

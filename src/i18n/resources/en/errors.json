@@ -21,6 +21,7 @@
   "firstOwnerNoAccount": "No active account has this email address. Create the user first, then name them as the owner.",
   "firstOwnerHasStaffPassword": "This account still has a password that platform staff chose. Open the user, send them a link to set their own password, and try again once they have.",
   "firstOwnerIsStaff": "Platform staff cannot own an organization, because its owner controls the vault keys. Name somebody from the organization.",
+  "secretInUse": "This secret is still in use by a connection, trigger or flow. Remove it there first.",
   "generic": "Something went wrong. Please try again.",
   "route.title": "This page hit an error",
   "route.body": "Something went wrong while rendering this page. The rest of the app is still working — you can reload this page or navigate elsewhere.",
