@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
+import { useQueryClient } from '@tanstack/react-query';
 import ReactMarkdown from 'react-markdown';
 import { Sparkles, X } from 'lucide-react';
 import type { FlowDiagnosis } from '@kineticflux/shared-dto/flow-diagnosis/flowDiagnosis.entity';
@@ -8,6 +9,7 @@ import { RunStatusENUM } from '@kineticflux/shared-dto/enums/flowRun.enum';
 import { FlowDiagnosisStatusENUM } from '@kineticflux/shared-dto/enums/flowDiagnosis.enum';
 import { useFlowRuns } from '@/api/runs/useFlowRuns';
 import { useFlowDiagnoses } from '@/api/flows/useFlowDiagnoses';
+import { useRunNodeStatusContext } from './runs/RunEventsContext';
 import { useAssistantStore } from '@/stores/assistantStore';
 import { IconButton, SecondaryButton } from '@/components/ui';
 
@@ -61,10 +63,21 @@ export function DiagnosisBanner({ orgId, flowId }: DiagnosisBannerProps) {
   const openAssistPanel = useAssistantStore((s) => s.open);
   const setPendingComposerDraft = useAssistantStore((s) => s.setPendingComposerDraft);
 
+  // The list of runs knows of no run that starts here, nor of its end, unless it is asked again.
+  const { runStatus } = useRunNodeStatusContext();
+  const queryClient = useQueryClient();
+  useEffect(() => {
+    if (runStatus !== 'idle') void queryClient.invalidateQueries({ queryKey: ['runs', orgId, 'flow', flowId] });
+  }, [runStatus, queryClient, orgId, flowId]);
+
   const { data: runs } = useFlowRuns({ orgId, flowId, limit: 1 });
   const latestRunFailed = Boolean(runs?.[0] && FAILURE_STATUSES.has(runs[0].status));
 
-  const { data: diagnoses } = useFlowDiagnoses(orgId, flowId, { limit: 1, enabled: latestRunFailed });
+  const { data: diagnoses } = useFlowDiagnoses(orgId, flowId, {
+    limit: 1,
+    enabled: latestRunFailed,
+    awaitedFor: latestRunFailed ? runs?.[0] : undefined,
+  });
   const latest: FlowDiagnosis | null = diagnoses?.[0] ?? null;
 
   const [slideOverOpen, setSlideOverOpen] = useState(false);

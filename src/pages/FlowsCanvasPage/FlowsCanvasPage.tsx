@@ -188,6 +188,7 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
   // Lock state from server
   const isLocked = typedFlow?.isLocked ?? false;
   const lockedByUserId = typedFlow?.lockedByUserId ?? null;
+  const lockedByName = (typedFlow as { lockedByName?: string | null } | undefined)?.lockedByName ?? null;
   const lockedAt = typedFlow?.lockedAt ?? null;
   const isLockedByOther = isLocked && lockedByUserId !== currentUserId;
 
@@ -387,7 +388,7 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
   // Wrapped in useCallback with a full deps array so the Cmd+S keyboard effect
   // (keyed on this callback) always re-binds when the lock state changes. A
   // plain function with a manually-pinned effect deps array captured stale
-  // isLockedByOther / lockedByUserId, sending a doomed PATCH and rendering the
+  // isLockedByOther / lockedByName, sending a doomed PATCH and rendering the
   // wrong lock owner in the error toast.
   // WEB-BUG-003: returns a boolean success signal so the three run buttons
   // (RunButton / TestRunButton / VertexRunButton) can gate the subsequent
@@ -405,7 +406,7 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
       push({
         variant: 'error',
         title: t('canvas.lockedSaveError', {
-          who: lockedByUserId ?? t('canvas.lockedSaveError.unknownUser'),
+          who: lockedByName ?? t('canvas.lockedSaveError.unknownUser'),
         }),
       });
       return false;
@@ -438,14 +439,14 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
       if (editsRef.current === edits) setDirty(false);
       return true;
     } catch (err) {
-      const axErr = err as { response?: { data?: { code?: string; errors?: ValidationError[] } } };
+      const axErr = err as { response?: { data?: { code?: string; errors?: ValidationError[]; lockedByName?: string | null } } };
       const code = axErr?.response?.data?.code;
       const validationErrors = axErr?.response?.data?.errors;
       if (code === 'FLOW_LOCKED') {
         push({
           variant: 'error',
           title: t('canvas.lockedSaveError', {
-            who: lockedByUserId ?? t('canvas.lockedSaveError.unknownUser'),
+            who: axErr.response?.data?.lockedByName ?? lockedByName ?? t('canvas.lockedSaveError.unknownUser'),
           }),
         });
       } else if (code === 'FLOW_VERSION_STALE') {
@@ -468,7 +469,7 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
       }
       return false;
     }
-  }, [rfInstance, isLockedByOther, lockedByUserId, patch, push, t, markSaved, savedVersionIdRef, manifests, setDirty]);
+  }, [rfInstance, isLockedByOther, lockedByName, patch, push, t, markSaved, savedVersionIdRef, manifests, setDirty]);
 
   // One save at a time: a second one would name the version that the first replaces, and be
   // refused as if somebody else had saved. It waits, and saves only what the first did not.
@@ -518,7 +519,7 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
 
   // Cmd+S / Ctrl+S keyboard shortcut to save. Keyed on handleSave so the
   // bound listener always closes over the freshest lock state — handleSave is
-  // a useCallback that re-creates when isLockedByOther / lockedByUserId change.
+  // a useCallback that re-creates when isLockedByOther / lockedByName change.
   useEffect(() => {
     if (!canEdit || isReadOnly) return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -897,7 +898,7 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
               className="pointer-events-none absolute inset-0 z-20 flex items-start justify-center bg-background/20 pt-16"
             >
               <div className="rounded-md border border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-800 shadow">
-                {t('canvas.readOnly', { user: lockedByUserId ?? t('canvas.lockedByUnknown') })}
+                {t('canvas.readOnly', { user: lockedByName ?? t('canvas.lockedByUnknown') })}
               </div>
             </div>
           )}
@@ -957,6 +958,7 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
               isReadOnly={isReadOnly}
               isLocked={isLocked}
               lockedByUserId={lockedByUserId}
+              lockedByName={lockedByName}
               lockedAt={lockedAt}
               currentUserId={currentUserId}
               canEdit={canEdit}
@@ -1004,10 +1006,7 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
                 publishedVersionId,
                 flowDataForEstimate,
                 dirty,
-                // SettingsDrawer's own Save action is out of scope for
-                // WEB-BUG-003 (it doesn't gate a run) — wrap to preserve its
-                // existing `Promise<void>` contract rather than widening it.
-                onSave: async () => { await handleSave(); },
+                onSave: handleSave,
                 onDiscard: handleDiscard,
               }}
             />

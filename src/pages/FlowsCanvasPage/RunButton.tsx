@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Play } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { FormDialog, CancelButton, SecondaryButton, PrimaryButton } from '@/components/ui';
+import { FormDialog, CancelButton, PrimaryButton } from '@/components/ui';
 import { useRunFlow } from '@/api/flows/useRunFlow';
 import { useRunNodeStatusContext } from './runs/RunEventsContext';
 import { RunWithInputsDialog } from './RunWithInputsDialog';
@@ -22,9 +22,6 @@ interface Props {
   dirty: boolean;
   /** If null/undefined, the flow has no published version — Run button shows tooltip */
   publishedVersionId?: string | null;
-  /** Resolves `true` on save success, `false` on failure (WEB-BUG-003) — a
-   *  falsy result must block the run below. */
-  onSave?: () => Promise<boolean>;
   onStarted: (flowRunId: string) => void;
   /** 'cta' (default) = accent pill; 'quiet' = ghost pill for the read-only overlay */
   appearance?: 'cta' | 'quiet';
@@ -38,7 +35,6 @@ export function RunButton({
   canExecute,
   dirty,
   publishedVersionId,
-  onSave,
   onStarted,
   appearance = 'cta',
 }: Props) {
@@ -81,25 +77,10 @@ export function RunButton({
   }
 
   async function handleClick(): Promise<void> {
+    // The published version runs, with or without a save: say so.
     if (dirty) {
       setDialogOpen(true);
     } else if (hasTypedInputs) {
-      setInputsDialogOpen(true);
-    } else {
-      await executeRun();
-    }
-  }
-
-  async function handleSaveAndRun(): Promise<void> {
-    setDialogOpen(false);
-    // WEB-BUG-003: a failed save must block the run — don't fire against
-    // the stale last-saved graph. The error toast (if any) is already shown
-    // by the onSave implementation.
-    if (onSave) {
-      const saved = await onSave();
-      if (!saved) return;
-    }
-    if (hasTypedInputs) {
       setInputsDialogOpen(true);
     } else {
       await executeRun();
@@ -141,18 +122,15 @@ export function RunButton({
         open={dialogOpen}
         onClose={() => setDialogOpen(false)}
         title={t('canvas.testRun.unsavedTitle')}
-        description={t('canvas.testRun.unsavedBody')}
+        description={t('canvas.run.unsavedBody')}
         size="sm"
         footer={
           <>
             <CancelButton type="button" onClick={() => setDialogOpen(false)}>
               {t('canvas.testRun.cancel')}
             </CancelButton>
-            <SecondaryButton type="button" onClick={() => void handleRunAnyway()}>
-              {t('canvas.testRun.testLastSave')}
-            </SecondaryButton>
-            <PrimaryButton type="button" onClick={() => void handleSaveAndRun()}>
-              {t('canvas.testRun.saveAndRun')}
+            <PrimaryButton type="button" onClick={() => void handleRunAnyway()}>
+              {t('pill.runPublished')}
             </PrimaryButton>
           </>
         }

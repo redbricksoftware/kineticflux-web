@@ -14,6 +14,8 @@ interface Props {
   flowId: string;
   isLocked: boolean;
   lockedByUserId: string | null;
+  /** Null or absent: svc does not know the person any more. */
+  lockedByName?: string | null;
   lockedAt: Date | null;
   /** Current user's userId */
   currentUserId: string;
@@ -30,6 +32,7 @@ export function LockToggle({
   flowId,
   isLocked,
   lockedByUserId,
+  lockedByName,
   lockedAt,
   currentUserId,
   canForceUnlock,
@@ -96,7 +99,7 @@ export function LockToggle({
   } else if (isLockedByMe) {
     title = t('lock.lockedByMe');
   } else {
-    const who = lockedByUserId ?? 'someone';
+    const who = lockedByName ?? t('canvas.lockedSaveError.unknownUser');
     if (lockedAtStr) {
       title = canForceUnlock
         ? t('lock.lockedByOtherForceUnlock', { who, when: lockedAtStr })
@@ -136,7 +139,7 @@ export function LockToggle({
         onConfirm={() => void handleForceUnlock()}
         title={t('lock.forceUnlockTitle')}
         description={t('lock.forceUnlockBody', {
-          who: lockedByUserId ?? 'Someone',
+          who: lockedByName ?? t('saveConflict.unknownUser'),
           when: lockedAtStr ? t('lock.forceUnlockLockedAt', { when: lockedAtStr }) : '',
         })}
         confirmLabel={t('lock.forceUnlockSubmit')}

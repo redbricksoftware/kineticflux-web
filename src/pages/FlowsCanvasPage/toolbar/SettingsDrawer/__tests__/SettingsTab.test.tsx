@@ -290,6 +290,17 @@ describe('SettingsTab — auto-diagnose', () => {
     );
   });
 
+  it('saves a value that is put back after a save (web-047-03)', async () => {
+    const user = userEvent.setup();
+    renderTab(null, 'My Flow', { enabled: false, cooldownHours: 1 });
+    const toggle = screen.getByRole('switch', { name: /auto-diagnose/i });
+    await user.click(toggle);
+    await user.click(screen.getByRole('button', { name: /^save$/i }));
+    await user.click(toggle);
+    await user.click(screen.getByRole('button', { name: /^save$/i }));
+    expect(mutateAsync.mock.calls.map(([body]) => (body as { autoDiagnoseEnabled?: boolean }).autoDiagnoseEnabled)).toEqual([true, false]);
+  });
+
   it('omits autoDiagnoseEnabled when the toggle is returned to its seeded value', async () => {
     const user = userEvent.setup();
     renderTab(null, 'My Flow', { enabled: true, cooldownHours: 6 });

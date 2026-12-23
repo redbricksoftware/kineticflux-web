@@ -5,6 +5,7 @@ import type { ComponentManifestDTO } from '@kineticflux/shared-dto/components/co
 import type { ComponentNodeData } from '@kineticflux/shared-dto/components/component-node.dto';
 import type { RunErrorSummary, VertexOutputSummary } from '@kineticflux/shared-dto/runs/runEvent.dto';
 import { useVertexOutput } from '@/api/runs/useVertexOutput';
+import { CANVAS_TERMINAL_RUN_STATUSES } from '@/lib/runStatus';
 import { useRunError } from '@/api/runs/useRunError';
 import { redactRunText } from '@/pages/RunInspectPage/redactRunOutput';
 import { useRunNodeStatusContext } from './RunEventsContext';
@@ -63,6 +64,7 @@ export function RunInspectorPanel(props: Props) {
   };
   const canOpenUpstream = Boolean(nodes && manifestsById);
 
+  const runEnded = CANVAS_TERMINAL_RUN_STATUSES.has(runStatus);
   const isBuilt = status === 'built';
   const isFailed = status === 'failed' || status === 'failed-handled';
   const sizeUnderThreshold = !!outputSummary && outputSummary.size <= AUTO_FETCH_THRESHOLD;
@@ -72,7 +74,8 @@ export function RunInspectorPanel(props: Props) {
     flowRunId,
     vertexId: nodeId,
     status,
-    enabled: isBuilt && sizeUnderThreshold,
+    // svc has the outputs only once the run is over.
+    enabled: runEnded && isBuilt && sizeUnderThreshold,
   });
 
   const errorQ = useRunError({
@@ -148,7 +151,9 @@ export function RunInspectorPanel(props: Props) {
               {t('run.outputSummary', { keys: outputSummary.keys.join(', '), size: outputSummary.size })}
             </div>
           )}
-          {sizeUnderThreshold ? (
+          {!runEnded ? (
+            <div className="mt-1 text-[11px] text-muted-fg">{t('run.outputAfterRun')}</div>
+          ) : sizeUnderThreshold ? (
             outputQ.isLoading ? (
               <div className="mt-1 text-[11px] text-muted-fg">{t('run.loading')}</div>
             ) : outputQ.isError ? (

@@ -98,20 +98,24 @@ function toIsoOrNull(value: unknown): string | null {
   return Number.isNaN(date.getTime()) ? null : date.toISOString();
 }
 
+/** `createdByName` comes with GET /flows/:flowId only. */
+type NamedVersion = FlowVersionDetailDTO & { createdByName?: string | null };
+
 /**
  * Describe the version that arrived, so the dialog can say who saved it and
  * when. Reuses the 409 payload shape — the user-facing situation is the same
  * one W9.4 already has copy for, just detected on a GET instead of a PATCH.
  */
 function describeIncomingVersion(flow: FlowVersionSource, versionId: string): FlowVersionConflict {
-  const draft = flow.draftVersion as FlowVersionDetailDTO | null | undefined;
-  const published = flow.publishedVersion as FlowVersionDetailDTO | null | undefined;
+  const draft = flow.draftVersion as NamedVersion | null | undefined;
+  const published = flow.publishedVersion as NamedVersion | null | undefined;
   const source = draft?.flowVersionId === versionId ? draft : published?.flowVersionId === versionId ? published : null;
   return {
     code: 'FLOW_VERSION_STALE',
     currentVersionId: versionId,
     currentVersionNumber: source?.versionNumber ?? null,
     updatedByUserId: source?.createdByUserId ?? null,
+    updatedByName: source?.createdByName ?? null,
     updatedAt: toIsoOrNull(source?.createdAt),
   };
 }

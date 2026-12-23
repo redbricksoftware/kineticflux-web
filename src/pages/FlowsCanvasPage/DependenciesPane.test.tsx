@@ -89,6 +89,15 @@ function wrapper({ children }: { children: React.ReactNode }) {
 // ── Tests ─────────────────────────────────────────────────────────────────────
 
 describe('<DependenciesPane />', () => {
+  it('says that loading failed, and tries again, instead of "no dependencies" (web-040-09)', () => {
+    const refetch = vi.fn();
+    mockUseOutboundEdges.mockReturnValue({ ...emptyResult(), data: undefined, isError: true, isSuccess: false, error: new Error('x'), status: 'error', refetch } as unknown as UseQueryResult<EdgesWithNamesDTO, Error>);
+    render(<MemoryRouter><DependenciesPane orgId="org-abc" flowId="flow-123" /></MemoryRouter>);
+    expect(screen.getByRole('alert')).toHaveTextContent('The dependencies could not be loaded.');
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(refetch).toHaveBeenCalledTimes(1);
+  });
+
   it('shows empty state when flow has no outbound edges', () => {
     mockUseOutboundEdges.mockReturnValue(emptyResult());
 

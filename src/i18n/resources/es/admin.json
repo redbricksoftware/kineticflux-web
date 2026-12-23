@@ -629,6 +629,7 @@
       "perFlow": "{{componentName}} en el flujo {{flowId}}"
     },
     "perFlowPane": {
+      "failed": "No se pudieron cargar las dependencias.",
       "title": "Dependencias",
       "loading": "Cargando dependencias…",
       "groupConnectorInstances": "Instancias de conectores",

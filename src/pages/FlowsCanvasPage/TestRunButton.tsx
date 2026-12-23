@@ -24,12 +24,13 @@ export function TestRunButton({ flow, orgId, canExecute, canEdit, dirty, onSave,
   const { runStatus } = useRunNodeStatusContext();
   const mutation = useRunFlow(orgId, flow.flowId);
   const [inputsDialogOpen, setInputsDialogOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
 
   const isInFlight = runStatus === 'running';
   // Test run requires FLOW_EXECUTE AND FLOW_EDIT per spec §4.10
   const canTestRun = canExecute && canEdit;
 
-  const disabled = !flow.isActive || !canTestRun || isInFlight || mutation.isPending;
+  const disabled = !flow.isActive || !canTestRun || isInFlight || saving || mutation.isPending;
 
   let title: string | undefined;
   if (!flow.isActive) title = t('canvas.testRun.disabled.inactive');
@@ -55,7 +56,8 @@ export function TestRunButton({ flow, orgId, canExecute, canEdit, dirty, onSave,
     // the stale last-saved graph. The error toast (if any) is already shown
     // by the onSave implementation.
     if (dirty && onSave) {
-      const saved = await onSave();
+      setSaving(true);
+      const saved = await onSave().finally(() => setSaving(false));
       if (!saved) return;
     }
     if (hasTypedInputs) {

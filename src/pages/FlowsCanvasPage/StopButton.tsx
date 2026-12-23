@@ -3,6 +3,8 @@ import { Square } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useRunNodeStatusContext } from './runs/RunEventsContext';
 import { cancelRun } from '@/api/runs';
+import { httpStatusOf, messageFor } from '@/lib/httpError';
+import { useAlertStore } from '@/stores/alertStore';
 import { PillCtaButton } from './toolbar/pill/pillAtoms';
 
 interface StopButtonProps {
@@ -22,6 +24,7 @@ interface StopButtonProps {
 export function StopButton({ activeFlowRunId, orgId, canExecute }: StopButtonProps) {
   const { t } = useTranslation('canvas');
   const { runStatus } = useRunNodeStatusContext();
+  const pushAlert = useAlertStore((s) => s.push);
   const [pending, setPending] = useState(false);
 
   if (!activeFlowRunId || runStatus !== 'running' || !canExecute) return null;
@@ -36,9 +39,8 @@ export function StopButton({ activeFlowRunId, orgId, canExecute }: StopButtonPro
         } catch (e) {
           // 409 = run already terminal (race between user click and SSE
           // delivering run-finished). Swallow silently; UI catches up on the
-          // next SSE frame. Re-throw anything else.
-          const status = (e as { response?: { status?: number } }).response?.status;
-          if (status !== 409) throw e;
+          // next SSE frame. After anything else the run goes on.
+          if (httpStatusOf(e) !== 409) pushAlert({ variant: 'error', title: t('stop.failed'), description: messageFor(e, t) });
         } finally {
           setPending(false);
         }

@@ -1,6 +1,9 @@
 import { describe, it, expect, vi } from 'vitest';
+import { useState } from 'react';
 import { render, screen } from '@testing-library/react';
-import { MemoryRouter } from 'react-router';
+import userEvent from '@testing-library/user-event';
+import { createMemoryRouter, MemoryRouter, RouterProvider } from 'react-router';
+import { useUnsavedChangesGuard } from '@/hooks/useUnsavedChangesGuard';
 import { RunStatusENUM, RunTriggerENUM } from '@kineticflux/shared-dto/enums/flowRun.enum';
 import type { FlowRun } from '@kineticflux/shared-dto/runs/flowRun.entity';
 import { RunHistoryTab } from '../RunHistoryTab';
@@ -91,5 +94,64 @@ describe('RunHistoryTab', () => {
     renderTab();
 
     expect(screen.getByRole('list')).toBeInTheDocument();
+  });
+});
+
+describe('RunHistoryTab: leaving an edited canvas for a run', () => {
+  // The guard of the page is real: it is what asked a second time.
+  function Page({ save }: { save: () => Promise<boolean> }) {
+    const [dirty, setDirty] = useState(true);
+    useUnsavedChangesGuard(dirty);
+    return (
+      <RunHistoryTab
+        orgId="org-1"
+        flowId="flow-1"
+        dirty={dirty}
+        onSave={async () => {
+          const saved = await save();
+          if (saved) setDirty(false);
+          return saved;
+        }}
+        onDiscard={() => setDirty(false)}
+      />
+    );
+  }
+
+  async function open(save: () => Promise<boolean> = () => Promise.resolve(true)) {
+    useFlowRunsMock.mockReturnValue({ data: [run({ status: RunStatusENUM.SUCCEEDED })], isLoading: false, isError: false });
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    confirm.mockClear();
+    const router = createMemoryRouter(
+      [
+        { path: '/', element: <Page save={save} /> },
+        { path: '*', element: <p>elsewhere</p> },
+      ],
+      { initialEntries: ['/'] },
+    );
+    render(<RouterProvider router={router} />);
+    await userEvent.click(screen.getByRole('button', { name: /run-a111/ }));
+    return { router, confirm };
+  }
+
+  it.each(['Discard', 'Save'])('asks once: "%s" leads to the run (web-047-02)', async (answer) => {
+    const { router, confirm } = await open();
+    await userEvent.click(screen.getByRole('button', { name: new RegExp(answer, 'i') }));
+    expect(await screen.findByText('elsewhere')).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/organizations/org-1/runs/run-a1111111/inspect');
+    expect(confirm).not.toHaveBeenCalled();
+  });
+
+  it('stays on the canvas when the save failed (web-047-01)', async () => {
+    const { router, confirm } = await open(() => Promise.resolve(false));
+    await userEvent.click(screen.getByRole('button', { name: /save/i }));
+    expect(router.state.location.pathname).toBe('/');
+    expect(confirm).not.toHaveBeenCalled();
+  });
+
+  it('is still asked about by the guard when anything else leaves the page', async () => {
+    const { router, confirm } = await open();
+    await router.navigate('/other');
+    await vi.waitFor(() => expect(confirm).toHaveBeenCalled());
+    expect(router.state.location.pathname).toBe('/');
   });
 });

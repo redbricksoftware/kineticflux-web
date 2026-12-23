@@ -46,10 +46,10 @@ export function SettingsTab({
   const [value, setValue] = useState(flowFailureContact ?? '');
   const [autoDiagnoseEnabled, setAutoDiagnoseEnabled] = useState(initialAutoDiagnoseEnabled);
   const [autoDiagnoseCooldownHours, setAutoDiagnoseCooldownHours] = useState(initialAutoDiagnoseCooldownHours);
-  // Frozen snapshot of what the controls were seeded with. The seed can be a
+  // What svc has, as far as this tab knows: the seed, then what was saved here. The seed can be a
   // placeholder default (`flow` still loading, or a stale query cache), so Save
   // must PATCH these fields only when the user actually moved them away from it.
-  const [seededAutoDiagnose] = useState(() => ({
+  const [savedAutoDiagnose, setSavedAutoDiagnose] = useState(() => ({
     enabled: initialAutoDiagnoseEnabled,
     cooldownHours: initialAutoDiagnoseCooldownHours,
   }));
@@ -68,14 +68,15 @@ export function SettingsTab({
       return;
     }
     const body: UpdateFlowDTO = { flowFailureContact: next };
-    if (autoDiagnoseEnabled !== seededAutoDiagnose.enabled) {
+    if (autoDiagnoseEnabled !== savedAutoDiagnose.enabled) {
       body.autoDiagnoseEnabled = autoDiagnoseEnabled;
     }
-    if (autoDiagnoseCooldownHours !== seededAutoDiagnose.cooldownHours) {
+    if (autoDiagnoseCooldownHours !== savedAutoDiagnose.cooldownHours) {
       body.autoDiagnoseCooldownHours = autoDiagnoseCooldownHours;
     }
     try {
       await updateFlow.mutateAsync(body);
+      setSavedAutoDiagnose({ enabled: autoDiagnoseEnabled, cooldownHours: autoDiagnoseCooldownHours });
       pushAlert({ variant: 'success', title: t('settings.tab.settings.saved') });
     } catch (e: unknown) {
       const msg =

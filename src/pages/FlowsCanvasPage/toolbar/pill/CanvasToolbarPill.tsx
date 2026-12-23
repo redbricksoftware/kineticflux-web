@@ -44,6 +44,7 @@ export interface CanvasToolbarPillProps {
   isReadOnly: boolean;
   isLocked: boolean;
   lockedByUserId: string | null;
+  lockedByName?: string | null;
   lockedAt: Date | null;
   currentUserId: string;
   canEdit: boolean;
@@ -91,6 +92,7 @@ export function CanvasToolbarPill(props: CanvasToolbarPillProps) {
     isReadOnly,
     isLocked,
     lockedByUserId,
+    lockedByName,
     lockedAt,
     currentUserId,
     canEdit,
@@ -264,7 +266,6 @@ export function CanvasToolbarPill(props: CanvasToolbarPillProps) {
             canExecute={canExecute}
             dirty={dirty}
             publishedVersionId={publishedVersionId}
-            onSave={onSave}
             onStarted={onRunStarted}
           />
         );
@@ -284,6 +285,7 @@ export function CanvasToolbarPill(props: CanvasToolbarPillProps) {
           flowId={flowId}
           isLocked={isLocked}
           lockedByUserId={lockedByUserId}
+          lockedByName={lockedByName}
           lockedAt={lockedAt}
           currentUserId={currentUserId}
           canForceUnlock={canForceUnlock}
@@ -371,7 +373,6 @@ export function CanvasToolbarPill(props: CanvasToolbarPillProps) {
           canExecute={canExecute}
           dirty={dirty}
           publishedVersionId={publishedVersionId}
-          onSave={onSave}
           onStarted={onRunStarted}
         />
       )}

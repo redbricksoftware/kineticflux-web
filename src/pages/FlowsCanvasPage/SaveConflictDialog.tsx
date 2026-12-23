@@ -29,6 +29,7 @@ export interface FlowVersionConflict {
   currentVersionId: string;
   currentVersionNumber?: number | null;
   updatedByUserId?: string | null;
+  updatedByName?: string | null;
   updatedAt?: string | null;
 }
 
@@ -68,7 +69,7 @@ export interface SaveConflictDialogProps {
 export function SaveConflictDialog({ conflict, variant = 'save', onKeepEditing, onOverwrite, onDiscardMine, onViewTheirs, onTakeLock, busy }: SaveConflictDialogProps) {
   const { t } = useTranslation('canvas');
 
-  const who = conflict?.updatedByUserId ?? t('saveConflict.unknownUser');
+  const who = conflict?.updatedByName ?? t('saveConflict.unknownUser');
   const when = conflict?.updatedAt ? new Date(conflict.updatedAt).toLocaleString() : null;
   const incoming = variant === 'incoming';
 

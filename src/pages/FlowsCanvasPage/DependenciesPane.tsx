@@ -3,7 +3,8 @@ import { Link } from 'react-router';
 import { X } from 'lucide-react';
 import { EdgeKindENUM } from '@kineticflux/shared-dto/enums/edgeKind.enum';
 import { NodeTypeENUM } from '@kineticflux/shared-dto/enums/nodeType.enum';
-import { IconButton } from '@/components/ui';
+import { IconButton, SecondaryButton } from '@/components/ui';
+import { messageFor } from '@/lib/httpError';
 import { useOutboundEdges } from '@/api/dependency-graph/useOutboundEdges';
 
 interface DependenciesPaneProps {
@@ -19,7 +20,7 @@ function truncateId(id: string): string {
 
 export function DependenciesPane({ orgId, flowId, onClose }: DependenciesPaneProps) {
   const { t } = useTranslation('admin');
-  const { data, isLoading } = useOutboundEdges(orgId, NodeTypeENUM.FLOW, flowId);
+  const { data, isLoading, isError, error, refetch } = useOutboundEdges(orgId, NodeTypeENUM.FLOW, flowId);
   const edges = data?.edges ?? [];
   const nodeNames = data?.nodeNames ?? {};
 
@@ -48,6 +49,11 @@ export function DependenciesPane({ orgId, flowId, onClose }: DependenciesPanePro
         <span className="text-sm text-gray-500" aria-busy="true">
           {t('dependencyGraph.perFlowPane.loading')}
         </span>
+      ) : isError && !data ? (
+        <div role="alert" className="flex flex-col items-start gap-2 text-sm text-destructive">
+          <p>{t('dependencyGraph.perFlowPane.failed')} {messageFor(error, t)}</p>
+          <SecondaryButton type="button" onClick={() => void refetch()}>{t('common:actions.retry')}</SecondaryButton>
+        </div>
       ) : edges.length === 0 ? (
         <p className="text-sm text-gray-500">{t('dependencyGraph.perFlowPane.empty')}</p>
       ) : (

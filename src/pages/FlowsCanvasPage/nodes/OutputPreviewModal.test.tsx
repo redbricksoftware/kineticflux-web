@@ -2,6 +2,8 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, act, fireEvent } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { axiosResponse } from '@/test/axiosResponse';
+import type { RunStatus } from '@/lib/runStatus';
+import { RunNodeStatusContext } from '../runs/RunEventsContext';
 import { OutputPreviewModal } from './OutputPreviewModal';
 
 vi.mock('@/api/client', () => ({
@@ -9,14 +11,28 @@ vi.mock('@/api/client', () => ({
 }));
 import { client } from '@/api/client';
 
-function renderWith(ui: React.ReactElement) {
+function renderWith(ui: React.ReactElement, runStatus: RunStatus = 'succeeded') {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return render(<QueryClientProvider client={qc}>{ui}</QueryClientProvider>);
+  return render(
+    <QueryClientProvider client={qc}>
+      <RunNodeStatusContext.Provider value={{ runStatus, vertexStatus: new Map(), vertexErrors: new Map(), vertexOutputSummaries: new Map(), loopProgress: new Map() } as unknown as React.ContextType<typeof RunNodeStatusContext>}>
+        {ui}
+      </RunNodeStatusContext.Provider>
+    </QueryClientProvider>,
+  );
 }
 
 describe('OutputPreviewModal', () => {
   beforeEach(() => {
     vi.mocked(client.get).mockReset();
+  });
+
+  it('says that input and output come with the end of the run, instead of "no data" (web-046-03)', () => {
+    renderWith(<OutputPreviewModal orgId="org-1" flowRunId="fr-1" vertexId="v-1" displayName="HTTP Request" status="built" onClose={() => {}} />, 'running');
+    expect(screen.getByText('Available when the run finishes.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'input' }));
+    expect(screen.getByText('Available when the run finishes.')).toBeInTheDocument();
+    expect(client.get).not.toHaveBeenCalled();
   });
 
   it('renders via portal to document.body (escapes any transformed ancestor)', async () => {

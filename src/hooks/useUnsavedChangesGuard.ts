@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { useBlocker } from 'react-router';
 import { useTranslation } from 'react-i18next';
 
@@ -32,6 +32,21 @@ export function useBeforeUnloadGuard(active: boolean, question: string): void {
   }, [active, question]);
 }
 
+let answered = false;
+
+/**
+ * Leaves the page without the question of `useUnsavedChangesGuard`, for a dialog that asked it
+ * already. The guard learns only with the next render that nothing is unsaved any more.
+ */
+export function leaveWithoutAsking(navigate: () => void): void {
+  answered = true;
+  try {
+    navigate(); // the router asks its blockers before this returns
+  } finally {
+    answered = false;
+  }
+}
+
 /**
  * Wires both `beforeunload` (refresh / tab-close) and react-router's `useBlocker`
  * (in-app navigation) to prompt the user when there are unsaved changes.
@@ -43,7 +58,7 @@ export function useUnsavedChangesGuard(active: boolean, question?: string): void
 
   useBeforeUnloadGuard(active, ask);
 
-  const blocker = useBlocker(active);
+  const blocker = useBlocker(useCallback(() => active && !answered, [active]));
   // web-12-F1: guard against re-entrancy. useBlocker() returns a fresh object
   // reference on every render, so the effect fires again whenever the parent
   // re-renders while the blocker is still 'blocked'. Without this flag a

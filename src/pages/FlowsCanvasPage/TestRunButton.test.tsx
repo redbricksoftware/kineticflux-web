@@ -107,6 +107,27 @@ describe('TestRunButton', () => {
     expect(screen.getByTestId('test-run-button')).toHaveTextContent('Save and test');
   });
 
+  it('cannot be pressed again while it saves before the run (web-047-04)', async () => {
+    postMock.mockResolvedValue({ data: { flowRunId: 'run-1' } });
+    let saved!: (ok: boolean) => void;
+    const onSave = vi.fn(() => new Promise<boolean>((resolve) => { saved = resolve; }));
+    renderBtn({ dirty: true, onSave });
+    const button = screen.getByTestId('test-run-button');
+    await act(async () => { button.click(); });
+    expect(button).toBeDisabled();
+    await act(async () => { button.click(); });
+    await act(async () => { saved(true); await Promise.resolve(); });
+    await waitFor(() => expect(postMock).toHaveBeenCalledTimes(1));
+    expect(onSave).toHaveBeenCalledTimes(1);
+  });
+
+  it('can be pressed again after a save that failed', async () => {
+    renderBtn({ dirty: true, onSave: vi.fn().mockResolvedValue(false) });
+    await act(async () => { screen.getByTestId('test-run-button').click(); });
+    expect(screen.getByTestId('test-run-button')).toBeEnabled();
+    expect(postMock).not.toHaveBeenCalled();
+  });
+
   it('click POSTs mode=test and calls onStarted with the returned flowRunId', async () => {
     postMock.mockResolvedValueOnce({ data: { flowRunId: 'run-abc' } });
     const onStarted = vi.fn();

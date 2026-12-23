@@ -2,10 +2,11 @@ import { useState } from 'react';
 import { Dialog } from '@headlessui/react';
 import { X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import type { VertexStatus } from '@/lib/runStatus';
+import { CANVAS_TERMINAL_RUN_STATUSES, type VertexStatus } from '@/lib/runStatus';
 import { useVertexInput } from '@/api/runs/useVertexInput';
 import { useVertexOutput } from '@/api/runs/useVertexOutput';
 import { JsonTree } from '../runs/JsonTree';
+import { useRunNodeStatusContext } from '../runs/RunEventsContext';
 
 interface OutputPreviewModalProps {
   orgId: string;
@@ -34,13 +35,15 @@ export function OutputPreviewModal({
 }: OutputPreviewModalProps) {
   const { t } = useTranslation('canvas');
   const [tab, setTab] = useState<'output' | 'input'>('output');
+  // svc has the outputs, also those that the inputs are made of, only once the run is over.
+  const runEnded = CANVAS_TERMINAL_RUN_STATUSES.has(useRunNodeStatusContext().runStatus);
 
   const outputQ = useVertexOutput({
     orgId,
     flowRunId,
     vertexId,
     status,
-    enabled: true,
+    enabled: runEnded,
   });
 
   // Lazy-fetch input only when the user opens the Input tab. The server-side
@@ -51,7 +54,7 @@ export function OutputPreviewModal({
     flowRunId,
     vertexId,
     status,
-    enabled: tab === 'input',
+    enabled: runEnded && tab === 'input',
   });
 
   const fullOutput = outputQ.data?.output;
@@ -113,6 +116,7 @@ export function OutputPreviewModal({
         </div>
 
         <div className="min-h-0 flex-1 overflow-auto p-3 select-text">
+          {!runEnded && <p className="text-xs text-muted-fg">{t('run.outputAfterRun')}</p>}
           {tab === 'output' && (
             <>
               {outputQ.isLoading && <p className="text-xs text-muted-fg">{t('run.preview.loading')}</p>}

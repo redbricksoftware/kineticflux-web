@@ -6,7 +6,8 @@ const conflict: FlowVersionConflict = {
   code: 'FLOW_VERSION_STALE',
   currentVersionId: 'v2-theirs',
   currentVersionNumber: 2,
-  updatedByUserId: 'ada@example.com',
+  updatedByUserId: '3f2a0b5e-7c1d-4e1d-9f2e-2a8b1c4d6e10',
+  updatedByName: 'Ada Lovelace',
   updatedAt: '2026-08-03T12:00:00.000Z',
 };
 
@@ -24,12 +25,13 @@ describe('SaveConflictDialog', () => {
 
   it('names who saved so the user knows who to talk to', () => {
     render(<SaveConflictDialog conflict={conflict} {...handlers()} />);
-    expect(screen.getByText(/ada@example\.com/)).toBeInTheDocument();
+    expect(screen.getByText(/Ada Lovelace/)).toBeInTheDocument();
   });
 
   it('falls back to a generic actor when the server could not identify one', () => {
-    render(<SaveConflictDialog conflict={{ ...conflict, updatedByUserId: null }} {...handlers()} />);
+    render(<SaveConflictDialog conflict={{ ...conflict, updatedByName: null }} {...handlers()} />);
     expect(screen.getByText(/Another user/)).toBeInTheDocument();
+    expect(screen.queryByText(/3f2a0b5e/)).not.toBeInTheDocument();
   });
 
   it('omits the timestamp clause when the server sent no time', () => {
@@ -37,7 +39,7 @@ describe('SaveConflictDialog', () => {
     // The with-time variant is the only copy containing ", at" — its absence
     // proves we took the plain branch rather than rendering "at null".
     expect(screen.queryByText(/at null/)).not.toBeInTheDocument();
-    expect(screen.getByText(/ada@example\.com/)).toBeInTheDocument();
+    expect(screen.getByText(/Ada Lovelace/)).toBeInTheDocument();
   });
 
   it('reassures the user their work is intact — the whole point of the dialog', () => {
@@ -99,7 +101,7 @@ describe('SaveConflictDialog', () => {
 
     it('still names who saved and when', () => {
       render(<SaveConflictDialog conflict={conflict} variant="incoming" {...handlers()} />);
-      expect(screen.getByText(/ada@example\.com/)).toBeInTheDocument();
+      expect(screen.getByText(/Ada Lovelace/)).toBeInTheDocument();
     });
 
     it('labels overwrite as saving over theirs — no save has been attempted yet', () => {

@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { X } from 'lucide-react';
 import { useFlow } from '@/api/flows/useFlow';
 import { useVertexOutput } from '@/api/runs/useVertexOutput';
+import { CANVAS_TERMINAL_RUN_STATUSES } from '@/lib/runStatus';
 import { useTranslatedManifest } from '@/hooks/useTranslatedManifests';
 import { redactRunPayload, redactRunText } from '@/pages/RunInspectPage/redactRunOutput';
 import { JsonTree } from '@/pages/FlowsCanvasPage/runs/JsonTree';
@@ -52,7 +53,7 @@ export function VertexInspectorDrawer({ orgId, flowId, vertexId, onClose }: Prop
   const latestFlowSnapshot = useAssistantStore((s) => s.latestFlowSnapshot);
   const setComposerDraft = useAssistantStore((s) => s.setComposerDraft);
   const setComposerAutoSend = useAssistantStore((s) => s.setComposerAutoSend);
-  const { testRunId, vertexStatus, vertexError, vertexDurationMs } = usePipelineRunContext();
+  const { testRunId, runStatus, vertexStatus, vertexError, vertexDurationMs } = usePipelineRunContext();
   // web-16-F3: removed the `void accessToken` subscription that served no
   // purpose. useVertexOutput's query key does not include the token, and the
   // axios client reads the live token on each request independently — no
@@ -61,6 +62,8 @@ export function VertexInspectorDrawer({ orgId, flowId, vertexId, onClose }: Prop
   const status = vertexStatus.get(vertexId);
   const isFailed = status === 'failed' || status === 'failed-handled';
   const isBuilt = status === 'built';
+  // svc has the outputs only once the run is over.
+  const hasOutput = isBuilt && CANVAS_TERMINAL_RUN_STATUSES.has(runStatus);
   // `userTab` is null until the user clicks a tab — until then we derive
   // the active tab from props (errors auto-surface). This avoids a
   // setState-in-effect to "switch to error tab on failure".
@@ -93,7 +96,7 @@ export function VertexInspectorDrawer({ orgId, flowId, vertexId, onClose }: Prop
     flowRunId: testRunId,
     vertexId,
     status,
-    enabled: isBuilt && tab === 'output' && Boolean(testRunId),
+    enabled: hasOutput && tab === 'output' && Boolean(testRunId),
   });
 
   const error = vertexError.get(vertexId);
@@ -159,7 +162,7 @@ export function VertexInspectorDrawer({ orgId, flowId, vertexId, onClose }: Prop
             {tab === 'input' && (inputJson != null ? <JsonTree value={inputJson} rootLabel="input" /> : null)}
 
             {tab === 'output' && (
-              isBuilt ? (
+              hasOutput ? (
                 outputQ.isLoading ? (
                   <div className="text-xs italic text-muted-fg">{t('pipeline.drawer.loading')}</div>
                 ) : outputQ.isError ? (

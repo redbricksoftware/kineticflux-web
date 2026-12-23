@@ -8,13 +8,14 @@ import { Select, SecondaryButton, PrimaryButton, CancelButton, FormDialog } from
 import { STATUS_DOT_CLASS } from '@/components/runs/statusLabels';
 import { formatRelativeTime } from '@/lib/format/relativeTime';
 import { formatDuration } from '@/lib/format/duration';
-import { useAlertStore } from '@/stores/alertStore';
+import { leaveWithoutAsking } from '@/hooks/useUnsavedChangesGuard';
 
 export interface RunHistoryTabProps {
   orgId: string;
   flowId: string;
   dirty: boolean;
-  onSave: () => Promise<void>;
+  /** False: not saved. The user has been told why. */
+  onSave: () => Promise<boolean>;
   onDiscard: () => void;
 }
 
@@ -57,7 +58,6 @@ function formatRunDuration(startedAt: Date | null, finishedAt: Date | null): str
 export function RunHistoryTab({ orgId, flowId, dirty, onSave, onDiscard }: RunHistoryTabProps) {
   const { t } = useTranslation('canvas');
   const navigate = useNavigate();
-  const pushAlert = useAlertStore((s) => s.push);
   const [statusFilter, setStatusFilter] = useState<string>('');
   const [pendingRunId, setPendingRunId] = useState<string | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -86,26 +86,18 @@ export function RunHistoryTab({ orgId, flowId, dirty, onSave, onDiscard }: RunHi
   function handleDiscard() {
     onDiscard();
     setDialogOpen(false);
-    if (pendingRunId) {
-      navigate(`/organizations/${orgId}/runs/${pendingRunId}/inspect`);
-    }
     setPendingRunId(null);
+    if (pendingRunId) leaveWithoutAsking(() => void navigate(`/organizations/${orgId}/runs/${pendingRunId}/inspect`));
   }
 
   async function handleSaveAndView() {
     if (!pendingRunId) return;
     setSaving(true);
-    try {
-      await onSave();
-      setDialogOpen(false);
-      navigate(`/organizations/${orgId}/runs/${pendingRunId}/inspect`);
-      setPendingRunId(null);
-    } catch {
-      // Keep the dialog open so the user can retry or discard.
-      pushAlert({ variant: 'error', title: t('settings.tab.runHistory.saveError') });
-    } finally {
-      setSaving(false);
-    }
+    const saved = await onSave().finally(() => setSaving(false));
+    // Not saved: the answer (why, or whose version to keep) is on the canvas, so stay there.
+    setDialogOpen(false);
+    setPendingRunId(null);
+    if (saved) leaveWithoutAsking(() => void navigate(`/organizations/${orgId}/runs/${pendingRunId}/inspect`));
   }
 
   const statusOptionLabel = (value: string) => {

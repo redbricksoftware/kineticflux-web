@@ -51,7 +51,7 @@ vi.mock('@/api/flows/useFlow', () => ({
 }));
 
 vi.mock('@/api/runs/useVertexOutput', () => ({
-  useVertexOutput: () => ({ isLoading: false, isError: false, data: null }),
+  useVertexOutput: ({ enabled }: { enabled: boolean }) => ({ isLoading: false, isError: false, data: enabled ? { output: { total: 3 } } : undefined }),
 }));
 
 function makeCtx(
@@ -99,6 +99,16 @@ describe('VertexInspectorDrawer', () => {
       composerDraft: '',
       testRunId: 'run-1',
     });
+  });
+
+  it('has the output of a step only once the run is over (web-046-03)', async () => {
+    const { unmount } = renderDrawer('built');
+    await userEvent.click(screen.getByRole('tab', { name: /output/i }));
+    expect(screen.getByText(/once the step has succeeded and the run has finished/)).toBeInTheDocument();
+    unmount();
+    renderDrawer('built', { runStatus: 'succeeded' });
+    await userEvent.click(screen.getByRole('tab', { name: /output/i }));
+    expect(screen.getByText(/total/)).toBeInTheDocument();
   });
 
   it('renders the vertex display name in the header', () => {

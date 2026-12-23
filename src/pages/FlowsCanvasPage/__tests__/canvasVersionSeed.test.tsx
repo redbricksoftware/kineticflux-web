@@ -42,7 +42,8 @@ function flowAt(versionId: string, graph: FlowGraph) {
       flowVersionId: versionId,
       data: graph,
       versionNumber: Number(versionId.replace(/\D/g, '')) || 1,
-      createdByUserId: 'ada@example.com',
+      createdByUserId: 'user-ada',
+      createdByName: 'Ada Lovelace',
       createdAt: '2026-08-03T12:00:00.000Z',
     },
     publishedVersion: null,
@@ -151,7 +152,8 @@ describe('useCanvasVersionSeed', () => {
       code: 'FLOW_VERSION_STALE',
       currentVersionId: 'v2',
       currentVersionNumber: 2,
-      updatedByUserId: 'ada@example.com',
+      updatedByUserId: 'user-ada',
+      updatedByName: 'Ada Lovelace',
       updatedAt: '2026-08-03T12:00:00.000Z',
     });
   });

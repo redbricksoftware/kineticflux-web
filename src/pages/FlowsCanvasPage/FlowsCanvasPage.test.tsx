@@ -1015,13 +1015,14 @@ describe('FlowsCanvasPage', () => {
 
       // A refetch learns the current lock owner. isLocked stays false so the
       // canvas keeps the Save affordance + keyboard handler (isReadOnly false)
-      // while lockedByUserId changes from null → 'late-locker'. With the stale
-      // closure bug the keydown effect (deps omit lockedByUserId) never re-ran,
+      // while lockedByName changes from null → 'late-locker'. With the stale
+      // closure bug the keydown effect (deps omit lockedByName) never re-ran,
       // so the catch-branch toast showed the stale null → 'another user'.
       (getFlow as ReturnType<typeof vi.fn>).mockResolvedValue({
         ...emptyFlow,
         isLocked: false,
-        lockedByUserId: 'late-locker',
+        lockedByUserId: 'u-late',
+        lockedByName: 'late-locker',
       });
       await act(async () => {
         await qc.invalidateQueries({ queryKey: ['flow', 'o', 'f'] });

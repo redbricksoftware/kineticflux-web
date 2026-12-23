@@ -630,6 +630,7 @@
       "perFlow": "{{componentName}} in flow {{flowId}}"
     },
     "perFlowPane": {
+      "failed": "The dependencies could not be loaded.",
       "title": "Dependencies",
       "loading": "Loading dependencies…",
       "groupConnectorInstances": "Connector instances",

@@ -84,7 +84,7 @@
   "pipeline.drawer.close": "Cerrar",
   "pipeline.drawer.loading": "Cargando…",
   "pipeline.drawer.outputFailed": "No se pudo cargar la salida.",
-  "pipeline.drawer.outputNotReady": "La salida estará disponible cuando finalice el paso.",
+  "pipeline.drawer.outputNotReady": "La salida estará disponible cuando el paso haya terminado bien y la ejecución haya finalizado.",
   "pipeline.askAssist.template": "El paso «{{vertexName}}» falló.\n\nError:\n```\n{{errorMessage}}\n```\n\nEntradas recibidas por el paso:\n```json\n{{inputJson}}\n```\n\nPor favor, diagnostica y propone una corrección.",
   "pipeline.autonomousFix.template": "Corrige este flujo automáticamente — sigue lanzando ejecuciones de prueba y aplicando correcciones seguras hasta que el paso «{{vertexName}}» (y todo el flujo) pase, o llegues al límite automático.",
   "pipeline.empty.runFirst": "Ejecuta el flujo para ver los detalles de cada paso.",

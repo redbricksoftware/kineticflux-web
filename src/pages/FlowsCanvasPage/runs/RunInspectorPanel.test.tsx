@@ -146,7 +146,7 @@ describe('RunInspectorPanel', () => {
   it('auto-fetches the full output when summary size <= 8192', async () => {
     vi.mocked(client.get).mockResolvedValueOnce(axiosResponse({ output: { hello: 'world' } }));
     const ctx: RunEventsState = {
-      runStatus: 'running',
+      runStatus: 'succeeded',
       vertexStatus: new Map([['v-1', 'built']]),
       vertexErrors: new Map(),
       vertexOutputSummaries: new Map(),
@@ -174,7 +174,7 @@ describe('RunInspectorPanel', () => {
   it('shows a Load button when summary size > 8192 and fetches on click', async () => {
     vi.mocked(client.get).mockResolvedValueOnce(axiosResponse({ output: { big: true } }));
     const ctx: RunEventsState = {
-      runStatus: 'running',
+      runStatus: 'succeeded',
       vertexStatus: new Map([['v-1', 'built']]),
       vertexErrors: new Map(),
       vertexOutputSummaries: new Map(),
@@ -199,6 +199,30 @@ describe('RunInspectorPanel', () => {
     expect(client.get).toHaveBeenCalledWith(
       '/organizations/org-1/runs/fr-1/vertices/v-1/output',
     );
+  });
+
+  it('waits for the end of the run with the output, which svc does not have before, and then reads it (web-046-03)', async () => {
+    vi.mocked(client.get).mockResolvedValue(axiosResponse({ output: { total: 3 } }));
+    const ctx = (runStatus: RunEventsState['runStatus']): RunEventsState => ({
+      runStatus, vertexStatus: new Map([['v-1', 'built']]), vertexErrors: new Map(), vertexOutputSummaries: new Map(),
+      lastEventId: null, contentBlocks: [], loopProgress: new Map(), logs: [], connectionStatus: 'connected',
+    });
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const ui = (runStatus: RunEventsState['runStatus'], size: number) => (
+      <QueryClientProvider client={qc}>
+        <RunNodeStatusContext.Provider value={ctx(runStatus)}>
+          <RunInspectorPanel orgId="org-1" flowRunId="fr-1" nodeId="v-1" nodeData={{}} manifest={manifest} edges={[]} sseError={undefined} outputSummary={{ keys: ['total'], size }} />
+        </RunNodeStatusContext.Provider>
+      </QueryClientProvider>
+    );
+    const { rerender } = render(ui('running', 100_000));
+    expect(screen.queryByRole('button', { name: /load full output/i })).not.toBeInTheDocument();
+    rerender(ui('running', 10));
+    expect(screen.getByText('Available when the run finishes.')).toBeInTheDocument();
+    expect(client.get).not.toHaveBeenCalled();
+    rerender(ui('succeeded', 10));
+    expect(await screen.findByText(/total/, { selector: '[data-testid="run-inspector-panel"] section:last-child *:not(.text-\\[10px\\])' })).toBeInTheDocument();
+    expect(client.get).toHaveBeenCalledTimes(1);
   });
 
   it('opens an upstream-output modal when an upstream pill is clicked', async () => {

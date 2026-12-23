@@ -36,7 +36,7 @@ export interface SettingsDrawerProps {
   mode?: 'edit' | 'snapshot';
   activeVersionId?: string;
   dirty?: boolean;
-  onSave?: () => Promise<void>;
+  onSave?: () => Promise<boolean>;
   onDiscard?: () => void;
 }
 
@@ -130,7 +130,7 @@ export function SettingsDrawer(props: SettingsDrawerProps) {
                       orgId={props.organizationId}
                       flowId={props.flowId}
                       dirty={props.dirty ?? false}
-                      onSave={props.onSave ?? (() => Promise.resolve())}
+                      onSave={props.onSave ?? (() => Promise.resolve(true))}
                       onDiscard={props.onDiscard ?? (() => undefined)}
                     />
                   )}

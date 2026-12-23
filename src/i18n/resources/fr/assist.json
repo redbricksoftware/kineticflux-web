@@ -84,7 +84,7 @@
   "pipeline.drawer.close": "Fermer",
   "pipeline.drawer.loading": "Chargement…",
   "pipeline.drawer.outputFailed": "Impossible de charger la sortie.",
-  "pipeline.drawer.outputNotReady": "La sortie sera disponible une fois l'étape terminée.",
+  "pipeline.drawer.outputNotReady": "La sortie sera disponible une fois l'étape réussie et l'exécution terminée.",
   "pipeline.askAssist.template": "L'étape « {{vertexName}} » a échoué.\n\nErreur :\n```\n{{errorMessage}}\n```\n\nEntrées reçues par l'étape :\n```json\n{{inputJson}}\n```\n\nVeuillez diagnostiquer et proposer une correction.",
   "pipeline.autonomousFix.template": "Corrigez ce flux automatiquement — continuez à lancer des tests et à appliquer des corrections sûres jusqu'à ce que l'étape « {{vertexName}} » (et l'ensemble du flux) réussisse, ou que vous atteigniez la limite automatique.",
   "pipeline.empty.runFirst": "Exécutez le flux pour voir les détails de chaque étape.",

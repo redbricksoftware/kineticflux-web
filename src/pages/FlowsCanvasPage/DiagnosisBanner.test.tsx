@@ -5,6 +5,8 @@ import { RunStatusENUM } from '@kineticflux/shared-dto/enums/flowRun.enum';
 import { FlowDiagnosisStatusENUM } from '@kineticflux/shared-dto/enums/flowDiagnosis.enum';
 import { renderWithProviders } from '@/test/renderWithProviders';
 import { useAssistantStore } from '@/stores/assistantStore';
+import { QueryClient } from '@tanstack/react-query';
+import { RunNodeStatusContext } from './runs/RunEventsContext';
 import { DiagnosisBanner } from './DiagnosisBanner';
 
 // ------------------------------------------------------------------
@@ -202,5 +204,27 @@ describe('DiagnosisBanner', () => {
       renderWithProviders(<DiagnosisBanner orgId="org-1" flowId="flow-1" />);
       expect(screen.getByTestId('diagnosis-banner')).toBeInTheDocument();
     });
+  });
+});
+
+describe('DiagnosisBanner: a run that fails while the canvas is open (web-040-08)', () => {
+  it('asks again for the latest run when a run starts and when it ends', () => {
+    const invalidate = vi.spyOn(QueryClient.prototype, 'invalidateQueries');
+    const at = (runStatus: string) => (
+      <RunNodeStatusContext.Provider value={{ runStatus, vertexStatus: new Map() } as unknown as React.ContextType<typeof RunNodeStatusContext>}>
+        <DiagnosisBanner orgId="org-1" flowId="flow-1" />
+      </RunNodeStatusContext.Provider>
+    );
+    const { rerender } = renderWithProviders(at('idle'));
+    expect(invalidate).not.toHaveBeenCalled();
+    rerender(at('running'));
+    rerender(at('failed'));
+    expect(invalidate.mock.calls.map(([filter]) => filter?.queryKey)).toEqual([['runs', 'org-1', 'flow', 'flow-1'], ['runs', 'org-1', 'flow', 'flow-1']]);
+    invalidate.mockRestore();
+  });
+
+  it('waits for the diagnosis of the failed run', () => {
+    renderWithProviders(<DiagnosisBanner orgId="org-1" flowId="flow-1" />);
+    expect(useFlowDiagnosesMock).toHaveBeenCalledWith('org-1', 'flow-1', expect.objectContaining({ awaitedFor: expect.objectContaining({ flowRunId: 'run-1' }) as unknown }));
   });
 });

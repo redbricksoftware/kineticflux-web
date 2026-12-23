@@ -189,100 +189,22 @@ describe('RunButton', () => {
     // from aria-labelledby (the DialogTitle) takes priority in the DOM name
     // computation, so we query by the title text that aria-labelledby points to.
     expect(screen.getByRole('dialog', { name: /unsaved changes/i })).toBeInTheDocument();
-    expect(screen.getByText(/unsaved changes/i)).toBeInTheDocument();
   });
 
-  it('Save & Run path: calls onSave then onStarted', async () => {
+  it('says that the published version runs without the changes, and offers no save that would seem to include them (web-046-05)', async () => {
     postMock.mockResolvedValueOnce({ data: { flowRunId: 'run-xyz' } });
-    const onSave = vi.fn().mockResolvedValue(true);
     const onStarted = vi.fn();
-
-    render(wrap(
-      <RunButton
-        flow={defaultFlow}
-        orgId={defaultOrgId}
-        canExecute={true}
-        dirty={true}
-        publishedVersionId={defaultPublishedVersionId}
-        onSave={onSave}
-        onStarted={onStarted}
-      />,
-    ));
-
-    // Open the dialog
-    const btn = screen.getByTestId('run-button');
-    await act(async () => { btn.click(); });
-
-    expect(screen.getByRole('dialog', { name: /unsaved changes/i })).toBeInTheDocument();
-
-    // Click Save & Run (canvas.testRun.saveAndRun = "Save & test run")
-    const saveAndRunBtn = screen.getByRole('button', { name: /save.*run/i });
-    await act(async () => { saveAndRunBtn.click(); });
-
-    await waitFor(() => expect(onSave).toHaveBeenCalled());
-    await waitFor(() => expect(onStarted).toHaveBeenCalledWith('run-xyz'));
-
-    // Dialog should be closed
-    expect(screen.queryByRole('dialog', { name: 'Save before running' })).not.toBeInTheDocument();
-  });
-
-  // WEB-BUG-003 regression guard: a failed save must block the run — the
-  // run POST must never fire against the stale last-saved graph.
-  it('Save & Run path: when onSave resolves false (save failed), the run does NOT fire', async () => {
-    const onSave = vi.fn().mockResolvedValue(false);
-    const onStarted = vi.fn();
-
-    render(wrap(
-      <RunButton
-        flow={defaultFlow}
-        orgId={defaultOrgId}
-        canExecute={true}
-        dirty={true}
-        publishedVersionId={defaultPublishedVersionId}
-        onSave={onSave}
-        onStarted={onStarted}
-      />,
-    ));
-
-    const btn = screen.getByTestId('run-button');
-    await act(async () => { btn.click(); });
-
-    const saveAndRunBtn = screen.getByRole('button', { name: /save.*run/i });
-    await act(async () => { saveAndRunBtn.click(); });
-
-    await waitFor(() => expect(onSave).toHaveBeenCalled());
-    // Race-guard (mirrors VertexRunButton.test.tsx): give any (incorrect)
-    // fire-through a tick to happen before asserting, so this test would
-    // actually fail if the gate regressed instead of racing past it.
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(postMock).not.toHaveBeenCalled();
-    expect(onStarted).not.toHaveBeenCalled();
-  });
-
-  // WEB-BUG-003: the already-clean path never calls onSave — nothing to
-  // save, so the run must proceed directly (not conflated with a save
-  // failure).
-  it('dirty=false: run fires directly without calling onSave', async () => {
-    postMock.mockResolvedValueOnce({ data: { flowRunId: 'run-clean' } });
-    const onSave = vi.fn().mockResolvedValue(true);
-    const onStarted = vi.fn();
-
-    render(wrap(
-      <RunButton
-        flow={defaultFlow}
-        orgId={defaultOrgId}
-        canExecute={true}
-        dirty={false}
-        publishedVersionId={defaultPublishedVersionId}
-        onSave={onSave}
-        onStarted={onStarted}
-      />,
-    ));
+    render(wrap(<RunButton {...baseProps} dirty onStarted={onStarted} />));
 
     await act(async () => { screen.getByTestId('run-button').click(); });
+    const dialog = screen.getByRole('dialog', { name: /unsaved changes/i });
+    expect(dialog).toHaveTextContent(/published version runs.*publish to include them/i);
+    expect(screen.queryByRole('button', { name: /save/i })).not.toBeInTheDocument();
+    expect(postMock).not.toHaveBeenCalled();
 
-    await waitFor(() => expect(onStarted).toHaveBeenCalledWith('run-clean'));
-    expect(onSave).not.toHaveBeenCalled();
+    await act(async () => { screen.getByRole('button', { name: 'Run published version' }).click(); });
+    await waitFor(() => expect(onStarted).toHaveBeenCalledWith('run-xyz'));
+    expect(postMock).toHaveBeenCalledWith(expect.stringContaining('/runs'), { inputs: {}, mode: 'prod' });
   });
 
   // FLOWIO-TYPES-FU (g): RunButton always runs mode:'prod', matching
