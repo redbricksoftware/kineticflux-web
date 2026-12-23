@@ -40,6 +40,11 @@ interface TestWebhookResponse {
   detail?: string;
 }
 
+/** `null` clears a value, and one that is left out stays as it is. */
+export type ProServiceQuoteSettingsChange = Pick<UpdateProServiceQuoteSettingsDTO, 'webhookSecret'> & {
+  [K in 'defaultRateLowPerHour' | 'defaultRateHighPerHour' | 'webhookUrl']?: string | null;
+};
+
 export const proServiceQuotesApi = {
   preview: (orgId: string, flowId: string) =>
     client
@@ -103,7 +108,7 @@ export const proServiceQuotesAdminApi = {
       .get<ProServiceQuoteSettingsRead>(`/admin/pro-service-quotes/settings`)
       .then((r) => r.data),
 
-  putSettings: (body: UpdateProServiceQuoteSettingsDTO) =>
+  putSettings: (body: ProServiceQuoteSettingsChange) =>
     client
       .put<ProServiceQuoteSettingsRead>(`/admin/pro-service-quotes/settings`, body)
       .then((r) => r.data),

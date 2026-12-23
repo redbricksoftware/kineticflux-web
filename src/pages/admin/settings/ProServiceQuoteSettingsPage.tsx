@@ -76,10 +76,10 @@ export function ProServiceQuoteSettingsPage() {
     setSaving(true);
     try {
       await proServiceQuotesAdminApi.putSettings({
-        defaultRateLowPerHour: rateLow || undefined,
-        defaultRateHighPerHour: rateHigh || undefined,
-        webhookUrl: webhookUrl || undefined,
-        webhookSecret: webhookSecret || undefined,
+        defaultRateLowPerHour: rateLow.trim() || null,
+        defaultRateHighPerHour: rateHigh.trim() || null,
+        webhookUrl: webhookUrl.trim() || null,
+        webhookSecret: webhookSecret || undefined, // never shown, so blank is not a wish to clear it
       });
       setWebhookSecret('');
       await queryClient.invalidateQueries({ queryKey: SETTINGS_QUERY_KEY });
