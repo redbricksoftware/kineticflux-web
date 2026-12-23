@@ -1,5 +1,5 @@
 /**
- * WEB-TEST-006: KeyboardMappingProvider (pickUp/mapTo/cancel + aria-live
+ * WEB-TEST-006: KeyboardMappingProvider (pickUp/mapTo/cancel and their
  * announcements) previously had zero test coverage — the only pointer-free
  * way to author field mappings in the Data Mapper was entirely unguarded.
  */
@@ -88,17 +88,5 @@ describe('KeyboardMappingProvider / useKeyboardMapping', () => {
     fireEvent.click(screen.getByRole('button', { name: 'cancel' }));
     expect(screen.getByTestId('picked')).toHaveTextContent('(none)');
     expect(screen.getByTestId('announcement')).toHaveTextContent('Cancel keyboard mapping');
-  });
-
-  it('renders the announcement in an aria-live=polite status region', () => {
-    render(
-      <KeyboardMappingProvider>
-        <Consumer onCreateMapping={vi.fn()} />
-      </KeyboardMappingProvider>,
-    );
-    fireEvent.click(screen.getByRole('button', { name: 'pick up' }));
-    const status = screen.getByRole('status');
-    expect(status).toHaveAttribute('aria-live', 'polite');
-    expect(status).toHaveTextContent('Pick up field for keyboard mapping');
   });
 });

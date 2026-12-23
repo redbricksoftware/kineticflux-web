@@ -36,6 +36,18 @@ describe('PasteSampleDialog', () => {
     );
   });
 
+  it('takes the fields of a list from its records, and keeps all of them (web-039-10, web-040-02)', () => {
+    const onAccept = vi.fn();
+    render(<PasteSampleDialog open onOpenChange={() => {}} onAccept={onAccept} />);
+    fireEvent.change(screen.getByTestId('paste-sample-textarea'), { target: { value: '[{"id":1},{"id":2}]' } });
+    fireEvent.click(screen.getByTestId('paste-sample-accept'));
+    expect(onAccept).toHaveBeenCalledWith({
+      kind: 'sample',
+      data: [{ id: 1 }, { id: 2 }],
+      inferred: { kind: 'object', optional: false, fields: { id: { kind: 'scalar', scalarType: 'number', optional: false } } },
+    });
+  });
+
   it('resets text and error when dialog closes', () => {
     const onOpenChange = vi.fn();
     const { rerender } = render(

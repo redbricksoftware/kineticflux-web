@@ -3,7 +3,8 @@ import type { DataMapperConfigDTO } from '@kineticflux/shared-dto/components/dat
 import type { FieldMappingDTO } from '@kineticflux/shared-dto/components/data-mapper/field-mapping.dto';
 import type { SchemaConfigDTO } from '@kineticflux/shared-dto/components/data-mapper/schema-config.dto';
 import type { DynamicFieldDTO } from '@kineticflux/shared-dto/components/data-mapper/dynamic-field.dto';
-import { movedPath, withDynamicFieldRenamed } from './dmUtils';
+import { DEFAULT_AI_CONFIG } from './defaults';
+import { dynamicPath, movedPath, withDynamicFieldRenamed } from './dmUtils';
 import type { AiConfigDTO } from '@kineticflux/shared-dto/components/data-mapper/ai-config.dto';
 
 export interface UseMapperConfigResult {
@@ -32,8 +33,10 @@ export interface UseMapperConfigResult {
   reset: (next: DataMapperConfigDTO) => void;
   commit: () => DataMapperConfigDTO;
   addDynamicField: (f: DynamicFieldDTO) => void;
+  /** The mappings that start from the field go with it. */
   removeDynamicField: (id: string) => void;
   updateDynamicField: (id: string, patch: Partial<DynamicFieldDTO>) => void;
+  /** The AI mode comes with the settings that its pane shows: svc refuses it without any. */
   setMode: (mode: 'manual' | 'ai') => void;
   setAiConfig: (ai: AiConfigDTO) => void;
 }
@@ -141,13 +144,17 @@ export function useMapperConfig(initial: DataMapperConfigDTO): UseMapperConfigRe
   );
   const removeDynamicField = useCallback(
     (id: string) =>
-      setPair((p) => ({
-        ...p,
-        draft: {
-          ...p.draft,
-          dynamicFields: p.draft.dynamicFields.filter((x: DynamicFieldDTO) => x.id !== id),
-        },
-      })),
+      setPair((p) => {
+        const name = p.draft.dynamicFields.find((x) => x.id === id)?.name;
+        return {
+          ...p,
+          draft: {
+            ...p.draft,
+            dynamicFields: p.draft.dynamicFields.filter((x) => x.id !== id),
+            mappings: name === undefined ? p.draft.mappings : p.draft.mappings.filter((m) => movedPath(m.sourcePath, dynamicPath(name), null) !== null),
+          },
+        };
+      }),
     [],
   );
   const updateDynamicField = useCallback(
@@ -165,7 +172,8 @@ export function useMapperConfig(initial: DataMapperConfigDTO): UseMapperConfigRe
     [],
   );
   const setMode = useCallback(
-    (mode: 'manual' | 'ai') => setPair((p) => ({ ...p, draft: { ...p.draft, mode } })),
+    (mode: 'manual' | 'ai') =>
+      setPair((p) => ({ ...p, draft: { ...p.draft, mode, ...(mode === 'ai' && !p.draft.ai && { ai: DEFAULT_AI_CONFIG }) } })),
     [],
   );
   const setAiConfig = useCallback(

@@ -1,13 +1,17 @@
 import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import { useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import type { SchemaConfigUpstreamDTO } from '@kineticflux/shared-dto/components/data-mapper/schema-config.dto';
+import type { SchemaConfigDTO, SchemaConfigUpstreamDTO } from '@kineticflux/shared-dto/components/data-mapper/schema-config.dto';
 import { getLatestVertexOutput } from '@/api/flows';
 import { useActiveOrgId } from '@/auth/useActiveOrgId';
 import { useAlertStore } from '@/stores/alertStore';
 import { httpStatusOf } from '@/lib/httpError';
 import { useRunNodeStatusContext } from '../runs/RunEventsContext';
-import { inferSchemaFromSample } from './schema/inferSchemaFromSample';
+import { inferSchemaFromSample, recordSchemaOf } from './schema/inferSchemaFromSample';
+
+/** Whether both are the same output of the same step. */
+export const isSameUpstream = (a: SchemaConfigDTO | null, b: SchemaConfigDTO | null): boolean =>
+  a?.kind === 'upstream' && b?.kind === 'upstream' && a.vertexId === b.vertexId && a.outputName === b.outputName;
 
 interface Args {
   open: boolean;
@@ -24,6 +28,9 @@ interface Args {
  *  - modal `open` transitions to true
  *  - the canvas-reported `runStatus` flips to `'succeeded'` while open
  *  - the caller-invoked `refresh()` (e.g., a Refresh button)
+ *
+ * An answer that comes after the modal was closed, after another source was
+ * chosen, or after a later request is dropped.
  *
  * Inactive when `source` is null (the bound config isn't `kind:'upstream'`).
  */
@@ -44,11 +51,21 @@ export function useUpstreamSourceSync({ open, source, onResolved }: Args): { ref
     sourceRef.current = source;
   });
 
+  const mountedRef = useRef(false);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => { mountedRef.current = false; };
+  }, []);
+  const lastRequestRef = useRef(0);
+
   const fetchNow = useCallback(async (): Promise<void> => {
     const s = sourceRef.current;
     if (!s || !orgId || !flowId) return;
+    const request = ++lastRequestRef.current;
+    const isCurrent = () => mountedRef.current && request === lastRequestRef.current && isSameUpstream(sourceRef.current, s);
     try {
       const res = await getLatestVertexOutput(orgId, flowId, s.vertexId);
+      if (!isCurrent()) return;
       // The endpoint returns the whole vertex outputs object keyed by handle
       // name. Pick the bound output handle and infer schema from it.
       const handlePayload = res.output ? res.output[s.outputName] : undefined;
@@ -59,7 +76,7 @@ export function useUpstreamSourceSync({ open, source, onResolved }: Args): { ref
           ? s.inferred
           : Array.isArray(handlePayload)
             ? (handlePayload.length > 0
-                ? inferSchemaFromSample(handlePayload[0])
+                ? recordSchemaOf(inferSchemaFromSample(handlePayload))
                 : s.inferred)
             : inferSchemaFromSample(handlePayload);
       onResolvedRef.current({
@@ -70,6 +87,7 @@ export function useUpstreamSourceSync({ open, source, onResolved }: Args): { ref
         capturedAt: res.capturedAt,
       });
     } catch (err: unknown) {
+      if (!isCurrent()) return;
       // web-23-F3: distinguish benign no-output cases (null / 404) from real
       // errors. 404 means no run yet for this vertex — silently keep the cached
       // schema. For anything else (401, 403, 5xx) surface a non-blocking toast

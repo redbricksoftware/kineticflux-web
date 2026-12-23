@@ -1,6 +1,6 @@
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { act, render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import type { ReactNode } from 'react';
+import { StrictMode, type ReactNode } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Routes, Route } from 'react-router';
 import type { DataMapperConfigDTO } from '@kineticflux/shared-dto/components/data-mapper/data-mapper-config.dto';
@@ -31,6 +31,7 @@ vi.mock('./dmUtils', async (importOriginal) => {
 
 import { getLatestVertexOutput } from '@/api/flows';
 import { cryptoRandomId } from './dmUtils';
+import { useAlertStore } from '@/stores/alertStore';
 
 const initial: DataMapperConfigDTO = {
   mode: 'manual',
@@ -414,6 +415,100 @@ describe('DataMapperModal', () => {
       }
       type(name(), 'whole');
       expect(saved()).toMatchObject({ dynamicFields: [{ name: 'whole' }, { name: 'other' }], mappings: [{ sourcePath: '$.$dynamic.whole', targetPath: '$.FirstName' }] });
+    });
+
+    it('a removed dynamic field takes its mappings with it (web-039-13)', () => {
+      const saved = opened({ ...initial, dynamicFields: [field({}), field({ id: 'd2', name: 'fullName' })] });
+      drag('$.$dynamic.full', '$.FirstName');
+      drag('$.$dynamic.fullName', '$.FirstName');
+      fireEvent.click(screen.getByText('full'));
+      fireEvent.click(screen.getByRole('button', { name: 'Remove full' }));
+      expect(screen.queryByPlaceholderText('fieldName')).toBeNull();
+      expect(saved()).toMatchObject({ dynamicFields: [{ name: 'fullName' }], mappings: [{ sourcePath: '$.$dynamic.fullName' }] });
+    });
+
+    it('a kind that was only chosen is saved with what its tab shows (web-039-05)', () => {
+      const saved = opened({ ...initial, dynamicFields: [field({})] });
+      fireEvent.click(screen.getByText('full'));
+      fireEvent.click(screen.getByRole('tab', { name: 'JavaScript' }));
+      expect(saved().dynamicFields[0]).toMatchObject({ kind: 'js', js: { source: 'return value;' } });
+      fireEvent.click(screen.getByRole('tab', { name: 'AI' }));
+      expect(saved().dynamicFields[0]).toMatchObject({ kind: 'llm', llm: { prompt: '', bindings: [], model: '' } });
+    });
+
+    it('the AI mode is saved with the settings that it shows, and keeps its own (web-039-04)', () => {
+      const saved = opened(initial);
+      fireEvent.click(screen.getByRole('button', { name: 'AI' }));
+      expect(saved()).toMatchObject({ mode: 'ai', ai: { prompt: '', bindings: 'wholePayload', model: '' } });
+      fireEvent.change(screen.getByPlaceholderText(/Describe how to map/), { target: { value: 'mine' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Manual' }));
+      fireEvent.click(screen.getByRole('button', { name: 'AI' }));
+      expect(saved().ai).toMatchObject({ prompt: 'mine' });
+    });
+
+    it('says what the keyboard did inside the dialog, where a screen reader hears it (web-038-05)', () => {
+      opened(initial);
+      fireEvent.keyDown(pip('$.firstName')!, { key: 'Enter' });
+      const status = within(screen.getByRole('dialog')).getByRole('status');
+      expect(status).toHaveTextContent('Pick up field for keyboard mapping');
+      expect(status).toHaveAttribute('aria-live', 'polite');
+    });
+  });
+
+  describe('an answer of the upstream step that comes late (web-039-09, web-040-01)', () => {
+    const answer = { output: { response: { greeting: 'hi' } }, flowRunId: 'run-1', capturedAt: '2026-08-01T00:00:00.000Z' };
+    const slow = () => {
+      let answered!: (v: typeof answer) => void;
+      let failed!: (e: unknown) => void;
+      vi.mocked(getLatestVertexOutput).mockImplementationOnce(() => new Promise((resolve, reject) => { answered = resolve; failed = reject; }));
+      return { answer: () => act(async () => { answered(answer); await Promise.resolve(); }), fail: () => act(async () => { failed(new Error('x')); await Promise.resolve(); }) };
+    };
+    const wiredUpstream = { vertexId: 'agent-1', outputName: 'response' };
+    const show = (config: DataMapperConfigDTO) => {
+      const onSave = vi.fn();
+      return { onSave, ...render(<StrictMode><DataMapperModal open initial={config} onOpenChange={() => {}} onSave={onSave} wiredUpstream={wiredUpstream} /></StrictMode>, { wrapper: routedWrapper }) };
+    };
+
+    it('leaves alone what was saved before the modal closed', async () => {
+      const request = slow();
+      const { onSave, unmount } = show(initialUpstream);
+      fireEvent.click(screen.getByText('Add field'));
+      fireEvent.click(screen.getByTestId('modal-save'));
+      unmount();
+      await request.answer();
+      expect(onSave).toHaveBeenCalledTimes(1);
+      expect(Object.keys((onSave.mock.lastCall![0] as { target: { inferred: { fields: object } } }).target.inferred.fields)).toContain('newField');
+    });
+
+    it('does not replace a sample that was pasted meanwhile, and says nothing of a failure', async () => {
+      useAlertStore.setState({ alerts: [] });
+      const request = slow();
+      const { onSave } = show(initialUpstream);
+      fireEvent.click(screen.getByTestId('source-paste-sample'));
+      fireEvent.change(screen.getByTestId('paste-sample-textarea'), { target: { value: '{"pasted":1}' } });
+      fireEvent.click(screen.getByTestId('paste-sample-accept'));
+      await request.fail();
+      expect(useAlertStore.getState().alerts).toEqual([]);
+      expect(screen.getByText('pasted')).toBeInTheDocument();
+      expect(onSave).not.toHaveBeenCalled();
+    });
+
+    it('is not saved when the upstream step was only just chosen', async () => {
+      const request = slow();
+      const { onSave } = show(initial);
+      fireEvent.click(screen.getByTestId('source-reset-to-upstream'));
+      await request.answer();
+      expect(await screen.findByText('greeting')).toBeInTheDocument();
+      expect(onSave).not.toHaveBeenCalled();
+      expect(screen.getByTestId('modal-save')).toBeEnabled();
+    });
+
+    it('is shown when nothing changed meanwhile', async () => {
+      const request = slow();
+      const { onSave } = show(initialUpstream);
+      await request.answer();
+      expect(await screen.findByText('greeting')).toBeInTheDocument();
+      expect(onSave).toHaveBeenCalledTimes(1);
     });
   });
 });

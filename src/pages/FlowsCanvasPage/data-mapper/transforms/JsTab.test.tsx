@@ -1,4 +1,5 @@
 import { render, screen, fireEvent } from '@testing-library/react';
+import { useState } from 'react';
 import { describe, it, expect, vi } from 'vitest';
 import { JsTab } from './JsTab';
 import type { TransformStepDTO } from '@kineticflux/shared-dto/components/data-mapper/transform-step.dto';
@@ -35,6 +36,20 @@ describe('JsTab', () => {
     expect(result[2]).toMatchObject({ kind: 'builtin', op: 'LOWERCASE' });
     // Step at index 3 should be unmodified js step
     expect(result[3]).toMatchObject({ kind: 'js', source: 'return value.trim();' });
+  });
+
+  it('keeps the focus while the start of the code is typed (web-040-03)', () => {
+    function Host() {
+      const [steps, setSteps] = useState<TransformStepDTO[]>([js('')]);
+      return <JsTab steps={steps} onChange={setSteps} />;
+    }
+    render(<Host />);
+    const code = screen.getByTestId('js-step-0');
+    code.focus();
+    fireEvent.change(code, { target: { value: 'r' } });
+    fireEvent.change(screen.getByTestId('js-step-0'), { target: { value: 're' } });
+    expect(code).toHaveFocus();
+    expect(code).toHaveValue('re');
   });
 
   it('removing a middle JS step preserves surrounding steps', () => {

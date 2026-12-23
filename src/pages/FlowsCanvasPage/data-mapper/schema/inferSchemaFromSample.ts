@@ -12,6 +12,9 @@ const VALID_SCALAR_TYPES = new Set(['string', 'number', 'boolean', 'null']);
  */
 const RESERVED_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 
+/** The schema of one record. A run maps the items of a list one by one, so for a list that is the schema of an item. */
+export const recordSchemaOf = (schema: SchemaTreeDTO): SchemaTreeDTO => (schema.kind === 'array' ? schema.element : schema);
+
 /**
  * Pure JSON schema inference for the Data Mapper paste-sample flow.
  *

@@ -8,11 +8,19 @@ import { emptyObjectTree } from './dmUtils';
 const DATA_MAPPER_COMPONENT_ID = 'core.data-mapper';
 const DATA_MAPPER_SOURCE_HANDLE = 'source';
 
+/** Whether the source is a sample or a schema that the user gave. */
+function hasOwnSource({ source }: DataMapperConfigDTO): boolean {
+  if (source.kind === 'upstream') return false;
+  const { inferred } = source;
+  return (source.kind === 'sample' && source.data != null) || inferred.kind !== 'object' || Object.keys(inferred.fields).length > 0;
+}
+
 /**
  * Migration counterpart to `applyUpstreamFlipOnConnect`: scans an already-loaded
  * graph and flips any DataMapper whose `source` input is wired but whose stored
- * `source.kind` is still `sample`/`swagger`/`manual`. Same safety rule as the
- * onConnect path — never overwrites a DataMapper that has authored mappings.
+ * `source.kind` is still `sample`/`swagger`/`manual`. Never overwrites a
+ * DataMapper that has authored mappings, nor a sample or a schema that the user
+ * gave it: that is a choice against the wired step, made after the wiring.
  *
  * Needed because flows authored before the upstream-source feature shipped
  * (or page-loads in general — `onConnect` only fires on user-initiated wires)
@@ -40,7 +48,7 @@ export function applyUpstreamFlipOnLoad(
     if (!edge || !edge.source || !edge.sourceHandle) continue;
 
     // Don't overwrite authored work.
-    if (config.mappings.length > 0) continue;
+    if (config.mappings.length > 0 || hasOwnSource(config)) continue;
 
     // Already pointing at the same upstream.
     if (

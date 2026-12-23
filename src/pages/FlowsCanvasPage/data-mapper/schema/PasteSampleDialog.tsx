@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FormDialog, CancelButton, PrimaryButton, Textarea, Field, ErrorMessage } from '@/components/ui';
 import type { SchemaConfigDTO } from '@kineticflux/shared-dto/components/data-mapper/schema-config.dto';
-import { inferSchemaFromSample } from './inferSchemaFromSample';
+import { inferSchemaFromSample, recordSchemaOf } from './inferSchemaFromSample';
 
 interface Props {
   open: boolean;
@@ -24,7 +24,7 @@ export function PasteSampleDialog({ open, onOpenChange, onAccept }: Props) {
       setError(t('dataMapper.pasteSample.invalidJson'));
       return;
     }
-    const inferred = inferSchemaFromSample(parsed);
+    const inferred = recordSchemaOf(inferSchemaFromSample(parsed));
     onAccept({ kind: 'sample', data: parsed, inferred });
     onOpenChange(false);
   };

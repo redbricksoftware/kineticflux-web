@@ -8,7 +8,7 @@ import type { SchemaConfigUpstreamDTO } from '@kineticflux/shared-dto/components
 import type { SchemaTreeDTO } from '@kineticflux/shared-dto/components/data-mapper/schema-tree.dto';
 import type { TransformStepDTO } from '@kineticflux/shared-dto/components/data-mapper/transform-step.dto';
 import { useMapperConfig } from './useMapperConfig';
-import { useUpstreamSourceSync } from './useUpstreamSourceSync';
+import { isSameUpstream, useUpstreamSourceSync } from './useUpstreamSourceSync';
 import { SourcePane } from './panes/SourcePane';
 import { TargetPane } from './panes/TargetPane';
 import { PreviewPane } from './panes/PreviewPane';
@@ -115,6 +115,11 @@ function DataMapperModalContent({ open, onOpenChange, initial, onSave, title, wi
   // only ensures the closure reads the latest draft when invoked.
   const handleUpstreamResolved = useCallback(
     (next: SchemaConfigUpstreamDTO) => {
+      // Chosen here and not saved yet: it stays an edit of the draft.
+      if (!isSameUpstream(cfg.snapshot.source, next)) {
+        cfg.setSource(next);
+        return;
+      }
       cfg.syncSourceSilently(next);
       // R3 finding #13: persist only { source: next } merged onto the last-SAVED
       // snapshot, NOT the live draft. Using cfg.draft here would silently flush
@@ -278,6 +283,10 @@ function DataMapperModalContent({ open, onOpenChange, initial, onSave, title, wi
         {t('dataMapper.description')}
       </DialogDescription>
       <DialogBody className="!p-0 flex flex-col h-full overflow-hidden">
+        {/* Inside the dialog: what is outside of it is hidden from screen readers while it is open. */}
+        <div role="status" aria-live="polite" aria-atomic className="sr-only">
+          {kbd.announcement}
+        </div>
         <header className="flex items-center justify-between px-4 py-2 bg-fg text-bg">
           <DialogTitle className="text-sm font-medium">{resolvedTitle}</DialogTitle>
           <div className="flex items-center gap-3">
@@ -397,6 +406,7 @@ function DataMapperModalContent({ open, onOpenChange, initial, onSave, title, wi
               sourceSchema={cfg.draft.source.inferred}
               otherNames={cfg.draft.dynamicFields.filter((f) => f.id !== field.id).map((f) => f.name)}
               onChange={(id, patch) => cfg.updateDynamicField(id, patch)}
+              onRemove={() => { cfg.removeDynamicField(field.id); setEditingDynamicId(null); }}
               onClose={() => setEditingDynamicId(null)}
             />
           );

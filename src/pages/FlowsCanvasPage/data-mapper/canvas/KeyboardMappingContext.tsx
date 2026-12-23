@@ -7,9 +7,9 @@ import { KeyboardMappingCtx } from './keyboardMappingState';
  *
  * Interaction model:
  *   1. Focus a source Pip → press Enter/Space to "pick up" the source field.
- *      An aria-live region announces "Pick up field for keyboard mapping".
+ *      The aria-live region of the modal announces "Pick up field for keyboard mapping".
  *   2. Focus a target Pip → press Enter/Space to complete the mapping.
- *      An aria-live region announces "Map <source> to this field".
+ *      The aria-live region of the modal announces "Map <source> to this field".
  *   3. Press Escape at any point to cancel.
  *
  * This is intentionally minimal (Phase 1 scope). Full keyboard DnD parity
@@ -47,10 +47,6 @@ export function KeyboardMappingProvider({
   return (
     <KeyboardMappingCtx.Provider value={{ pickedSourcePath, pickUp, mapTo, cancel, announcement }}>
       {children}
-      {/* Aria-live region for announcing keyboard mapping state changes */}
-      <div role="status" aria-live="polite" aria-atomic className="sr-only">
-        {announcement}
-      </div>
     </KeyboardMappingCtx.Provider>
   );
 }

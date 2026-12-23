@@ -18,8 +18,6 @@ export function stepId(step: TransformStepDTO, originalIdx: number): string {
   if (step.kind === 'builtin') {
     return `builtin-${step.op}-${originalIdx}`;
   }
-  // JS steps: use the first 12 chars of source as a fingerprint + position so
-  // that two identical JS bodies at different positions still differ.
-  const fingerprint = step.source.slice(0, 12).replace(/\s+/g, '_');
-  return `js-${fingerprint}-${originalIdx}`;
+  // Not by the source: it changes with each letter typed, and a new key takes the focus.
+  return `js-${originalIdx}`;
 }

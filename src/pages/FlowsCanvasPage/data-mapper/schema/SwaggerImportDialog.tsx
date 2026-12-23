@@ -2,6 +2,7 @@ import { useState, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FormDialog, CancelButton, PrimaryButton, SecondaryButton, Textarea, Field, Select } from '@/components/ui';
 import type { SchemaConfigDTO } from '@kineticflux/shared-dto/components/data-mapper/schema-config.dto';
+import { recordSchemaOf } from './inferSchemaFromSample';
 import { parseOpenApi, type ParsedOpenApi } from './parseOpenApi';
 
 interface Props {
@@ -51,7 +52,7 @@ export function SwaggerImportDialog({ open, onOpenChange, onAccept }: Props) {
     // the live textarea value so spec and inferred always correspond.
     onAccept({
       kind: 'swagger', spec: parsedFromText,
-      path: selected.path, method: selected.method, status, inferred,
+      path: selected.path, method: selected.method, status, inferred: recordSchemaOf(inferred),
     });
     onOpenChange(false);
   };

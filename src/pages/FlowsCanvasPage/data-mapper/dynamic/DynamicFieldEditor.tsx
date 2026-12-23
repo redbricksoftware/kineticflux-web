@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { IconButton, Input, Select, Textarea, Tabs, TabList, Tab, TabPanels, TabPanel } from '@/components/ui';
-import { X } from 'lucide-react';
+import { DeleteButton, IconButton, Input, Select, Textarea, Tabs, TabList, Tab, TabPanels, TabPanel } from '@/components/ui';
+import { Trash2, X } from 'lucide-react';
 import type { DynamicFieldDTO } from '@kineticflux/shared-dto/components/data-mapper/dynamic-field.dto';
 import type { SchemaTreeDTO } from '@kineticflux/shared-dto/components/data-mapper/schema-tree.dto';
 import { isFieldName } from '../dmUtils.js';
@@ -20,6 +20,7 @@ interface DynamicFieldEditorProps {
   /** The names of the other dynamic fields. */
   otherNames: string[];
   onChange: (id: string, patch: Partial<DynamicFieldDTO>) => void;
+  onRemove: () => void;
   onClose: () => void;
 }
 
@@ -29,12 +30,21 @@ const EMPTY_LLM = {
   bindings: [] as string[],
   model: '',
 };
+const EMPTY_JS = { source: 'return value;' };
+
+/** The kind with what its tab shows before anything was typed: svc refuses a kind without settings. */
+function withSettings(field: DynamicFieldDTO, kind: DynamicKind): Partial<DynamicFieldDTO> {
+  if (kind === 'js') return { kind, js: field.js ?? EMPTY_JS };
+  if (kind === 'llm') return { kind, llm: field.llm ?? EMPTY_LLM };
+  return { kind, template: field.template ?? EMPTY_TEMPLATE };
+}
 
 export function DynamicFieldEditor({
   field,
   sourceSchema,
   otherNames,
   onChange,
+  onRemove,
   onClose,
 }: DynamicFieldEditorProps) {
   const { t } = useTranslation('canvas');
@@ -67,8 +77,7 @@ export function DynamicFieldEditor({
 
   function handleTabChange(index: number) {
     setSelectedTab(index);
-    const kind = KIND_TABS[index] ?? 'template';
-    onChange(field.id, { kind });
+    onChange(field.id, withSettings(field, KIND_TABS[index] ?? 'template'));
   }
 
   return (
@@ -78,13 +87,18 @@ export function DynamicFieldEditor({
         <span className="text-sm font-semibold text-zinc-800 dark:text-zinc-100">
           {t('dataMapper.dynamicBadge')} — {field.name || '…'}
         </span>
-        <IconButton
-          type="button"
-          onClick={onClose}
-          aria-label={t('dataMapper.bottomSheet.close')}
-        >
-          <X data-slot="icon" size={16} />
-        </IconButton>
+        <div className="flex items-center gap-2">
+          <DeleteButton type="button" onClick={onRemove} aria-label={t('dataMapper.schema.removeField', { name: field.name })}>
+            <Trash2 data-slot="icon" size={14} />
+          </DeleteButton>
+          <IconButton
+            type="button"
+            onClick={onClose}
+            aria-label={t('dataMapper.bottomSheet.close')}
+          >
+            <X data-slot="icon" size={16} />
+          </IconButton>
+        </div>
       </div>
 
       {/* Name + type row */}
@@ -130,7 +144,7 @@ export function DynamicFieldEditor({
                 {t('dataMapper.transform.js.warning')}
               </div>
               <Textarea
-                value={field.js?.source ?? 'return value;'}
+                value={(field.js ?? EMPTY_JS).source}
                 onChange={(e) =>
                   // R3 finding #12: update immutably/narrowly — merge into existing
                   // js object so unrelated fields (e.g. future metadata) aren't churned.

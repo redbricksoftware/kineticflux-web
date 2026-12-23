@@ -91,6 +91,15 @@ describe('applyUpstreamFlipOnLoad', () => {
     expect(applyUpstreamFlipOnLoad(nodes, edges)).toBe(nodes);
   });
 
+  it.each([
+    ['a pasted sample', { kind: 'sample', data: { a: 1 }, inferred: { kind: 'object', optional: false, fields: { a: { kind: 'scalar', scalarType: 'number', optional: false } } } }],
+    ['an imported schema', { kind: 'swagger', spec: '{}', path: '/a', method: 'get', status: '200', inferred: { kind: 'object', optional: false, fields: { a: { kind: 'scalar', scalarType: 'number', optional: false } } } }],
+  ])('keeps %s, also without a mapping, as in the AI mode (web-038-04)', (_what, source) => {
+    const config = { ...EMPTY_DATA_MAPPER_CONFIG, mode: 'ai', source } as unknown as DataMapperConfigDTO;
+    const nodes = [agentNode('agent-1'), dmNode('dm-1', config)];
+    expect(applyUpstreamFlipOnLoad(nodes, [sourceEdge('agent-1', 'response', 'dm-1')])).toBe(nodes);
+  });
+
   it('repoints upstream when the wired edge moved to a different vertex', () => {
     const upstream: DataMapperConfigDTO = {
       ...EMPTY_DATA_MAPPER_CONFIG,

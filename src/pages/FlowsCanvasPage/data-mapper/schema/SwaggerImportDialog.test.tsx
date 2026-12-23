@@ -106,6 +106,20 @@ describe('SwaggerImportDialog', () => {
     expect((screen.getByTestId('status-select') as HTMLSelectElement).value).toBe('');
   });
 
+  it('takes the fields of a list from its items (web-040-02)', () => {
+    const spec = JSON.parse(VALID_SPEC) as { paths: { '/users': { get: { responses: { '200': { content: { 'application/json': { schema: object } } } } } } } };
+    const content = spec.paths['/users'].get.responses['200'].content['application/json'];
+    content.schema = { type: 'array', items: content.schema };
+    const onAccept = vi.fn();
+    render(<SwaggerImportDialog open onOpenChange={() => {}} onAccept={onAccept} />);
+    fireEvent.change(screen.getByTestId('swagger-spec'), { target: { value: JSON.stringify(spec) } });
+    fireEvent.click(screen.getByText('Parse'));
+    fireEvent.change(screen.getByTestId('endpoint-select'), { target: { value: '/users|GET' } });
+    fireEvent.change(screen.getByTestId('status-select'), { target: { value: '200' } });
+    fireEvent.click(screen.getByTestId('swagger-accept'));
+    expect(onAccept.mock.lastCall![0]).toMatchObject({ inferred: { kind: 'object', fields: { id: {}, name: {} } } });
+  });
+
   it('accept stores the spec text at parse-time, not post-edit text (web-22-F2)', () => {
     const onAccept = vi.fn<(config: SchemaConfigDTO) => void>();
     render(<SwaggerImportDialog open onOpenChange={() => {}} onAccept={onAccept} />);
