@@ -1,0 +1,70 @@
+import type { TFunction } from 'i18next';
+import { httpStatusOf, isAnswerLost, messageFor } from '@/lib/httpError';
+import type { Alert } from '@/stores/alertStore';
+
+/**
+ * svc refuses more than ORG_RUN_RATE_LIMIT_PER_MIN (60) new runs of an organization in a
+ * minute, and then starts none of them.
+ */
+export const RERUN_LIMIT = 50;
+
+/** svc's `BulkRerunResponseDTO`: lists, not counts. An older svc sends no `code`. */
+export interface BulkRerunResponse {
+  accepted?: string[];
+  rejected?: Array<{ flowRunId: string; reason: string; code?: string }>;
+}
+
+const REASON_KEYS: Readonly<Record<string, string>> = {
+  ALREADY_RERUN: 'alreadyRerun',
+  RUN_NOT_TERMINAL: 'notFinished',
+  RUN_KIND_NOT_RERUNNABLE: 'notWholeFlow',
+  NOT_FOUND: 'notFound',
+  FLOW_NOT_PUBLISHED: 'notPublished',
+  FLOW_DISABLED: 'disabled',
+  FLOW_INPUT_VALIDATION_FAILED: 'inputs',
+  BUDGET_EXCEEDED: 'budget',
+  ORG_SUSPENDED: 'suspended',
+  VAULT_LOCKED: 'vaultLocked',
+};
+
+/** Each reason once, with the number of runs. */
+function reasonsOf(rejected: NonNullable<BulkRerunResponse['rejected']>, t: TFunction): string {
+  const counts = new Map<string, number>();
+  for (const { code, reason } of rejected) {
+    const text = code !== undefined && Object.hasOwn(REASON_KEYS, code) ? t(`runs:rerunAllFailed.reason.${REASON_KEYS[code]!}`) : reason;
+    counts.set(text, (counts.get(text) ?? 0) + 1);
+  }
+  return [...counts].map(([text, count]) => t('runs:rerunAllFailed.reasonCount', { text, count })).join(' ');
+}
+
+/** The lists are optional: svc answered, so runs were started, and a body of another form costs the counts only. */
+export function rerunAlertFor({ accepted = [], rejected = [] }: BulkRerunResponse, t: TFunction): Omit<Alert, 'id'> {
+  if (rejected.length === 0) {
+    return accepted.length === 0
+      ? { variant: 'info', title: t('runs:rerunAllFailed.none') }
+      : { variant: 'success', title: t('runs:rerunAllFailed.success', { accepted: accepted.length }) };
+  }
+  const counts = { accepted: accepted.length, rejected: rejected.length };
+  return {
+    ...(accepted.length === 0
+      ? { variant: 'error' as const, title: t('runs:rerunAllFailed.noneAccepted', counts) }
+      : { variant: 'warning' as const, title: t('runs:rerunAllFailed.partial', counts) }),
+    description: reasonsOf(rejected, t),
+    ttl: null,
+  };
+}
+
+/** Without an answer the runs may have been started. svc starts none of them a second time. */
+export function rerunErrorAlertFor(err: unknown, t: TFunction): Omit<Alert, 'id'> {
+  if (isAnswerLost(err)) {
+    return { variant: 'warning', title: t('runs:rerunAllFailed.answerLost'), description: t('runs:rerunAllFailed.answerLostDescription'), ttl: null };
+  }
+  const status = httpStatusOf(err);
+  if (status === undefined) return { variant: 'error', title: t('runs:rerunAllFailed.error') };
+  return {
+    variant: 'error',
+    title: t('runs:rerunAllFailed.refused'),
+    description: status === 429 ? t('runs:rerunAllFailed.tooMany') : messageFor(err, t),
+    ttl: null,
+  };
+}

@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import i18n from 'i18next';
 import { escapeCsvCell } from '@/lib/csvExport';
-import { act, render, screen, fireEvent, within, waitFor } from '@testing-library/react';
+import { act, cleanup, render, screen, fireEvent, within, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, MemoryRouter, RouterProvider, useLocation, useNavigationType, useSearchParams } from 'react-router';
 import type * as ReactRouter from 'react-router';
@@ -12,6 +12,7 @@ import { PermissionENUM } from '@kineticflux/shared-dto/enums/index';
 import * as useListRunsModule from '@/api/runs/useListRuns';
 import type { RerunOptionsDTO, RunChainEntryDTO } from '@kineticflux/shared-dto/runs/rerunOptions.dto';
 import { client } from '@/api/client';
+import { makeAxiosError } from '@/test/makeAxiosError';
 import { useAlertStore } from '@/stores/alertStore';
 import { LogsPage } from '../LogsPage';
 
@@ -982,19 +983,79 @@ describe('LogsPage', () => {
       expect(screen.getByRole('button', { name: /rerun all failed/i })).toBeEnabled();
     });
 
-    it('shows an error toast and does not invalidate when the POST fails', async () => {
+    const failWith = async (error: Error) => {
       const invalidateSpy = vi.spyOn(queryClient, 'invalidateQueries');
-      vi.mocked(client.post).mockRejectedValue(new Error('boom'));
+      vi.mocked(client.post).mockRejectedValue(error);
       const user = userEvent.setup();
       renderPage();
-
       await pickFlowFilter(user);
       await confirmRerun(user);
-
       await waitFor(() => expect(alerts()).toHaveLength(1));
-      expect(alerts()[0]!.variant).toBe('error');
-      expect(alerts()[0]!.title).toMatch(/failed to rerun/i);
-      expect(invalidateSpy).not.toHaveBeenCalled();
+      expect(invalidateSpy).toHaveBeenCalled();
+      return alerts()[0]!;
+    };
+
+    it.each([['no answer', undefined], ['a 503', 503]])('%s: says that the runs may have started, and loads the list again (web-916-02)', async (_what, status) => {
+      const alert = await failWith(makeAxiosError(status));
+      expect(alert.variant).toBe('warning');
+      expect(alert.title).toBe("We don't know whether the runs were started");
+      expect(alert.description).toMatch(/not started a second time/);
+    });
+
+    it('says that too many runs were started in a minute, or why else svc refused (web-916-03)', async () => {
+      expect(await failWith(makeAxiosError(429, { error: 'too_many_requests' }))).toMatchObject({ title: 'No run was started', description: expect.stringContaining('last minute') as string });
+      cleanup();
+      useAlertStore.setState({ alerts: [] });
+      expect((await failWith(makeAxiosError(400, { message: 'flowRunIds must be UUIDs' }))).description).toBe('flowRunIds must be UUIDs');
+    });
+
+    it('gives each reason once (web-916-03)', async () => {
+      vi.mocked(client.post).mockResolvedValue({
+        data: {
+          accepted: ['a'],
+          rejected: [
+            { flowRunId: 'b', reason: 'Run b was rerun already', code: 'ALREADY_RERUN' },
+            { flowRunId: 'c', reason: 'Run c was rerun already', code: 'ALREADY_RERUN' },
+            { flowRunId: 'd', reason: 'something else' },
+          ],
+        },
+      });
+      const user = userEvent.setup();
+      renderPage();
+      await pickFlowFilter(user);
+      await confirmRerun(user);
+      await waitFor(() => expect(alerts()[0]?.description).toBe('It was rerun already. (2) something else (1)'));
+    });
+
+    describe('runs that were rerun already (web-916-01)', () => {
+      const showRuns = (...wasRerun: boolean[]) =>
+        vi.mocked(useListRunsModule.useListRuns).mockReturnValue({
+          data: wasRerun.map((was, i) => ({ ...mockRuns[0]!, flowRunId: `r${i}`, status: RunStatusENUM.FAILED, wasRerun: was })),
+          isLoading: false,
+          isError: false,
+        } as unknown as RunsQueryResult);
+
+      it('are left out, and the question says so', async () => {
+        showRuns(true, false, true);
+        vi.mocked(client.post).mockResolvedValue({ data: { accepted: ['a'], rejected: [] } });
+        const user = userEvent.setup();
+        renderPage();
+        await pickFlowFilter(user);
+        await user.click(screen.getByRole('button', { name: /rerun all failed/i }));
+        expect(await screen.findByRole('dialog')).toHaveTextContent(/1 failed or timed-out run .*2 runs that were rerun already are left out/);
+        await user.click(screen.getByRole('button', { name: 'Rerun' }));
+        await waitFor(() => expect(client.post).toHaveBeenCalledWith('/organizations/org-1/runs/rerun-bulk', { flowRunIds: ['r1'] }));
+      });
+
+      it('are not asked about when there are no others', async () => {
+        showRuns(true, true);
+        const user = userEvent.setup();
+        renderPage();
+        await pickFlowFilter(user);
+        await user.click(screen.getByRole('button', { name: /rerun all failed/i }));
+        await waitFor(() => expect(alerts()[0]?.title).toBe('All failed runs in the list were rerun already.'));
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      });
     });
   });
 

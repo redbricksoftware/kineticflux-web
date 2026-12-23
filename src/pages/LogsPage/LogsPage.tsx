@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { RUN_FAILURE_NAMESPACES, runFailureOf } from '@/modals/shared/runErrors';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import type { TFunction } from 'i18next';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   Search, Download, X, Clock, ChevronUp, ChevronDown, RotateCcw, Pencil, Sparkles,
@@ -21,7 +20,6 @@ import { CancelRunModal } from '@/modals/CancelRunModal/CancelRunModal';
 import { StatusBadge } from '@/components/runs/StatusBadge';
 import { STATUS_STYLES, useStatusLabels } from '@/components/runs/statusLabels';
 import { useAlertStore } from '@/stores/alertStore';
-import type { Alert } from '@/stores/alertStore';
 import { client } from '@/api/client';
 import { reportError } from '@/lib/reportError';
 import { cn } from '@/lib/utils';
@@ -32,44 +30,15 @@ import { formatUsdMicros } from '@/lib/formatUsdMicros';
 import { IconButton, IconLink, Input, Select, SecondaryButton, CancelButton, ConfirmDialog, ErrorState } from '@/components/ui';
 import { escapeCsvCell } from '@/lib/csvExport';
 import { RowRerunButton } from './RowRerunButton';
+import { rerunAlertFor, rerunErrorAlertFor, RERUN_LIMIT, type BulkRerunResponse } from './rerunFailed';
 
 const CANCELLABLE_STATUSES: ReadonlySet<RunStatusENUM> = new Set([RunStatusENUM.QUEUED, RunStatusENUM.RUNNING]);
-
-/**
- * Wire shape of svc's `BulkRerunResponseDTO` (POST .../rerun-bulk): both
- * fields are lists, not counts.
- */
-interface BulkRerunResponse {
-  accepted: string[];
-  rejected: Array<{ flowRunId: string; reason: string }>;
-}
-
-/**
- * Pick the toast that honestly describes a bulk-rerun outcome. Everything used
- * to be pushed as `info`, so a call that enqueued nothing looked identical to
- * one that enqueued everything.
- */
-function rerunAlertFor(accepted: number, rejected: number, t: TFunction): Omit<Alert, 'id'> {
-  if (accepted === 0 && rejected === 0) {
-    return { variant: 'info', title: t('runs:rerunAllFailed.none') };
-  }
-  if (rejected === 0) {
-    return { variant: 'success', title: t('runs:rerunAllFailed.success', { accepted }) };
-  }
-  if (accepted === 0) {
-    return { variant: 'error', title: t('runs:rerunAllFailed.noneAccepted', { rejected }) };
-  }
-  return { variant: 'warning', title: t('runs:rerunAllFailed.partial', { accepted, rejected }) };
-}
 
 // svc caps the runs list at 200 (ListRunsQueryDTO @Max(200)). It filters by flow
 // and by one status; search, trigger, several statuses and sorting are client-side
 // over this window. When the raw result hits the cap, those can miss older runs,
 // so we surface a banner (ST-UX-1). Real server-side pagination is a tracked follow-up.
 const RUN_LIMIT = 200;
-
-// svc refuses more than ORG_RUN_RATE_LIMIT_PER_MIN (60) new runs of an organization in a minute, and then starts none of them.
-const RERUN_LIMIT = 50;
 
 function parseStatusParam(raw: string | null): Set<RunStatusENUM> {
   if (!raw) return new Set();
@@ -275,36 +244,25 @@ export function LogsPage() {
     status: filterStatuses.size === 1 ? [...filterStatuses][0] : undefined,
   });
   /** The runs that "rerun all failed" asks about. */
-  const [rerunTargets, setRerunTargets] = useState<string[] | null>(null);
+  const [rerunTargets, setRerunTargets] = useState<{ runIds: string[]; rerunAlready: number } | null>(null);
   const [cancelTarget, setCancelTarget] = useState<FlowRun | null>(null);
 
   const handleRerunFailed = async () => {
     if (!rerunTargets) return;
     setRerunPending(true);
     try {
-      // svc's BulkRerunResponseDTO returns ARRAYS, not counts — interpolating
-      // them straight into the toast rendered the accepted ids and a literal
-      // "[object Object]" for the rejections.
       const resp = await client.post<BulkRerunResponse>(
         `/organizations/${orgId}/runs/rerun-bulk`,
-        { flowRunIds: rerunTargets.slice(0, RERUN_LIMIT) },
+        { flowRunIds: rerunTargets.runIds.slice(0, RERUN_LIMIT) },
       );
-      // Defensive `?.`: the route answered 202, so runs WERE enqueued. A body
-      // that ever drifts from the DTO should cost us the counts, not turn a
-      // rerun that actually happened into a "Failed to rerun" toast.
-      const accepted = resp.data.accepted?.length ?? 0;
-      const rejected = resp.data.rejected?.length ?? 0;
-      push(rerunAlertFor(accepted, rejected, t));
-      // The new runs are to appear at once, and not only with the next poll.
-      await queryClient.invalidateQueries(runListsFilter(orgId));
-    } catch {
-      push({
-        variant: 'error',
-        title: t('runs:rerunAllFailed.error'),
-      });
+      push(rerunAlertFor(resp.data, t));
+    } catch (err) {
+      push(rerunErrorAlertFor(err, t));
     } finally {
       setRerunPending(false);
       setRerunTargets(null);
+      // Whatever the answer was: the new runs are to appear at once, and those that were rerun are not to be offered again.
+      void queryClient.invalidateQueries(runListsFilter(orgId));
     }
   };
 
@@ -480,8 +438,9 @@ export function LogsPage() {
     const failed = filtered
       .filter((r) => (r.status === RunStatusENUM.FAILED || r.status === RunStatusENUM.TIMED_OUT) && r.kind !== FlowRunKindENUM.PARTIAL)
       .sort((a, b) => new Date(b.enqueuedAt).getTime() - new Date(a.enqueuedAt).getTime());
-    if (failed.length === 0) push(rerunAlertFor(0, 0, t));
-    else setRerunTargets(failed.map((r) => r.flowRunId));
+    const runIds = failed.filter((r) => !r.wasRerun).map((r) => r.flowRunId);
+    if (runIds.length > 0) setRerunTargets({ runIds, rerunAlready: failed.length - runIds.length });
+    else push({ variant: 'info', title: failed.length > 0 ? t('runs:rerunAllFailed.allRerun') : t('runs:rerunAllFailed.none') });
   }
 
   function toggleSort(key: SortKey) {
@@ -804,8 +763,9 @@ export function LogsPage() {
         onClose={() => setRerunTargets(null)}
         title={t('runs:rerunAllFailed.confirmTitle')}
         description={[
-          t('runs:rerunAllFailed.confirm', { count: Math.min(rerunTargets?.length ?? 0, RERUN_LIMIT) }),
-          ...((rerunTargets?.length ?? 0) > RERUN_LIMIT ? [t('runs:rerunAllFailed.confirmLimit', { limit: RERUN_LIMIT, total: rerunTargets?.length })] : []),
+          t('runs:rerunAllFailed.confirm', { count: Math.min(rerunTargets?.runIds.length ?? 0, RERUN_LIMIT) }),
+          ...(rerunTargets?.rerunAlready ? [t('runs:rerunAllFailed.confirmRerunAlready', { count: rerunTargets.rerunAlready })] : []),
+          ...((rerunTargets?.runIds.length ?? 0) > RERUN_LIMIT ? [t('runs:rerunAllFailed.confirmLimit', { limit: RERUN_LIMIT, total: rerunTargets?.runIds.length })] : []),
         ].join(' ')}
         confirmLabel={t('runs:rerunAllFailed.confirmButton')}
         cancelLabel={t('common:actions.cancel')}
