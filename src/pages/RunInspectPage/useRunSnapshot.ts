@@ -168,7 +168,11 @@ export interface RunSnapshotState {
    * Becomes false the moment the run transitions to a terminal status.
    */
   isPolling: boolean;
+  /** Why the run or its results cannot be shown at all. */
   error: Error | null;
+  /** Both can be shown, but asking again failed: what is shown may be old. */
+  isRefreshError: boolean;
+  isFetching: boolean;
   /**
    * True when the run is terminal but has no vertex-result rows — indicates
    * an older run that pre-dates the persistence consumer deployment.
@@ -202,6 +206,11 @@ export interface RunSnapshotState {
   refetch: () => Promise<void>;
 }
 
+function isRefusal(error: unknown): boolean {
+  const status = httpStatusOf(error);
+  return status === 403 || status === 404;
+}
+
 /**
  * Composes useRun + useVertexResults into a single snapshot state object.
  *
@@ -218,8 +227,7 @@ export function useRunSnapshot(orgId: string, flowRunId: string): RunSnapshotSta
       const { data, error } = query.state;
       // Without a run, asking again would show the loading page in place of the error each
       // time. And who may not see it, or asks for one that is gone, gets no other answer.
-      const status = httpStatusOf(error);
-      if (error && (!data || status === 403 || status === 404)) return false;
+      if (error && (!data || isRefusal(error))) return false;
       return isTerminalRunStatus((data as FlowRun | undefined)?.status) ? false : POLL_MS;
     },
   });
@@ -233,7 +241,11 @@ export function useRunSnapshot(orgId: string, flowRunId: string): RunSnapshotSta
 
   const isLoading =
     runQuery.isLoading || (terminal && vertexResultsQuery.isLoading);
-  const error = (runQuery.error ?? vertexResultsQuery.error) as Error | null;
+  // A query keeps its data when a later request fails (web-921-01), which is of use in an
+  // outage, but not when svc says that this person may not see the run, or that it is gone.
+  const failedToShow = [runQuery, vertexResultsQuery].find((q) => q.error && (q.data === undefined || isRefusal(q.error)));
+  const error = (failedToShow?.error ?? null) as Error | null;
+  const isRefreshError = !error && (runQuery.isError || vertexResultsQuery.isError);
 
   const rawVertexResults: FlowRunVertexResultRow[] = useMemo(
     () => vertexResultsQuery.data ?? [],
@@ -280,6 +292,8 @@ export function useRunSnapshot(orgId: string, flowRunId: string): RunSnapshotSta
     isLoading,
     isPolling,
     error,
+    isRefreshError,
+    isFetching: runQuery.isFetching || vertexResultsQuery.isFetching,
     truncated,
     incomplete,
     pendingSync,

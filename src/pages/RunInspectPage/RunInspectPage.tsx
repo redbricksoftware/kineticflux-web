@@ -9,7 +9,7 @@ import { useListFlows } from '@/api/flows/useListFlows';
 import { useFlow } from '@/api/flows/useFlow';
 import { useFlowVersions } from '@/api/flows/useFlowVersions';
 import { useTranslatedManifests } from '@/hooks/useTranslatedManifests';
-import { LoadingState, ErrorState, AppLink, Banner, IconButton, SecondaryButton } from '@/components/ui';
+import { LoadingState, ErrorState, AppLink, Banner, IconButton, RefreshFailed, SecondaryButton } from '@/components/ui';
 import { RUN_FAILURE_NAMESPACES, runFailureOf } from '@/modals/shared/runErrors';
 import { DiagnosisPanel } from '@/components/runs/DiagnosisPanel';
 import { RunInspectHeader } from './RunInspectHeader';
@@ -112,7 +112,7 @@ export function RunInspectPage() {
   const [inspectingLoop, setInspectingLoop] = useState<string | null>(null);
   const [incompleteBannerDismissed, setIncompleteBannerDismissed] = useState(false);
   const [pendingSyncBannerDismissed, setPendingSyncBannerDismissed] = useState(false);
-  const { flowRun, vertexResults, isLoading, error, truncated, incomplete, pendingSync, capped, refetch } =
+  const { flowRun, vertexResults, isLoading, error, isRefreshError, isFetching, truncated, incomplete, pendingSync, capped, refetch } =
     useRunSnapshot(orgId, flowRunId);
   const { data: flows } = useListFlows(orgId);
   const { data: flowDetail } = useFlow(orgId, flowRun?.flowId ?? '');
@@ -169,9 +169,12 @@ export function RunInspectPage() {
     ? allVersions.find((v) => v.flowVersionId === flowDetail.publishedVersionId)?.versionNumber ?? null
     : null;
 
+  const refreshFailed = <RefreshFailed query={{ data: flowRun, isError: isRefreshError, isFetching, refetch }} />;
+
   if (!isTerminalRunStatus(flowRun.status)) {
     return (
       <div className="flex h-full flex-col overflow-hidden">
+        {refreshFailed}
         <RunInspectHeader run={flowRun} orgId={orgId} flowName={flowName} flowDeleted={flowDeleted} />
         <RunChainStrip orgId={orgId} run={flowRun} />
         <RunInProgressState flowRun={flowRun} onRefresh={() => void refetch()} />
@@ -184,6 +187,7 @@ export function RunInspectPage() {
   if (!flowSnapshot || !flowSnapshot.nodes || flowSnapshot.nodes.length === 0) {
     return (
       <div className="flex h-full flex-col overflow-hidden">
+        {refreshFailed}
         <RunInspectHeader run={flowRun} orgId={orgId} flowName={flowName} flowDeleted={flowDeleted} />
         <RunChainStrip orgId={orgId} run={flowRun} />
         <RunSnapshotToolbar
@@ -246,6 +250,7 @@ export function RunInspectPage() {
 
   return (
     <div className="flex h-full flex-col overflow-hidden">
+      {refreshFailed}
       <RunInspectHeader run={flowRun} orgId={orgId} flowName={flowName} flowDeleted={flowDeleted} />
       <RunChainStrip orgId={orgId} run={flowRun} />
       <RunSnapshotToolbar

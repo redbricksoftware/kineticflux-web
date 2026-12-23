@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { expect, it, vi } from 'vitest';
-import { renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { client } from '@/api/client';
 import { useRunEvents } from '@/api/runs/useRunEvents';
@@ -51,4 +51,27 @@ it('the canvas shows how the steps ended when it learns from svc, not from the s
   } finally {
     vi.useRealTimers();
   }
+});
+
+it.each(['run', 'results'])('keeps the run when the %s cannot be loaded again, and says so (web-921-01)', async (what) => {
+  const isResults = (url: string) => url.endsWith('/vertex-results');
+  svcHas('SUCCEEDED', 'BUILT');
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const { result } = renderHook(() => useRunSnapshot('o', 'fr-1'), {
+    wrapper: ({ children }: { children: ReactNode }) => <QueryClientProvider client={qc}>{children}</QueryClientProvider>,
+  });
+  await waitFor(() => expect(result.current.vertexResults).toHaveLength(1));
+  expect(result.current).toMatchObject({ error: null, isRefreshError: false });
+
+  const works = vi.mocked(client.get).getMockImplementation()!;
+  vi.mocked(client.get).mockImplementation((url: string) => (isResults(url) === (what === 'results') ? Promise.reject(new Error('500')) : works(url)));
+  await act(() => qc.invalidateQueries());
+  await waitFor(() => expect(result.current.isRefreshError).toBe(true));
+  expect(result.current.error).toBeNull();
+  expect(result.current.flowRun?.flowRunId).toBe('fr-1');
+  expect(result.current.vertexResults).toHaveLength(1);
+
+  svcHas('SUCCEEDED', 'BUILT');
+  await act(() => result.current.refetch());
+  await waitFor(() => expect(result.current.isRefreshError).toBe(false));
 });
