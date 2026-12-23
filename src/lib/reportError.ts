@@ -31,8 +31,8 @@ function asAxiosLike(err: unknown): AxiosLikeError | null {
   return null;
 }
 
-/** Up to where a word ends, by the rule of `cleanAndCut` in svc: scripts without spaces can be cut anywhere. The two halves must not overlap, or a long word takes for ever. */
-const SPLIT_WORD = /(?:[!-~]|(?![!-~\p{P}\p{scx=Han}\p{scx=Hiragana}\p{scx=Katakana}\p{scx=Thai}\p{scx=Lao}\p{scx=Khmer}\p{scx=Myanmar}])\S)+$/u;
+/** What is left of a word at the end, by the rule of `cleanAndCut` in svc: only scripts without spaces can be cut anywhere, and signs that a password can have, such as "§", end no word. */
+const SPLIT_WORD = /(?:(?!(?![!-\u0dff\u2000-\u2e7f])[\p{scx=Han}\p{scx=Hiragana}\p{scx=Katakana}\p{scx=Thai}\p{scx=Lao}\p{scx=Khmer}\p{scx=Myanmar}])\S)+$/u;
 
 /**
  * Without credentials, and then cut: a part of a credential has no longer the form of one. The word that

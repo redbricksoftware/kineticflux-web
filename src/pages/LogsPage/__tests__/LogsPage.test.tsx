@@ -1017,6 +1017,7 @@ describe('LogsPage', () => {
             { flowRunId: 'b', reason: 'Run b was rerun already', code: 'ALREADY_RERUN' },
             { flowRunId: 'c', reason: 'Run c was rerun already', code: 'ALREADY_RERUN' },
             { flowRunId: 'd', reason: 'something else' },
+            { flowRunId: 'e', reason: 'cannot rerun status=SUCCEEDED', code: 'RUN_SUCCEEDED' },
           ],
         },
       });
@@ -1024,7 +1025,7 @@ describe('LogsPage', () => {
       renderPage();
       await pickFlowFilter(user);
       await confirmRerun(user);
-      await waitFor(() => expect(alerts()[0]?.description).toBe('It was rerun already. (2) something else (1)'));
+      await waitFor(() => expect(alerts()[0]?.description).toBe('It was rerun already. (2) something else (1) It succeeded. (1)'));
     });
 
     describe('runs that were rerun already (web-916-01)', () => {

@@ -261,6 +261,7 @@
   "rerunAllFailed.reasonCount": "{{text}} ({{count}})",
   "rerunAllFailed.reason.alreadyRerun": "Ya se volvió a ejecutar.",
   "rerunAllFailed.reason.notFinished": "No ha terminado.",
+  "rerunAllFailed.reason.succeeded": "Se completó correctamente.",
   "rerunAllFailed.reason.notWholeFlow": "Solo se ejecutó una parte del flujo.",
   "rerunAllFailed.reason.notFound": "Ya no existe.",
   "rerunAllFailed.reason.notPublished": "El flujo no está publicado.",

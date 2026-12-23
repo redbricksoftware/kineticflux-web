@@ -279,6 +279,7 @@
   "rerunAllFailed.reasonCount": "{{text}} ({{count}})",
   "rerunAllFailed.reason.alreadyRerun": "It was rerun already.",
   "rerunAllFailed.reason.notFinished": "It has not finished.",
+  "rerunAllFailed.reason.succeeded": "It succeeded.",
   "rerunAllFailed.reason.notWholeFlow": "Only a part of the flow was run.",
   "rerunAllFailed.reason.notFound": "It no longer exists.",
   "rerunAllFailed.reason.notPublished": "The flow is not published.",

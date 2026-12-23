@@ -279,6 +279,7 @@
   "rerunAllFailed.reasonCount": "{{text}} ({{count}})",
   "rerunAllFailed.reason.alreadyRerun": "Elle a déjà été relancée.",
   "rerunAllFailed.reason.notFinished": "Elle n'est pas terminée.",
+  "rerunAllFailed.reason.succeeded": "Elle a réussi.",
   "rerunAllFailed.reason.notWholeFlow": "Seule une partie du flux a été exécutée.",
   "rerunAllFailed.reason.notFound": "Elle n'existe plus.",
   "rerunAllFailed.reason.notPublished": "Le flux n'est pas publié.",

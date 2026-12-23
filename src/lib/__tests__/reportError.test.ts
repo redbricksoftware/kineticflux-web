@@ -43,6 +43,10 @@ describe('summarizeError', () => {
     expect(summarizeError(new Error(`${url} ${'word '.repeat(20)}`), 'save')).toBe(`${url} ${'word '.repeat(3)}…`);
   });
 
+  it.each(['§', '·', '–', '’'])('shows no start of a password with a "%s" in it (web half of svc-967-04)', (sign) => {
+    expect(summarizeError(new Error(`${'word '.repeat(22)}geheim${sign}2pw9 x`), 'save')).toBe(`${'word '.repeat(22)}…`);
+  });
+
   it('keeps a text without spaces, but no part of a word with a letter that is not ASCII', () => {
     expect(summarizeError({ message: `${'word '.repeat(22)}geheimö2pw9 x` }, 'save')).toBe(`${'word '.repeat(22)}…`);
     expect(summarizeError(new Error('接続できませんでした。'.repeat(20)), 'save')).toBe(`${'接続できませんでした。'.repeat(20).slice(0, 120)}…`);

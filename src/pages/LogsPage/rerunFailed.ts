@@ -17,6 +17,7 @@ export interface BulkRerunResponse {
 const REASON_KEYS: Readonly<Record<string, string>> = {
   ALREADY_RERUN: 'alreadyRerun',
   RUN_NOT_TERMINAL: 'notFinished',
+  RUN_SUCCEEDED: 'succeeded',
   RUN_KIND_NOT_RERUNNABLE: 'notWholeFlow',
   NOT_FOUND: 'notFound',
   FLOW_NOT_PUBLISHED: 'notPublished',
