@@ -91,6 +91,8 @@
   "input.secretFile.uploadError": "Upload failed. Please try again.",
   "input.secretFile.fileTooLarge": "File too large (max {{maxKb}} KB). Select a smaller file.",
   "input.webhookSecret.masked": "•••••• (hidden — click Rotate to reveal a new one)",
+  "input.hidden.all": "Hidden. Only people who may edit this flow can see it.",
+  "input.hidden.part": "{{mark}} stands for a credential that only people who may edit this flow can see.",
   "input.signingSecret.label": "Signing secret",
   "input.signingSecret.info": "Configure this as the shared secret in your provider's event-notification settings. Shown once — click Rotate to mint a new one.",
   "input.pollingKey.label": "Polling API key",

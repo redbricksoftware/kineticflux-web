@@ -167,6 +167,19 @@ describe('renderInput dispatcher', () => {
       expect(screen.getByRole('combobox')).toBeDisabled();
       expect(onChange).not.toHaveBeenCalled();
     });
+    it('says that a credential is hidden, instead of showing the mark of svc as the value', () => {
+      show({ type: InputTypeENUM.STRING, readOnly: true, copyButton: true }, '[REDACTED]');
+      expect(screen.getByText('Hidden. Only people who may edit this flow can see it.')).toBeInTheDocument();
+      expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+      expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    });
+
+    it('explains the mark in a value of which only a part is hidden', () => {
+      show({ type: InputTypeENUM.STRING }, 'https://x.example/?key=[REDACTED]');
+      expect(screen.getByRole('textbox')).toHaveValue('https://x.example/?key=[REDACTED]');
+      expect(screen.getByText(/^\[REDACTED\] stands for/)).toBeInTheDocument();
+    });
+
     it('still lets a generated text be copied', () => {
       show({ type: InputTypeENUM.STRING, readOnly: true, copyButton: true }, 'https://x');
       expect(screen.getByRole('button')).toBeEnabled();

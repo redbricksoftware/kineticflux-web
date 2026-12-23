@@ -90,6 +90,8 @@
   "input.secretFile.uploadError": "Échec du téléversement. Veuillez réessayer.",
   "input.secretFile.fileTooLarge": "Fichier trop volumineux (max {{maxKb}} Ko). Sélectionnez un fichier plus petit.",
   "input.webhookSecret.masked": "•••••• (caché — cliquez Régénérer pour révéler un nouveau)",
+  "input.hidden.all": "Masqué. Seules les personnes qui peuvent modifier ce flux peuvent le voir.",
+  "input.hidden.part": "{{mark}} remplace un identifiant secret que seules les personnes pouvant modifier ce flux peuvent voir.",
   "input.signingSecret.label": "Secret de signature",
   "input.signingSecret.info": "Configurez-le comme secret partagé dans les paramètres de notification d'événements de votre fournisseur. Affiché une seule fois — cliquez sur Régénérer pour en créer un nouveau.",
   "input.pollingKey.label": "Clé d'API d'interrogation",

@@ -90,6 +90,8 @@
   "input.secretFile.uploadError": "Error al subir. Inténtalo de nuevo.",
   "input.secretFile.fileTooLarge": "Archivo demasiado grande (máx {{maxKb}} KB). Selecciona un archivo más pequeño.",
   "input.webhookSecret.masked": "•••••• (oculto — haz clic en Rotar para revelar uno nuevo)",
+  "input.hidden.all": "Oculto. Solo pueden verlo quienes pueden editar este flujo.",
+  "input.hidden.part": "{{mark}} sustituye a una credencial que solo pueden ver quienes pueden editar este flujo.",
   "input.signingSecret.label": "Secreto de firma",
   "input.signingSecret.info": "Configúralo como el secreto compartido en la configuración de notificaciones de eventos de tu proveedor. Se muestra una vez — haz clic en Rotar para generar uno nuevo.",
   "input.pollingKey.label": "Clave de API de sondeo",

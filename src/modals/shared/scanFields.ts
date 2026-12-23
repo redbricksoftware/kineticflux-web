@@ -7,6 +7,7 @@ import {
   scrubVertexSamplesForTemplate,
   type TemplateFieldKind,
 } from '@kineticflux/shared-dto/templates/templateFieldClassification';
+import { holdsHiddenValue } from '@/lib/hiddenBySvc';
 import { holdsWrittenCredential } from '@kineticflux/shared-dto/templates/writtenCredential';
 
 /**
@@ -110,6 +111,8 @@ export interface FieldRow {
  *  classifyTemplateField — the manifest input TYPE is the load-bearing gate. */
 function classify(input: ComponentManifestDTO['inputs'][number] | undefined, fieldName: string, value: unknown): FieldKind {
   if (input && LOCKED_INPUT_TYPES.has(input.type)) return 'SECRET_LOCKED';
+  // Who may not see a credential cannot choose to share it, and would not learn that it is one.
+  if (holdsHiddenValue(value)) return 'SECRET_LOCKED';
   if (input && holdsWrittenCredential(fieldName, value)) return 'SECRET_SUSPECTED';
   // Sample data is scanned as sample data, never as a config value — a plain
   // secret scan would flag the whole key and hide the captured/authored split.

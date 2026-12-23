@@ -1,3 +1,4 @@
+import { holdsHiddenValue } from '@/lib/hiddenBySvc';
 import { useTranslation } from 'react-i18next';
 import { useComponentAssistStore } from '@/stores/componentAssistStore';
 import { useAlertStore } from '@/stores/alertStore';
@@ -39,14 +40,6 @@ function redactPatch(patch: Record<string, unknown>, isSecret?: IsSecret): Recor
   return result;
 }
 
-/** What svc sends in place of a value that must not reach the browser. */
-const HIDDEN_BY_SVC = '[REDACTED]';
-
-function hasHiddenValue(value: unknown): boolean {
-  if (value !== null && typeof value === 'object') return Object.values(value).some(hasHiddenValue);
-  return value === HIDDEN_BY_SVC;
-}
-
 interface Props {
   vertexId: string;
   proposal: { callId: string; patch: Record<string, unknown>; rationale: string };
@@ -81,7 +74,7 @@ export function ProposalBlock({ vertexId, proposal, onApplyPatch, isSecretInput 
     for (const [k, v] of Object.entries(proposal.patch)) {
       if (userEditedFields.has(k)) {
         skipped.push(k);
-      } else if (hasHiddenValue(v)) {
+      } else if (holdsHiddenValue(v)) {
         hidden.push(k);
       } else {
         applied[k] = v;

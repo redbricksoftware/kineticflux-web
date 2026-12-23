@@ -77,6 +77,10 @@ describe('scanFields', () => {
     expect(byField('channel').kind).toBe('OPTIONAL');
   });
 
+  it.each(['[REDACTED]', 'https://x.example/?key=[REDACTED]', { headers: [{ value: '[REDACTED]' }] }])('always blanks what svc hid from the person who saves: %j', (text) => {
+    expect(scanFields({ nodes: [node('n1', { text })] }, MANIFESTS)).toMatchObject([{ fieldName: 'text', kind: 'SECRET_LOCKED', currentValue: '••••••••' }]);
+  });
+
   it('exempts a canonical UUID stored in a plain field (org identifier, not a credential)', () => {
     // A UUID in a NON-secret-typed field must stay OPTIONAL (not suspected).
     const rows = scanFields({ nodes: [node('n1', { channel: SECRET_REF_UUID })] }, MANIFESTS);
