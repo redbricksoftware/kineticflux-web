@@ -6,6 +6,7 @@ import {
   resolveGlobexOrgId,
   ROLE_ACCOUNTS,
 } from './helpers/ga-helpers';
+import { pageHeadingOf } from './helpers/pageHeadings';
 
 // ---------------------------------------------------------------------------
 // 13-rbac.spec.ts — per-role RBAC matrix (extends 11-rbac.spec.ts unauth guard).
@@ -51,8 +52,9 @@ async function settle(page: Page): Promise<void> {
   await page.waitForLoadState('networkidle', { timeout: 8_000 }).catch(() => undefined);
 }
 
-/** Goto a route and assert the page rendered (no NotAuthorized, not bounced to login). */
+/** Goto a route and assert that its own page rendered (not NotAuthorized, not bounced to login). */
 async function expectAllowed(page: Page, route: string): Promise<void> {
+  const heading = pageHeadingOf(route);
   await page.goto(route);
   await settle(page);
   await expect(page, `expected ${route} to be allowed (not bounced to /login)`).not.toHaveURL(/\/login/);
@@ -60,6 +62,10 @@ async function expectAllowed(page: Page, route: string): Promise<void> {
     page.getByText(NOT_AUTHORIZED),
     `expected ${route} to render (no Not-Authorized page)`,
   ).toHaveCount(0);
+  await expect(
+    page.getByRole('heading', { name: heading, exact: true }),
+    `expected ${route} to show its own page`,
+  ).toBeVisible({ timeout: 10_000 });
 }
 
 /** Goto a route and assert the inline NotAuthorizedPage rendered. */

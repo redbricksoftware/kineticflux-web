@@ -23,8 +23,8 @@ import type { Page } from '@playwright/test';
  *
  * KF_TEST_PASSWORD must be set explicitly in EVERY environment where this module
  * is imported — local dev included. There is NO fallback to a committed literal.
- * (WEB-SEC-027) The previous behavior — falling back to the committed literal
- * 'REMOVED-QA-PASSWORD' outside CI — meant any local/non-CI run silently used a hardcoded
+ * (WEB-SEC-027) The previous behavior — falling back to a committed literal
+ * outside CI — meant any local/non-CI run silently used a hardcoded
  * password that seed/rbac-accounts.sql copies onto 7 seeded accounts, including a
  * PLATFORM_ADMIN and org OWNERs (see seed/rbac-accounts.sql for the account
  * roster; rotating those seeded accounts is an OPS task, out of scope here).

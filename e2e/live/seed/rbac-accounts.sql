@@ -7,10 +7,10 @@
 --
 -- Source of truth: meta/todo_and_plans/2026-06-05-web-ga-review/cases/13-rbac-matrix.md §Setup.
 --
--- All new accounts share the password `REMOVED-QA-PASSWORD`. We do NOT hash it here:
--- POST /admin/users would reject it (zxcvbn < 3, < 12 chars), and bcrypt is
--- non-deterministic in SQL. Instead we COPY the bcrypt hash from an account
--- already proven to use that password (bryce@redbricksoftware.com — the suite's
+-- All new accounts share one password: the one that the suite reads from the
+-- KF_TEST_PASSWORD environment variable. It is not written here, and we do NOT
+-- hash it here either, for bcrypt is non-deterministic in SQL. Instead we COPY
+-- the bcrypt hash from an account already proven to use that password (bryce@redbricksoftware.com — the suite's
 -- default super-admin login). That keeps a single shared password for the whole
 -- roster and survives DB resets (re-run safe).
 --
@@ -24,7 +24,7 @@
 
 BEGIN;
 
--- 1. Create the 6 role accounts, copying the proven bcrypt(REMOVED-QA-PASSWORD) hash. ---
+-- 1. Create the 6 role accounts, copying the proven bcrypt(KF_TEST_PASSWORD) hash. ---
 INSERT INTO users ("emailOrUserName", name, "hashedPassword", "userVerified", "isAccountActive", "tokenVersion")
 SELECT v.email, v.name, src.hp, true, true, 0
 FROM (VALUES

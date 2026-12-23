@@ -11,8 +11,6 @@ import { PermissionENUM } from '@kineticflux/shared-dto/enums/index';
 import { LoadingState } from '@/components/ui/page';
 import { LoginPage } from '@/pages/LoginPage/LoginPage';
 import { ForgotPasswordPage } from '@/pages/ForgotPasswordPage/ForgotPasswordPage';
-import { ResetPasswordPage } from '@/pages/ResetPasswordPage/ResetPasswordPage';
-import { ChangePasswordPage } from '@/pages/ChangePasswordPage/ChangePasswordPage';
 import { OAuthConsentPage } from '@/pages/OAuthConsentPage/OAuthConsentPage';
 import { NotAuthorizedPage } from '@/pages/NotAuthorizedPage/NotAuthorizedPage';
 import { NotFoundPage } from '@/pages/NotFoundPage/NotFoundPage';
@@ -54,6 +52,13 @@ const HomePage = lazy(() =>
 // Settings tree
 const SettingsLayout = lazy(() =>
   import('@/pages/settings/SettingsLayout').then((m) => ({ default: m.SettingsLayout })),
+);
+// These rate a new password, with dictionaries of 1.7 MB (web-062-02).
+const ResetPasswordPage = lazy(() =>
+  import('@/pages/ResetPasswordPage/ResetPasswordPage').then((m) => ({ default: m.ResetPasswordPage })),
+);
+const ChangePasswordPage = lazy(() =>
+  import('@/pages/ChangePasswordPage/ChangePasswordPage').then((m) => ({ default: m.ChangePasswordPage })),
 );
 const ProfilePage = lazy(() =>
   import('@/pages/settings/ProfilePage/ProfilePage').then((m) => ({ default: m.ProfilePage })),
@@ -331,15 +336,15 @@ export const router = createBrowserRouter(
     <Route errorElement={<RootErrorPage />}>
       <Route path="/login" element={<LoginPage />} />
       <Route path="/auth/forgot-password" element={<ForgotPasswordPage />} />
-      <Route path="/auth/reset-password" element={<ResetPasswordPage />} />
+      <Route path="/auth/reset-password" element={suspended(<ResetPasswordPage />)} />
       {/* The path in the emails svc sends: forgotten passwords and new accounts. */}
-      <Route path="/reset" element={<ResetPasswordPage />} />
+      <Route path="/reset" element={suspended(<ResetPasswordPage />)} />
       <Route path="/403" element={<NotAuthorizedPage />} />
       {/* PL-1: forced temp-password change. Sibling of the AppShell branch (its
           own RequireAuth) so it renders chrome-less — it must be reachable by
           an authenticated user BEFORE RequirePasswordChanged would otherwise
           bounce them here from every other authenticated route. */}
-      <Route path="/change-password" element={<RequireAuth><ChangePasswordPage /></RequireAuth>} />
+      <Route path="/change-password" element={<RequireAuth>{suspended(<ChangePasswordPage />)}</RequireAuth>} />
       {/* MCP program C Task 14: OAuth 2.1 consent screen. Sibling of the
           AppShell branch (its own RequireAuth, no :orgId) — the ticket carries
           its own client/org/server/scope context resolved server-side, and

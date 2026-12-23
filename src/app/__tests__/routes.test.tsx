@@ -2,8 +2,9 @@ import { describe, it, expect } from 'vitest';
 import { isValidElement, type ReactElement } from 'react';
 import { PermissionENUM } from '@kineticflux/shared-dto/enums/index';
 import { matchRoutes } from 'react-router';
+import { screen } from '@testing-library/react';
+import { renderWithProviders } from '@/test/renderWithProviders';
 import { router } from '@/app/routes';
-import { ResetPasswordPage } from '@/pages/ResetPasswordPage/ResetPasswordPage';
 import { RequirePermission } from '@/auth/guards/RequirePermission';
 
 /**
@@ -310,9 +311,10 @@ describe('routes.tsx permission-guard coverage', () => {
 });
 
 describe('routes.tsx guards demand the RIGHT permission', () => {
-  it('serves the link in the emails of svc: /reset?token=<userId>.<code>', () => {
+  it('serves the link in the emails of svc: /reset?token=<userId>.<code>', async () => {
     const match = matchRoutes(router.routes, '/reset?token=u.c')?.at(-1);
-    expect((match?.route as { element?: ReactElement }).element?.type).toBe(ResetPasswordPage);
+    renderWithProviders(<>{(match?.route as { element?: ReactElement }).element}</>, { initialEntries: ['/reset?token=u.c'] });
+    expect(await screen.findByRole('heading', { name: 'Set a new password' }, { timeout: 20_000 })).toBeInTheDocument();
   });
 
   it('declares an expected permission for every guarded data route', () => {

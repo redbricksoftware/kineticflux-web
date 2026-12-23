@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 
 // WEB-SEC-027 regression guard.
@@ -11,7 +13,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 // import, per the brief's option (b).
 //
 // What this guards: ga-helpers.ts used to fall back to a committed literal
-// password ('REMOVED-QA-PASSWORD') whenever KF_TEST_PASSWORD was unset AND the run
+// password whenever KF_TEST_PASSWORD was unset AND the run
 // wasn't CI — so any local/non-CI run silently used a hardcoded password that
 // seed/rbac-accounts.sql copies onto 7 seeded accounts, including a
 // PLATFORM_ADMIN and org OWNERs. The fix removed the fallback entirely and
@@ -56,20 +58,16 @@ describe('ga-helpers SHARED_TEST_PASSWORD (WEB-SEC-027)', () => {
     await expect(import(GA_HELPERS_PATH)).rejects.toThrow(/KF_TEST_PASSWORD/);
   });
 
-  it('never throws the retired committed literal — the thrown error carries no password value', async () => {
-    delete process.env.KF_TEST_PASSWORD;
-    await expect(import(GA_HELPERS_PATH)).rejects.not.toThrow(/REMOVED-QA-PASSWORD/);
-  });
-
   it('exposes the env value as SHARED_TEST_PASSWORD when KF_TEST_PASSWORD is set', async () => {
     process.env.KF_TEST_PASSWORD = 'a-test-only-password-value';
     const mod = await import(GA_HELPERS_PATH);
     expect(mod.SHARED_TEST_PASSWORD).toBe('a-test-only-password-value');
   });
 
-  it('never falls back to the retired literal password when KF_TEST_PASSWORD is set to something else', async () => {
-    process.env.KF_TEST_PASSWORD = 'a-test-only-password-value';
-    const mod = await import(GA_HELPERS_PATH);
-    expect(mod.SHARED_TEST_PASSWORD).not.toBe('REMOVED-QA-PASSWORD');
+  // Of its own literal nobody can test here without writing it down once more.
+  it.each(['seed/rbac-accounts.sql', 'helpers/ga-helpers.ts'])('%s names the variable, not a password (web-023-08)', (file) => {
+    const text = readFileSync(path.resolve(__dirname, '../../e2e/live', file), 'utf8');
+    expect(text).toContain('KF_TEST_PASSWORD');
+    expect(text).not.toMatch(/(password|literal)[\s*:=]+(`[^`\s$]+`|'[^'\s$]+')|bcrypt\((?!KF_TEST_PASSWORD)[^)]+\)/i);
   });
 });

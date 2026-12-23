@@ -54,6 +54,30 @@ function serveManualDirIndexPlugin(): Plugin {
   };
 }
 
+// A chunk that only some routes need gets into the first load by one static import, or by a shared
+// dependency that the bundler puts into it, and nothing else shows it (web-062-01, web-062-02).
+function keepOutOfFirstLoadPlugin(names: string[]): Plugin {
+  return {
+    name: 'kf-first-load',
+    apply: 'build',
+    generateBundle(_options, bundle) {
+      const seen = new Set<string>();
+      const visit = (file: string) => {
+        const chunk = bundle[file];
+        if (chunk?.type !== 'chunk' || seen.has(file)) return;
+        seen.add(file);
+        chunk.imports.forEach(visit);
+      };
+      for (const chunk of Object.values(bundle)) if (chunk.type === 'chunk' && chunk.isEntry) visit(chunk.fileName);
+      const wrong = [...seen].filter((file) => {
+        const chunk = bundle[file];
+        return chunk?.type === 'chunk' && names.includes(chunk.name);
+      });
+      if (wrong.length > 0) this.error(`Every visitor would load ${wrong.join(', ')} before the first page shows`);
+    },
+  };
+}
+
 // Proxies a backend prefix to svc in dev, but lets browser HTML navigations
 // fall through to Vite's SPA fallback so SPA routes like `/admin/templates`
 // keep working when the same prefix is also used by backend routes (e.g.
@@ -87,7 +111,7 @@ export default defineConfig(({ mode }) => {
   const apiOrigin = deriveApiOrigin(env);
 
   return {
-  plugins: [react(), tailwindcss(), dropMockServiceWorkerPlugin(env.VITE_USE_MOCKS === 'true'), serveManualDirIndexPlugin()],
+  plugins: [react(), tailwindcss(), dropMockServiceWorkerPlugin(env.VITE_USE_MOCKS === 'true'), serveManualDirIndexPlugin(), keepOutOfFirstLoadPlugin(['vendor-charts', 'vendor-zxcvbn'])],
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),
@@ -98,41 +122,28 @@ export default defineConfig(({ mode }) => {
       output: {
         // PERF (code-review T0.3): split the heaviest vendor trees into their
         // own chunks so they are only fetched by the routes that use them
-        // (canvas, charts, password-strength signup, jwt decode, yaml import)
-        // instead of bloating the first-paint entry chunk. Vite 8 is
-        // rolldown-based but honors the classic function-form `manualChunks`
-        // via its Rollup-compat layer — verified empirically by confirming
-        // each chunk below actually emits into dist/assets/.
-        manualChunks(id: string) {
-          if (!id.includes('node_modules')) return undefined;
-          // Canvas: xyflow + its dagre auto-layout dep. Only /flows/:id and
-          // the platform flow viewer pull this.
-          if (id.includes('@xyflow/react') || id.includes('/dagre/') || id.includes('/dagre-d3')) {
-            return 'vendor-xyflow';
-          }
-          // Charts: Dashboards/usage only.
-          if (id.includes('/@tanstack/charts/')) {
-            return 'vendor-charts';
-          }
-          // d3 is shared by the charts and the xyflow canvas; its own chunk
-          // keeps the canvas from pulling in the chart library.
-          if (id.includes('/d3-')) {
-            return 'vendor-d3';
-          }
-          // Password-strength: zxcvbn core + its language dictionaries are
-          // large and only needed on signup/reset password fields.
-          if (id.includes('@zxcvbn-ts')) {
-            return 'vendor-zxcvbn';
-          }
-          // JWT decode (jose) — auth bootstrap only.
-          if (id.includes('/jose/')) {
-            return 'vendor-jose';
-          }
-          // YAML import/export — template + flow YAML round-trips only.
-          if (id.includes('/js-yaml/')) {
-            return 'vendor-yaml';
-          }
-          return undefined;
+        // instead of bloating the first-paint entry chunk.
+        //
+        // The order counts. A group also takes the dependencies of its modules that no
+        // group before it has, so what they share comes first: with React in the group of
+        // the charts, every page loaded the charts (web-062-01). `manualChunks` is one
+        // single group for the bundler and cannot say this.
+        codeSplitting: {
+          groups: [
+            { name: 'vendor-react', test: /[\\/]node_modules[\\/](react|react-dom|scheduler|use-sync-external-store)[\\/]/ },
+            // Shared by the charts and the xyflow canvas.
+            { name: 'vendor-d3', test: /[\\/]node_modules[\\/]d3-/ },
+            // Canvas: xyflow + its dagre auto-layout dep.
+            { name: 'vendor-xyflow', test: /[\\/]node_modules[\\/](@xyflow[\\/]react|(@dagrejs[\\/])?dagre(-d3)?)[\\/]/ },
+            // Dashboards/usage only.
+            { name: 'vendor-charts', test: /[\\/]node_modules[\\/]@tanstack[\\/]charts[\\/]/ },
+            // Password strength with its dictionaries: only pages with a new password.
+            { name: 'vendor-zxcvbn', test: /[\\/]node_modules[\\/]@zxcvbn-ts[\\/]/ },
+            // JWT decode: auth bootstrap.
+            { name: 'vendor-jose', test: /[\\/]node_modules[\\/]jose[\\/]/ },
+            // YAML import/export: template + flow YAML round-trips.
+            { name: 'vendor-yaml', test: /[\\/]node_modules[\\/]js-yaml[\\/]/ },
+          ],
         },
       },
     },
@@ -140,10 +151,8 @@ export default defineConfig(({ mode }) => {
     // `vendor-zxcvbn` (~1.7 MB — the zxcvbn password-strength language
     // dictionaries, now isolated to their own chunk instead of bloating the
     // entry). Set the warning just above it so the known-large isolated vendor
-    // doesn't false-alarm, while any NEW bloat past this point still surfaces
-    // as a regression. (Follow-up: dynamic-import zxcvbn inside
-    // PasswordStrengthField to defer it off the eager login path — out of
-    // scope for this routes/vite-config task.)
+    // doesn't false-alarm. It is not part of the first load
+    // (keepOutOfFirstLoadPlugin); only the pages with a new password have it.
     chunkSizeWarningLimit: 1800,
   },
   server: {
