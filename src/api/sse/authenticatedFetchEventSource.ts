@@ -4,6 +4,7 @@ import {
   type EventSourceMessage,
 } from '@microsoft/fetch-event-source';
 import { useAuthStore } from '@/auth/authStore';
+import { httpStatusOf } from '@/lib/httpError';
 
 // Shared refresh-aware SSE wrapper.
 //
@@ -24,7 +25,12 @@ import { useAuthStore } from '@/auth/authStore';
 // interval. `FatalError` -> propagates out of fetchEventSource and stops the
 // stream (no reconnect storm).
 
-export class RetriableError extends Error {}
+export class RetriableError extends Error {
+  /** `retryAfterMs`: how long the server asked us to wait at least. */
+  constructor(message: string, readonly retryAfterMs = 0) {
+    super(message);
+  }
+}
 export class FatalError extends Error {}
 
 /**
@@ -109,15 +115,22 @@ export async function handleAuthedOpen(
     let token: string;
     try {
       token = await refresh();
-    } catch {
-      // A failed refresh means the session is genuinely dead. Surface as fatal
-      // so we do not reconnect-loop against a 401 we can never satisfy.
-      throw new FatalError('SSE refresh failed');
+    } catch (err) {
+      // As in client.ts and useTokenRefresh: only a 401 or 403 says that the session is
+      // dead. Anything else is an outage, and says nothing about the token (web-006-02).
+      const status = httpStatusOf(err);
+      if (status === 401 || status === 403) throw new FatalError('SSE refresh failed');
+      authRetryState.consecutiveAuthRetries -= 1;
+      throw new RetriableError('SSE refresh not possible now');
     }
     headers.Authorization = `Bearer ${token}`;
     throw new RetriableError(
       `auth refreshed, retry (${authRetryState.consecutiveAuthRetries}/${MAX_CONSECUTIVE_AUTH_RETRIES})`,
     );
+  }
+  if (res.status === 429 || res.status === 408) {
+    // Too many streams for now, says the gateway (web-006-03).
+    throw new RetriableError(`SSE not now: ${res.status}`, (Number(res.headers?.get('retry-after')) || 0) * 1000);
   }
   if (res.status >= 400 && res.status < 500) {
     throw new FatalError(`SSE rejected: ${res.status}`);
@@ -219,7 +232,8 @@ export function authenticatedFetchEventSource(
       // A caller-supplied interval always wins (mirrors the library's own
       // onerror contract); otherwise apply our real capped exponential
       // backoff instead of the library's flat 1000ms DefaultRetryInterval.
-      return typeof callerInterval === 'number' ? callerInterval : computeBackoffMs(consecutiveRetries);
+      const interval = typeof callerInterval === 'number' ? callerInterval : computeBackoffMs(consecutiveRetries);
+      return Math.max(interval, err instanceof RetriableError ? err.retryAfterMs : 0);
     },
     onclose() {
       opts.onclose?.();

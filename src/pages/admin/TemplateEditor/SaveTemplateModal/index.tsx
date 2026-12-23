@@ -14,7 +14,7 @@ import {
 } from '@/components/ui';
 import { ExpandedStripPanel } from '@/modals/shared/ExpandedStripPanel';
 import { tellLeftOut } from '@/modals/shared/tellLeftOut';
-import { scanFields } from '@/modals/shared/scanFields';
+import { isAlwaysBlanked, scanFields } from '@/modals/shared/scanFields';
 import { ManifestsGate } from '@/modals/shared/ManifestsGate';
 import { useComponentManifests, useManifests } from '@/hooks/useComponentManifests';
 import { useUpdateTemplateMutation } from '../api/useUpdateTemplateMutation';
@@ -122,10 +122,10 @@ export function SaveTemplateModal(props: SaveTemplateModalProps) {
     setZodErr(null);
     setGenericError(null);
 
-    // Build the blankedFields list — always include SECRET_LOCKED rows.
+    // Build the blankedFields list — always include what svc strips.
     const blankedKeysSeen = new Set<string>(blankedSet);
     for (const r of rows) {
-      if (r.kind === 'SECRET_LOCKED') {
+      if (isAlwaysBlanked(r)) {
         blankedKeysSeen.add(`${r.nodeId}::${r.fieldName}`);
       }
     }

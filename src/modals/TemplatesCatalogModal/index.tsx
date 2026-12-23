@@ -5,13 +5,11 @@ import { useTranslation } from 'react-i18next';
 import { useActiveOrgId } from '@/auth/useActiveOrgId';
 import { useGetTemplate } from '@/api/templates/useGetTemplate';
 import { useCommunityTemplateDetail } from '@/api/communityTemplates/useCommunityTemplateDetail';
-import { client } from '@/api/client';
 import type { CreateFlowDTO, FlowGraph } from '@kineticflux/shared-dto/runs/flow.entity';
-import type { CommunityTemplateDetailDTO } from '@kineticflux/shared-dto/templates/communityTemplate.dto';
 import { useAlertStore } from '@/stores/alertStore';
 import { useAssistantStore } from '@/stores/assistantStore';
 import { useCreateFlow } from '@/api/flows/useCreateFlow';
-import { Dialog, DialogTitle, DialogDescription, IconButton } from '@/components/ui';
+import { Dialog, DialogTitle, DialogDescription, IconButton, Banner, LoadingState, SecondaryButton } from '@/components/ui';
 import { Sidebar } from './Sidebar';
 import { GetStartedContent } from './GetStartedContent';
 import { AllTemplatesContent } from './AllTemplatesContent';
@@ -60,20 +58,19 @@ function TemplatesCatalogModalInner({ onClose }: { onClose: () => void }) {
   const [submitting, setSubmitting] = useState(false);
 
   const selectedTemplateId = selectedKey ? extractTemplateId(selectedKey) : undefined;
-  const { data: selectedTemplateDetail } = useGetTemplate(selectedTemplateId);
+  const templateDetail = useGetTemplate(selectedTemplateId);
 
   // Community-templates Task 12: community selections carry a `ctpl:` prefix
   // and resolve through the CONSENT-GATED community detail route (never the
   // legacy `/templates/:id`, which svc excludes COMMUNITY-scope rows from).
-  // Proactively warming this hook (mirroring useGetTemplate above) lets Step 2
-  // prefill name/description/icon/gradient the same way legacy templates do;
-  // applySelection below still carries its own client.get fallback for the
-  // edge case where Create is clicked before this query has resolved.
   const selectedCommunityTemplateId = selectedKey ? extractCommunityTemplateId(selectedKey) : undefined;
-  const { data: selectedCommunityDetail } = useCommunityTemplateDetail(
+  const communityDetail = useCommunityTemplateDetail(
     orgId,
     selectedCommunityTemplateId ?? null,
   );
+
+  // Null for the blank flow. Step 2 waits for it: its form takes over what it starts with (web-030-02).
+  const detail = selectedCommunityTemplateId ? communityDetail : selectedTemplateId ? templateDetail : null;
 
   function renderContent() {
     const sharedProps = { selectedKey, onSelect: setSelectedKey };
@@ -98,31 +95,17 @@ function TemplatesCatalogModalInner({ onClose }: { onClose: () => void }) {
 
   function buildInitialDetails(): FlowDetailsForm {
     const defaults: FlowDetailsForm = { name: '', description: '', icon: 'Workflow', gradient: '0' };
-    if (selectedKey === 'blank') return defaults;
-
-    if (selectedCommunityTemplateId) {
-      const detail = selectedCommunityDetail;
-      if (!detail) return defaults;
-      return {
-        name: detail.name,
-        description: detail.description ?? '',
-        icon: detail.icon ?? 'Workflow',
-        gradient: detail.gradient ?? '0',
-      };
-    }
-
-    const detail = selectedTemplateDetail;
-    if (!detail) return defaults;
+    if (!detail?.data) return defaults;
     return {
-      name: detail.name,
-      description: detail.description ?? '',
-      icon: detail.icon ?? 'Workflow',
-      gradient: detail.gradient ?? '0',
+      name: detail.data.name,
+      description: detail.data.description ?? '',
+      icon: detail.data.icon ?? 'Workflow',
+      gradient: detail.data.gradient ?? '0',
     };
   }
 
-  /** The flow to create from what is selected. Null, and an alert, if that cannot be loaded. */
-  async function flowToCreate(form: FlowDetailsForm): Promise<CreateFlowDTO | null> {
+  /** The flow to create from what is selected. Null, and an alert, if that is not possible. */
+  function flowToCreate(form: FlowDetailsForm): CreateFlowDTO | null {
     if (!selectedKey) return null;
     const flow = (graph: Pick<FlowGraph, 'nodes' | 'edges'>, basedOnTemplateId?: string): CreateFlowDTO => ({
       name: form.name,
@@ -143,17 +126,9 @@ function TemplatesCatalogModalInner({ onClose }: { onClose: () => void }) {
       return null;
     }
 
-    // Create may be clicked before the queries above have the detail. For a community
-    // template that is the CONSENT-GATED community detail route, never `/templates/:id`.
-    const detail = selectedCommunityTemplateId
-      ? (selectedCommunityDetail ??
-        (await client.get<CommunityTemplateDetailDTO>(`/organizations/${orgId}/templates/community/${encodeURIComponent(templateId)}`)).data)
-      : (selectedTemplateDetail ?? (await client.get<typeof selectedTemplateDetail>(`/templates/${encodeURIComponent(templateId)}`)).data);
-    if (!detail) {
-      pushAlert({ variant: 'error', title: t('templates.modal.errorLoadDetail') });
-      return null;
-    }
-    return flow(detail, templateId);
+    // Step 2 is only shown once it is there.
+    if (!detail?.data) return null;
+    return flow(detail.data, templateId);
   }
 
   // Sticky (ttl: null) disclaimer shown after a COMMUNITY template install —
@@ -179,7 +154,7 @@ function TemplatesCatalogModalInner({ onClose }: { onClose: () => void }) {
     const key = selectedKey;
     setSubmitting(true);
     try {
-      const dto = await flowToCreate(form);
+      const dto = flowToCreate(form);
       if (!dto) return;
       const flow = await createFlow.mutateAsync(dto);
       maybePushCommunityInstallNotice(key);
@@ -224,6 +199,20 @@ function TemplatesCatalogModalInner({ onClose }: { onClose: () => void }) {
             onContinue={() => setStep(2)}
           />
         </>
+      ) : detail && !detail.data ? (
+        <div className="space-y-4 p-5">
+          {detail.isError ? (
+            <Banner intent="danger" role="alert">{t('templates.modal.errorLoadDetail')}</Banner>
+          ) : (
+            <LoadingState label={t('templates.modal.loadingTemplates')} />
+          )}
+          <div className="flex gap-2">
+            <SecondaryButton type="button" onClick={() => setStep(1)}>{t('templates.modal.flowDetails.back')}</SecondaryButton>
+            {detail.isError && (
+              <SecondaryButton type="button" onClick={() => void detail.refetch()}>{t('templates.modal.retry')}</SecondaryButton>
+            )}
+          </div>
+        </div>
       ) : (
         <FlowDetailsStep
           initial={buildInitialDetails()}

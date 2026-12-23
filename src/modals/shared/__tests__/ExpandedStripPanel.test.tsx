@@ -42,4 +42,16 @@ describe('ExpandedStripPanel', () => {
     const newSet: Set<string> = onChange.mock.calls[0]![0];
     expect(newSet.size).toBe(0);
   });
+
+  it('does not call kept what svc strips in any case (web-030-06)', () => {
+    const always: FieldRow[] = [
+      { ...rows[1]!, fieldName: 'ext', fieldDisplayName: 'External id', kind: 'SECRET_SUSPECTED' },
+      { ...rows[1]!, fieldName: 's1', fieldDisplayName: 'Samples of runs', kind: 'CAPTURED_SAMPLE', sampleCounts: { removed: 2, retained: 0 } },
+    ];
+    const mixed: FieldRow = { ...rows[1]!, fieldName: 's2', fieldDisplayName: 'Samples of both', kind: 'CAPTURED_SAMPLE', sampleCounts: { removed: 1, retained: 1 } };
+    render(<ExpandedStripPanel rows={[...rows, ...always, mixed]} blankedSet={new Set(['n1::prompt'])} onChange={vi.fn()} />);
+    expect(screen.getAllByRole('checkbox').map((c) => c.getAttribute('aria-label'))).toEqual(['Prompt', 'Samples of both', 'Note']);
+    expect(screen.getByText('looks like a secret')).toBeInTheDocument();
+    expect(screen.getByText(/3 locked.*2 kept.*1 blanked/)).toBeInTheDocument();
+  });
 });

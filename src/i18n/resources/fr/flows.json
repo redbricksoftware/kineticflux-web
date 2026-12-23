@@ -70,6 +70,8 @@
   "templates.community.status.SUSPENDED": "Suspendu",
   "templates.community.reviewNote": "Note du réviseur : {{note}}",
   "templates.community.archive": "Retirer",
+  "templates.community.archiveTitle": "Retirer {{name}} ?",
+  "templates.community.archiveBody": "Il quitte aussitôt le catalogue de la communauté. Cette action est irréversible, et son nom reste pris dans votre organisation.",
   "templates.community.postInstallTitle": "Modèle communautaire installé",
   "templates.community.postInstallBody": "Vérifiez la configuration de chaque nœud avant de l'exécuter — les modèles communautaires ne sont pas vérifiés par Kinetic Flux.",
   "templates.community.updatePending": "Mise à jour en attente de révision",

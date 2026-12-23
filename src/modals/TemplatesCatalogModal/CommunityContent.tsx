@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ConsentFeatureKeyENUM } from '@kineticflux/shared-dto/enums/consent.enum';
 import { TemplateReviewStatusENUM } from '@kineticflux/shared-dto/enums/templateReviewStatus.enum';
+import { PermissionENUM } from '@kineticflux/shared-dto/enums/index';
+import { useAuthStore } from '@/auth/authStore';
 import { useConsentGate } from '@/hooks/useConsentGate';
 import { ConsentModal } from '@/modals/ConsentModal/ConsentModal';
 import { useCommunityTemplates } from '@/api/communityTemplates/useCommunityTemplates';
@@ -11,6 +13,7 @@ import type { MyCommunityTemplateRowDTO } from '@kineticflux/shared-dto/template
 import { cn } from '@/lib/utils';
 import {
   Badge,
+  DangerConfirmDialog,
   SecondaryButton,
   LoadingState,
   Table,
@@ -63,7 +66,7 @@ function MineTable({
   rows: MyCommunityTemplateRowDTO[];
   isPending: boolean;
   isError: boolean;
-  onArchive: (templateId: string) => void;
+  onArchive: (row: MyCommunityTemplateRowDTO) => void;
   archivePending: boolean;
 }) {
   const { t } = useTranslation('flows');
@@ -111,7 +114,7 @@ function MineTable({
               <TableCell>
                 <SecondaryButton
                   type="button"
-                  onClick={() => onArchive(row.templateId)}
+                  onClick={() => onArchive(row)}
                   disabled={archivePending}
                 >
                   {t('templates.community.archive')}
@@ -135,6 +138,9 @@ export function CommunityContent({ selectedKey, onSelect, onExitCommunity }: Com
   const { t } = useTranslation('flows');
   const gate = useConsentGate(ConsentFeatureKeyENUM.COMMUNITY_TEMPLATES);
   const [view, setView] = useState<ViewMode>('browse');
+  const [toArchive, setToArchive] = useState<MyCommunityTemplateRowDTO | null>(null);
+  // svc gives the list of the own organization to its publishers only.
+  const mayPublish = useAuthStore((s) => s.hasPermission(gate.orgId, PermissionENUM.TEMPLATE_CREATE_ORG));
 
   const activeOrgId = gate.blocked || gate.loading ? null : gate.orgId;
   const list = useCommunityTemplates(activeOrgId);
@@ -164,16 +170,16 @@ export function CommunityContent({ selectedKey, onSelect, onExitCommunity }: Com
 
   const items = (list.data?.pages ?? []).flatMap((page) => page.items);
 
-  function handleArchive(templateId: string) {
-    if (!gate.orgId) return;
-    archiveMutation.mutate({ orgId: gate.orgId, templateId });
+  function handleArchive() {
+    if (!gate.orgId || !toArchive) return;
+    archiveMutation.mutate({ orgId: gate.orgId, templateId: toArchive.templateId }, { onSuccess: () => setToArchive(null) });
   }
 
   return (
     <div className="flex flex-col gap-4">
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-base font-semibold text-foreground">{t('templates.modal.nav.community')}</h2>
-        <div
+        {mayPublish && <div
           className="flex gap-1"
           role="group"
           aria-label={t('templates.community.viewToggleAriaLabel')}
@@ -195,7 +201,7 @@ export function CommunityContent({ selectedKey, onSelect, onExitCommunity }: Com
               {t(v === 'browse' ? 'templates.community.browse' : 'templates.community.mine')}
             </button>
           ))}
-        </div>
+        </div>}
       </div>
 
       {view === 'browse' ? (
@@ -237,10 +243,20 @@ export function CommunityContent({ selectedKey, onSelect, onExitCommunity }: Com
           rows={mine.data ?? []}
           isPending={mine.isPending}
           isError={mine.isError}
-          onArchive={handleArchive}
+          onArchive={setToArchive}
           archivePending={archiveMutation.isPending}
         />
       )}
+      <DangerConfirmDialog
+        open={toArchive !== null}
+        onClose={() => setToArchive(null)}
+        onConfirm={handleArchive}
+        title={t('templates.community.archiveTitle', { name: toArchive?.name })}
+        description={t('templates.community.archiveBody')}
+        confirmLabel={t('templates.community.archive')}
+        cancelLabel={t('common:actions.cancel')}
+        busy={archiveMutation.isPending}
+      />
     </div>
   );
 }

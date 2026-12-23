@@ -76,6 +76,8 @@
   "templates.community.status.SUSPENDED": "Suspended",
   "templates.community.reviewNote": "Reviewer note: {{note}}",
   "templates.community.archive": "Unpublish",
+  "templates.community.archiveTitle": "Unpublish {{name}}?",
+  "templates.community.archiveBody": "It leaves the community catalog at once. This cannot be undone, and its name stays taken in your organization.",
   "templates.community.postInstallTitle": "Community template installed",
   "templates.community.postInstallBody": "Review each node's configuration before running — community templates are not vetted by Kinetic Flux.",
   "templates.community.updatePending": "Update pending review",

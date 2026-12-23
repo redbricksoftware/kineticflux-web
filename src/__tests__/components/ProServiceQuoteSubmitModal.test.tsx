@@ -2,7 +2,7 @@ import type { ReactElement } from 'react';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ProServiceQuoteSubmitModal } from '../../components/proServiceQuote/ProServiceQuoteSubmitModal';
 import { proServiceQuotesApi } from '../../api/proServiceQuotes';
 
@@ -13,12 +13,20 @@ vi.mock('../../api/proServiceQuotes', () => ({
   },
 }));
 
+const flow = vi.hoisted(() => ({ data: { publishedVersionId: null as string | null, draftVersionId: 'v1' } }));
+vi.mock('@/api/flows/useFlow', () => ({ useFlow: () => ({ ...flow, isError: false }) }));
+
 function renderWithQuery(ui: ReactElement) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(<QueryClientProvider client={client}>{ui}</QueryClientProvider>);
 }
 
 describe('ProServiceQuoteSubmitModal', () => {
+  beforeEach(() => {
+    vi.resetAllMocks();
+    flow.data = { publishedVersionId: null, draftVersionId: 'v1' };
+  });
+
   it('calls preview on open and pre-fills the form', async () => {
     (proServiceQuotesApi.preview as ReturnType<typeof vi.fn>).mockResolvedValue({
       minutesLow: 30,
@@ -100,5 +108,50 @@ describe('ProServiceQuoteSubmitModal', () => {
     const closeBtn = screen.getByRole('button', { name: /^close$/i });
     await userEvent.click(closeBtn);
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  const preview = (headlineSummary: string) => ({ minutesLow: 1, minutesHigh: 2, costLow: null, costHigh: null, headlineSummary, narrative: 'n', conversationSummary: null, componentBreakdown: [] });
+  const api = vi.mocked(proServiceQuotesApi);
+  const alreadyPending = { response: { status: 409, data: { code: 'ps_request_active' } } };
+  function mount(onSubmitted: () => void = () => {}): { show: (open: boolean) => void } {
+    const qc = new QueryClient(); // with the retries of react-query
+    const ui = (open: boolean) => (
+      <QueryClientProvider client={qc}>
+        <ProServiceQuoteSubmitModal open={open} orgId="o" flowId="f" onClose={() => {}} onSubmitted={onSubmitted} />
+      </QueryClientProvider>
+    );
+    const { rerender } = render(ui(true));
+    return { show: (open: boolean) => rerender(ui(open)) };
+  }
+
+  it('says that there is a request already when the estimate is refused for it (web-010-03), and asks once (web-007-03)', async () => {
+    api.preview.mockRejectedValue(alreadyPending);
+    mount();
+    expect(await screen.findByText(/already have a pending request/i)).toBeInTheDocument();
+    expect(api.preview).toHaveBeenCalledTimes(1);
+  });
+
+  it('makes a new estimate for a new version, and only then (web-010-04)', async () => {
+    api.preview.mockResolvedValueOnce(preview('one') as never).mockResolvedValueOnce(preview('two') as never);
+    const { show } = mount();
+    expect(await screen.findByDisplayValue('one')).toBeInTheDocument();
+    show(false);
+    show(true);
+    expect(await screen.findByDisplayValue('one')).toBeInTheDocument();
+    show(false);
+    flow.data = { publishedVersionId: null, draftVersionId: 'v2' };
+    show(true);
+    expect(await screen.findByDisplayValue('two')).toBeInTheDocument();
+    expect(api.preview).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not show the form of a submitted request again (web-010-04)', async () => {
+    api.preview.mockResolvedValueOnce(preview('one') as never).mockRejectedValueOnce(alreadyPending);
+    api.submit.mockResolvedValue({ id: 'q' } as never);
+    const { show } = mount(() => show(false)); // as its parents do
+    await userEvent.click(await screen.findByRole('button', { name: /submit request/i }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    show(true);
+    expect(await screen.findByText(/already have a pending request/i)).toBeInTheDocument();
   });
 });

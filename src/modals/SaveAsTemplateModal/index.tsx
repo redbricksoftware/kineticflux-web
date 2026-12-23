@@ -32,7 +32,7 @@ import { useActiveOrgId } from '@/auth/useActiveOrgId';
 import { ManifestsGate } from '@/modals/shared/ManifestsGate';
 import { useManifests } from '@/hooks/useComponentManifests';
 import { ExpandedStripPanel } from '../shared/ExpandedStripPanel';
-import { scanFields } from '../shared/scanFields';
+import { isAlwaysBlanked, scanFields } from '../shared/scanFields';
 import type { TemplateRowDTO } from '@/api/templates/types';
 import type { PublishCommunityTemplateDTO } from '@kineticflux/shared-dto/templates/communityTemplate.dto';
 import IconPickerField from '@/components/common/IconPickerField';
@@ -169,11 +169,7 @@ export function SaveAsTemplateForm({ flow, onCancel, onSaved }: SaveAsTemplateFo
     [nodes, manifestById],
   );
 
-  // Blank suspected-secret values by default (WEB-SEC-005): a secret-shaped value
-  // in a plain-text field starts pre-blanked; the user can untick to keep it.
-  const [blankedSet, setBlankedSet] = useState<Set<string>>(
-    () => new Set(rows.filter((r) => r.kind === 'SECRET_SUSPECTED').map((r) => `${r.nodeId}::${r.fieldName}`)),
-  );
+  const [blankedSet, setBlankedSet] = useState<Set<string>>(new Set());
   const [nameError, setNameError] = useState<string | null>(null);
 
   // Overwrite dialog state
@@ -214,7 +210,7 @@ export function SaveAsTemplateForm({ flow, onCancel, onSaved }: SaveAsTemplateFo
 
   function buildBaseFields() {
     const blankedFields = rows
-      .filter((r) => r.kind === 'SECRET_LOCKED' || blankedSet.has(`${r.nodeId}::${r.fieldName}`))
+      .filter((r) => isAlwaysBlanked(r) || blankedSet.has(`${r.nodeId}::${r.fieldName}`))
       .map((r) => ({ nodeId: r.nodeId, fieldName: r.fieldName }));
 
     return {

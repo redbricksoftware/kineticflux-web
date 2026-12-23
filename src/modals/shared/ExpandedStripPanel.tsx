@@ -2,7 +2,7 @@ import { VERTEX_SAMPLE_OUTPUTS_KEY } from '@kineticflux/shared-dto/templates/tem
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CancelButton, Checkbox } from '@/components/ui';
-import type { FieldRow } from './scanFields';
+import { isAlwaysBlanked, type FieldRow } from './scanFields';
 
 export interface ExpandedStripPanelProps {
   rows: FieldRow[];
@@ -28,12 +28,11 @@ export function ExpandedStripPanel({ rows, blankedSet, onChange }: ExpandedStrip
     return Array.from(m.entries());
   }, [rows]);
 
-  // Tickable rows are everything the user can choose to keep or blank — OPTIONAL
-  // plus SECRET_SUSPECTED (which is pre-blanked but un-tickable-to-keep). Only
-  // SECRET_LOCKED is forced-blank and has no checkbox.
-  const tickableRows = rows.filter((r) => r.kind !== 'SECRET_LOCKED');
+  // What svc strips in any case has no checkbox: a tick could not keep it.
+  const tickableRows = rows.filter((r) => !isAlwaysBlanked(r));
   const lockedCount = rows.length - tickableRows.length;
-  const keptCount = tickableRows.length - blankedSet.size;
+  const blankedCount = tickableRows.filter((r) => blankedSet.has(key(r))).length;
+  const keptCount = tickableRows.length - blankedCount;
 
   const toggle = (r: FieldRow) => {
     const next = new Set(blankedSet);
@@ -55,7 +54,7 @@ export function ExpandedStripPanel({ rows, blankedSet, onChange }: ExpandedStrip
           {t('saveAsTemplate.stripPanel.counts', {
             locked: lockedCount,
             kept: keptCount,
-            blanked: blankedSet.size,
+            blanked: blankedCount,
           })}
         </span>
       </summary>
@@ -72,11 +71,16 @@ export function ExpandedStripPanel({ rows, blankedSet, onChange }: ExpandedStrip
             <ul className="ml-3 mt-1 space-y-1">
               {group.map((r) => (
                 <li key={key(r)} className="flex items-center gap-2 text-sm">
-                  {r.kind === 'SECRET_LOCKED' ? (
+                  {isAlwaysBlanked(r) ? (
                     <>
                       <span aria-hidden>🔒</span>
                       <span className="text-fg">{fieldLabel(r)}</span>
                       <span className="text-xs text-muted-fg">{t('saveAsTemplate.stripPanel.alwaysBlanked')}</span>
+                      {r.kind === 'SECRET_SUSPECTED' && (
+                        <span className="text-xs text-amber-600 dark:text-amber-400">
+                          {t('saveAsTemplate.stripPanel.suspectedSecret')}
+                        </span>
+                      )}
                       <span className="ml-auto text-xs text-muted-fg">{r.currentValue}</span>
                     </>
                   ) : (
@@ -87,11 +91,6 @@ export function ExpandedStripPanel({ rows, blankedSet, onChange }: ExpandedStrip
                         onChange={() => toggle(r)}
                       />
                       <span className="text-fg">{fieldLabel(r)}</span>
-                      {r.kind === 'SECRET_SUSPECTED' && (
-                        <span className="text-xs text-amber-600 dark:text-amber-400">
-                          {t('saveAsTemplate.stripPanel.suspectedSecret')}
-                        </span>
-                      )}
                       {r.kind === 'CAPTURED_SAMPLE' && r.sampleCounts && (
                         <span className="text-xs text-amber-600 dark:text-amber-400">
                           {t('saveAsTemplate.stripPanel.capturedSamplesRemoved', {

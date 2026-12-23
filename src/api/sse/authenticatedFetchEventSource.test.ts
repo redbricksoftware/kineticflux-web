@@ -34,11 +34,39 @@ describe('handleAuthedOpen', () => {
 
   it('converts a refresh failure on 401 into a FatalError (no reconnect storm)', async () => {
     const headers: Record<string, string> = { Authorization: 'Bearer OLD' };
-    const refresh = vi.fn().mockRejectedValue(new Error('refresh boom'));
+    const refresh = vi.fn().mockRejectedValue({ isAxiosError: true, response: { status: 401 } });
     await expect(
       handleAuthedOpen({ status: 401, ok: false } as Response, headers, refresh),
     ).rejects.toBeInstanceOf(FatalError);
     expect(headers.Authorization).toBe('Bearer OLD'); // untouched
+  });
+
+  it.each([undefined, 503])('goes on trying when the refresh is not possible now (%s), without counting it as a refused token (web-006-02)', async (status) => {
+    const refresh = vi.fn().mockRejectedValue({ isAxiosError: true, response: status && { status } });
+    const state: AuthRetryState = { consecutiveAuthRetries: 1 };
+    await expect(handleAuthedOpen({ status: 401, ok: false } as Response, {}, refresh, state)).rejects.toBeInstanceOf(RetriableError);
+    expect(state.consecutiveAuthRetries).toBe(1);
+  });
+
+  it('comes back after the time that the gateway asks for, when there are too many streams (web-006-03)', async () => {
+    vi.useFakeTimers();
+    try {
+      const fetchImpl = vi
+        .fn()
+        .mockResolvedValueOnce(new Response(null, { status: 429, headers: { 'Retry-After': '5' } }))
+        .mockResolvedValue(new Response(new ReadableStream(), { headers: { 'content-type': 'text/event-stream' } }));
+      const controller = new AbortController();
+      const onConnected = vi.fn();
+      const stream = authenticatedFetchEventSource('http://x/events', { signal: controller.signal, onmessage: () => {}, onConnected, getAccessToken: () => 'T', fetchImpl });
+      stream.catch(() => undefined);
+      await vi.advanceTimersByTimeAsync(4_900);
+      expect(fetchImpl).toHaveBeenCalledTimes(1);
+      await vi.advanceTimersByTimeAsync(200);
+      expect(onConnected).toHaveBeenCalled();
+      controller.abort();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('on non-401 4xx throws FatalError (no reconnect storm)', async () => {

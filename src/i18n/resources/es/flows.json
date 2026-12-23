@@ -70,6 +70,8 @@
   "templates.community.status.SUSPENDED": "Suspendida",
   "templates.community.reviewNote": "Nota del revisor: {{note}}",
   "templates.community.archive": "Retirar",
+  "templates.community.archiveTitle": "¿Retirar {{name}}?",
+  "templates.community.archiveBody": "Sale del catálogo de la comunidad de inmediato. No se puede deshacer, y su nombre sigue ocupado en tu organización.",
   "templates.community.postInstallTitle": "Plantilla de la comunidad instalada",
   "templates.community.postInstallBody": "Revisa la configuración de cada nodo antes de ejecutarla — las plantillas de la comunidad no están verificadas por Kinetic Flux.",
   "templates.community.updatePending": "Actualización pendiente de revisión",

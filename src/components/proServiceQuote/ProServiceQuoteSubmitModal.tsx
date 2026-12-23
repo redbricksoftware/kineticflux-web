@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { proServiceQuotesApi } from '../../api/proServiceQuotes';
-import type { PreviewProServiceQuoteDTO } from '@kineticflux/shared-dto/pro-service-quote/dto/preview-pro-service-quote.dto';
+import { useFlow } from '@/api/flows/useFlow';
 import {
   FormDialog,
   SaveButton,
@@ -23,6 +23,14 @@ interface Props {
   onSubmitted: (quoteId: string) => void;
 }
 
+const previewsKey = (orgId: string, flowId: string) => ['proServiceQuotePreview', orgId, flowId];
+
+/** svc allows one open request per flow. */
+function isAlreadyPending(err: unknown): boolean {
+  const response = (err as { response?: { status?: number; data?: { code?: string } } } | null)?.response;
+  return response?.status === 409 && response.data?.code === 'ps_request_active';
+}
+
 export function ProServiceQuoteSubmitModal({
   open,
   orgId,
@@ -31,36 +39,34 @@ export function ProServiceQuoteSubmitModal({
   onSubmitted,
 }: Props) {
   const { t } = useTranslation('runs');
-  const [headline, setHeadline] = useState('');
-  const [narrative, setNarrative] = useState('');
+  const qc = useQueryClient();
+  const [ownHeadline, setHeadline] = useState<string | null>(null);
+  const [ownNarrative, setNarrative] = useState<string | null>(null);
   const [orgNotes, setOrgNotes] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
+  // The estimate is made from the published version, or from the draft of a flow that was never published.
+  // Every save makes a new version, so this key never leads to the estimate of another graph (web-010-04).
+  const { data: flow, isError: flowFailed } = useFlow(open ? orgId : '', flowId);
+  const versionId = flow?.publishedVersionId ?? flow?.draftVersionId;
   const {
     data: preview = null,
-    isError: previewFailed,
+    error: previewError,
   } = useQuery({
-    queryKey: ['proServiceQuotePreview', orgId, flowId],
+    queryKey: [...previewsKey(orgId, flowId), versionId],
     queryFn: () => proServiceQuotesApi.preview(orgId, flowId),
-    enabled: open,
-    // The preview is computed at request time from the current flow graph; it
-    // doesn't change between re-opens within the same session. 5 min staleTime
-    // prevents a re-fetch on every modal open (W7).
+    enabled: open && Boolean(versionId),
     staleTime: 5 * 60 * 1_000,
+    retry: false, // each one is a paid call of the model
   });
+  const previewFailed = previewError !== null || flowFailed;
 
-  // Populate the editable fields from the fetched preview, and clear any stale
-  // submit error when the modal opens — both via adjust-during-render rather
-  // than an effect. Sentinels start undefined/false so a cache hit still syncs.
-  const [syncedPreview, setSyncedPreview] = useState<
-    PreviewProServiceQuoteDTO | undefined
-  >(undefined);
-  if (preview && preview !== syncedPreview) {
-    setSyncedPreview(preview);
-    setHeadline(preview.headlineSummary);
-    setNarrative(preview.narrative);
-  }
+  // What the user typed, or null: then the drafted text is shown.
+  const headline = ownHeadline ?? preview?.headlineSummary ?? '';
+  const narrative = ownNarrative ?? preview?.narrative ?? '';
+
+  // Clear a submit error of before when the modal opens (adjust-during-render).
   const [wasOpen, setWasOpen] = useState(open);
   if (open !== wasOpen) {
     setWasOpen(open);
@@ -80,17 +86,14 @@ export function ProServiceQuoteSubmitModal({
         conversationSummary: preview.conversationSummary ?? undefined,
         orgNotes: orgNotes || undefined,
       });
+      // What is asked next is about another request, if svc allows one.
+      qc.removeQueries({ queryKey: previewsKey(orgId, flowId) });
+      setHeadline(null);
+      setNarrative(null);
+      setOrgNotes('');
       onSubmitted(created.id);
     } catch (err: unknown) {
-      const axiosErr = err as { response?: { status?: number; data?: { code?: string } } };
-      if (
-        axiosErr?.response?.status === 409 &&
-        axiosErr?.response?.data?.code === 'ps_request_active'
-      ) {
-        setError(t('proServiceQuote.modal.errorAlreadyPending'));
-      } else {
-        setError(t('proServiceQuote.modal.errorGeneric'));
-      }
+      setError(t(isAlreadyPending(err) ? 'proServiceQuote.modal.errorAlreadyPending' : 'proServiceQuote.modal.errorGeneric'));
     } finally {
       setSubmitting(false);
     }
@@ -110,7 +113,7 @@ export function ProServiceQuoteSubmitModal({
         size="md"
       >
         <Banner intent="danger" role="alert">
-          {t('proServiceQuote.modal.previewError')}
+          {t(isAlreadyPending(previewError) ? 'proServiceQuote.modal.errorAlreadyPending' : 'proServiceQuote.modal.previewError')}
         </Banner>
       </FormDialog>
     );

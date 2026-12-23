@@ -45,11 +45,16 @@ export type ProServiceQuoteSettingsChange = Pick<UpdateProServiceQuoteSettingsDT
   [K in 'defaultRateLowPerHour' | 'defaultRateHighPerHour' | 'webhookUrl']?: string | null;
 };
 
+/** svc waits up to 30 s for the model that drafts the text, and every draft costs (web-007-03). */
+const PREVIEW_TIMEOUT_MS = 45_000;
+
 export const proServiceQuotesApi = {
   preview: (orgId: string, flowId: string) =>
     client
       .post<PreviewProServiceQuoteDTO>(
         `/organizations/${orgId}/flows/${flowId}/pro-service-quotes/preview`,
+        undefined,
+        { timeout: PREVIEW_TIMEOUT_MS },
       )
       .then((r) => r.data),
 

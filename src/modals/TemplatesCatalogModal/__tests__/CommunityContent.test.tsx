@@ -6,6 +6,8 @@ import type {
   MyCommunityTemplateRowDTO,
 } from '@kineticflux/shared-dto/templates/communityTemplate.dto';
 import { TemplateReviewStatusENUM } from '@kineticflux/shared-dto/enums/templateReviewStatus.enum';
+import { PermissionENUM } from '@kineticflux/shared-dto/enums/index';
+import { useAuthStore } from '@/auth/authStore';
 import { renderWithProviders } from '@/test/renderWithProviders';
 
 // ── useConsentGate mock — CommunityContent gates purely on this hook's
@@ -146,6 +148,7 @@ const defaultProps = {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  useAuthStore.setState({ userPermissions: [{ organizationId: 'org-1', permissions: [PermissionENUM.TEMPLATE_CREATE_ORG] }] });
   mockList.mockReturnValue(listResult([]));
   mockMine.mockReturnValue({ data: [], isPending: false, isError: false });
 });
@@ -247,6 +250,26 @@ describe('CommunityContent', () => {
     expect(screen.getByText('My Digest')).toBeInTheDocument();
     expect(screen.getByText('Rejected')).toBeInTheDocument();
     expect(screen.getByText(/Contains a hardcoded API key/)).toBeInTheDocument();
+  });
+
+  it('does not offer the list of the organization to who may not publish (web-030-03)', () => {
+    useAuthStore.setState({ userPermissions: [{ organizationId: 'org-1', permissions: [PermissionENUM.FLOW_EDIT] }] });
+    mockGate.mockReturnValue(acknowledgedGate());
+    renderWithProviders(<CommunityContent {...defaultProps} />);
+    expect(screen.queryByRole('button', { name: /my organization/i })).not.toBeInTheDocument();
+  });
+
+  it('asks before it unpublishes, for that cannot be undone (web-030-05)', () => {
+    mockGate.mockReturnValue(acknowledgedGate());
+    mockMine.mockReturnValue({ data: [makeMineRow()], isPending: false, isError: false });
+    renderWithProviders(<CommunityContent {...defaultProps} />);
+    fireEvent.click(screen.getByRole('button', { name: /my organization/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Unpublish' }));
+    expect(mockArchiveMutate).not.toHaveBeenCalled();
+    const dialog = screen.getByRole('dialog');
+    expect(dialog).toHaveTextContent(/My Digest.*cannot be undone/);
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Unpublish' }));
+    expect(mockArchiveMutate).toHaveBeenCalledWith({ orgId: 'org-1', templateId: 'm1' }, expect.anything());
   });
 
   // ── Task 14: thumb + report card controls ────────────────────────────────

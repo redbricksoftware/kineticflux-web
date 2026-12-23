@@ -4,6 +4,7 @@ import {
   RESERVED_NODE_DATA_KEYS,
   VERTEX_SAMPLE_OUTPUTS_KEY,
   containsNestedSecret,
+  isServerAuthoritativeStrip,
   scrubVertexSamplesForTemplate,
   type TemplateFieldKind,
 } from '@kineticflux/shared-dto/templates/templateFieldClassification';
@@ -35,8 +36,7 @@ import { holdsWrittenCredential } from '@kineticflux/shared-dto/templates/writte
  *     id is org-specific and useless cross-org). No opt-out.
  *   - SECRET_SUSPECTED — a non-secret-typed field that is named like a
  *     credential (runner-202-01), or whose value looks like a raw one, either directly or NESTED inside an object/array value
- *     (WEB-SEC-005 / WEB-SEC-171). Blanked by default; the user may untick to
- *     keep, but svc still strips it server-authoritatively.
+ *     (WEB-SEC-005 / WEB-SEC-171). Always blanked: svc strips it whatever is asked.
  *   - CAPTURED_SAMPLE — `__sampleOutputs` holding samples captured from a real
  *     run. Those entries are always stripped (WEB-SEC-171 / SVC-SEC-171); the
  *     hand-authored ones ship unless the user blanks the field.
@@ -54,6 +54,12 @@ export interface FieldRow {
   currentValue: string;
   /** CAPTURED_SAMPLE rows only — how many sample entries ship vs. are stripped. */
   sampleCounts?: { retained: number; removed: number };
+}
+
+/** Nothing of the field is stored, whatever the maker asks for: svc strips it (web-030-06). */
+export function isAlwaysBlanked({ kind, sampleCounts }: FieldRow): boolean {
+  if (kind === 'CAPTURED_SAMPLE') return sampleCounts?.retained === 0; // else the samples written by hand stay
+  return isServerAuthoritativeStrip(kind);
 }
 
 /** Classify a single flat field value. Identical predicate to svc's

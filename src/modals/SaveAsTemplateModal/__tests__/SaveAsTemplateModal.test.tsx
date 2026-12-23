@@ -1156,7 +1156,7 @@ describe('SaveAsTemplateModal', () => {
 });
 
 describe('SaveAsTemplateModal before the components are loaded', () => {
-  it('shows no form, and then starts with the suspected secrets ticked', () => {
+  it('shows no form, and then shows the suspected secrets as always blanked (web-030-06)', () => {
     authState.userPermissions = [];
     loaded.value = false;
     const flow = { flowId: 'f', name: 'F', organizationId: 'org-1', data: { nodes: [{ id: 'n1', data: { componentId: 'test.node', verifyToken: 'hunter2', channel: 'general' } }], edges: [] } } as never;
@@ -1172,6 +1172,8 @@ describe('SaveAsTemplateModal before the components are loaded', () => {
     loaded.value = true;
     rerender(ui());
     expect(screen.getByRole('button', { name: /save/i })).toBeInTheDocument();
-    expect(screen.getByRole('checkbox', { name: /Verify Token/, checked: true, hidden: true })).toBeInTheDocument();
+    expect(screen.getByText('Verify Token')).toBeInTheDocument();
+    expect(screen.queryByRole('checkbox', { name: /Verify Token/, hidden: true })).not.toBeInTheDocument();
+    expect(screen.getByText('looks like a secret')).toBeInTheDocument();
   });
 });

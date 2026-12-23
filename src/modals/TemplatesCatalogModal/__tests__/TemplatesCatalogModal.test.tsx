@@ -148,6 +148,8 @@ vi.mock('@/api/templates/useListTemplates', () => ({
   },
 }));
 
+const detailState = { missing: false, failed: false, refetch: vi.fn() };
+
 const mockTemplateDetail = {
   templateId: 'tpl-1',
   name: 'Slack Notification',
@@ -168,7 +170,9 @@ const mockTemplateDetail = {
 
 vi.mock('@/api/templates/useGetTemplate', () => ({
   useGetTemplate: (id: string | undefined) => ({
-    data: id === 'tpl-1' ? mockTemplateDetail : undefined,
+    data: id === 'tpl-1' && !detailState.missing ? mockTemplateDetail : undefined,
+    isError: detailState.failed,
+    refetch: detailState.refetch,
   }),
 }));
 
@@ -404,6 +408,23 @@ describe('TemplatesCatalogModal', () => {
     expect(nameInput.value).toBe('Slack Notification');
     expect(nameInput.selectionStart).toBe(0);
     expect(nameInput.selectionEnd).toBe('Slack Notification'.length);
+  });
+
+  it('Step 2 waits for the template, and starts with its name, icon and color (web-030-02)', async () => {
+    Object.assign(detailState, { missing: true });
+    const { rerender, onClose } = renderModal();
+    const ui = () => <QueryClientProvider client={makeQC()}><TemplatesCatalogModal open onClose={onClose} /></QueryClientProvider>;
+    fireEvent.click(screen.getByTestId('template-card-tpl-1'));
+    fireEvent.click(screen.getByRole('button', { name: /continue/i }));
+    expect(screen.queryByLabelText(/^name/i)).not.toBeInTheDocument();
+    detailState.failed = true;
+    rerender(ui());
+    expect(screen.getByRole('alert')).toHaveTextContent('Failed to load template details');
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(detailState.refetch).toHaveBeenCalled();
+    Object.assign(detailState, { missing: false, failed: false });
+    rerender(ui());
+    expect(screen.getByLabelText(/^name/i)).toHaveValue('Slack Notification');
   });
 
   it('Step 2 → Back returns to Step 1 with selection preserved', async () => {
