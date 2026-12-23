@@ -47,6 +47,11 @@ export const MAX_CONSECUTIVE_AUTH_RETRIES = 3;
 /** WEB-QUAL-006: base + ceiling for the real exponential backoff below. */
 export const BASE_RETRY_INTERVAL_MS = 1000;
 export const MAX_RETRY_INTERVAL_MS = 30_000;
+/**
+ * How long a stream has to stay open before the waits start from the beginning again. One
+ * that closes at once, each time, would otherwise be opened every second (sse-gateway-003-04).
+ */
+export const STEADY_AFTER_MS = 10_000;
 
 /**
  * Mutable counter threaded through repeated `handleAuthedOpen` calls across
@@ -196,9 +201,10 @@ export function authenticatedFetchEventSource(
   // stream (not module-level — a second concurrent stream gets its own
   // counters). authRetryState caps the 401-refresh cycle; consecutiveRetries
   // drives the real exponential backoff below, incremented on every retry
-  // (401 or otherwise) and reset once a connect actually succeeds.
+  // (401 or otherwise) and reset once a stream has stayed open for a while.
   const authRetryState: AuthRetryState = { consecutiveAuthRetries: 0 };
   let consecutiveRetries = 0;
+  let openedAt: number | null = null;
 
   // The library snapshots headers once and reuses its private copy on retry, so
   // we inject the live token at request time. This is what actually defeats the
@@ -219,15 +225,14 @@ export function authenticatedFetchEventSource(
     fetch: authedFetch,
     async onopen(res) {
       await handleAuthedOpen(res, headers, refresh, authRetryState);
-      // A successful open means this reconnect cycle is over — the next
-      // failure (if any) starts a fresh backoff curve rather than continuing
-      // to climb from wherever a prior, now-resolved outage left off.
-      consecutiveRetries = 0;
+      openedAt = performance.now();
       opts.onConnected?.();
     },
     onmessage: opts.onmessage,
     onerror(err) {
       if (err instanceof FatalError) throw err;
+      if (openedAt !== null && performance.now() - openedAt >= STEADY_AFTER_MS) consecutiveRetries = 0;
+      openedAt = null;
       consecutiveRetries += 1;
       const callerInterval = opts.onerror?.(err);
       // A caller-supplied interval always wins (mirrors the library's own

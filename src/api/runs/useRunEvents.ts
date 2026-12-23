@@ -480,6 +480,8 @@ export function useRunEvents(
             // FatalError actually surfaces once the underlying library
             // rejects.
             if (err instanceof FatalError) throw err;
+            // Nothing more comes for a run that is over: not tried again.
+            if (endedRef.current) throw err;
             setState((prev) => (
               prev.connectionStatus === 'reconnecting' ? prev : { ...prev, connectionStatus: 'reconnecting' }
             ));

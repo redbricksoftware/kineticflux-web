@@ -557,6 +557,19 @@ describe('useRunEvents — connectionStatus (RES-WEB-3a)', () => {
     act(() => expect(() => captured[2]!.init.onclose?.()).toThrow('reconnect'));
   });
 
+  it('gives up a stream that cannot be opened once the run is over', async () => {
+    vi.mocked(client.get).mockImplementation((async (url: string) => ({ data: url.includes('/vertex-results') ? [] : { flowRunId: 'fr-1', status: 'SUCCEEDED' } })) as typeof client.get);
+    const { result } = renderRunEventsHook(() => useRunEvents('org-1', 'fr-1'));
+    // The library tries again unless this throws.
+    act(() => expect(() => captured[0]!.init.onerror?.(new Error('down'))).not.toThrow());
+    await waitFor(() => expect(result.current.runStatus).toBe('succeeded'));
+    await act(async () => {
+      expect(() => captured[0]!.init.onerror?.(new Error('down'))).toThrow('down');
+      captured[0]!.reject(new Error('down'));
+    });
+    expect(result.current.connectionStatus).toBe('reconnecting');
+  });
+
   it('flips to error when the stream gives up for good with a FatalError', async () => {
     const { result } = renderRunEventsHook(() => useRunEvents('org-1', 'fr-1'));
     const call = captured[0]!;

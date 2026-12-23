@@ -344,4 +344,40 @@ describe('reconnectOnClose', () => {
       vi.useRealTimers();
     }
   });
+
+  it('waits longer each time while the stream closes at once, and starts again after one that stayed open (sse-gateway-003-04, sse-gateway-004-05)', async () => {
+    vi.useFakeTimers();
+    try {
+      let staysOpenMs = 0;
+      let opens = 0;
+      const fetchImpl = (async () => {
+        opens += 1;
+        const body = new ReadableStream({
+          start: (controller) => void setTimeout(() => controller.close(), staysOpenMs),
+        });
+        return new Response(body, { status: 200, headers: { 'content-type': 'text/event-stream' } });
+      }) as typeof fetch;
+      const ctrl = new AbortController();
+      void authenticatedFetchEventSource('http://x/events', {
+        signal: ctrl.signal,
+        onmessage: () => {},
+        getAccessToken: () => 'T',
+        reconnectOnClose: true,
+        fetchImpl,
+      });
+      // After 0, 1, 3, 7, 15, 31, 61 and 91 seconds.
+      await vi.advanceTimersByTimeAsync(120_000);
+      expect(opens).toBe(8);
+
+      staysOpenMs = 20_000;
+      await vi.advanceTimersByTimeAsync(2_000);
+      expect(opens).toBe(9);
+      // It closes after 20 seconds, and the next one comes a second later.
+      await vi.advanceTimersByTimeAsync(21_500);
+      expect(opens).toBe(10);
+      ctrl.abort();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });
