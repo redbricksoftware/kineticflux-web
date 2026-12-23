@@ -22,6 +22,7 @@ import {
   useApproveConsentRequest,
   useDenyConsentRequest,
 } from '@/api/oauth/useConsentRequest';
+import { destinationOf } from './destination';
 
 /**
  * Small icon+label loading indicator, reused for both the initial fetch and
@@ -38,9 +39,6 @@ function Spinner({ label }: { label: string }) {
   );
 }
 
-/** The whole host is compared: `localhost.evil.example` is a host on the internet. The schemes are those of installed apps. */
-const LOCAL_APP = /^((localhost|127(\.\d{1,3}){3}|\[::1\])(:\d+)?|[a-z][a-z\d+.-]*:(\/\/.*)?)$/i;
-
 /**
  * OAuth 2.1 consent screen (MCP program C, Task 14). Reached from an
  * authorization-server-issued link carrying a one-time `ticket` query param;
@@ -56,18 +54,22 @@ export function OAuthConsentPage() {
   const approveMutation = useApproveConsentRequest(ticket);
   const denyMutation = useDenyConsentRequest(ticket);
 
+  const redirectHost = data?.redirectHost;
+  const destination = redirectHost === undefined ? undefined : destinationOf(redirectHost);
+  const isRefused = destination === 'refused';
+
   // Fire the approval exactly once when the server marks the request
   // auto-approvable — no click required. The ref guard survives React 19
   // Strict Mode's dev double-invoke (mirrors CostEstimateModal's fire-once).
   const autoFired = useRef(false);
   useEffect(() => {
-    if (!data?.autoApprovable) return;
+    if (!data?.autoApprovable || isRefused) return;
     if (autoFired.current) return;
     autoFired.current = true;
     approveMutation.mutate(undefined, {
       onSuccess: (result) => window.location.assign(result.redirectTo),
     });
-  }, [data?.autoApprovable, approveMutation]);
+  }, [data?.autoApprovable, isRefused, approveMutation]);
 
   const handleApprove = () => {
     denyMutation.reset();
@@ -94,9 +96,6 @@ export function OAuthConsentPage() {
 
   const refusal = denyMutation.error ?? (autoApproveFailed ? null : approveMutation.error);
 
-  const redirectHost = data?.redirectHost;
-  const isLocalApp = redirectHost !== undefined && LOCAL_APP.test(redirectHost);
-
   let content: ReactNode;
   if (isLoading) {
     content = <Spinner label={t('loading')} />;
@@ -104,6 +103,9 @@ export function OAuthConsentPage() {
     // Covers the 404 (expired/invalid ticket) case and any other fetch
     // failure — none of them leave the user with an actionable request.
     content = <ErrorState title={t('expired.title')} description={t('expired.description')} />;
+  } else if (isRefused) {
+    // No buttons: Deny would open the address as well.
+    content = <ErrorState title={t('refused.title')} description={t('refused.description', { host: redirectHost })} />;
   } else if (data.autoApprovable && !autoApproveFailed) {
     content = <Spinner label={t('redirecting')} />;
   } else {
@@ -116,9 +118,9 @@ export function OAuthConsentPage() {
         {data.clientVerified === false && (
           <div className="mb-4">
             <Banner intent="warning" title={t('unverified.title')}>
-              {isLocalApp
-                ? t('unverified.descriptionLocal')
-                : t('unverified.description', { host: redirectHost ?? data.clientName })}
+              {destination === 'app' && t('unverified.descriptionLocal')}
+              {destination === 'scheme' && t('unverified.descriptionScheme', { host: redirectHost })}
+              {(destination === 'web' || destination === undefined) && t('unverified.description', { host: redirectHost ?? data.clientName })}
             </Banner>
           </div>
         )}
@@ -129,7 +131,7 @@ export function OAuthConsentPage() {
             <>
               <DescriptionTerm>{t('field.redirectHost')}</DescriptionTerm>
               <DescriptionDetails>
-                {isLocalApp && <>{t('localApp')} </>}
+                {destination === 'app' && <>{t('localApp')} </>}
                 <Code className="break-all">{redirectHost}</Code>
               </DescriptionDetails>
             </>
@@ -189,7 +191,8 @@ export function OAuthConsentPage() {
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-muted">
-      <div className="w-full max-w-md rounded-lg border border-border bg-bg p-6 shadow-sm">{content}</div>
+      {/* A stranger chose the names and addresses: a long one breaks, so that its end is on the screen too. */}
+      <div className="w-full max-w-md wrap-anywhere rounded-lg border border-border bg-bg p-6 shadow-sm">{content}</div>
     </div>
   );
 }

@@ -13,7 +13,12 @@
   "unverified": {
     "title": "This application is not verified",
     "description": "It registered itself and chose its own name. Approve only if you started this request yourself and you trust {{host}}.",
-    "descriptionLocal": "It registered itself and chose its own name. Approve only if you have just started this request in an app on this computer."
+    "descriptionLocal": "It registered itself and chose its own name. Approve only if you have just started this request in an app on this computer.",
+    "descriptionScheme": "It registered itself and chose its own name. The access goes to whichever program opens {{host}}, and a name in that address proves nothing. Approve only if you have just started this request in an app that you trust."
+  },
+  "refused": {
+    "title": "This request can't be approved",
+    "description": "The access would go to {{host}}, which is not the address of an app or a website that can sign in here. Close this page."
   },
   "noScopes": "No specific permissions requested.",
   "approve": "Approve",

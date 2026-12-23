@@ -8,7 +8,9 @@ import {
   CancelButton,
 } from '@/components/ui';
 import { useRecoverVault, type RecoverVaultResponse } from '@/api/orgVault';
-import { httpStatusOf, messageFor, serverMessageOf } from '@/lib/httpError';
+import { httpStatusOf, serverMessageOf } from '@/lib/httpError';
+import { vaultTokenErrorOf } from '@/lib/vaultTokenError';
+import { codeOf } from '../hooks/useGiveUpRotation';
 import { useCheckNewToken } from '../hooks/useCheckNewToken';
 import { useAlertStore } from '@/stores/alertStore';
 import { TokenInputWithStrengthMeter, type TokenValidity } from '../components/TokenInputWithStrengthMeter';
@@ -64,8 +66,11 @@ export function RecoverVaultWizard({ open, orgId, minShares, maxShares, onClose 
         setAnswerLost(true);
         setStep(4);
       } else {
-        const rotating = serverMessageOf(err) === 'ROTATION_IN_PROGRESS';
-        setOtherError(rotating ? t('wizard.common.errors.rotationInProgress') : messageFor(err, t));
+        if (serverMessageOf(err) === 'ROTATION_IN_PROGRESS') setOtherError(t('wizard.common.errors.rotationInProgress'));
+        else if (codeOf(err) === 'ROTATION_NEEDS_CURRENT_TOKEN') setOtherError(t('wizard.recover.errors.needsCurrent'));
+        // svc checks the length and the strength of the new token. Without one the shares had the wrong form.
+        else if (httpStatusOf(err) === 400) setOtherError(newSource === 'supplied' ? t('wizard.recover.errors.newToken') : t('badRequest', { ns: 'errors' }));
+        else setOtherError(vaultTokenErrorOf(err, t));
         setStep(4); // where the same shares can be sent again
       }
     }

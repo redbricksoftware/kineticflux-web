@@ -13,7 +13,12 @@
   "unverified": {
     "title": "Cette application n'est pas vérifiée",
     "description": "Elle s'est enregistrée elle-même et a choisi son propre nom. N'approuvez que si vous avez lancé cette demande vous-même et si vous faites confiance à {{host}}.",
-    "descriptionLocal": "Elle s'est enregistrée elle-même et a choisi son propre nom. N'approuvez que si vous venez de lancer cette demande dans une application de cet ordinateur."
+    "descriptionLocal": "Elle s'est enregistrée elle-même et a choisi son propre nom. N'approuvez que si vous venez de lancer cette demande dans une application de cet ordinateur.",
+    "descriptionScheme": "Elle s'est enregistrée elle-même et a choisi son propre nom. L'accès est envoyé au programme qui ouvre {{host}}, et un nom dans cette adresse ne prouve rien. N'approuvez que si vous venez de lancer cette demande dans une application à laquelle vous faites confiance."
+  },
+  "refused": {
+    "title": "Cette demande ne peut pas être approuvée",
+    "description": "L'accès serait envoyé à {{host}}, qui n'est l'adresse ni d'une application ni d'un site web pouvant se connecter ici. Fermez cette page."
   },
   "noScopes": "Aucune autorisation spécifique demandée.",
   "approve": "Approuver",

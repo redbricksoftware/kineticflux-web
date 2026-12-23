@@ -1,5 +1,5 @@
 import { afterEach, describe, it, expect, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { server } from '@/mocks/server';
@@ -72,7 +72,9 @@ describe('RecoverVaultWizard', () => {
     ['an outage', () => HttpResponse.error(), /no answer came/i],
     ['a server error', () => new HttpResponse(null, { status: 500 }), /no answer came/i],
     ['a running rotation', () => HttpResponse.json({ message: 'ROTATION_IN_PROGRESS' }, { status: 409 }), /a rotation is currently in progress/i],
-    ['a refused token', () => HttpResponse.json({ message: 'The new token is too weak' }, { status: 400 }), /the new token is too weak/i],
+    ['too many attempts', () => HttpResponse.json({ message: 'ThrottlerException: Too Many Requests' }, { status: 429 }), /^too many attempts with a vault token\. wait a while/i],
+    ['a rotation that these shares cannot complete', () => HttpResponse.json({ code: 'ROTATION_NEEDS_CURRENT_TOKEN', message: 'raw English' }, { status: 409 }), /^an unfinished rotation can only be completed with the token or the shares that were in use when it began\.$/i],
+    ['a request of the wrong form', () => HttpResponse.json({ message: ['shares must contain at least 2 elements'] }, { status: 400 }), /^that request couldn't be completed\.$/i],
   ])('does not blame the shares for %s, and lets the person try again with them', async (_name, answer, says) => {
     const bodies: unknown[] = [];
     server.use(
@@ -93,6 +95,25 @@ describe('RecoverVaultWizard', () => {
     expect(screen.queryByText(/shares do not/i)).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: /^(recover|send again)$/i }));
     await waitFor(() => expect(bodies).toEqual([{ shares: ['ONE', 'TWO'] }, { shares: ['ONE', 'TWO'] }]));
+  });
+
+  it.each([
+    ['too long', ['newToken must be shorter than or equal to 512 characters']],
+    ['too weak', 'orgToken must be longer than or equal to 32 characters'],
+  ])('says in its own words that the new token is %s (web-919-03)', async (_name, message) => {
+    server.use(http.post('/organizations/:orgId/vault/recover', () => HttpResponse.json({ message }, { status: 400 })));
+    renderWiz();
+    const go = () => userEvent.click(screen.getAllByRole('button', { name: /continue/i })[0]!);
+    await go();
+    await userEvent.type(screen.getAllByRole('textbox')[0]!, 'ONE');
+    await userEvent.type(screen.getAllByRole('textbox')[1]!, 'TWO');
+    await go();
+    await userEvent.click(screen.getAllByRole('radio')[1]!);
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'kT9#vQ2!mZ7@xL4$wR8%pN3^bH6&cJ5*' } });
+    await waitFor(() => expect(screen.getAllByRole('button', { name: /continue/i })[0]).toBeEnabled(), { timeout: 5000 });
+    await go();
+    await userEvent.click(screen.getByRole('button', { name: /^recover$/i }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(/^The new token was not accepted\. It needs 32 to 512 characters and must be hard to guess\.$/);
   });
 
   it('returns to step 2 with inline error on 422', async () => {

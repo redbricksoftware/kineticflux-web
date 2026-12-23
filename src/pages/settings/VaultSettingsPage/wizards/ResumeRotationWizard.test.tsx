@@ -102,7 +102,7 @@ describe('ResumeRotationWizard', () => {
     [{ code: 'ROTATION_NEEDS_CURRENT_TOKEN', message: 'raw' }, 409, /in use when it began/i],
     [{ code: 'RECOVERY_IN_PROGRESS', message: 'raw' }, 409, /repeat the recovery/i],
     [{ message: 'NO_ROTATION_IN_PROGRESS' }, 409, /no unfinished rotation/i],
-    [{ message: ['currentToken must be longer than or equal to 32 characters'] }, 400, /at least 32 characters/i],
+    [{ message: ['currentToken must be longer than or equal to 32 characters'] }, 400, /32 to 512 characters/i],
   ])('says in its own words why it cannot be completed: %j (web-911-01, web-911-04)', async (body, status, text) => {
     answers(() => HttpResponse.json(body, { status }));
     renderWiz();

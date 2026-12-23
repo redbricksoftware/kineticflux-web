@@ -81,11 +81,45 @@ describe('OAuthConsentPage', () => {
       expect(screen.getByText(new RegExp(`you trust ${redirectHost.replaceAll('.', '\\.')}`))).toBeInTheDocument();
     });
 
-    it.each(['127.0.0.1:53999', 'localhost:3000', '[::1]:8080', 'myapp://claude.ai', 'com.example.app:'])('%s is an app on this computer', async (redirectHost) => {
+    it.each(['127.0.0.1:53999', 'localhost:3000', '[::1]:8080', 'myapp:', 'com.example.app:'])('%s is an app on this computer', async (redirectHost) => {
       await show({ redirectHost, clientVerified: false });
       expect(screen.getByText(redirectHost)).toBeInTheDocument();
       expect(screen.getByText(/^An app on this computer/)).toBeInTheDocument();
       expect(screen.getByText(/just started this request in an app on this computer/)).toBeInTheDocument();
+    });
+
+    it.each(['myapp://claude.ai', 'cursor://anysphere.cursor-retrieval'])('%s may be any program, whatever host it names (web-919-01)', async (redirectHost) => {
+      await show({ redirectHost, clientVerified: false });
+      expect(screen.getByText(redirectHost)).toBeInTheDocument();
+      expect(screen.queryByText(/on this computer/i)).not.toBeInTheDocument();
+      expect(screen.getByText(new RegExp(`whichever program opens ${redirectHost}, and a name in that address proves nothing`))).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Approve' })).toBeInTheDocument();
+    });
+
+    it.each([
+      'ftp://evil.example', 'wss://evil.example', 'view-source:', 'blob:', 'intent://evil.example', 'INTENT://evil.example', 'file:', 'web+app://evil.example', 'ms-msdt:', 'chrome-extension://abc',
+    ])('%s is no app: the request cannot be approved, not even by itself (web-919-01)', async (redirectHost) => {
+      let approved = false;
+      server.use(
+        http.get(`/oauth/consent-requests/${TICKET}`, () => HttpResponse.json({ ...NORMAL_RESPONSE, redirectHost, clientVerified: false, autoApprovable: true })),
+        http.post(`/oauth/consent-requests/${TICKET}/approve`, () => {
+          approved = true;
+          return HttpResponse.json({ redirectTo: 'https://x.example' });
+        }),
+      );
+      renderPage();
+      expect(await screen.findByText("This request can't be approved")).toBeInTheDocument();
+      expect(screen.getByText((text) => text.includes(`would go to ${redirectHost}, which is not`))).toBeInTheDocument();
+      expect(screen.queryByRole('button')).not.toBeInTheDocument();
+      expect(approved).toBe(false);
+      expect(assignMock).not.toHaveBeenCalled();
+    });
+
+    it('breaks a long host in the warning, so that its end can be read (web-919-02)', async () => {
+      const redirectHost = `${'login-accounts-claude-ai-'.repeat(8)}.evil.example`;
+      await show({ redirectHost, clientVerified: false });
+      // jsdom has no layout; the class is inherited by all that the card holds.
+      expect(screen.getByText(new RegExp(`you trust ${redirectHost}`)).closest('.wrap-anywhere')).not.toBeNull();
     });
 
     it('does not warn about a verified application', async () => {

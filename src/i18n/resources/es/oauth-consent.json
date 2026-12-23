@@ -13,7 +13,12 @@
   "unverified": {
     "title": "Esta aplicación no está verificada",
     "description": "Se registró a sí misma y eligió su propio nombre. Aprueba solo si iniciaste tú esta solicitud y confías en {{host}}.",
-    "descriptionLocal": "Se registró a sí misma y eligió su propio nombre. Aprueba solo si acabas de iniciar esta solicitud en una aplicación de este equipo."
+    "descriptionLocal": "Se registró a sí misma y eligió su propio nombre. Aprueba solo si acabas de iniciar esta solicitud en una aplicación de este equipo.",
+    "descriptionScheme": "Se registró a sí misma y eligió su propio nombre. El acceso va al programa que abra {{host}}, y un nombre en esa dirección no prueba nada. Aprueba solo si acabas de iniciar esta solicitud en una aplicación en la que confías."
+  },
+  "refused": {
+    "title": "Esta solicitud no se puede aprobar",
+    "description": "El acceso iría a {{host}}, que no es la dirección de una aplicación ni de un sitio web que pueda iniciar sesión aquí. Cierra esta página."
   },
   "noScopes": "No se solicitaron permisos específicos.",
   "approve": "Aprobar",
