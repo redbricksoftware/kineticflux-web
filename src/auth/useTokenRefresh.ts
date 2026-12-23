@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { decodeAccessToken } from './jwt';
 import { useAuthStore } from './authStore';
 import { httpStatusOf } from '@/lib/httpError';
@@ -29,16 +29,31 @@ export function useTokenRefresh(): void {
   const logout = useAuthStore((s) => s.logout);
   const setDbUnavailable = useAuthStore((s) => s.setDbUnavailable);
 
+  // Lives longer than one token: a refresh changes the token before its promise settles, so a
+  // channel of the effect below would be closed by the time the new token is sent (web-009-01).
+  const channelRef = useRef<BroadcastChannel | null>(null);
+  useEffect(() => {
+    // Feature-detect BroadcastChannel; on unsupported runtimes we fall back to
+    // per-tab jitter only (each tab refreshes independently — coalescing in the
+    // store still prevents same-tab duplicate calls).
+    if (typeof BroadcastChannel === 'undefined') return;
+    const channel = new BroadcastChannel(AUTH_CHANNEL);
+    channelRef.current = channel;
+    // A leader tab refreshed: adopt its token instead of racing the cookie rotation with a
+    // redundant request. The new token cancels our own timer.
+    channel.onmessage = (ev: MessageEvent<AuthBroadcast>) => {
+      if (ev.data?.type === REFRESHED_MSG && ev.data.accessToken) applyBroadcastAccessToken(ev.data.accessToken);
+    };
+    return () => {
+      channelRef.current = null;
+      channel.close();
+    };
+  }, [applyBroadcastAccessToken]);
+
   useEffect(() => {
     if (!accessToken) return;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let retryTimer: ReturnType<typeof setTimeout> | undefined;
-
-    // Feature-detect BroadcastChannel; on unsupported runtimes we fall back to
-    // per-tab jitter only (each tab refreshes independently — coalescing in the
-    // store still prevents same-tab duplicate calls).
-    const channel =
-      typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel(AUTH_CHANNEL) : null;
 
     // P0.1 (Task 0.4): classify a proactive-refresh failure the SAME way the
     // reactive interceptor in src/api/client.ts does — 401/403 means the
@@ -55,7 +70,7 @@ export function useTokenRefresh(): void {
       refreshAccessToken()
         .then((newToken) => {
           // Tell follower tabs so they skip their own refresh round-trip.
-          channel?.postMessage({ type: REFRESHED_MSG, accessToken: newToken } satisfies AuthBroadcast);
+          channelRef.current?.postMessage({ type: REFRESHED_MSG, accessToken: newToken } satisfies AuthBroadcast);
         })
         .catch((err: unknown) => {
           const status = httpStatusOf(err);
@@ -74,17 +89,6 @@ export function useTokenRefresh(): void {
         });
     };
 
-    // A leader tab refreshed: cancel our own timer and adopt the broadcast token
-    // instead of racing the cookie rotation with a redundant request.
-    if (channel) {
-      channel.onmessage = (ev: MessageEvent<AuthBroadcast>) => {
-        if (ev.data?.type === REFRESHED_MSG && ev.data.accessToken) {
-          if (timer) clearTimeout(timer);
-          applyBroadcastAccessToken(ev.data.accessToken);
-        }
-      };
-    }
-
     try {
       const decoded = decodeAccessToken(accessToken);
       const base = decoded.exp * 1000 - Date.now() - PRE_EXPIRY_BUFFER_MS;
@@ -101,7 +105,6 @@ export function useTokenRefresh(): void {
     return () => {
       if (timer) clearTimeout(timer);
       if (retryTimer) clearTimeout(retryTimer);
-      channel?.close();
     };
-  }, [accessToken, refreshAccessToken, applyBroadcastAccessToken, logout, setDbUnavailable]);
+  }, [accessToken, refreshAccessToken, logout, setDbUnavailable]);
 }

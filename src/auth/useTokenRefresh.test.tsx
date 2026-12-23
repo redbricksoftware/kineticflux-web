@@ -160,4 +160,25 @@ describe('useTokenRefresh', () => {
     expect(refreshAccessToken).not.toHaveBeenCalled();
     bc.close();
   });
+
+  // The store sets the token before its promise settles, so the hook has run again by then.
+  it('tells the other tabs the new token, and does not take that for an outage (web-009-01)', async () => {
+    vi.useRealTimers();
+    const next = tokenWithExp(Math.floor(Date.now() / 1000) + 3600);
+    refreshAccessToken.mockImplementationOnce(async () => {
+      useAuthStore.setState({ accessToken: next });
+      await new Promise((r) => setTimeout(r, 20));
+      return next;
+    });
+    seedAuth({ accessToken: tokenWithExp(Math.floor(Date.now() / 1000) + 5) });
+    const heard = vi.fn();
+    const otherTab = new BroadcastChannel('kf-auth');
+    otherTab.onmessage = (e) => heard(e.data);
+
+    renderHook(() => useTokenRefresh());
+
+    await vi.waitFor(() => expect(heard).toHaveBeenCalledWith({ type: 'kf-auth-refreshed', accessToken: next }));
+    expect(setDbUnavailable).not.toHaveBeenCalled();
+    otherTab.close();
+  });
 });
