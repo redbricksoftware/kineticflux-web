@@ -14,6 +14,25 @@ function pathIsOrgScoped(pathname: string): boolean {
   );
 }
 
+/** The organization the user chose, if they are a member of it, else their first one. */
+function useOwnOrgId(): string | null {
+  const explicitOrgId = useActiveOrgStore((s) => s.explicitOrgId);
+  // Select the array by reference (stable across renders unless memberships
+  // actually change) and derive primitives below — selecting a freshly-mapped
+  // array here would break zustand's Object.is render gate.
+  const userPermissions = useAuthStore((s) => s.userPermissions);
+  // Only honor an explicit selection the user is actually a member of, so a
+  // stale/invalid choice can never route them to an org they can't access.
+  const isMemberOfExplicit =
+    explicitOrgId !== null &&
+    userPermissions.some((e) => e.organizationId === explicitOrgId);
+  if (isMemberOfExplicit) return explicitOrgId;
+  // Fallback: the user's first non-null membership. A multi-org user with no
+  // explicit choice still resolves here (documented arbitrary-but-stable
+  // behavior); a single-org user always resolves to their one org.
+  return userPermissions.find((e) => e.organizationId !== null)?.organizationId ?? null;
+}
+
 /**
  * Resolves the active orgId for the current route, or null when the page is
  * platform-level (e.g. /admin/users, /admin/organizations list, /settings/profile).
@@ -31,25 +50,22 @@ export function useActiveOrgId(): string | null {
   const params = useParams();
   const { pathname } = useLocation();
   const impersonationTargetOrgId = useImpersonationCurrent().data?.session?.targetOrgId ?? null;
-  const explicitOrgId = useActiveOrgStore((s) => s.explicitOrgId);
-  // Select the array by reference (stable across renders unless memberships
-  // actually change) and derive primitives below — selecting a freshly-mapped
-  // array here would break zustand's Object.is render gate.
-  const userPermissions = useAuthStore((s) => s.userPermissions);
+  const ownOrgId = useOwnOrgId();
 
   if (params.orgId) return params.orgId;
   if (impersonationTargetOrgId) return impersonationTargetOrgId;
   if (pathIsOrgScoped(pathname)) {
-    // Only honor an explicit selection the user is actually a member of, so a
-    // stale/invalid choice can never route them to an org they can't access.
-    const isMemberOfExplicit =
-      explicitOrgId !== null &&
-      userPermissions.some((e) => e.organizationId === explicitOrgId);
-    if (isMemberOfExplicit) return explicitOrgId;
-    // Fallback: the user's first non-null membership. A multi-org user with no
-    // explicit choice still resolves here (documented arbitrary-but-stable
-    // behavior); a single-org user always resolves to their one org.
-    return userPermissions.find((e) => e.organizationId !== null)?.organizationId ?? null;
+    return ownOrgId;
   }
   return null;
+}
+
+/**
+ * The organization that the links to organization pages lead to: the active one, and on a page
+ * that has none (/settings/profile, /admin, /platform) the user's own. Not for the data of a page.
+ */
+export function useNavOrgId(): string | null {
+  const activeOrgId = useActiveOrgId();
+  const ownOrgId = useOwnOrgId();
+  return activeOrgId ?? ownOrgId;
 }

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router';
+import { useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { PermissionENUM } from '@kineticflux/shared-dto/enums/index';
 import {
@@ -26,7 +26,6 @@ const PAGE_SIZE = 20;
 
 export function OrganizationsPage() {
   const { t } = useTranslation('admin');
-  const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
 
   const initialSearch = params.get('search') ?? '';
@@ -165,7 +164,7 @@ export function OrganizationsPage() {
           rows={data?.items ?? []}
           rowKey={(o) => o.organizationId}
           isLoading={isLoading}
-          onRowClick={(o) => navigate(`/admin/organizations/${o.organizationId}`)}
+          rowLink={(o) => ({ href: `/admin/organizations/${o.organizationId}`, title: o.name })}
           emptyState={t('orgs.noMatch')}
         />
       )}

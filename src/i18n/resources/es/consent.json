@@ -3,6 +3,9 @@
     "acknowledge": "Acepto",
     "cancel": "Volver",
     "requiresRole": "Este aviso debe confirmarse en nombre de su organización por un usuario con el rol {{role}} o superior.",
+    "requiresMember": "No puedes confirmar este aviso porque no eres miembro de esta organización.",
+    "checkAgain": "Comprobar de nuevo",
+    "leaveOrganization": "Salir de esta organización",
     "versionLabel": "Versión {{version}}"
   },
   "admin": {

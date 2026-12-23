@@ -55,12 +55,12 @@ function makeFlow(i: number, updatedAt: string) {
   };
 }
 
-function renderSidebar() {
+function renderSidebar(path = '/flows') {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   // Use /flows so useActiveOrgId treats the path as org-scoped and resolves
   // the primary org from authStore (org-1 from the mock permissions).
   return render(
-    <MemoryRouter initialEntries={['/flows']}>
+    <MemoryRouter initialEntries={[path]}>
       <QueryClientProvider client={qc}>
         <Sidebar />
       </QueryClientProvider>
@@ -114,6 +114,15 @@ describe('Sidebar', () => {
     fireEvent.click(screen.getByRole('button', { name: /settings/i }));
     const link = screen.getByRole('link', { name: /token usage/i });
     expect(link.getAttribute('href')).toBe('/organizations/org-1/settings/usage');
+  });
+
+  it.each(['/settings/profile', '/admin/users', '/platform'])('keeps the links to the own organization on %s (web-011-04)', (path) => {
+    mockFlows.data = [makeFlow(1, '2026-01-01T00:00:00Z')];
+    setAuth({ permissions: [PermissionENUM.FLOW_EDIT, PermissionENUM.FLOW_READ] });
+    renderSidebar(path);
+    fireEvent.click(screen.getByRole('button', { name: /settings/i }));
+    expect(screen.getByRole('link', { name: /token usage/i })).toHaveAttribute('href', '/organizations/org-1/settings/usage');
+    expect(screen.getByRole('link', { name: 'Flow 1' })).toBeInTheDocument();
   });
 
   it('shows the "Token-svc admin" link only to platform admins', () => {

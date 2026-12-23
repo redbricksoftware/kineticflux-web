@@ -74,6 +74,13 @@ describe('ConsentModal', () => {
     expect(screen.getByText(/ADMIN/)).toBeInTheDocument();
   });
 
+  it('does not name a role when there is none (web-028-08)', () => {
+    renderWithProviders(<ConsentModal notice={makeNotice({ canSign: false })} orgId="org-1" open onAcknowledged={vi.fn()} waysOut={<button>out</button>} />);
+    expect(screen.getByText(/you are not a member of this organization/)).toBeInTheDocument();
+    expect(screen.queryByText(/role/)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'out' })).toBeInTheDocument();
+  });
+
   it('calls mutate with { noticeId, noticeVersion } and wires onSuccess to onAcknowledged', () => {
     const onAcknowledged = vi.fn();
     renderWithProviders(

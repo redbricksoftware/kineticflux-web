@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router';
+import { useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import {
   Input,
@@ -42,7 +42,6 @@ function formatJoined(iso: string): string {
 
 export function UsersPage() {
   const { t } = useTranslation('admin');
-  const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
 
   const initialSearch = params.get('search') ?? '';
@@ -192,7 +191,7 @@ export function UsersPage() {
           rows={data?.items ?? []}
           rowKey={(u) => u.userId}
           isLoading={isLoading}
-          onRowClick={(u) => navigate(`/admin/users/${u.userId}`)}
+          rowLink={(u) => ({ href: `/admin/users/${u.userId}`, title: u.name || u.emailOrUserName })}
           emptyState={t('users.noMatch')}
         />
       )}

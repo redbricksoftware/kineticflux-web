@@ -3,6 +3,9 @@
     "acknowledge": "J'accepte",
     "cancel": "Retour",
     "requiresRole": "Cet avis doit être validé au nom de votre organisation par un utilisateur disposant au minimum du rôle {{role}}.",
+    "requiresMember": "Vous ne pouvez pas valider cet avis, car vous n'êtes pas membre de cette organisation.",
+    "checkAgain": "Vérifier à nouveau",
+    "leaveOrganization": "Quitter cette organisation",
     "versionLabel": "Version : {{version}}"
   },
   "admin": {

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import ReactMarkdown from 'react-markdown';
 import { useTranslation } from 'react-i18next';
 import type { JSX } from 'react/jsx-runtime';
@@ -13,9 +14,11 @@ export interface ConsentModalProps {
   onAcknowledged: () => void;
   /** Absent = blocking (APP_WIDE); present = feature-gate "go back". */
   onCancel?: () => void;
+  /** For the blocking variant: the ways out of it. */
+  waysOut?: ReactNode;
 }
 
-export function ConsentModal({ notice, orgId, open, onAcknowledged, onCancel }: ConsentModalProps): JSX.Element {
+export function ConsentModal({ notice, orgId, open, onAcknowledged, onCancel, waysOut }: ConsentModalProps): JSX.Element {
   const { t } = useTranslation('consent');
   const ack = useAcknowledgeConsent(orgId);
 
@@ -42,11 +45,13 @@ export function ConsentModal({ notice, orgId, open, onAcknowledged, onCancel }: 
         </div>
         {!notice.canSign && (
           <p className="mt-4 text-sm text-amber-600 dark:text-amber-400">
-            {t('modal.requiresRole', { role: notice.minAckRole })}
+            {/* Without a role, everyone signs for themselves, but only as a member. */}
+            {notice.minAckRole ? t('modal.requiresRole', { role: notice.minAckRole }) : t('modal.requiresMember')}
           </p>
         )}
       </DialogBody>
       <DialogActions>
+        {waysOut}
         {onCancel && <CancelButton onClick={onCancel}>{t('modal.cancel')}</CancelButton>}
         <PrimaryButton disabled={!notice.canSign || ack.isPending} onClick={handleAcknowledge}>
           {t('modal.acknowledge')}

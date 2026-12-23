@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { ConsentGateTypeENUM } from '@kineticflux/shared-dto/enums/consent.enum';
 import { Dialog, DialogTitle, DialogActions } from '@/components/ui';
@@ -5,8 +7,11 @@ import { PrimaryButton, SecondaryButton } from '@/components/ui/buttons';
 import { useAuthStore } from '@/auth/authStore';
 import { useActiveOrgId } from '@/auth/useActiveOrgId';
 import { usePendingConsents } from '@/api/consent/usePendingConsents';
+import { useImpersonationCurrent } from '@/api/platform/useImpersonationCurrent';
+import { useEndImpersonation } from '@/api/platform/useEndImpersonation';
 import { confirmLeaving } from '@/hooks/useUnsavedChangesGuard';
 import { ConsentModal } from '@/modals/ConsentModal/ConsentModal';
+import { MemberOrgSwitcherModal } from './MemberOrgSwitcherModal';
 
 /**
  * Shell-mounted, always-on gate for APP_WIDE consent notices (e.g. a ToS
@@ -36,25 +41,35 @@ import { ConsentModal } from '@/modals/ConsentModal/ConsentModal';
  * isError is true.
  */
 export function AppWideConsentGate() {
-  const { t } = useTranslation(['errors', 'common']);
+  const { t } = useTranslation(['errors', 'common', 'consent', 'platform']);
   const logout = useAuthStore((s) => s.logout);
   const orgId = useActiveOrgId();
-  const { data: pending, isError, refetch } = usePendingConsents(orgId);
+  const { data: pending, isError, isFetching, refetch } = usePendingConsents(orgId);
+  const userPermissions = useAuthStore((s) => s.userPermissions);
+  const isImpersonating = Boolean(useImpersonationCurrent().data?.session);
+  const endImpersonation = useEndImpersonation();
+  const navigate = useNavigate();
+  // For this organization only: it closes itself when the user has chosen another one.
+  const [switchingFrom, setSwitchingFrom] = useState<string | null>(null);
 
   if (!orgId) return null;
+
+  const logoutButton = (
+    <SecondaryButton
+      onClick={() => {
+        if (confirmLeaving()) void logout();
+      }}
+    >
+      {t('common:menu.logout')}
+    </SecondaryButton>
+  );
 
   if (isError) {
     return (
       <Dialog open onClose={() => {}}>
         <DialogTitle>{t('errors:generic')}</DialogTitle>
         <DialogActions>
-          <SecondaryButton
-            onClick={() => {
-              if (confirmLeaving()) void logout();
-            }}
-          >
-            {t('common:menu.logout')}
-          </SecondaryButton>
+          {logoutButton}
           <PrimaryButton onClick={() => void refetch()}>{t('common:actions.retry')}</PrimaryButton>
         </DialogActions>
       </Dialog>
@@ -66,5 +81,34 @@ export function AppWideConsentGate() {
 
   // No onCancel — this variant is blocking; the modal disallows ESC/backdrop
   // dismissal and the pending refetch after ack is what removes it.
-  return <ConsentModal notice={notice} orgId={orgId} open onAcknowledged={() => {}} />;
+  // It covers the top bar and the sidebar, so it has their ways out itself (web-011-02, web-028-08).
+  if (switchingFrom === orgId) {
+    return <MemberOrgSwitcherModal open onClose={() => setSwitchingFrom(null)} currentOrgId={orgId} />;
+  }
+  const memberOf = new Set(userPermissions.flatMap((e) => (e.organizationId ? [e.organizationId] : [])));
+  const waysOut = (
+    <>
+      {logoutButton}
+      {isImpersonating ? (
+        <SecondaryButton
+          disabled={endImpersonation.isPending}
+          onClick={() => {
+            if (confirmLeaving()) endImpersonation.mutate(); // it loads the page anew
+          }}
+        >
+          {t('platform:impersonationBlock.endButton')}
+        </SecondaryButton>
+      ) : !memberOf.has(orgId) ? (
+        <SecondaryButton onClick={() => void navigate('/admin/organizations')}>{t('consent:modal.leaveOrganization')}</SecondaryButton>
+      ) : (
+        memberOf.size > 1 && (
+          <SecondaryButton onClick={() => setSwitchingFrom(orgId)}>{t('common:orgSwitcher.member.title')}</SecondaryButton>
+        )
+      )}
+      {!notice.canSign && (
+        <SecondaryButton disabled={isFetching} onClick={() => void refetch()}>{t('consent:modal.checkAgain')}</SecondaryButton>
+      )}
+    </>
+  );
+  return <ConsentModal notice={notice} orgId={orgId} open onAcknowledged={() => {}} waysOut={waysOut} />;
 }

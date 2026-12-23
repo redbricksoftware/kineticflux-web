@@ -45,7 +45,7 @@ import {
 import type { LucideIcon } from 'lucide-react';
 import { PermissionENUM } from '@kineticflux/shared-dto/enums/index';
 import { useAuthStore } from '@/auth/authStore';
-import { useActiveOrgId } from '@/auth/useActiveOrgId';
+import { useNavOrgId } from '@/auth/useActiveOrgId';
 import { useImpersonationCurrent } from '@/api/platform/useImpersonationCurrent';
 import { useListFlows } from '@/api/flows/useListFlows';
 import { cn } from '@/lib/utils';
@@ -91,7 +91,7 @@ function NavItem({ to, icon: Icon, label, end }: NavItemProps) {
 export function Sidebar() {
   const { t } = useTranslation(['common', 'admin', 'settings', 'flows', 'platform', 'org-assist']);
   const has = useAuthStore((s) => s.hasPermission);
-  const primaryOrgId = useActiveOrgId() ?? '';
+  const primaryOrgId = useNavOrgId() ?? '';
   const isImpersonating = Boolean(useImpersonationCurrent().data?.session);
   const isAdmin = has(null, PermissionENUM.PLATFORM_ADMIN);
   // Checked on its own rather than folded into isAdmin: /admin/connector-apps

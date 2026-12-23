@@ -6,10 +6,10 @@ interface Params {
   orgId: string;
   flowId: string;
   vertexId: string;
-  enabled?: boolean;
 }
 
-export function useLastRunOutput({ orgId, flowId, vertexId, enabled = false }: Params) {
+/** Asks svc only through `refetch`, and then always: what the last run was may have changed since the last time. */
+export function useLastRunOutput({ orgId, flowId, vertexId }: Params) {
   return useQuery({
     queryKey: ['last-run-output', orgId, flowId, vertexId],
     queryFn: async (): Promise<LastRunVertexOutputDTO> => {
@@ -18,7 +18,6 @@ export function useLastRunOutput({ orgId, flowId, vertexId, enabled = false }: P
       );
       return res.data;
     },
-    enabled: enabled && Boolean(orgId && flowId && vertexId),
-    staleTime: Infinity,
+    enabled: false,
   });
 }

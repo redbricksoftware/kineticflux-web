@@ -22,7 +22,8 @@ export interface DataTableProps<T> {
   columns: DataTableColumn<T>[]
   rows: T[]
   rowKey: (row: T) => Key
-  onRowClick?: (row: T) => void
+  /** The page of a row, and what a screen reader calls the link to it. */
+  rowLink?: (row: T) => { href: string; title: string }
   selectable?: boolean
   selectedKeys?: Set<Key>
   onToggleRow?: (row: T) => void
@@ -34,7 +35,7 @@ export function DataTable<T>({
   columns,
   rows,
   rowKey,
-  onRowClick,
+  rowLink,
   selectable,
   selectedKeys,
   onToggleRow,
@@ -77,13 +78,13 @@ export function DataTable<T>({
               <TableRow
                 key={String(k)}
                 data-testid="datatable-row"
-                onClick={onRowClick ? () => onRowClick(row) : undefined}
-                className={onRowClick ? 'cursor-pointer' : undefined}
+                {...rowLink?.(row)}
               >
                 {selectable && (
                   <TableCell onClick={(e) => e.stopPropagation()}>
                     <input
                       type="checkbox"
+                      className="relative" // above the link of the row
                       checked={checked}
                       onChange={() => onToggleRow?.(row)}
                       aria-label={t('table.selectRow')}

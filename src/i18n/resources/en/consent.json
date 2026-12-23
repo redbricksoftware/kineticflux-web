@@ -3,6 +3,9 @@
     "acknowledge": "I acknowledge",
     "cancel": "Go back",
     "requiresRole": "This notice must be acknowledged on behalf of your organization by a user with the {{role}} role or higher.",
+    "requiresMember": "You cannot sign this notice, because you are not a member of this organization.",
+    "checkAgain": "Check again",
+    "leaveOrganization": "Leave this organization",
     "versionLabel": "Version {{version}}"
   },
   "admin": {

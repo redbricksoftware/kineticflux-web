@@ -1,5 +1,6 @@
 import i18n, { initI18n } from '@/i18n';
 import { installI18nPreload } from '@/i18n/preload';
+import { followLanguageOfUser } from '@/i18n/userLanguage';
 import { SHELL_NAMESPACES } from '@/i18n/resourceLoader';
 import React from 'react';
 import ReactDOM from 'react-dom/client';
@@ -48,6 +49,7 @@ async function bootstrap() {
   // Listens before that: another tab may end or change the session meanwhile.
   listenToOtherTabs();
   await Promise.all([useAuthStore.getState().rehydrate(), initI18n()]);
+  await followLanguageOfUser();
 
   // I1 (final review): the always-mounted shell chrome consumes SHELL_NAMESPACES
   // with useSuspense — an authenticated boot must have them resident before

@@ -40,22 +40,21 @@ export function FieldTree({
   const { t } = useTranslation('template-picker');
 
   // PATTERN-RENDERSYNC: sentinel starts `undefined` so the first render always
-  // triggers the reset check. refreshEnabled is scoped to the active node —
+  // triggers the reset check. `asked` is scoped to the active node —
   // switching to a different node resets it to false so the query is NOT
   // re-issued automatically for the new node (the user must click Refresh).
   const [prevNodeId, setPrevNodeId] = useState<string | null | undefined>(undefined);
-  const [refreshEnabled, setRefreshEnabled] = useState(false);
+  const [asked, setAsked] = useState(false);
 
   if (prevNodeId !== selectedNodeId) {
     setPrevNodeId(selectedNodeId);
-    setRefreshEnabled(false);
+    setAsked(false);
   }
 
-  const { data: lastRunData, isLoading, isError } = useLastRunOutput({
+  const { data: lastRunData, isFetching, isError, refetch } = useLastRunOutput({
     orgId,
     flowId,
     vertexId: selectedNodeId ?? '',
-    enabled: refreshEnabled && Boolean(selectedNodeId),
   });
 
   if (!selectedNodeId) {
@@ -114,12 +113,15 @@ export function FieldTree({
         {!hideRefresh && (
           <button
             type="button"
-            onClick={() => setRefreshEnabled(true)}
-            disabled={isLoading}
+            onClick={() => {
+              setAsked(true);
+              void refetch();
+            }}
+            disabled={isFetching}
             title={t('refresh_from_last_run')}
             className="flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] text-muted-fg hover:bg-muted hover:text-fg disabled:opacity-50"
           >
-            <RefreshCw size={10} className={isLoading ? 'animate-spin' : ''} />
+            <RefreshCw size={10} className={isFetching ? 'animate-spin' : ''} />
             {t('refresh_from_last_run')}
           </button>
         )}
@@ -131,7 +133,7 @@ export function FieldTree({
         </p>
       )}
 
-      {refreshEnabled && !isLoading && !isError && !lastRunData?.outputJson && (
+      {asked && !isFetching && !isError && !lastRunData?.outputJson && (
         <p className="px-3 py-1.5 text-[10px] text-muted-fg italic">
           {t('no_last_run')}
         </p>

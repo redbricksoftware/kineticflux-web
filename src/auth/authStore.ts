@@ -24,7 +24,8 @@ export interface AuthUser {
   userId: string;
   emailOrUserName: string;
   name: string;
-  preferredLanguage: string;
+  /** Null: the user never saved one. */
+  preferredLanguage?: string | null;
   preferredTheme: string;
   // Server-enforced forced-password-change flag (PL-1). While true, svc 403s
   // every non-allowlisted route with `code: 'PASSWORD_CHANGE_REQUIRED'`; the
@@ -182,7 +183,6 @@ export const useAuthStore = create<AuthStore>((set, get) => {
         // emailOrUserName is never blank (the UserMenu renders it directly).
         emailOrUserName: decoded.username || decoded.sub,
         name: '',
-        preferredLanguage: 'en',
         preferredTheme: 'light',
         mustChangePassword: false,
       };
@@ -264,7 +264,6 @@ export const useAuthStore = create<AuthStore>((set, get) => {
           userId: decoded.sub,
           emailOrUserName: decoded.username,
           name: '',
-          preferredLanguage: 'en',
           preferredTheme: 'light',
           mustChangePassword: false,
         };
