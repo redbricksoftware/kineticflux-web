@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import {
@@ -27,7 +27,7 @@ import { useManifests } from '@/hooks/useComponentManifests';
 import { CanvasRunControlsProvider } from '@/pages/FlowsCanvasPage/nodes/CanvasRunControlsContext';
 import { IncomingByInputProvider } from '@/pages/FlowsCanvasPage/nodes/IncomingByInputContext';
 import { TranslatedManifestsProvider } from '@/pages/FlowsCanvasPage/nodes/TranslatedManifestsContext';
-import { useTemplateDetailQuery } from './api/useTemplateDetailQuery';
+import { useTemplateDetailQuery, type EditedTemplate } from './api/useTemplateDetailQuery';
 import { TemplateEditorToolbar } from './TemplateEditorToolbar';
 import { SaveTemplateModal } from './SaveTemplateModal';
 import { TestRunPanel } from './TestRunPanel';
@@ -56,39 +56,37 @@ const EMPTY_METADATA: TemplateMetadata = {
 
 function TemplateEditorInner({ templateId }: { templateId: string }) {
   const { t } = useTranslation('admin');
-  const { data: template, isPending, refetch } = useTemplateDetailQuery(templateId);
+  const { data: template, isPending } = useTemplateDetailQuery(templateId);
 
   const userPermissions = useAuthStore((s) => s.userPermissions);
 
   const [nodes, setNodes, onNodesChangeRaw] = useNodesState<Node>([]);
   const [edges, setEdges, onEdgesChangeRaw] = useEdgesState<Edge>([]);
   const [meta, setMeta] = useState<TemplateMetadata>(EMPTY_METADATA);
-  const [lockVersion, setLockVersion] = useState(1);
+  const [lockVersion, setLockVersion] = useState<number | null>(null);
   const [saveOpen, setSaveOpen] = useState(false);
   const [testRunOpen, setTestRunOpen] = useState(false);
   const [dirty, setDirty] = useState(false);
 
-  useEffect(() => {
-    if (!template) return;
-    setNodes((template.nodes ?? []) as Node[]);
-    setEdges((template.edges ?? []) as Edge[]);
-    // eslint-disable-next-line react-hooks/set-state-in-effect
+  const show = (shown: EditedTemplate) => {
+    setNodes((shown.nodes ?? []) as Node[]);
+    setEdges((shown.edges ?? []) as Edge[]);
     setMeta({
-      name: template.name,
-      description: template.description,
-      icon: template.icon,
-      gradient: template.gradient,
-      aiSummary: template.aiSummary ?? null,
-      aiUsageNotes: template.aiUsageNotes ?? null,
-      categoryIds: (template.categories ?? []).map((c) => c.categoryId),
+      name: shown.name,
+      description: shown.description,
+      icon: shown.icon,
+      gradient: shown.gradient,
+      aiSummary: shown.aiSummary ?? null,
+      aiUsageNotes: shown.aiUsageNotes ?? null,
+      categoryIds: (shown.categories ?? []).map((c) => c.categoryId),
     });
-    setLockVersion(template.lockVersion);
+    setLockVersion(shown.lockVersion);
     setDirty(false);
-    // setNodes/setEdges are xyflow's stable useNodesState/useEdgesState setters
-    // (referentially stable across renders); listing them satisfies the rule
-    // without scheduling extra re-runs — this effect still only re-hydrates when
-    // `template` changes.
-  }, [template, setNodes, setEdges]);
+  };
+
+  // Any refetch can bring a newer version. Over unsaved edits it is not shown: they keep the
+  // version that they are based on, so that svc refuses to save them over it (web-034-03).
+  if (template && (lockVersion === null || (!dirty && template.lockVersion > lockVersion))) show(template);
 
   useUnloadGuard(dirty);
   const canvasColorMode = useCanvasColorMode();
@@ -150,7 +148,7 @@ function TemplateEditorInner({ templateId }: { templateId: string }) {
     [setNodes],
   );
 
-  if (isPending || !template) {
+  if (isPending || !template || lockVersion === null) {
     return (
       <div className="flex h-screen items-center justify-center text-sm text-muted-fg">
         {t('templateEditor.loading')}
@@ -217,11 +215,7 @@ function TemplateEditorInner({ templateId }: { templateId: string }) {
         currentMetadata={meta}
         currentGraph={{ nodes: nodes as Parameters<typeof SaveTemplateModal>[0]['currentGraph']['nodes'], edges }}
         lockVersion={lockVersion}
-        onSaved={(newLockVersion) => {
-          setLockVersion(newLockVersion);
-          setDirty(false);
-          void refetch();
-        }}
+        onSaved={show}
       />
     </div>
   );
@@ -234,7 +228,7 @@ export default function TemplateEditorPage() {
 
   return (
     <ReactFlowProvider>
-      <TemplateEditorInner templateId={templateId} />
+      <TemplateEditorInner key={templateId} templateId={templateId} />
     </ReactFlowProvider>
   );
 }

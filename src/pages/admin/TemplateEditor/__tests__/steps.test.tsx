@@ -1,6 +1,7 @@
 import { beforeEach, expect, it, vi } from 'vitest';
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
+import { onlineManager } from '@tanstack/react-query';
 import { Route, Routes } from 'react-router';
 import { ComponentCategoryENUM, ComponentKindENUM, InputTypeENUM, PermissionENUM } from '@kineticflux/shared-dto/enums/index';
 import { useAuthStore } from '@/auth/authStore';
@@ -31,7 +32,7 @@ beforeEach(() => {
   useAuthStore.setState({ userPermissions: [{ organizationId: null, permissions: [PermissionENUM.PLATFORM_ADMIN] }] });
   server.use(
     http.get('*/templates/t1', () => HttpResponse.json(template)),
-    http.put('*/templates/t1', async ({ request }) => { saved.push((await request.json()) as object); return HttpResponse.json({ lockVersion: 5 }); }),
+    http.put('*/templates/t1', async ({ request }) => { saved.push((await request.json()) as object); return HttpResponse.json({ ...template, lockVersion: 5, nodes: [] }); }),
     http.get('*/admin/components', () => HttpResponse.json([manifest])),
     http.get('*/organizations', () => HttpResponse.json({ items: [] })),
   );
@@ -70,4 +71,52 @@ it('shows which step an input is fed from (web-908-06)', async () => {
   );
   expect(await screen.findByText(/from Send a mail\.sent/i)).toBeInTheDocument();
   expect(screen.getAllByDisplayValue('Hi')).toHaveLength(1);
+});
+
+/** The network goes and comes back: React Query then asks again for what is stale. */
+async function reconnect() {
+  vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 60_000 });
+  await act(async () => {
+    onlineManager.setOnline(false);
+    onlineManager.setOnline(true);
+    await Promise.resolve();
+  });
+  vi.useRealTimers();
+}
+
+it('keeps unsaved edits when the template was saved by someone else meanwhile, and their version (web-034-03, web-063-12)', async () => {
+  let asked = 0;
+  let current: object = template;
+  server.use(http.get('*/templates/t1', () => { asked += 1; return HttpResponse.json(current); }));
+  renderWithProviders(
+    <Routes><Route path="/admin/templates/:templateId/edit" element={<TemplateEditorPage />} /></Routes>,
+    { initialEntries: ['/admin/templates/t1/edit'] },
+  );
+  fireEvent.change(await screen.findByDisplayValue('Hi'), { target: { value: 'Mine' } });
+  current = { ...template, lockVersion: 5, nodes: [{ ...template.nodes[0], data: { componentId: 'test.mail', subject: 'Theirs' } }] };
+  await reconnect();
+  await waitFor(() => expect(asked).toBe(2));
+  await act(async () => { await new Promise((r) => setTimeout(r, 50)); });
+  expect(screen.getByDisplayValue('Mine')).toBeInTheDocument();
+
+  // Saved as based on the version from before, which svc refuses.
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+  fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: /^save/i }));
+  await waitFor(() => expect(saved).toHaveLength(1));
+  expect(saved[0]).toMatchObject({ lockVersion: 4, graph: { nodes: [{ data: { subject: 'Mine' } }] } });
+  // After a save it shows what svc has stored.
+  await waitFor(() => expect(screen.queryByDisplayValue('Mine')).not.toBeInTheDocument());
+});
+
+it('shows a newer version when nothing is edited', async () => {
+  let current: object = template;
+  server.use(http.get('*/templates/t1', () => HttpResponse.json(current)));
+  renderWithProviders(
+    <Routes><Route path="/admin/templates/:templateId/edit" element={<TemplateEditorPage />} /></Routes>,
+    { initialEntries: ['/admin/templates/t1/edit'] },
+  );
+  expect(await screen.findByDisplayValue('Hi')).toBeInTheDocument();
+  current = { ...template, lockVersion: 5, nodes: [{ ...template.nodes[0], data: { componentId: 'test.mail', subject: 'Theirs' } }] };
+  await reconnect();
+  expect(await screen.findByDisplayValue('Theirs')).toBeInTheDocument();
 });

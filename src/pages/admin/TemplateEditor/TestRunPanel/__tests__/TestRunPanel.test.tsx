@@ -1,109 +1,149 @@
-import { render, screen, fireEvent } from '@testing-library/react';
-import { describe, it, expect, vi } from 'vitest';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { http, HttpResponse } from 'msw';
 import type { GraphPayloadDTO } from '@kineticflux/shared-dto/templates/graphPayload.dto';
+import { server } from '@/mocks/server';
+import { renderWithProviders } from '@/test/renderWithProviders';
 import { TestRunPanel } from '../index';
 
-const startMutate = vi.fn();
-// web-31-F4: track which orgId useStartTemplateTestRunMutation was constructed with
-let capturedOrgId = '';
-
-vi.mock('../../api/useStartTemplateTestRunMutation', () => ({
-  useStartTemplateTestRunMutation: (orgId: string) => {
-    capturedOrgId = orgId;
-    return { mutate: startMutate, isPending: false };
-  },
+// Each stream that is opened, for the test to send on.
+interface Stream {
+  url: string;
+  onopen: (res: Response) => Promise<void>;
+  onmessage: (ev: { event: string; data: string; id: string }) => void;
+  onclose: () => void;
+  reject: (err: unknown) => void;
+}
+const streams: Stream[] = [];
+vi.mock('@microsoft/fetch-event-source', () => ({
+  EventStreamContentType: 'text/event-stream',
+  fetchEventSource: vi.fn((url: string, init: Omit<Stream, 'url' | 'reject'>) =>
+    new Promise((_resolve, reject) => streams.push({ ...init, url, reject }))),
 }));
 
-vi.mock('../../hooks/useTestRunSSE', () => ({
-  useTestRunSSE: () => ({ events: [], status: 'idle' }),
-}));
-
-const baseProps = {
+const props = {
   templateId: 't1',
-  graph: { nodes: [], edges: [] } as GraphPayloadDTO,
+  graph: { nodes: [{ id: 'n1', data: { label: 'Send a mail' } }], edges: [] } as unknown as GraphPayloadDTO,
   onClose: vi.fn(),
+  runFlowOrgs: [{ orgId: 'a', orgName: 'Acme' }, { orgId: 'b', orgName: 'Beta' }],
 };
+const startButton = () => screen.queryByRole('button', { name: /start test run/i });
+const wait = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+const send = (event: object) =>
+  act(() => streams.at(-1)!.onmessage({ event: '', id: '', data: JSON.stringify({ ts: 'x', runId: 'run-1', ...event }) }));
+
+/** What GET /runs/:id answers. */
+let run: () => Response;
+const started: string[] = [];
+
+async function start() {
+  fireEvent.click(startButton()!);
+  await waitFor(() => expect(streams).toHaveLength(1));
+  await act(() => streams[0]!.onopen(new Response('', { headers: { 'content-type': 'text/event-stream' } })));
+}
+
+beforeEach(() => {
+  streams.length = 0;
+  started.length = 0;
+  run = () => HttpResponse.json({ flowRunId: 'run-1', status: 'RUNNING' });
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  server.use(
+    http.post('*/organizations/:orgId/flows/test-run', ({ params }) => {
+      started.push(String(params.orgId));
+      return HttpResponse.json({ runId: `run-${started.length}`, ephemeralFlowId: 'f' });
+    }),
+    http.get('*/organizations/:orgId/runs/:runId', () => run()),
+    http.get('*/organizations/:orgId/runs/:runId/vertex-results', () => HttpResponse.json([])),
+    http.get('*/admin/components', () => HttpResponse.json([])),
+  );
+});
+afterEach(() => vi.useRealTimers());
 
 describe('TestRunPanel', () => {
-  it('shows OrgContextPicker as a single readonly line when there is exactly 1 RUN_FLOW org', () => {
-    render(
-      <TestRunPanel
-        {...baseProps}
-        runFlowOrgs={[{ orgId: 'a', orgName: 'Acme' }]}
-      />,
-    );
+  it('shows a single organization as a line, and several as a choice', () => {
+    const { unmount } = renderWithProviders(<TestRunPanel {...props} runFlowOrgs={[props.runFlowOrgs[0]!]} />);
     expect(screen.getByText(/Test run will use org: Acme/)).toBeInTheDocument();
-  });
-
-  it('shows OrgContextPicker as a select when there are multiple RUN_FLOW orgs', () => {
-    render(
-      <TestRunPanel
-        {...baseProps}
-        runFlowOrgs={[
-          { orgId: 'a', orgName: 'Acme' },
-          { orgId: 'b', orgName: 'Beta' },
-        ]}
-      />,
-    );
+    unmount();
+    renderWithProviders(<TestRunPanel {...props} />);
     expect(screen.getByRole('combobox')).toBeInTheDocument();
   });
 
-  it('disables Start when there are zero RUN_FLOW orgs', () => {
-    render(<TestRunPanel {...baseProps} runFlowOrgs={[]} />);
-    const btn = screen.getByRole('button', { name: /Start test run/i });
-    expect(btn).toBeDisabled();
+  it('cannot start without an organization', () => {
+    renderWithProviders(<TestRunPanel {...props} runFlowOrgs={[]} />);
+    expect(startButton()).toBeDisabled();
   });
 
-  it('constructs the start mutation with the currently selected orgId so runs target the right tenant', () => {
-    // web-31-F4: assert that the start mutation is constructed with the selected orgId.
-    // This pins the org-targeting wiring — a regression that passed the wrong org
-    // would be caught here.
-    capturedOrgId = '';
-    render(
-      <TestRunPanel
-        {...baseProps}
-        runFlowOrgs={[
-          { orgId: 'org-acme', orgName: 'Acme' },
-          { orgId: 'org-beta', orgName: 'Beta' },
-        ]}
-      />,
-    );
-    // Initially the first org is selected
-    expect(capturedOrgId).toBe('org-acme');
-    // Switch to org-beta
-    const select = screen.getByRole('combobox');
-    fireEvent.change(select, { target: { value: 'org-beta' } });
-    // After switching, the mutation should be constructed with org-beta
-    expect(capturedOrgId).toBe('org-beta');
+  it('starts in the organization that is chosen, and can start again after another choice', async () => {
+    renderWithProviders(<TestRunPanel {...props} />);
+    await start();
+    expect(screen.getByRole('button', { name: /running/i })).toBeDisabled();
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'b' } });
+    expect(startButton()).toBeEnabled();
+    fireEvent.click(startButton()!);
+    await waitFor(() => expect(started).toEqual(['a', 'b']));
   });
 
-  it('re-enables Start after switching orgs (run state resets)', () => {
-    // Arrange: two orgs, trigger a "run started" scenario by mutate calling onSuccess
-    startMutate.mockImplementationOnce(
-      (_payload: unknown, opts: { onSuccess: (d: { runId: string }) => void }) => {
-        opts.onSuccess({ runId: 'run-1' });
-      },
-    );
+  it('shows how the run ended and why, without a link to a run that is deleted, and can start again (web-034-06, web-034-07)', async () => {
+    renderWithProviders(<TestRunPanel {...props} />);
+    await start();
+    send({ type: 'run-started' });
+    expect(await screen.findByRole('status')).toHaveTextContent('Status: Running');
+    send({ type: 'vertex-failed', vertexId: 'n1', error: { errorType: 'X', code: null, message: 'No such address', retryable: false, userMessage: null } });
+    send({ type: 'run-finished', status: 'FAILED' });
 
-    render(
-      <TestRunPanel
-        {...baseProps}
-        runFlowOrgs={[
-          { orgId: 'a', orgName: 'Acme' },
-          { orgId: 'b', orgName: 'Beta' },
-        ]}
-      />,
-    );
+    expect(screen.getByRole('status')).toHaveTextContent('Status: Failed');
+    expect(screen.getByRole('listitem')).toHaveTextContent('Send a mail: No such address');
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+    expect(startButton()).toBeEnabled();
 
-    // Start a run on org A
-    fireEvent.click(screen.getByRole('button', { name: /Start test run/i }));
-    // Button now shows "Running" because runId is set
-    expect(screen.getByRole('button', { name: /Running/i })).toBeInTheDocument();
+    fireEvent.click(startButton()!);
+    await waitFor(() => expect(streams.at(-1)!.url).toContain('/runs/run-2/events'));
+    expect(screen.queryByRole('listitem')).not.toBeInTheDocument();
+  });
 
-    // Switch to org B — runId should reset, button should re-enable
-    const select = screen.getByRole('combobox');
-    fireEvent.change(select, { target: { value: 'b' } });
-    // After org change the run strip is cleared; Start is re-enabled (no runId)
-    expect(screen.getByRole('button', { name: /Start test run/i })).not.toBeDisabled();
+  it('takes the outcome from svc when the event was missed (web-034-05)', async () => {
+    renderWithProviders(<TestRunPanel {...props} />);
+    await start();
+    act(() => streams[0]!.onclose());
+    expect(await screen.findByText(/live connection is interrupted/i)).toBeInTheDocument();
+    run = () => HttpResponse.json({ flowRunId: 'run-1', status: 'SUCCEEDED' });
+    await wait(6000);
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Status: Succeeded'));
+    expect(startButton()).toBeEnabled();
+  });
+
+  it('says that a run is over when svc has deleted it and no outcome came, on an open stream too (web-034-05)', async () => {
+    renderWithProviders(<TestRunPanel {...props} />);
+    await start();
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Status: Running'));
+    run = () => new HttpResponse(null, { status: 404 });
+    await wait(6000);
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent(/has ended, but its outcome did not arrive/i));
+    expect(startButton()).toBeEnabled();
+  });
+
+  it('does not take a run for over that the replica does not have yet', async () => {
+    let asked = 0;
+    run = () => (++asked === 1 ? new HttpResponse(null, { status: 404 }) : HttpResponse.json({ flowRunId: 'run-1', status: 'RUNNING' }));
+    renderWithProviders(<TestRunPanel {...props} />);
+    await start();
+    await waitFor(() => expect(asked).toBe(1));
+    await wait(100);
+    expect(screen.getByRole('button', { name: /running/i })).toBeDisabled();
+    await wait(12_000);
+    expect(asked).toBeGreaterThan(1);
+    expect(screen.getByRole('status')).toHaveTextContent('Status: Running');
+  });
+
+  it('can start again when the stream is refused and the run cannot be read (web-034-04)', async () => {
+    run = () => new HttpResponse(null, { status: 403 });
+    renderWithProviders(<TestRunPanel {...props} />);
+    fireEvent.click(startButton()!);
+    await waitFor(() => expect(streams).toHaveLength(1));
+    await act(async () => {
+      await streams[0]!.onopen(new Response('', { status: 403 })).catch((e: unknown) => streams[0]!.reject(e));
+    });
+    expect(await screen.findByText(/live connection is interrupted/i)).toBeInTheDocument();
+    await waitFor(() => expect(startButton()).toBeEnabled());
   });
 });

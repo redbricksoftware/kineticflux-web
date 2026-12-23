@@ -17,6 +17,7 @@ import { scanFields } from '@/modals/shared/scanFields';
 import { ManifestsGate } from '@/modals/shared/ManifestsGate';
 import { useComponentManifests, useManifests } from '@/hooks/useComponentManifests';
 import { useUpdateTemplateMutation } from '../api/useUpdateTemplateMutation';
+import type { EditedTemplate } from '../api/useTemplateDetailQuery';
 import { ConcurrencyConflictBanner } from './ConcurrencyConflictBanner';
 import { ZodValidationBanner } from './ZodValidationBanner';
 
@@ -42,8 +43,8 @@ export interface SaveTemplateModalProps {
   currentGraph: { nodes: { id: string; data?: unknown }[]; edges: unknown[] };
   /** The optimistic lock version currently held by the editor. */
   lockVersion: number;
-  /** Called with the new lockVersion returned by the server on success. */
-  onSaved: (newLockVersion: number) => void;
+  /** Called with the template as svc has stored it. */
+  onSaved: (saved: EditedTemplate) => void;
   /** Optional: called when the user clicks "Jump to node" in the 422 banner. */
   onJumpToNode?: (nodeId: string) => void;
 }
@@ -150,7 +151,7 @@ export function SaveTemplateModal(props: SaveTemplateModalProps) {
       },
       {
         onSuccess: (data) => {
-          props.onSaved(data.lockVersion);
+          props.onSaved(data);
           props.onClose();
         },
         onError: (err: unknown) => {
