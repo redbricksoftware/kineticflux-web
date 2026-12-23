@@ -150,6 +150,28 @@ describe('Closing the account of the last administrator of an organization (D43)
     expect(alerts()).toHaveLength(before);
   });
 
+  it('marks the email that was refused when svc names its organization, and sends again once it is changed', async () => {
+    const emails: string[][] = [];
+    const dialog = await openDialog(['o-1', 'o-2']);
+    server.use(http.post(CLOSE, () => HttpResponse.json({ code: 'FIRST_OWNER_NO_ACCOUNT', message: 'raw', organizationId: 'o-2' }, { status: 422 })));
+    await fill(dialog);
+    const globex = await ownerOf(dialog, 'Globex');
+    await userEvent.type(globex, 'eve@globex.com');
+    await submit(dialog);
+    await waitFor(() => expect(globex).toHaveAccessibleDescription(/create the user first/i));
+    expect(globex).toHaveFocus();
+    expect(globex).toBeInvalid();
+    expect(await ownerOf(dialog, 'Acme')).not.toHaveAccessibleDescription(/create the user first/i);
+    expect(dialog.queryByRole('alert')).not.toBeInTheDocument();
+    server.use(http.post(CLOSE, async ({ request }) => {
+      emails.push(((await request.json()) as { newOwners: Array<{ email: string }> }).newOwners.map((o) => o.email));
+      return HttpResponse.json({ userId: 'u-jane', told: 1, notTold: 0 });
+    }));
+    await userEvent.type(globex, 'x');
+    await submit(dialog);
+    await waitFor(() => expect(emails).toEqual([['bob@acme.com', 'eve@globex.comx']]));
+  });
+
   it.each([true, false])('looks what happened when no answer came: done after all is %s', async (done) => {
     const dialog = await openDialog();
     server.use(

@@ -34,3 +34,9 @@ export const organizationsLeftAlone = (err: unknown) => organizationsOf(err, ['L
 
 /** Those that have somebody else by now, so that staff may not name an owner there. */
 export const organizationsNotLeftAlone = (err: unknown) => organizationsOf(err, ['ADMINISTRATOR_NOT_LOST']);
+
+/** The organization whose new owner svc refused. An older svc does not name it. */
+export function organizationOfRefusedOwner(err: unknown): string | undefined {
+  const data = isAxiosError(err) ? (err.response?.data as { code?: unknown; organizationId?: unknown } | null | undefined) : undefined;
+  return typeof data?.code === 'string' && data.code.startsWith('FIRST_OWNER_') && typeof data.organizationId === 'string' ? data.organizationId : undefined;
+}

@@ -15,7 +15,7 @@ import {
   Textarea,
 } from '@/components/ui';
 import type { AdminUserDetail } from '@/api/admin-users/types';
-import { organizationsLeftAlone, organizationsNotLeftAlone, useCloseAdministrator } from '@/api/admin-users/useCloseAdministrator';
+import { organizationOfRefusedOwner, organizationsLeftAlone, organizationsNotLeftAlone, useCloseAdministrator } from '@/api/admin-users/useCloseAdministrator';
 import { useGetOrg } from '@/api/organizations/useGetOrg';
 import { EMAIL_PATTERN } from '@/lib/email';
 import { isAnswerLost, messageFor } from '@/lib/httpError';
@@ -61,7 +61,7 @@ function CloseAdministratorDialog({ user, organizationIds, onClose }: { user: Ad
   // svc has the last word on which organizations need an owner: others may have changed since.
   const [needed, setNeeded] = useState(organizationIds);
   const [serverError, setServerError] = useState<string | null>(null);
-  const { register, handleSubmit, formState } = useForm<Form>({ defaultValues: { reason: '', emails: {} } });
+  const { register, handleSubmit, setError, formState } = useForm<Form>({ defaultValues: { reason: '', emails: {} } });
 
   const onSubmit = handleSubmit(async ({ reason, emails }) => {
     setServerError(null);
@@ -76,7 +76,9 @@ function CloseAdministratorDialog({ user, organizationIds, onClose }: { user: Ad
       });
       onClose();
     } catch (e: unknown) {
-      setServerError(refused(e));
+      const refusedFor = organizationOfRefusedOwner(e);
+      if (refusedFor !== undefined && needed.includes(refusedFor)) setError(`emails.${refusedFor}`, { message: messageFor(e, t) }, { shouldFocus: true });
+      else setServerError(refused(e));
     }
   });
 
