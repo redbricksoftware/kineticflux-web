@@ -21,7 +21,7 @@ export function PlatformCostUsagePage() {
     <div className="flex flex-col gap-4">
       <PageHeader title={t('title')} />
       <RefreshFailed query={query} />
-      <CostKpiCards kpi={data.kpi} />
+      <CostKpiCards kpi={data.kpi} unknownCostEvents={data.orgs.reduce((sum, org) => sum + Number(org.unknownCostEventCount24h ?? 0), 0)} />
       <PerOrgCostTable rows={data.orgs} />
       <TopSpendersStrip rows={data.topSpenders} />
     </div>

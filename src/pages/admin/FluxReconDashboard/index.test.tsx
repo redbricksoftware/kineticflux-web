@@ -47,6 +47,24 @@ describe('FluxReconDashboard', () => {
     expect(screen.getByText('1.50×')).toBeInTheDocument();
   });
 
+  it('says how many events have an unknown cost, and that the margin is that at the most (D100)', () => {
+    const known = { creditsMicro: '0', revenueMicroCents: '0', realizedMarginBps: 15_000 };
+    mockUseReconciliation.mockReturnValue({
+      data: [
+        { ...known, key: 'SOME', costCents: '500', unknownCostEventCount: 2 },
+        { ...known, key: 'NONE_KNOWN', costCents: '0', unknownCostEventCount: 1 },
+        { ...known, key: 'FREE', costCents: '0', unknownCostEventCount: 0 },
+      ],
+      isLoading: false,
+      isError: false,
+    });
+    render(withProviders(<FluxReconDashboard />));
+    const cells = (key: string) => [...screen.getByText(key).closest('tr')!.querySelectorAll('td')].map((td) => td.textContent);
+    expect(cells('SOME').slice(2)).toEqual(['$5.002 events with unknown cost', '$0.00', '≤ 1.50×']);
+    expect(cells('NONE_KNOWN').slice(2)).toEqual(['Cost unknown1 event with unknown cost', '$0.00', '—']);
+    expect(cells('FREE').slice(2)).toEqual(['$0.00', '$0.00', '1.50×']);
+  });
+
   it('re-queries with the newly selected groupBy', () => {
     mockUseReconciliation.mockReturnValue({ data: [], isLoading: false, isError: false });
     render(withProviders(<FluxReconDashboard />));

@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { AppLink } from '@/components/ui';
 import type { PlatformCostUsageOrgRowDTO } from '@/api/platform/platformCostUsage.types';
-import { formatUsdCents } from '@/lib/format/money';
+import { UsdTotal } from '@/components/common/UsdTotal';
 import { formatDurationMs } from '@/lib/format/duration';
 
 interface Props {
@@ -49,8 +49,8 @@ export function PerOrgCostTable({ rows }: Props) {
                       </span>
                     )}
                   </td>
-                  <td className="px-4 py-2 text-right tabular-nums">{formatUsdCents(r.spend24hCents)}</td>
-                  <td className="px-4 py-2 text-right tabular-nums">{formatUsdCents(r.spend7dCents)}</td>
+                  <td className="px-4 py-2 text-right tabular-nums"><UsdTotal cents={r.spend24hCents} unknownEvents={r.unknownCostEventCount24h} /></td>
+                  <td className="px-4 py-2 text-right tabular-nums"><UsdTotal cents={r.spend7dCents} unknownEvents={r.unknownCostEventCount7d} /></td>
                   <td className="px-4 py-2 text-right tabular-nums text-zinc-500">{r.eventCount7d}</td>
                   <td className="px-4 py-2 text-right tabular-nums">{formatDurationMs(r.computeMs24h)}</td>
                   <td className="px-4 py-2 text-right tabular-nums">{formatDurationMs(r.computeMs7d)}</td>

@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { CreditReconciliationRowDTO } from '@kineticflux/shared-dto/credit/creditReconciliation.dto';
 import { PageHeader, DataTable, type DataTableColumn, Field, Label, Select, Input, LoadFailed, RefreshFailed } from '@/components/ui';
-import { useReconciliation, type ReconciliationParams } from '@/api/flux/useFluxPricing';
+import { UsdTotal } from '@/components/common/UsdTotal';
+import { useReconciliation, type CreditReconciliationRowDTO, type ReconciliationParams } from '@/api/flux/useFluxPricing';
 import { formatUsdCents } from '@/lib/format/money';
 
 type GroupBy = NonNullable<ReconciliationParams['groupBy']>;
@@ -25,8 +25,10 @@ function formatRevenueMicroCents(revenueMicroCents: string): string {
   return formatUsdCents((BigInt(revenueMicroCents) / 1_000_000n).toString());
 }
 
-function formatMarginMultiple(bps: number): string {
-  return `${(bps / 10_000).toFixed(2)}×`;
+/** With costs that are not known the margin is that at the most, and without a known one there is none. */
+function formatMargin({ realizedMarginBps, costCents, unknownCostEventCount = 0 }: CreditReconciliationRowDTO): string {
+  if (unknownCostEventCount > 0 && costCents === '0') return '—';
+  return `${unknownCostEventCount > 0 ? '≤ ' : ''}${(realizedMarginBps / 10_000).toFixed(2)}×`;
 }
 
 /** token-svc takes `to` as the moment (UTC) before which it counts. The day that is picked is to be included. */
@@ -57,9 +59,9 @@ export function FluxReconDashboard() {
   const columns: DataTableColumn<CreditReconciliationRowDTO>[] = [
     { key: 'key', label: t('recon.columns.key'), render: (r) => <span className="font-mono text-xs">{r.key}</span> },
     { key: 'credits', label: t('recon.columns.credits'), render: (r) => <span className="tabular-nums">{formatCreditsMicro(r.creditsMicro)}</span> },
-    { key: 'cost', label: t('recon.columns.cost'), render: (r) => <span className="tabular-nums">{formatUsdCents(r.costCents)}</span> },
+    { key: 'cost', label: t('recon.columns.cost'), render: (r) => <span className="tabular-nums"><UsdTotal cents={r.costCents} unknownEvents={r.unknownCostEventCount} /></span> },
     { key: 'revenue', label: t('recon.columns.revenue'), render: (r) => <span className="tabular-nums">{formatRevenueMicroCents(r.revenueMicroCents)}</span> },
-    { key: 'margin', label: t('recon.columns.margin'), render: (r) => <span className="tabular-nums">{formatMarginMultiple(r.realizedMarginBps)}</span> },
+    { key: 'margin', label: t('recon.columns.margin'), render: (r) => <span className="tabular-nums">{formatMargin(r)}</span> },
   ];
 
   return (

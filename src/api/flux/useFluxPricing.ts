@@ -7,7 +7,7 @@ import type {
   PublishTierRateResponseDTO,
 } from '@kineticflux/shared-dto/credit/tierCreditRate.dto';
 import type { MarginReadoutDTO } from '@kineticflux/shared-dto/credit/marginReadout.dto';
-import type { CreditReconciliationRowDTO } from '@kineticflux/shared-dto/credit/creditReconciliation.dto';
+import type { CreditReconciliationRowDTO as ReconciliationRow } from '@kineticflux/shared-dto/credit/creditReconciliation.dto';
 import type { TierKeyENUM } from '@kineticflux/shared-dto/enums/tierKey.enum';
 
 /**
@@ -88,6 +88,9 @@ export interface PublishTierRateArgs {
   /** That of the draft on the screen: 409 TIER_DRAFT_CHANGED, with the draft as it is now, when it has another one. */
   expectedRevision?: number;
 }
+
+/** `unknownCostEventCount`: events that the cost leaves out. An older token-svc does not send it. */
+export type CreditReconciliationRowDTO = ReconciliationRow & { unknownCostEventCount?: number };
 
 /** GET /admin/token-svc/credit/reconciliation query params. */
 export interface ReconciliationParams {
