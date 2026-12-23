@@ -16,8 +16,8 @@ import {
   TableRow,
   TableHeader,
   TableCell,
-  Banner,
 } from '@/components/ui';
+import { LoadFailed, LoadMore, RefreshFailed } from '../queryStates';
 
 export function AuditLogPage() {
   const { t } = useTranslation('platform');
@@ -28,8 +28,8 @@ export function AuditLogPage() {
   const [orgInput, setOrgInput] = useState('');
   const [actionInput, setActionInput] = useState('');
 
-  const { data, isLoading, isError, hasNextPage, fetchNextPage, isFetchingNextPage } =
-    useAuditLog(filters);
+  const query = useAuditLog(filters);
+  const { data, isLoading } = query;
 
   const rows = data?.pages.flatMap((p) => p.items) ?? [];
 
@@ -121,13 +121,14 @@ export function AuditLogPage() {
       </div>
 
       {isLoading && <LoadingState label={t('common.loading')} />}
-      {isError && <Banner intent="danger" role="alert">{t('common.error')}</Banner>}
+      {!isLoading && !data && <LoadFailed query={query} />}
+      <RefreshFailed query={query} />
 
-      {!isLoading && !isError && rows.length === 0 && (
+      {data && rows.length === 0 && (
         <p className="text-sm text-zinc-500">{t('auditLog.empty')}</p>
       )}
 
-      {!isLoading && !isError && rows.length > 0 && (
+      {rows.length > 0 && (
         <div className="overflow-x-auto">
           <Table>
             <TableHead>
@@ -163,15 +164,7 @@ export function AuditLogPage() {
         </div>
       )}
 
-      {hasNextPage && (
-        <SecondaryButton
-          type="button"
-          onClick={() => fetchNextPage()}
-          disabled={isFetchingNextPage}
-        >
-          {isFetchingNextPage ? t('common.loading') : t('common.loadMore')}
-        </SecondaryButton>
-      )}
+      <LoadMore query={query} />
     </div>
   );
 }

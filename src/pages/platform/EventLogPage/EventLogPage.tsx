@@ -1,14 +1,15 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useEventLog, type UseEventLogFilters } from '@/api/platform/useEventLog';
-import { messageFor } from '@/lib/httpError';
+import { httpStatusOf, messageFor } from '@/lib/httpError';
+import { isUuid } from '@/lib/uuid';
 import {
   PageHeader,
   LoadingState,
   EmptyState,
-  SecondaryButton,
   AppLink,
   Banner,
+  Description,
   Field,
   Label,
   Input,
@@ -19,26 +20,32 @@ import {
   TableHeader,
   TableCell,
 } from '@/components/ui';
+import { LoadFailed, LoadMore, RefreshFailed } from '../queryStates';
+
+const wholeIdOrNone = (value: string | undefined) => (value !== undefined && isUuid(value) ? value : undefined);
+
+/** svc answers 400 with only a code for a filter that it does not take. */
+const REFUSALS: Readonly<Record<string, string>> = {
+  REFINE_QUERY_TOO_BROAD: 'eventLog.tooBroad',
+  EVENT_NAME_WILDCARD_INVALID: 'eventLog.wildcardInvalid',
+};
+
+function refusalOf(error: unknown): string | undefined {
+  const code = (error as { response?: { data?: { code?: string } } } | null)?.response?.data?.code;
+  return code === undefined ? undefined : REFUSALS[code];
+}
 
 export function EventLogPage() {
   const { t } = useTranslation('platform');
   const [filters, setFilters] = useState<UseEventLogFilters>({});
-  const { data, error, fetchNextPage, hasNextPage, isFetching, isLoading } = useEventLog(filters);
-
-  if (error) {
-    if ((error as { response?: { status?: number } })?.response?.status === 400) {
-      return (
-        <div className="p-6">
-          <Banner intent="warning">{t('eventLog.tooBroad')}</Banner>
-        </div>
-      );
-    }
-    return (
-      <div className="p-6">
-        <Banner intent="danger" role="alert">{messageFor(error, t)}</Banner>
-      </div>
-    );
-  }
+  // svc compares these with uuid columns, and fails for anything else.
+  const query = useEventLog({
+    ...filters,
+    organizationId: wholeIdOrNone(filters.organizationId),
+    actorUserId: wholeIdOrNone(filters.actorUserId),
+  });
+  const { data, error, isLoading } = query;
+  const refusal = refusalOf(error);
 
   const items = data?.pages.flatMap((p) => p.items) ?? [];
 
@@ -57,7 +64,15 @@ export function EventLogPage() {
 
       {isLoading && <LoadingState label={t('eventLog.loading')} />}
 
-      {!isLoading && items.length === 0 && (
+      {!isLoading && !data &&
+        (httpStatusOf(error) === 400 ? (
+          <Banner intent="warning" role="alert">{refusal ? t(refusal) : messageFor(error, t)}</Banner>
+        ) : (
+          <LoadFailed query={query} title={messageFor(error, t)} />
+        ))}
+      <RefreshFailed query={query} />
+
+      {data && items.length === 0 && (
         <EmptyState title={t('eventLog.emptyState')} />
       )}
 
@@ -102,15 +117,7 @@ export function EventLogPage() {
         </div>
       )}
 
-      {hasNextPage && (
-        <SecondaryButton
-          type="button"
-          onClick={() => fetchNextPage()}
-          disabled={isFetching}
-        >
-          {isFetching ? t('eventLog.loading') : t('eventLog.loadMore')}
-        </SecondaryButton>
-      )}
+      <LoadMore query={query} />
     </div>
   );
 }
@@ -138,16 +145,18 @@ function FiltersBar({ value, onChange }: FiltersBarProps) {
         <Input
           placeholder={t('eventLog.filters.orgUuidPlaceholder')}
           value={value.organizationId ?? ''}
-          onChange={(e) => onChange({ ...value, organizationId: e.target.value || undefined })}
+          onChange={(e) => onChange({ ...value, organizationId: e.target.value.trim() || undefined })}
         />
+        {value.organizationId && !isUuid(value.organizationId) && <Description className="text-xs">{t('common.wholeId')}</Description>}
       </Field>
       <Field>
         <Label className="text-xs">{t('eventLog.filters.actor')}</Label>
         <Input
           placeholder={t('eventLog.filters.actorUuidPlaceholder')}
           value={value.actorUserId ?? ''}
-          onChange={(e) => onChange({ ...value, actorUserId: e.target.value || undefined })}
+          onChange={(e) => onChange({ ...value, actorUserId: e.target.value.trim() || undefined })}
         />
+        {value.actorUserId && !isUuid(value.actorUserId) && <Description className="text-xs">{t('common.wholeId')}</Description>}
       </Field>
       <Field>
         <Label className="text-xs">{t('eventLog.filters.since')}</Label>

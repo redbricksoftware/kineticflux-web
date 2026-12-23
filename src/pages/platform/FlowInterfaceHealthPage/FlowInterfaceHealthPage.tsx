@@ -7,10 +7,9 @@ import {
 import {
   PageHeader,
   LoadingState,
-  ErrorState,
   EmptyState,
-  SecondaryButton,
 } from '@/components/ui';
+import { LoadFailed, LoadMore, RefreshFailed } from '../queryStates';
 
 /**
  * Platform-admin inventory of flows whose published interface stopped deriving
@@ -21,8 +20,8 @@ import {
  */
 export function FlowInterfaceHealthPage() {
   const { t } = useTranslation('platform');
-  const { data, isLoading, isError, hasNextPage, fetchNextPage, isFetchingNextPage } =
-    useFlowInterfaceHealth();
+  const query = useFlowInterfaceHealth();
+  const { data, isLoading } = query;
 
   const rows = useMemo(() => data?.pages.flatMap((p) => p.items) ?? [], [data]);
   const grouped = useMemo(() => {
@@ -39,7 +38,7 @@ export function FlowInterfaceHealthPage() {
   }, [rows]);
 
   if (isLoading) return <LoadingState label={t('common.loading')} />;
-  if (isError) return <ErrorState title={t('common.error')} />;
+  if (!data) return <LoadFailed query={query} />;
 
   return (
     <div className="space-y-4">
@@ -47,8 +46,9 @@ export function FlowInterfaceHealthPage() {
         title={t('flowInterfaceHealth.title')}
         description={t('flowInterfaceHealth.description')}
       />
+      <RefreshFailed query={query} />
       {grouped.length === 0 ? (
-        <EmptyState title={t('flowInterfaceHealth.empty')} />
+        <EmptyState title={query.hasNextPage ? t('common.nothingYet') : t('flowInterfaceHealth.empty')} />
       ) : (
         <div className="space-y-3">
           {grouped.map(([orgId, info]) => (
@@ -87,15 +87,7 @@ export function FlowInterfaceHealthPage() {
           ))}
         </div>
       )}
-      {hasNextPage && (
-        <SecondaryButton
-          type="button"
-          onClick={() => fetchNextPage()}
-          disabled={isFetchingNextPage}
-        >
-          {isFetchingNextPage ? t('common.loading') : t('common.loadMore')}
-        </SecondaryButton>
-      )}
+      <LoadMore query={query} />
     </div>
   );
 }

@@ -14,7 +14,6 @@ const FILTER_DEBOUNCE_MS = 400;
 import {
   PageHeader,
   LoadingState,
-  ErrorState,
   EmptyState,
   SecondaryButton,
   StatusBadge,
@@ -24,16 +23,22 @@ import {
   TableRow,
   TableHeader,
   TableCell,
+  AppLink,
+  Description,
   Field,
   Label,
   Input,
   Select,
 } from '@/components/ui';
+import { isUuid } from '@/lib/uuid';
+import { LoadFailed, LoadMore, RefreshFailed } from '../queryStates';
 import {
   StartImpersonationForm,
   type ImpersonationTargetOrg,
   type ImpersonationTargetUser,
 } from '../ImpersonationHistoryPage/StartImpersonationForm';
+
+const flowPath = (row: PlatformFlowRow) => `/platform/flows/${row.organizationId}/${row.flowId}`;
 
 export function FlowsInventoryPage() {
   const { t } = useTranslation('platform');
@@ -48,30 +53,22 @@ export function FlowsInventoryPage() {
   const { data: currentSession } = useImpersonationCurrent();
 
   const search = useDebouncedValue(searchInput, FILTER_DEBOUNCE_MS);
-  const organizationId = useDebouncedValue(orgInput, FILTER_DEBOUNCE_MS);
+  const organizationId = useDebouncedValue(orgInput.trim(), FILTER_DEBOUNCE_MS);
   const connectorVendor = useDebouncedValue(vendorInput, FILTER_DEBOUNCE_MS);
 
   const filters = useMemo<AllFlowsFilters>(
     () => ({
       search: search || undefined,
-      organizationId: organizationId || undefined,
+      // svc compares it with a uuid column, and fails for anything else.
+      organizationId: isUuid(organizationId) ? organizationId : undefined,
       connectorVendor: connectorVendor || undefined,
       isActive,
     }),
     [search, organizationId, connectorVendor, isActive],
   );
 
-  const {
-    data,
-    isLoading,
-    isError,
-    hasNextPage,
-    fetchNextPage,
-    isFetchingNextPage,
-  } = useAllFlows(filters);
-
-  if (isLoading) return <LoadingState label={t('common.loading')} />;
-  if (isError) return <ErrorState title={t('common.error')} />;
+  const query = useAllFlows(filters);
+  const { data, isLoading } = query;
 
   const rows = data?.pages.flatMap((p) => p.items) ?? [];
 
@@ -81,7 +78,7 @@ export function FlowsInventoryPage() {
   }
 
   function handleRowClick(row: PlatformFlowRow) {
-    void navigate(`/platform/flows/${row.organizationId}/${row.flowId}`);
+    void navigate(flowPath(row));
   }
 
   function handleImpersonate(row: PlatformFlowRow) {
@@ -116,6 +113,7 @@ export function FlowsInventoryPage() {
           <Input
             type="text"
             placeholder={t('flows.filter.search')}
+            value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
             aria-label={t('flows.filter.search')}
           />
@@ -125,15 +123,18 @@ export function FlowsInventoryPage() {
           <Input
             type="text"
             placeholder={t('flows.filter.org')}
+            value={orgInput}
             onChange={(e) => setOrgInput(e.target.value)}
             aria-label={t('flows.filter.org')}
           />
+          {orgInput.trim() !== '' && !isUuid(orgInput.trim()) && <Description className="text-xs">{t('common.wholeId')}</Description>}
         </Field>
         <Field className="w-full sm:w-44">
           <Label className="sr-only">{t('flows.filter.vendor')}</Label>
           <Input
             type="text"
             placeholder={t('flows.filter.vendor')}
+            value={vendorInput}
             onChange={(e) => setVendorInput(e.target.value)}
             aria-label={t('flows.filter.vendor')}
           />
@@ -143,7 +144,7 @@ export function FlowsInventoryPage() {
           <Select
             onChange={handleActiveToggle}
             aria-label={t('flows.filter.status')}
-            defaultValue=""
+            value={isActive === undefined ? '' : String(isActive)}
           >
             <option value="">{t('flows.filter.status')}</option>
             <option value="true">{t('flows.row.active')}</option>
@@ -152,8 +153,13 @@ export function FlowsInventoryPage() {
         </Field>
       </div>
 
+      <RefreshFailed query={query} />
       {/* Content */}
-      {rows.length === 0 ? (
+      {isLoading ? (
+        <LoadingState label={t('common.loading')} />
+      ) : !data ? (
+        <LoadFailed query={query} />
+      ) : rows.length === 0 ? (
         <EmptyState title={t('flows.empty')} />
       ) : (
         <div className="overflow-x-auto">
@@ -173,15 +179,6 @@ export function FlowsInventoryPage() {
                   key={`${row.organizationId}-${row.flowId}`}
                   className="cursor-pointer"
                   onClick={() => handleRowClick(row)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      handleRowClick(row);
-                    }
-                  }}
-                  tabIndex={0}
-                  role="button"
-                  aria-label={`${row.organizationName} — ${row.name}`}
                 >
                   <TableCell>
                     <div className="font-medium">{row.organizationName}</div>
@@ -189,7 +186,12 @@ export function FlowsInventoryPage() {
                       <div className="text-xs text-zinc-500">{row.externalOrgId}</div>
                     )}
                   </TableCell>
-                  <TableCell>{row.name}</TableCell>
+                  <TableCell>
+                    {/* For the keyboard and for a new tab; a click anywhere else in the row does the same. */}
+                    <AppLink href={flowPath(row)} onClick={(e) => e.stopPropagation()}>
+                      {row.name}
+                    </AppLink>
+                  </TableCell>
                   <TableCell>
                     <StatusBadge intent={row.isActive ? 'success' : 'neutral'}>
                       {row.isActive ? t('flows.row.active') : t('flows.row.inactive')}
@@ -221,15 +223,7 @@ export function FlowsInventoryPage() {
         </div>
       )}
 
-      {hasNextPage && (
-        <SecondaryButton
-          type="button"
-          onClick={() => void fetchNextPage()}
-          disabled={isFetchingNextPage}
-        >
-          {isFetchingNextPage ? t('common.loading') : t('common.loadMore')}
-        </SecondaryButton>
-      )}
+      <LoadMore query={query} />
 
       <StartImpersonationForm
         open={impersonateOpen}

@@ -1,4 +1,4 @@
-import { useInfiniteQuery } from '@tanstack/react-query';
+import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query';
 import { client } from '@/api/client';
 import type { CursorPage } from './types';
 
@@ -42,5 +42,7 @@ export function useAllFlows(filters: AllFlowsFilters = {}) {
       return r.data;
     },
     getNextPageParam: (last) => last.nextCursor,
+    // The rows stay until those for the changed filter are there.
+    placeholderData: keepPreviousData,
   });
 }

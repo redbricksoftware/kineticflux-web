@@ -4,14 +4,14 @@ import { useDrift, type PlatformDriftRow } from '@/api/platform/useDrift';
 import {
   PageHeader,
   LoadingState,
-  ErrorState,
   EmptyState,
-  SecondaryButton,
 } from '@/components/ui';
+import { LoadFailed, LoadMore, RefreshFailed } from '../queryStates';
 
 export function DriftHeatmapPage() {
   const { t } = useTranslation('platform');
-  const { data, isLoading, isError, hasNextPage, fetchNextPage, isFetchingNextPage } = useDrift();
+  const query = useDrift();
+  const { data, isLoading } = query;
 
   const rows = useMemo(() => data?.pages.flatMap((p) => p.items) ?? [], [data]);
   const grouped = useMemo(() => {
@@ -25,13 +25,15 @@ export function DriftHeatmapPage() {
   }, [rows]);
 
   if (isLoading) return <LoadingState label={t('common.loading')} />;
-  if (isError) return <ErrorState title={t('common.error')} />;
+  if (!data) return <LoadFailed query={query} />;
 
   return (
     <div className="space-y-4">
       <PageHeader title={t('drift.title')} />
+      <RefreshFailed query={query} />
       {grouped.length === 0 ? (
-        <EmptyState title={t('drift.empty')} />
+        // svc reads a part of the flows for each page, and there can be nothing in it (web-918-02).
+        <EmptyState title={query.hasNextPage ? t('common.nothingYet') : t('drift.empty')} />
       ) : (
         <div className="space-y-3">
           {grouped.map(([orgId, info]) => (
@@ -62,15 +64,7 @@ export function DriftHeatmapPage() {
           ))}
         </div>
       )}
-      {hasNextPage && (
-        <SecondaryButton
-          type="button"
-          onClick={() => fetchNextPage()}
-          disabled={isFetchingNextPage}
-        >
-          {isFetchingNextPage ? t('common.loading') : t('common.loadMore')}
-        </SecondaryButton>
-      )}
+      <LoadMore query={query} />
     </div>
   );
 }

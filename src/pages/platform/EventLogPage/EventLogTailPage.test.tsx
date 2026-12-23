@@ -4,7 +4,7 @@ import { setupI18nForTests } from '@/i18n/testUtils';
 
 setupI18nForTests();
 
-const mockEntries: Array<{ kind: 'log' | 'gap'; row?: { id: string; occurredAt: string; eventName: string; organization?: { name: string } | null; actor?: { email: string } | null }; droppedCount?: number; at: number }> = [];
+const mockEntries: Array<{ kind: 'log' | 'gap'; row?: { id: string; occurredAt: string; eventName: string; organizationId?: string | null; actorUserId?: string | null; organization?: { name: string } | null; actor?: { email: string } | null }; droppedCount?: number; at: number }> = [];
 
 const useEventLogStreamMock = vi.fn((_filters: Record<string, string | undefined>) => ({
   entries: mockEntries,
@@ -42,6 +42,9 @@ describe('EventLogTailPage stable keys (W10)', () => {
           id: 'evt-def-456',
           occurredAt: new Date().toISOString(),
           eventName: 'run.completed',
+          // As the stream sends it: svc does not join the names there.
+          organizationId: 'org-uuid-1',
+          actorUserId: 'user-uuid-1',
           organization: null,
           actor: null,
         },
@@ -54,6 +57,9 @@ describe('EventLogTailPage stable keys (W10)', () => {
     // Both events rendered
     expect(screen.getByText('flow.created')).toBeInTheDocument();
     expect(screen.getByText('run.completed')).toBeInTheDocument();
+
+    // Who and where, by name or else by id (web-052-05).
+    for (const text of ['Acme Corp', 'admin@example.com', 'org-uuid-1', 'user-uuid-1']) expect(screen.getByText(text)).toBeInTheDocument();
 
     // Keys are not array indices — check that the li elements exist
     const listItems = container.querySelectorAll('li');

@@ -86,13 +86,14 @@ export function EventLogTailPage() {
       <ul className="text-sm font-mono space-y-1">
         {entries.map((entry) =>
           entry.kind === 'log' ? (
+            // The stream has only the ids; what is loaded after a lost connection has the names too (web-052-05).
             <li key={entry.row.id} className="border-b border-zinc-100 py-1 dark:border-white/5">
               <span className="text-zinc-500">
                 {new Date(entry.row.occurredAt).toLocaleTimeString()}
               </span>{' '}
               <span className="text-blue-700 dark:text-blue-400">{entry.row.eventName}</span>{' '}
-              <span className="text-zinc-600 dark:text-zinc-400">{entry.row.organization?.name ?? '—'}</span>{' '}
-              <span className="text-zinc-600 dark:text-zinc-400">{entry.row.actor?.email ?? '—'}</span>
+              <span className="text-zinc-600 dark:text-zinc-400">{entry.row.organization?.name ?? entry.row.organizationId ?? '—'}</span>{' '}
+              <span className="text-zinc-600 dark:text-zinc-400">{entry.row.actor?.email ?? entry.row.actorUserId ?? '—'}</span>
             </li>
           ) : (
             <li key={`gap-${entry.at}`} className="text-amber-700 italic border-b border-zinc-100 py-1 dark:border-white/5 dark:text-amber-400">

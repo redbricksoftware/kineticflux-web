@@ -155,7 +155,6 @@
     },
     "platformPlaceholder": "plataforma",
     "systemPlaceholder": "sistema",
-    "loadMore": "Cargar más",
     "loading": "Cargando…",
     "redactionStatus": {
       "redacted": "Redactado",
@@ -164,6 +163,7 @@
     },
     "emptyState": "Ningún evento coincide con estos filtros.",
     "tooBroad": "Consulta demasiado amplia. Añade un filtro o acota la ventana de tiempo.",
+    "wildcardInvalid": "En un nombre de evento, * solo puede ser el último carácter: run.*",
     "tailTitle": "Eventos en tiempo real",
     "gapMarker": "{{count}} eventos descartados",
     "tailConnecting": "Conectando…",
@@ -199,7 +199,11 @@
   "common": {
     "loadMore": "Cargar más",
     "loading": "Cargando…",
-    "error": "Algo salió mal al cargar esta vista."
+    "error": "Algo salió mal al cargar esta vista.",
+    "refreshFailed": "No se pudieron cargar los datos más recientes. Lo que ves se cargó antes.",
+    "loadMoreFailed": "No se pudieron cargar las filas siguientes.",
+    "nothingYet": "No se ha encontrado nada por ahora. Aún queda por revisar.",
+    "wholeId": "No se aplica hasta que el ID esté completo."
   },
   "impersonationBlock": {
     "title": "Las herramientas de plataforma están deshabilitadas durante la suplantación",
@@ -270,8 +274,7 @@
         "hard_cap": "límite máximo",
         "revoked": "revocado"
       },
-      "empty": "Aún no hay sesiones de suplantación.",
-      "loadMore": "Cargar más"
+      "empty": "Aún no hay sesiones de suplantación."
     },
     "detail": {
       "title": "Sesión de suplantación",

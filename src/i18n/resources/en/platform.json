@@ -155,7 +155,6 @@
     },
     "platformPlaceholder": "platform",
     "systemPlaceholder": "system",
-    "loadMore": "Load more",
     "loading": "Loading…",
     "redactionStatus": {
       "redacted": "Redacted",
@@ -164,6 +163,7 @@
     },
     "emptyState": "No events match these filters.",
     "tooBroad": "Query too broad. Add a filter or narrow the time window.",
+    "wildcardInvalid": "In an event name, * can only be the last character: run.*",
     "tailTitle": "Live event tail",
     "gapMarker": "{{count}} events dropped",
     "tailConnecting": "Connecting…",
@@ -199,7 +199,11 @@
   "common": {
     "loadMore": "Load more",
     "loading": "Loading…",
-    "error": "Something went wrong loading this view."
+    "error": "Something went wrong loading this view.",
+    "refreshFailed": "The latest data couldn't be loaded. What you see was loaded earlier.",
+    "loadMoreFailed": "The next rows couldn't be loaded.",
+    "nothingYet": "Nothing found so far. There is more to look through.",
+    "wholeId": "Not used until the ID is complete."
   },
   "impersonationBlock": {
     "title": "Platform tools are disabled during impersonation",
@@ -270,8 +274,7 @@
         "hard_cap": "hard cap",
         "revoked": "revoked"
       },
-      "empty": "No impersonation sessions yet.",
-      "loadMore": "Load more"
+      "empty": "No impersonation sessions yet."
     },
     "detail": {
       "title": "Impersonation session",

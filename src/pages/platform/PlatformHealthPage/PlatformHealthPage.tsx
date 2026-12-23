@@ -4,11 +4,13 @@ import { usePlatformHealth } from '@/api/platform/usePlatformHealth';
 import { usePlatformHealthEvents } from '@/api/platform/usePlatformHealthEvents';
 import { EntityGrid } from './EntityGrid';
 import { TransitionList } from './TransitionList';
-import { PageHeader, LoadingState, ErrorState, Banner } from '@/components/ui';
+import { PageHeader, LoadingState, Banner } from '@/components/ui';
+import { LoadFailed, RefreshFailed } from '../queryStates';
 
 export function PlatformHealthPage() {
   const { t } = useTranslation('platform');
-  const { data, isLoading, isError } = usePlatformHealth();
+  const query = usePlatformHealth();
+  const { data, isLoading } = query;
   const { connected } = usePlatformHealthEvents();
   const dbUnavailable = useAuthStore((s) => s.dbUnavailable);
 
@@ -18,8 +20,8 @@ export function PlatformHealthPage() {
   if (isLoading && !dbUnavailable) {
     return <LoadingState label={t('common.loading')} />;
   }
-  if ((isError || !data) && !dbUnavailable) {
-    return <ErrorState title={t('health.loadError')} />;
+  if (!data && !dbUnavailable) {
+    return <LoadFailed query={query} title={t('health.loadError')} />;
   }
 
   return (
@@ -32,10 +34,12 @@ export function PlatformHealthPage() {
           ) : undefined
         }
       />
-      {dbUnavailable && (
+      {dbUnavailable ? (
         <Banner intent="warning" role="status">
           {t('health.dbUnavailable')}
         </Banner>
+      ) : (
+        <RefreshFailed query={query} />
       )}
       {data && (
         <>

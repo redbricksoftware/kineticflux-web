@@ -5,9 +5,7 @@ import { useFailedRuns, type RunsWindow, type PlatformFailedRunRow } from '@/api
 import {
   PageHeader,
   LoadingState,
-  ErrorState,
   EmptyState,
-  SecondaryButton,
   Table,
   TableHead,
   TableBody,
@@ -18,6 +16,7 @@ import {
   Field,
   Label,
 } from '@/components/ui';
+import { LoadFailed, LoadMore, RefreshFailed } from '../queryStates';
 import { formatDuration } from '@/lib/format/duration';
 
 function formatRunDuration(startedAt: string, finishedAt: string | null): string {
@@ -85,13 +84,10 @@ export function FailedRunsPage() {
   const { t } = useTranslation('platform');
   const navigate = useNavigate();
   const [selectedWindow, setSelectedWindow] = useState<RunsWindow>('24h');
-  const { data, isLoading, isError, hasNextPage, fetchNextPage, isFetchingNextPage } =
-    useFailedRuns({ window: selectedWindow });
+  const query = useFailedRuns({ window: selectedWindow });
+  const { data, isLoading } = query;
 
   const rows = data?.pages.flatMap((p) => p.items) ?? [];
-
-  if (isLoading) return <LoadingState label={t('common.loading')} />;
-  if (isError) return <ErrorState title={t('common.error')} />;
 
   return (
     <div className="space-y-4">
@@ -113,7 +109,12 @@ export function FailedRunsPage() {
         }
       />
 
-      {rows.length === 0 ? (
+      <RefreshFailed query={query} />
+      {isLoading ? (
+        <LoadingState label={t('common.loading')} />
+      ) : !data ? (
+        <LoadFailed query={query} />
+      ) : rows.length === 0 ? (
         <EmptyState title={t('failedRuns.empty')} />
       ) : (
         <div className="overflow-x-auto rounded-lg border border-zinc-200 dark:border-white/10">
@@ -144,15 +145,7 @@ export function FailedRunsPage() {
         </div>
       )}
 
-      {hasNextPage && (
-        <SecondaryButton
-          type="button"
-          onClick={() => void fetchNextPage()}
-          disabled={isFetchingNextPage}
-        >
-          {isFetchingNextPage ? t('common.loading') : t('common.loadMore')}
-        </SecondaryButton>
-      )}
+      <LoadMore query={query} />
     </div>
   );
 }

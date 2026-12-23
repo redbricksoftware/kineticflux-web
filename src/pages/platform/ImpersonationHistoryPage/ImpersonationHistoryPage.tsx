@@ -7,10 +7,8 @@ import { StartImpersonationForm } from './StartImpersonationForm';
 import {
   PageHeader,
   LoadingState,
-  ErrorState,
   EmptyState,
   PrimaryButton,
-  SecondaryButton,
   AppLink,
   Table,
   TableHead,
@@ -19,10 +17,12 @@ import {
   TableHeader,
   TableCell,
 } from '@/components/ui';
+import { LoadFailed, LoadMore, RefreshFailed } from '../queryStates';
 
 export function ImpersonationHistoryPage() {
   const { t } = useTranslation('platform');
-  const { data, fetchNextPage, hasNextPage, isFetching, isPending, isError, refetch } = useImpersonationHistory({});
+  const query = useImpersonationHistory({});
+  const { data, isPending } = query;
   const { data: currentSession } = useImpersonationCurrent();
   const [startOpen, setStartOpen] = useState(false);
 
@@ -48,18 +48,11 @@ export function ImpersonationHistoryPage() {
     );
   }
 
-  if (isError) {
+  if (!data) {
     return (
       <div>
         <PageHeader title={t('impersonation.history.title')} actions={headerActions} />
-        <ErrorState
-          title={t('common.error')}
-          action={
-            <SecondaryButton type="button" onClick={() => void refetch()}>
-              {t('common.loadMore')}
-            </SecondaryButton>
-          }
-        />
+        <LoadFailed query={query} />
         <StartImpersonationForm open={startOpen} onClose={() => setStartOpen(false)} />
       </div>
     );
@@ -69,6 +62,7 @@ export function ImpersonationHistoryPage() {
     return (
       <div>
         <PageHeader title={t('impersonation.history.title')} actions={headerActions} />
+        <RefreshFailed query={query} />
         <EmptyState title={t('impersonation.history.empty')} />
         <StartImpersonationForm open={startOpen} onClose={() => setStartOpen(false)} />
       </div>
@@ -78,6 +72,7 @@ export function ImpersonationHistoryPage() {
   return (
     <div className="space-y-4">
       <PageHeader title={t('impersonation.history.title')} actions={headerActions} />
+      <RefreshFailed query={query} />
       <div className="overflow-x-auto">
         <Table>
           <TableHead>
@@ -114,15 +109,7 @@ export function ImpersonationHistoryPage() {
           </TableBody>
         </Table>
       </div>
-      {hasNextPage && (
-        <SecondaryButton
-          type="button"
-          onClick={() => fetchNextPage()}
-          disabled={isFetching}
-        >
-          {t('impersonation.history.loadMore')}
-        </SecondaryButton>
-      )}
+      <LoadMore query={query} />
       <StartImpersonationForm open={startOpen} onClose={() => setStartOpen(false)} />
     </div>
   );

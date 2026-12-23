@@ -155,7 +155,6 @@
     },
     "platformPlaceholder": "plateforme",
     "systemPlaceholder": "système",
-    "loadMore": "Charger plus",
     "loading": "Chargement…",
     "redactionStatus": {
       "redacted": "Censuré",
@@ -164,6 +163,7 @@
     },
     "emptyState": "Aucun événement ne correspond à ces filtres.",
     "tooBroad": "Requête trop large. Ajoutez un filtre ou réduisez la fenêtre temporelle.",
+    "wildcardInvalid": "Dans un nom d'événement, * ne peut être que le dernier caractère : run.*",
     "tailTitle": "Flux d'événements en direct",
     "gapMarker": "{{count}} événements perdus",
     "tailConnecting": "Connexion…",
@@ -199,7 +199,11 @@
   "common": {
     "loadMore": "Charger plus",
     "loading": "Chargement…",
-    "error": "Une erreur s'est produite lors du chargement de cette vue."
+    "error": "Une erreur s'est produite lors du chargement de cette vue.",
+    "refreshFailed": "Les dernières données n'ont pas pu être chargées. Ce que vous voyez a été chargé plus tôt.",
+    "loadMoreFailed": "Les lignes suivantes n'ont pas pu être chargées.",
+    "nothingYet": "Rien trouvé pour l'instant. Il reste des éléments à parcourir.",
+    "wholeId": "Pas appliqué tant que l'identifiant n'est pas complet."
   },
   "impersonationBlock": {
     "title": "Les outils de plateforme sont désactivés pendant l'usurpation",
@@ -270,8 +274,7 @@
         "hard_cap": "limite maximale",
         "revoked": "révoqué"
       },
-      "empty": "Aucune session d'usurpation pour le moment.",
-      "loadMore": "Charger plus"
+      "empty": "Aucune session d'usurpation pour le moment."
     },
     "detail": {
       "title": "Détails de la session d'usurpation",

@@ -7,11 +7,13 @@ import { LiveWorkersTable } from './LiveWorkersTable';
 import { WedgedWorkerBanner } from './WedgedWorkerBanner';
 import { WedgedWorkerDrawer } from './WedgedWorkerDrawer';
 import { RecentFailuresStrip } from './RecentFailuresStrip';
-import { PageHeader, LoadingState, ErrorState } from '@/components/ui';
+import { PageHeader, LoadingState } from '@/components/ui';
+import { LoadFailed, RefreshFailed } from '../queryStates';
 
 export function PlatformQueueHealthPage() {
   const { t } = useTranslation('platform-queue-health');
-  const { data, isLoading, isError } = usePlatformQueueHealth();
+  const query = usePlatformQueueHealth();
+  const { data, isLoading } = query;
   const { connected } = usePlatformQueueHealthEvents();
   const [drawerOpen, setDrawerOpen] = useState(false);
 
@@ -19,7 +21,7 @@ export function PlatformQueueHealthPage() {
   const bannerRef = useRef<HTMLButtonElement>(null);
 
   if (isLoading) return <LoadingState label={t('loading')} />;
-  if (isError || !data) return <ErrorState title={t('loadError')} />;
+  if (!data) return <LoadFailed query={query} title={t('loadError')} />;
 
   return (
     <div className="max-w-6xl space-y-6">
@@ -31,6 +33,7 @@ export function PlatformQueueHealthPage() {
           ) : undefined
         }
       />
+      <RefreshFailed query={query} />
 
       <WedgedWorkerBanner count={data.wedgedCount} onClick={() => setDrawerOpen(true)} triggerRef={bannerRef} />
 

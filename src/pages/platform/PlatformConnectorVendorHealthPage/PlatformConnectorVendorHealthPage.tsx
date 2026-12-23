@@ -3,22 +3,25 @@ import { usePlatformConnectorVendorHealth } from '@/api/platform/usePlatformConn
 import { VendorKpiCards } from './VendorKpiCards';
 import { VendorBreakdownTable } from './VendorBreakdownTable';
 import { RecentVendorFailuresTable } from './RecentVendorFailuresTable';
-import { PageHeader, LoadingState, ErrorState } from '@/components/ui';
+import { PageHeader, LoadingState } from '@/components/ui';
+import { LoadFailed, RefreshFailed } from '../queryStates';
 
 export function PlatformConnectorVendorHealthPage() {
   const { t } = useTranslation('platform-connector-vendor-health');
-  const { data, isLoading, isError } = usePlatformConnectorVendorHealth();
+  const query = usePlatformConnectorVendorHealth();
+  const { data, isLoading } = query;
 
   if (isLoading) {
     return <LoadingState label={t('loading')} />;
   }
-  if (isError || !data) {
-    return <ErrorState title={t('loadError')} />;
+  if (!data) {
+    return <LoadFailed query={query} title={t('loadError')} />;
   }
 
   return (
     <div className="flex flex-col gap-4">
       <PageHeader title={t('title')} />
+      <RefreshFailed query={query} />
       <VendorKpiCards kpi={data.kpi} />
       <VendorBreakdownTable vendors={data.vendors} />
       <RecentVendorFailuresTable rows={data.recentFailures} />

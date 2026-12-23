@@ -71,7 +71,6 @@ describe('ImpersonationHistoryPage (PATTERN-QSTATE)', () => {
 
   it('does NOT fall through to empty state when isError', () => {
     historyResult.isError = true;
-    historyResult.data = { pages: [{ items: [] }] };
     render(<ImpersonationHistoryPage />);
     // Error state takes precedence over empty state
     expect(screen.getByRole('alert')).toBeInTheDocument();
