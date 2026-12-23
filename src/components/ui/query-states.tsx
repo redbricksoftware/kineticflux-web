@@ -47,10 +47,15 @@ export function RefreshFailed({ query, children }: { query: Query & Partial<Page
   const { t } = useTranslation('common');
   // `LoadMore` says it when it was only the next page.
   if (!query.isError || query.data === undefined || query.isFetchNextPageError) return null;
+  return <RetryBanner query={query}>{children ?? t('queryState.refreshFailed')}</RetryBanner>;
+}
+
+/** A page says itself when it is shown. */
+export function RetryBanner({ query, children }: { query: Query; children: ReactNode }) {
   return (
     <Banner intent="warning" role="alert">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <span>{children ?? t('queryState.refreshFailed')}</span>
+        <span>{children}</span>
         <Retry busy={query.isFetching} onClick={query.refetch} />
       </div>
     </Banner>

@@ -11,7 +11,7 @@ import {
 } from '@xyflow/react';
 import { X } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { DangerConfirmDialog, EmptyState, IconButton, LoadFailed, RefreshFailed, SecondaryButton } from '@/components/ui';
+import { DangerConfirmDialog, EmptyState, IconButton, LoadFailed, RefreshFailed, RetryBanner, SecondaryButton } from '@/components/ui';
 import { InputTypeENUM } from '@kineticflux/shared-dto/enums/index';
 import { COMPONENT_NODE_TYPE } from '@kineticflux/shared-dto/components/component-node.dto';
 import { PermissionENUM, FlowEdgeKindENUM } from '@kineticflux/shared-dto/enums/index';
@@ -95,10 +95,6 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
   const organizationId = useActiveOrgId() ?? '';
   const hasPermission = useAuthStore((s) => s.hasPermission);
   const currentUserId = useAuthStore((s) => s.user?.userId ?? '');
-  const canEdit = hasPermission(organizationId, PermissionENUM.FLOW_EDIT);
-  const canExecute = hasPermission(organizationId, PermissionENUM.FLOW_EXECUTE);
-  const canPublish = hasPermission(organizationId, PermissionENUM.FLOW_PUBLISH);
-  const canForceUnlock = hasPermission(organizationId, PermissionENUM.MEMBERSHIP_MANAGE);
   const canCreatePlatformTemplate = hasPermission(null, PermissionENUM.TEMPLATE_CREATE_PLATFORM);
   const canSubmitProServiceQuote = hasPermission(organizationId, PermissionENUM.PRO_SERVICE_QUOTE_SUBMIT);
 
@@ -136,12 +132,30 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
     return graph?.viewport ?? null;
   }, [flow]);
   const [dirty, setDirtyState] = useState(false);
+  const [hasOwnEdits, setHasOwnEdits] = useState(false);
   /** Counts the edits, so that a save knows whether there was one while it was on its way. */
   const editsRef = useRef(0);
   const setDirty = useCallback((isEdited: boolean) => {
     if (isEdited) editsRef.current += 1;
     setDirtyState(isEdited);
+    setHasOwnEdits(isEdited);
   }, []);
+  /** An older flow can be unsaved as soon as it is loaded, which is nobody's work. */
+  const setDirtyOnLoad = useCallback((isMigrated: boolean) => {
+    setDirty(isMigrated);
+    setHasOwnEdits(false);
+  }, [setDirty]);
+  // The flow that is, or was, on the canvas: this component stays when the address names another one.
+  const [shownFlowId, setShownFlowId] = useState<string>();
+  if (flow && shownFlowId !== flowId) setShownFlowId(flowId);
+  // svc no longer gives this flow to this person (web-924-05), but what they did since the last save
+  // is their own. It stays, for a refusal can pass, and nothing can be done with it until then.
+  const isRefusedWithEdits = hasOwnEdits && !flow && shownFlowId === flowId;
+
+  const canEdit = !isRefusedWithEdits && hasPermission(organizationId, PermissionENUM.FLOW_EDIT);
+  const canExecute = !isRefusedWithEdits && hasPermission(organizationId, PermissionENUM.FLOW_EXECUTE);
+  const canPublish = !isRefusedWithEdits && hasPermission(organizationId, PermissionENUM.FLOW_PUBLISH);
+  const canForceUnlock = !isRefusedWithEdits && hasPermission(organizationId, PermissionENUM.MEMBERSHIP_MANAGE);
   const [rightPanel, setRightPanel] = useState<RightPanel>(null);
   const [saveTemplateOpen, setSaveTemplateOpen] = useState(false);
   const [proServiceQuoteOpen, setProServiceQuoteOpen] = useState(false);
@@ -200,7 +214,7 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
   // or if an explicit 'readOnly' mode was passed (e.g., platform-admin support view).
   const isReadOnly = mode === 'readOnly' || isLockedByOther || !canEdit;
 
-  useUnsavedChangesGuard(dirty && canEdit && !isLockedByOther);
+  useUnsavedChangesGuard(dirty && (isRefusedWithEdits || (canEdit && !isLockedByOther)));
 
   // Tell the assistant store which flow is active while this page is mounted
   const setActiveFlow = useAssistantStore((s) => s.setActiveFlow);
@@ -303,7 +317,7 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
     dirty,
     setNodes,
     setEdges,
-    setDirty,
+    setDirty: setDirtyOnLoad,
   });
 
   const shownVersion = useCallback(() => savedVersionIdRef.current, [savedVersionIdRef]);
@@ -880,10 +894,11 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
     [nodes, edges],
   );
 
-  if (isLoading) return <div className="p-4 text-sm text-muted-foreground">{t('canvas.loading')}</div>;
+  if (isLoading && !isRefusedWithEdits) return <div className="p-4 text-sm text-muted-foreground">{t('canvas.loading')}</div>;
   // A flow on the canvas, with what was typed since, stays in an outage (web-920-01). One that this
-  // person may not see any more, or that is gone, does not: the query has no data then (web-924-05).
-  if (error && !flow) {
+  // person may not see any more, or that is gone, does not, unless there are
+  // unsaved changes: the query has no data then (web-924-05).
+  if (error && !flow && !isRefusedWithEdits) {
     // A 404 is the ordinary case — a deleted flow, a stale bookmark, or a link
     // to another org's flow (svc scopes every read by :orgId, so a foreign id
     // is simply not found). The QA sweep hit exactly that and got no state at
@@ -956,11 +971,13 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
             </div>
           )}
 
-          {error && (
+          {(error || isRefusedWithEdits) && (
             <div className={cn('absolute left-1/2 z-30 w-max max-w-[90%] -translate-x-1/2 rounded-lg bg-bg shadow', isLockedByOther ? 'top-28' : 'top-16')}>
-              <RefreshFailed query={flowQuery}>
-                {t('canvas.reloadFailed')}
-              </RefreshFailed>
+              {isRefusedWithEdits ? (
+                <RetryBanner query={flowQuery}>{t('canvas.refusedWithEdits')}</RetryBanner>
+              ) : (
+                <RefreshFailed query={flowQuery}>{t('canvas.reloadFailed')}</RefreshFailed>
+              )}
             </div>
           )}
 

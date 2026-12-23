@@ -167,6 +167,7 @@
   "canvas.loading": "Loading flow…",
   "canvas.failedToLoad": "Failed to load flow.",
   "canvas.reloadFailed": "The flow couldn't be loaded again. What you see, with your changes, is still here.",
+  "canvas.refusedWithEdits": "You can no longer open this flow: your access has ended, or it was deleted. Your unsaved changes are still here, but nothing can be saved. If you get access again, choose Retry before you leave this page.",
   "canvas.notFound.title": "This flow isn't available",
   "canvas.notFound.body": "It may have been deleted, or the link points to a flow in a different organization.",
   "canvas.notFound.backToFlows": "Back to flows",

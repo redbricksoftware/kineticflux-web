@@ -196,7 +196,7 @@ export function AssistConfigPage() {
             ) : (
               <Input
                 type="password"
-                autoComplete="off"
+                autoComplete="new-password"
                 data-testid="apikey-input"
                 className="mt-1"
                 value={apiKey}

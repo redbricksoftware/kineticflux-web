@@ -213,7 +213,7 @@ export function OrgKeyForm({ initial, onSubmit, isPending = false }: Props) {
           ) : (
             <Input
               type="password"
-              autoComplete="off"
+              autoComplete="new-password"
               data-testid="apikey-input"
               value={apiKey}
               onChange={(e) => setApiKey(e.target.value)}

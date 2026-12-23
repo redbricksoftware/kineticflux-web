@@ -266,6 +266,7 @@ describe('AssistOrgConfigPage', () => {
 
     await user.click(screen.getByRole('button', { name: /rotate key/i }));
     const apiKeyInput = screen.getByTestId('apikey-input');
+    expect(apiKeyInput).toHaveAttribute('autocomplete', 'new-password');
     await user.type(apiKeyInput, 'sk-ant-typed-secret');
     await user.click(screen.getByRole('button', { name: /save/i }));
 

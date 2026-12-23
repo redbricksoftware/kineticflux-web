@@ -1663,9 +1663,9 @@ describe('FlowsCanvasPage', () => {
     const RELOAD_FAILED = "The flow couldn't be loaded again. What you see, with your changes, is still here.";
     const version = (id: string, nodes: unknown[]) => ({ ...flowWithNode, draftVersionId: id, draftVersion: { flowVersionId: id, versionNumber: 2, data: { nodes, edges: [], viewport: { x: 0, y: 0, zoom: 1 } } } });
 
-    const load = async () => {
+    const load = async (flow: unknown = flowWithNode) => {
       setPermissions(['FLOW_EDIT']);
-      getFlowMock.mockResolvedValue(flowWithNode);
+      getFlowMock.mockResolvedValue(flow);
       const qc = new QueryClient({ queryCache: newQueryCache(), defaultOptions: { queries: { retry: false } } });
       render(
         <QueryClientProvider client={qc}>
@@ -1712,12 +1712,71 @@ describe('FlowsCanvasPage', () => {
 
     it.each([[403, 'Failed to load flow.'], [404, "This flow isn't available"]])('does not stay after a %i, which is said (web-924-05)', async (status, words) => {
       const { reload } = await load();
-      await edit(2);
       getFlowMock.mockRejectedValue(makeAxiosError(status));
       await reload();
       expect(await screen.findByText(words)).toBeInTheDocument();
       expect(screen.queryByTestId('react-flow')).not.toBeInTheDocument();
       expect(screen.queryByTestId(/^mock-node-/)).not.toBeInTheDocument();
+    });
+
+    describe('with unsaved changes, after a refusal', () => {
+      const REFUSED = /You can no longer open this flow.*Your unsaved changes are still here, but nothing can be saved/;
+      const refused = async (status: number) => {
+        const { reload } = await load();
+        await edit(2);
+        getFlowMock.mockRejectedValue(makeAxiosError(status));
+        await reload();
+        await screen.findByText(REFUSED);
+        return reload;
+      };
+
+      it.each([403, 404])('says so after a %i, and keeps the canvas, on which nothing can be changed or saved', async (status) => {
+        const reload = await refused(status);
+        const canvas = screen.getByTestId('react-flow');
+        expect(screen.getAllByTestId(/^mock-node-/)).toHaveLength(2);
+        expect(screen.queryByTestId('save-button')).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: /publish/i })).not.toBeInTheDocument();
+        fireEvent.keyDown(document, { key: 's', metaKey: true });
+        expect(updateFlowMutateAsync).not.toHaveBeenCalled();
+        expect(window.dispatchEvent(new Event('beforeunload', { cancelable: true }))).toBe(false);
+
+        // While it is asked for again there is neither data nor an error.
+        let answer!: (error: unknown) => void;
+        getFlowMock.mockReturnValue(new Promise((_, reject) => { answer = reject; }));
+        const asked = reload();
+        await waitFor(() => expect(screen.getByRole('button', { name: /retry/i })).toBeDisabled());
+        expect(screen.getByTestId('react-flow')).toBe(canvas);
+        answer(makeAxiosError(status));
+        await asked;
+        expect(screen.getAllByTestId(/^mock-node-/)).toHaveLength(2);
+      });
+
+      it('does not take what an older flow is migrated to for a change of the person', async () => {
+        const { reload } = await load(flowEligibleForUpstreamFlip);
+        getFlowMock.mockRejectedValue(makeAxiosError(403));
+        await reload();
+        expect(await screen.findByText('Failed to load flow.')).toBeInTheDocument();
+        expect(screen.queryByTestId('react-flow')).not.toBeInTheDocument();
+      });
+
+      it('can be saved once svc gives the flow again', async () => {
+        updateFlowMutateAsync.mockResolvedValue({ draftVersionId: 'v-saved' });
+        await refused(403);
+        getFlowMock.mockResolvedValue(flowWithNode);
+        fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+        await waitFor(() => expect(screen.queryByText(REFUSED)).not.toBeInTheDocument());
+        expect(screen.getAllByTestId(/^mock-node-/)).toHaveLength(2);
+        fireEvent.click(screen.getByTestId('save-button'));
+        await waitFor(() => expect(updateFlowMutateAsync).toHaveBeenCalledTimes(1));
+      });
+
+      it("asks before somebody else's version takes their place", async () => {
+        await refused(403);
+        getFlowMock.mockResolvedValue(version('v-theirs', []));
+        fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+        expect(await screen.findByText('This flow changed while you were editing')).toBeInTheDocument();
+        expect(screen.getAllByTestId(/^mock-node-/)).toHaveLength(2);
+      });
     });
 
     it('can be asked for again when it could not be loaded at all', async () => {
