@@ -38,8 +38,8 @@ export interface RecoveryShareConfigInput {
   holderHints?: string[];
 }
 
+/** svc generates every token, and refuses a chosen one (D80). */
 export interface InitVaultBody {
-  orgToken?: string;
   recovery?: RecoveryShareConfigInput;
 }
 /**
@@ -70,7 +70,7 @@ export interface InitVaultResponse {
 export interface VerifyTokenBody { orgToken: string; }
 export interface VerifyTokenResponse { valid: boolean; }
 
-export interface RotateVaultBody { currentToken: string; newToken?: string; }
+export interface RotateVaultBody { currentToken: string; }
 export interface RotateVaultResponse {
   orgVaultId: string;
   kekVersion: number;
@@ -86,14 +86,14 @@ export interface RotateVaultResponse {
  * (bug #34 + #36). Same fields as RotateVaultBody; the response separates
  * "secrets to save" from "irreversible work".
  */
-export interface RotatePreviewBody { currentToken: string; newToken?: string; }
+export interface RotatePreviewBody { currentToken: string; }
 export interface RotatePreviewResponse {
   orgVaultId: string;
   organizationId: string;
   pendingKekVersion: number;
   /** The new token — caller MUST save this before calling /commit. */
   newToken: string;
-  /** True when the server generated newToken; false when caller supplied it. */
+  /** Always true since D80. */
   generatedToken: boolean;
   /** Freshly re-split recovery shares from K_derived_new. Empty when no recovery config. */
   newShares: string[];
@@ -119,7 +119,7 @@ export interface RotateCommitResponse {
 /** One of the two is enough. svc gives the new token back when only the current one was sent. */
 export interface ResumeRotationBody { currentToken?: string; newToken?: string; }
 
-export interface RecoverVaultBody { shares: string[]; newToken?: string; }
+export interface RecoverVaultBody { shares: string[]; }
 export interface RecoverVaultResponse {
   orgVaultId: string;
   status: OrgVaultStatusENUM;

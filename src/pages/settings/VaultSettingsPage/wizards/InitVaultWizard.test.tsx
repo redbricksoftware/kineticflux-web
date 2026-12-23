@@ -22,9 +22,7 @@ function renderWiz(onClose = vi.fn()) {
 describe('InitVaultWizard', () => {
   it('walks through steps and shows OneTimeSecretsDisplay when generatedToken returns', async () => {
     renderWiz();
-    // Step 1 → 2
-    await userEvent.click(screen.getAllByRole('button', { name: /wizard\.common\.continue|continue/i })[0]!);
-    // Step 2: keep default (platform-generated) → continue
+    // Step 1
     await userEvent.click(screen.getAllByRole('button', { name: /wizard\.common\.continue|continue/i })[0]!);
     // Step 3: leave recovery off → continue
     await userEvent.click(screen.getAllByRole('button', { name: /wizard\.common\.continue|continue/i })[0]!);
@@ -34,13 +32,12 @@ describe('InitVaultWizard', () => {
     await waitFor(() => expect(screen.getByTestId('one-time-secrets-display')).toBeInTheDocument());
   });
 
-  it('disables Continue on step 2 when supplying own token below entropy', async () => {
+  // svc refuses a token that somebody chose (D80).
+  it('offers no token of one\'s own', async () => {
     renderWiz();
     await userEvent.click(screen.getAllByRole('button', { name: /wizard\.common\.continue|continue/i })[0]!);
-    await userEvent.click(screen.getByLabelText(/wizard\.init\.step2\.useSupplied|supply my own token/i));
-    const tokenInput = screen.getByLabelText(/wizard\.init\.step2\.tokenLabel|organization vault token/i);
-    await userEvent.type(tokenInput, 'short');
-    expect(screen.getAllByRole('button', { name: /wizard\.common\.continue|continue/i })[0]!).toBeDisabled();
+    expect(screen.getByRole('checkbox', { name: /recovery shares/i })).toBeInTheDocument();
+    expect(screen.queryByRole('radio')).not.toBeInTheDocument();
   });
 
   // Same latent bug as AddRecoverySharesWizard (web-XX-F1): RecoveryShareConfigForm
@@ -48,9 +45,7 @@ describe('InitVaultWizard', () => {
   // invalid (threshold > totalShares) recovery config.
   it('disables Continue on step 3 when recovery is enabled with an invalid config', async () => {
     renderWiz();
-    // Step 1 → 2
-    await userEvent.click(screen.getAllByRole('button', { name: /wizard\.common\.continue|continue/i })[0]!);
-    // Step 2: keep default (platform-generated) → continue
+    // Step 1
     await userEvent.click(screen.getAllByRole('button', { name: /wizard\.common\.continue|continue/i })[0]!);
     // Step 3: enable recovery, then break the config.
     await userEvent.click(screen.getByRole('checkbox', { name: /recovery shares/i }));
@@ -76,7 +71,7 @@ describe('InitVaultWizard', () => {
     );
     const onClose = vi.fn();
     renderWiz(onClose);
-    for (let i = 0; i < 3; i++) await userEvent.click(screen.getAllByRole('button', { name: /continue/i })[0]!);
+    for (let i = 0; i < 2; i++) await userEvent.click(screen.getAllByRole('button', { name: /continue/i })[0]!);
     await userEvent.click(screen.getByRole('button', { name: /^initialize$/i }));
     await waitFor(() => expect(answer).toBeDefined());
     await userEvent.keyboard('{Escape}');
@@ -106,7 +101,6 @@ describe('InitVaultWizard', () => {
       const onClose = vi.fn();
       renderWiz(onClose);
       const go = async () => userEvent.click(screen.getByRole('button', { name: /continue/i }));
-      await go();
       await go();
       await userEvent.click(screen.getByRole('checkbox', { name: /recovery shares/i }));
       await go();

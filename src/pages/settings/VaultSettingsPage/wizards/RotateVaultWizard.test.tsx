@@ -64,7 +64,6 @@ async function walkToRotate() {
   await userEvent.click(screen.getAllByRole('button', { name: /wizard\.common\.continue|continue/i })[0]!);
   await userEvent.type(screen.getByLabelText(/wizard\.rotate\.step2\.tokenLabel|current organization vault token/i), 'a'.repeat(40));
   await userEvent.click(screen.getAllByRole('button', { name: /wizard\.common\.continue|continue/i })[0]!);
-  await userEvent.click(screen.getAllByRole('button', { name: /wizard\.common\.continue|continue/i })[0]!);
   await userEvent.click(screen.getByRole('button', { name: /wizard\.rotate\.cta\.rotate|^rotate$/i }));
 }
 
@@ -266,18 +265,14 @@ describe('RotateVaultWizard', () => {
     await waitFor(() => expect(commits).toEqual([{ currentToken: 'a'.repeat(40), newToken: PREVIEW_OK.newToken }]));
   });
 
-  it('says so when svc goes on with the token of an earlier attempt instead of the one supplied', async () => {
-    server.use(http.post('/organizations/:orgId/vault/rotate/preview', () => HttpResponse.json(PREVIEW_OK)));
+  // svc refuses a token that somebody chose (D80).
+  it('offers no token of one\'s own, and sends only the current one', async () => {
+    const sent: unknown[] = [];
+    server.use(http.post('/organizations/:orgId/vault/rotate/preview', async ({ request }) => { sent.push(await request.json()); return HttpResponse.json(PREVIEW_OK); }));
     renderWiz();
-    const go = () => userEvent.click(screen.getAllByRole('button', { name: /continue/i })[0]!);
-    await go();
-    await userEvent.type(screen.getByLabelText(/current organization vault token/i), 'a'.repeat(40));
-    await go();
-    await userEvent.click(screen.getByLabelText(/supply my own/i));
-    await userEvent.type(screen.getByLabelText(/^organization vault token/i), 'Zq8!vN2#kL5@wR9$tY3%uP7^mX1&bC4*dF6(gH0)jS');
-    await go();
-    await userEvent.click(screen.getByRole('button', { name: /^rotate$/i }));
-    expect(await screen.findByText(/not the token that you supplied/i)).toBeInTheDocument();
+    await walkToRotate();
+    expect(await screen.findByText(PREVIEW_OK.newToken)).toBeInTheDocument();
+    expect(sent).toEqual([{ currentToken: 'a'.repeat(40) }]);
   });
 
   describe('giving up after the preview', () => {

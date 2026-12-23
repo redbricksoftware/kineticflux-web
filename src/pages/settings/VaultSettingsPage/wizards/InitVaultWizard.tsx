@@ -16,13 +16,13 @@ import { newRetryKey, useInitializeVault, useVerifyToken, type InitVaultRequest,
 import { httpStatusOf, messageFor } from '@/lib/httpError';
 import { vaultTokenErrorOf } from '@/lib/vaultTokenError';
 import { useAlertStore } from '@/stores/alertStore';
-import { TokenInputWithStrengthMeter, type TokenValidity } from '../components/TokenInputWithStrengthMeter';
 import { INIT_SHARE_LIMITS } from '../vaultConstants';
 import { RecoveryShareConfigForm, type RecoveryConfigValue } from '../components/RecoveryShareConfigForm';
 import { LeaveGuard } from '../components/LeaveGuard';
 import { OneTimeSecretsDisplay } from '../components/OneTimeSecretsDisplay';
 
-type Step = 1 | 2 | 3 | 4 | 5;
+// The numbers are those of the texts. 2 was the choice of a token of one's own (D80).
+type Step = 1 | 3 | 4 | 5;
 
 interface Props {
   open: boolean;
@@ -34,9 +34,6 @@ export function InitVaultWizard({ open, orgId, onClose }: Props) {
   const { t } = useTranslation('vault');
   const init = useInitializeVault(orgId);
   const [step, setStep] = useState<Step>(1);
-  const [tokenSource, setTokenSource] = useState<'generated' | 'supplied'>('generated');
-  const [token, setToken] = useState('');
-  const [tokenValidity, setTokenValidity] = useState<TokenValidity>({ valid: false, length: 0, score: 0 });
   const [recoveryEnabled, setRecoveryEnabled] = useState(false);
   const [recovery, setRecovery] = useState<RecoveryConfigValue>({
     threshold: 3,
@@ -70,7 +67,6 @@ export function InitVaultWizard({ open, orgId, onClose }: Props) {
     return {
       retryKey: newRetryKey(),
       body: {
-        orgToken: tokenSource === 'supplied' ? token : undefined,
         recovery: recoveryEnabled
           ? {
               threshold: recovery.threshold,
@@ -129,23 +125,12 @@ export function InitVaultWizard({ open, orgId, onClose }: Props) {
       {step === 1 && (
         <>
           <CancelButton onClick={onClose}>{cancelLabel}</CancelButton>
-          <PrimaryButton onClick={() => setStep(2)}>{continueLabel}</PrimaryButton>
-        </>
-      )}
-      {step === 2 && (
-        <>
-          <SecondaryButton onClick={() => setStep(1)}>{backLabel}</SecondaryButton>
-          <PrimaryButton
-            disabled={tokenSource === 'supplied' && !tokenValidity.valid}
-            onClick={() => setStep(3)}
-          >
-            {continueLabel}
-          </PrimaryButton>
+          <PrimaryButton onClick={() => setStep(3)}>{continueLabel}</PrimaryButton>
         </>
       )}
       {step === 3 && (
         <>
-          <SecondaryButton onClick={() => setStep(2)}>{backLabel}</SecondaryButton>
+          <SecondaryButton onClick={() => setStep(1)}>{backLabel}</SecondaryButton>
           <PrimaryButton
             disabled={recoveryEnabled && !recoveryConfigValid}
             onClick={() => setStep(4)}
@@ -201,43 +186,6 @@ export function InitVaultWizard({ open, orgId, onClose }: Props) {
           </>
         )}
 
-        {/* Step 2 — Token source */}
-        {step === 2 && (
-          <>
-            <p className="text-sm font-semibold">{t('wizard.init.step2.title')}</p>
-            <label className="flex items-center gap-2 text-sm">
-              {/* eslint-disable-next-line no-restricted-syntax -- plain local-state radio group; Headless UI Radio onChange(boolean) is incompatible with paired-radio semantics here */}
-              <input
-                type="radio"
-                name="tokenSource"
-                checked={tokenSource === 'generated'}
-                onChange={() => setTokenSource('generated')}
-              />
-              {t('wizard.init.step2.useGenerated')}
-            </label>
-            <label className="flex items-center gap-2 text-sm">
-              {/* eslint-disable-next-line no-restricted-syntax -- plain local-state radio group; Headless UI Radio onChange(boolean) is incompatible with paired-radio semantics here */}
-              <input
-                type="radio"
-                name="tokenSource"
-                checked={tokenSource === 'supplied'}
-                onChange={() => setTokenSource('supplied')}
-                aria-label={t('wizard.init.step2.useSupplied')}
-              />
-              {t('wizard.init.step2.useSupplied')}
-            </label>
-            {tokenSource === 'supplied' && (
-              <TokenInputWithStrengthMeter
-                value={token}
-                onChange={(v, validity) => {
-                  setToken(v);
-                  setTokenValidity(validity);
-                }}
-              />
-            )}
-          </>
-        )}
-
         {/* Step 3 — Recovery */}
         {step === 3 && (
           <>
@@ -265,9 +213,7 @@ export function InitVaultWizard({ open, orgId, onClose }: Props) {
             <p className="text-sm font-semibold">{t('wizard.init.step4.title')}</p>
             <ul className="list-disc space-y-1 pl-5 text-sm">
               <li>
-                {tokenSource === 'generated'
-                  ? t('wizard.init.step4.summary.tokenGenerated')
-                  : t('wizard.init.step4.summary.tokenSupplied')}
+                {t('wizard.init.step4.summary.tokenGenerated')}
               </li>
               <li>
                 {recoveryEnabled

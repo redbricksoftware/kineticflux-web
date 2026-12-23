@@ -21,7 +21,6 @@ import {
 } from '@/api/orgVault';
 import { vaultTokenErrorOf } from '@/lib/vaultTokenError';
 import { useAlertStore } from '@/stores/alertStore';
-import { TokenInputWithStrengthMeter, type TokenValidity } from '../components/TokenInputWithStrengthMeter';
 import { OneTimeSecretsDisplay } from '../components/OneTimeSecretsDisplay';
 import { useGiveUpRotation } from '../hooks/useGiveUpRotation';
 import { RotationProgressView } from '../components/RotationProgressView';
@@ -29,7 +28,7 @@ import { RotationProgressView } from '../components/RotationProgressView';
 // Step semantics:
 //   1 — Pre-rotation introduction (warning + continue).
 //   2 — Collect currentToken.
-//   3 — Choose newToken source (generated vs. supplied).
+//   (3 was the choice of a token of one's own: svc generates every one, D80. The numbers are those of the texts.)
 //   4 — Final confirmation before kicking off the irreversible-looking work.
 //        Clicking Rotate sends /rotate/preview.
 //   5 — Spinner while /preview is in flight.
@@ -49,7 +48,7 @@ import { RotationProgressView } from '../components/RotationProgressView';
 //   commit-failed — terminal state when /commit threw and we couldn't
 //        retry transparently. The user still holds the token from step 6
 //        so they can /resume-rotation from the vault status banner.
-type Step = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 'commit-failed';
+type Step = 1 | 2 | 4 | 5 | 6 | 7 | 'commit-failed';
 
 interface Props {
   open: boolean;
@@ -65,9 +64,6 @@ export function RotateVaultWizard({ open, orgId, onClose }: Props) {
   const { giveUp, error: giveUpError, isPending: givingUp } = useGiveUpRotation(orgId);
   const [step, setStep] = useState<Step>(1);
   const [currentToken, setCurrentToken] = useState('');
-  const [newSource, setNewSource] = useState<'generated' | 'supplied'>('generated');
-  const [newToken, setNewToken] = useState('');
-  const [newValidity, setNewValidity] = useState<TokenValidity>({ valid: false, length: 0, score: 0 });
   const [previewResp, setPreviewResp] = useState<RotatePreviewResponse | null>(null);
   const [operationId, setOperationId] = useState<string | null>(null);
   const [currentError, setCurrentError] = useState(false);
@@ -78,10 +74,7 @@ export function RotateVaultWizard({ open, orgId, onClose }: Props) {
     setTopError(null);
     setStep(5);
     try {
-      const r = await preview.mutateAsync({
-        currentToken,
-        newToken: newSource === 'supplied' ? newToken : undefined,
-      });
+      const r = await preview.mutateAsync({ currentToken });
       setPreviewResp(r);
       setStep(6);
     } catch (err: unknown) {
@@ -169,25 +162,14 @@ export function RotateVaultWizard({ open, orgId, onClose }: Props) {
       {step === 2 && (
         <>
           <SecondaryButton onClick={() => setStep(1)}>{t('wizard.common.back')}</SecondaryButton>
-          <PrimaryButton disabled={currentToken.length === 0} onClick={() => setStep(3)}>
-            {t('wizard.common.continue')}
-          </PrimaryButton>
-        </>
-      )}
-      {step === 3 && (
-        <>
-          <SecondaryButton onClick={() => setStep(2)}>{t('wizard.common.back')}</SecondaryButton>
-          <PrimaryButton
-            disabled={newSource === 'supplied' && !newValidity.valid}
-            onClick={() => setStep(4)}
-          >
+          <PrimaryButton disabled={currentToken.length === 0} onClick={() => setStep(4)}>
             {t('wizard.common.continue')}
           </PrimaryButton>
         </>
       )}
       {step === 4 && (
         <>
-          <SecondaryButton onClick={() => setStep(3)}>{t('wizard.common.back')}</SecondaryButton>
+          <SecondaryButton onClick={() => setStep(2)}>{t('wizard.common.back')}</SecondaryButton>
           <PrimaryButton onClick={runPreview}>{t('wizard.rotate.cta.rotate')}</PrimaryButton>
         </>
       )}
@@ -231,39 +213,6 @@ export function RotateVaultWizard({ open, orgId, onClose }: Props) {
           </>
         )}
 
-        {step === 3 && (
-          <>
-            <p className="text-sm font-semibold">{t('wizard.rotate.step3.title')}</p>
-            <label className="flex items-center gap-2 text-sm">
-              {/* eslint-disable-next-line no-restricted-syntax -- plain local-state radio group; Headless UI Radio onChange(boolean) is incompatible with paired-radio semantics here */}
-              <input
-                type="radio"
-                checked={newSource === 'generated'}
-                onChange={() => setNewSource('generated')}
-              />
-              {t('wizard.rotate.step3.useGenerated')}
-            </label>
-            <label className="flex items-center gap-2 text-sm">
-              {/* eslint-disable-next-line no-restricted-syntax -- plain local-state radio group; Headless UI Radio onChange(boolean) is incompatible with paired-radio semantics here */}
-              <input
-                type="radio"
-                checked={newSource === 'supplied'}
-                onChange={() => setNewSource('supplied')}
-              />
-              {t('wizard.rotate.step3.useSupplied')}
-            </label>
-            {newSource === 'supplied' && (
-              <TokenInputWithStrengthMeter
-                value={newToken}
-                onChange={(v, val) => {
-                  setNewToken(v);
-                  setNewValidity(val);
-                }}
-              />
-            )}
-          </>
-        )}
-
         {step === 4 && (
           <>
             <p className="text-sm font-semibold">{t('wizard.rotate.step4.title')}</p>
@@ -286,10 +235,7 @@ export function RotateVaultWizard({ open, orgId, onClose }: Props) {
               threshold={previewResp.threshold}
               totalShares={previewResp.totalShares}
               holderHints={previewResp.holderHints}
-              notice={[
-                newSource === 'supplied' && previewResp.newToken !== newToken && t('oneTime.notYourToken'),
-                previewResp.warning,
-              ].filter(Boolean).join(' ')}
+              notice={previewResp.warning}
               // Commit sends the token, and svc checks it before it encrypts anything.
               retype={{}}
               onDone={runCommit}

@@ -1,5 +1,5 @@
 import { afterEach, describe, it, expect, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { server } from '@/mocks/server';
@@ -52,11 +52,6 @@ describe('RecoverVaultWizard', () => {
       screen.getAllByRole('button', { name: /wizard\.common\.continue|continue/i })[0]!,
     );
 
-    // step 3 → 4 (generated mode — no extra input needed)
-    await userEvent.click(
-      screen.getAllByRole('button', { name: /wizard\.common\.continue|continue/i })[0]!,
-    );
-
     // step 4 → submit
     await userEvent.click(
       screen.getByRole('button', { name: /wizard\.recover\.cta|^recover$/i }),
@@ -89,31 +84,11 @@ describe('RecoverVaultWizard', () => {
     await userEvent.type(screen.getAllByRole('textbox')[0]!, 'ONE');
     await userEvent.type(screen.getAllByRole('textbox')[1]!, 'TWO');
     await go();
-    await go();
     await userEvent.click(screen.getByRole('button', { name: /^recover$/i }));
     expect(await screen.findByRole('alert')).toHaveTextContent(says);
     expect(screen.queryByText(/shares do not/i)).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: /^(recover|send again)$/i }));
     await waitFor(() => expect(bodies).toEqual([{ shares: ['ONE', 'TWO'] }, { shares: ['ONE', 'TWO'] }]));
-  });
-
-  it.each([
-    ['too long', ['newToken must be shorter than or equal to 512 characters']],
-    ['too weak', 'orgToken must be longer than or equal to 32 characters'],
-  ])('says in its own words that the new token is %s (web-919-03)', async (_name, message) => {
-    server.use(http.post('/organizations/:orgId/vault/recover', () => HttpResponse.json({ message }, { status: 400 })));
-    renderWiz();
-    const go = () => userEvent.click(screen.getAllByRole('button', { name: /continue/i })[0]!);
-    await go();
-    await userEvent.type(screen.getAllByRole('textbox')[0]!, 'ONE');
-    await userEvent.type(screen.getAllByRole('textbox')[1]!, 'TWO');
-    await go();
-    await userEvent.click(screen.getAllByRole('radio')[1]!);
-    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'kT9#vQ2!mZ7@xL4$wR8%pN3^bH6&cJ5*' } });
-    await waitFor(() => expect(screen.getAllByRole('button', { name: /continue/i })[0]).toBeEnabled(), { timeout: 5000 });
-    await go();
-    await userEvent.click(screen.getByRole('button', { name: /^recover$/i }));
-    expect(await screen.findByRole('alert')).toHaveTextContent(/^The new token was not accepted\. It needs 32 to 512 characters and must be hard to guess\.$/);
   });
 
   it('returns to step 2 with inline error on 422', async () => {
@@ -135,11 +110,6 @@ describe('RecoverVaultWizard', () => {
     await userEvent.type(inputs[1]!, 'BAD-TWO');
 
     // step 2 → 3
-    await userEvent.click(
-      screen.getAllByRole('button', { name: /wizard\.common\.continue|continue/i })[0]!,
-    );
-
-    // step 3 → 4
     await userEvent.click(
       screen.getAllByRole('button', { name: /wizard\.common\.continue|continue/i })[0]!,
     );
@@ -198,7 +168,6 @@ describe('RecoverVaultWizard', () => {
       await go();
       await userEvent.type(screen.getAllByRole('textbox')[0]!, 'ONE');
       await userEvent.type(screen.getAllByRole('textbox')[1]!, 'TWO');
-      await go();
       await go();
       await userEvent.click(screen.getByRole('button', { name: /^recover$/i }));
       return { ...view, bodies };
