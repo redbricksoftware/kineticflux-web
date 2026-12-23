@@ -80,6 +80,36 @@ describe('Closing the account of the last administrator of an organization (D43)
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Close and name a new owner' })).not.toBeInTheDocument());
   });
 
+  it('lists what goes on working without the account, and where to end it', async () => {
+    const dialog = await openDialog();
+    server.use(
+      http.post(CLOSE, () => {
+        server.use(http.get('/admin/users/u-jane', () => HttpResponse.json({ ...jane, isAccountActive: false })));
+        return HttpResponse.json({
+          userId: 'u-jane',
+          told: 1,
+          notTold: 0,
+          machineAccess: [
+            { organizationId: 'o-2', kind: 'MCP_CLIENT', id: 'c-1', name: 'Nightly client' },
+            { organizationId: 'o-1', kind: 'AGENT', id: 'a-1', name: 'Berlin' },
+          ],
+        });
+      }),
+    );
+    await fill(dialog);
+    await submit(dialog);
+    const left = within(await screen.findByRole('dialog', { name: 'The account of Jane is closed' }));
+    expect(left.getByRole('status')).toHaveTextContent(/nothing of this was switched off/i);
+    const [client, agent] = left.getAllByRole('listitem');
+    expect(client).toHaveTextContent('Nightly client');
+    await waitFor(() => expect(client).toHaveTextContent('Globex'));
+    expect(within(client!).getByRole('link', { name: /MCP client made by this person/ })).toHaveAttribute('href', '/organizations/o-2/settings/mcp-servers');
+    // Who made an agent is not known.
+    expect(within(agent!).getByRole('link', { name: /check whether this person set it up/i })).toHaveAttribute('href', '/organizations/o-1/settings/agents');
+    await userEvent.click(left.getByRole('button', { name: 'Close' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  });
+
   it('says until dismissed that members could not be told', async () => {
     const dialog = await openDialog();
     server.use(http.post(CLOSE, () => HttpResponse.json({ userId: 'u-jane', told: 1, notTold: 2 })));
@@ -182,7 +212,7 @@ describe('Closing the account of the last administrator of an organization (D43)
     );
     await fill(dialog);
     await submit(dialog);
-    if (done) expect(await screen.findByText('The account is closed now.')).toBeInTheDocument();
+    if (done) expect(await screen.findByText(/^The account is closed now\. Also check the agents and MCP clients/)).toBeInTheDocument();
     else {
       expect(await dialog.findByRole('alert')).toHaveTextContent(/may have been closed all the same/);
       expect(await ownerOf(dialog, 'Acme')).toHaveValue('bob@acme.com');

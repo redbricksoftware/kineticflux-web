@@ -23,6 +23,8 @@
   "firstOwnerNoAccount": "No active account has this email address. Create the user first, then name them as the owner.",
   "firstOwnerHasStaffPassword": "This account still has a password that platform staff chose. Open the user, send them a link to set their own password, and try again once they have.",
   "firstOwnerIsStaff": "Platform staff cannot own an organization, because its owner controls the vault keys. Name somebody from the organization.",
+  "connectorInstanceChanged": "This connection is being changed by somebody else, so nothing was saved. Reload the page and try again.",
+  "secretManageRequired": "Linking an existing secret to a connection also takes the permission to manage secrets. Ask an administrator, or enter the credentials instead.",
   "secretInUse": "This secret is still in use by a connection, trigger or flow. Remove it there first.",
   "secretReserved": "This secret belongs to a connection, Assist or billing and can't be used here. Use a connection or a secret of your own instead.",
   "secretsNotForFlow": "The flow uses a secret that no longer exists or that flows can't use. Replace it with a connection or a secret of your own.",

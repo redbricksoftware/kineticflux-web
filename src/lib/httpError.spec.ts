@@ -59,6 +59,8 @@ describe('messageFor', () => {
     [403, 'SUSPENDED_BY_STAFF', /platform team suspended this organization.*contact support/i],
     [409, 'LAST_ADMINISTRATOR', /last active owner or admin.*make another member/i],
     [409, 'LAST_OWNER', /last active owner of an organization.*make another member an owner first/i],
+    [409, 'CONNECTOR_INSTANCE_CHANGED', /changed by somebody else.*nothing was saved.*reload/i],
+    [403, 'SECRET_MANAGE_REQUIRED', /permission to manage secrets/i],
     [409, 'LAST_SUPER_ADMIN', /last active super admin.*another user/i],
   ])('explains a %i %s with its own words, not those of the server', (status, code, words) => {
     expect(messageFor(makeAxiosError(status, { code, message: 'raw server words' }), t)).toMatch(words);

@@ -216,7 +216,7 @@ describe('RecoverVaultWizard', () => {
       expect(confirm).toHaveBeenLastCalledWith(expect.stringMatching(/not checked the new token/i));
     });
 
-    it('also when nothing is there to be saved, as with a token of one\'s own and no shares', async () => {
+    it('also when nothing is there to be saved', async () => {
       verifies(() => HttpResponse.json({ valid: false }));
       await recover([() => HttpResponse.json({ ...recovered, generatedToken: undefined, newShares: undefined })]);
       await userEvent.type(await screen.findByLabelText(/type the new token in again/i), 'mine');

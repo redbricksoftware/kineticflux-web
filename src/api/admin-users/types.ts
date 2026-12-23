@@ -80,4 +80,14 @@ export interface ClosedAdministrator {
   userId: string;
   told: number;
   notTold: number;
+  /** What goes on working without the account. An older svc does not say it. */
+  machineAccess?: MachineAccess[];
+}
+
+/** Signs in with a secret of its own, which the closed person made or could have made (svc-992-02). */
+export interface MachineAccess {
+  organizationId: string;
+  kind: 'MCP_CLIENT' | 'AGENT';
+  id: string;
+  name: string;
 }

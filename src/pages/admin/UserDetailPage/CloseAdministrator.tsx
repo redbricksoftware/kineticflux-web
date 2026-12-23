@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import {
+  AppLink,
   Banner,
   CancelButton,
   DeleteButton,
@@ -14,7 +15,7 @@ import {
   SecondaryButton,
   Textarea,
 } from '@/components/ui';
-import type { AdminUserDetail } from '@/api/admin-users/types';
+import type { AdminUserDetail, MachineAccess } from '@/api/admin-users/types';
 import { organizationOfRefusedOwner, organizationsLeftAlone, organizationsNotLeftAlone, useCloseAdministrator } from '@/api/admin-users/useCloseAdministrator';
 import { useGetOrg } from '@/api/organizations/useGetOrg';
 import { EMAIL_PATTERN } from '@/lib/email';
@@ -61,12 +62,13 @@ function CloseAdministratorDialog({ user, organizationIds, onClose }: { user: Ad
   // svc has the last word on which organizations need an owner: others may have changed since.
   const [needed, setNeeded] = useState(organizationIds);
   const [serverError, setServerError] = useState<string | null>(null);
+  const [stillWorks, setStillWorks] = useState<MachineAccess[]>([]);
   const { register, handleSubmit, setError, formState } = useForm<Form>({ defaultValues: { reason: '', emails: {} } });
 
   const onSubmit = handleSubmit(async ({ reason, emails }) => {
     setServerError(null);
     try {
-      const { told, notTold } = await close.mutateAsync({
+      const { told, notTold, machineAccess = [] } = await close.mutateAsync({
         reason: reason.trim(),
         newOwners: needed.map((organizationId) => ({ organizationId, email: emails[organizationId]!.trim() })),
       });
@@ -74,7 +76,8 @@ function CloseAdministratorDialog({ user, organizationIds, onClose }: { user: Ad
         ...(notTold > 0 ? { variant: 'warning', description: t('closeAdministrator.notTold', { count: notTold }), ttl: null } : { variant: 'success', description: t('closeAdministrator.told', { count: told }) }),
         title: t('closeAdministrator.done', { name: user.name }),
       });
-      onClose();
+      if (machineAccess.length > 0) setStillWorks(machineAccess);
+      else onClose();
     } catch (e: unknown) {
       const refusedFor = organizationOfRefusedOwner(e);
       if (refusedFor !== undefined && needed.includes(refusedFor)) setError(`emails.${refusedFor}`, { message: messageFor(e, t) }, { shouldFocus: true });
@@ -98,11 +101,16 @@ function CloseAdministratorDialog({ user, organizationIds, onClose }: { user: Ad
     return isAnswerLost(e) ? t('closeAdministrator.answerLost') : messageFor(e, t);
   }
 
-  // No answer came, but it was done.
-  if (!user.isAccountActive && serverError !== null) {
+  // Closed, or no answer came, but it was done.
+  if (stillWorks.length > 0 || (!user.isAccountActive && serverError !== null)) {
     return (
-      <FormDialog open onClose={onClose} title={t('closeAdministrator.title', { name: user.name })} footer={<CancelButton type="button" onClick={onClose}>{t('common:actions.close')}</CancelButton>}>
-        <p role="status" className="text-sm">{t('closeAdministrator.doneAfterAll')}</p>
+      <FormDialog
+        open
+        onClose={onClose}
+        title={t(stillWorks.length > 0 ? 'closeAdministrator.done' : 'closeAdministrator.title', { name: user.name })}
+        footer={<CancelButton type="button" onClick={onClose}>{t('common:actions.close')}</CancelButton>}
+      >
+        {stillWorks.length > 0 ? <StillWorks access={stillWorks} /> : <p role="status" className="text-sm">{t('closeAdministrator.doneAfterAll')}</p>}
       </FormDialog>
     );
   }
@@ -164,6 +172,37 @@ function CloseAdministratorDialog({ user, organizationIds, onClose }: { user: Ad
       </form>
     </FormDialog>
   );
+}
+
+const ACCESS = {
+  AGENT: { page: 'agents', label: 'closeAdministrator.stillWorks.agent' },
+  MCP_CLIENT: { page: 'mcp-servers', label: 'closeAdministrator.stillWorks.mcpClient' },
+} as const;
+
+/** Nothing of it was revoked: only its organization can tell what depends on it. */
+function StillWorks({ access }: { access: MachineAccess[] }) {
+  const { t } = useTranslation('admin');
+  return (
+    <div className="space-y-3 text-sm">
+      <p role="status">{t('closeAdministrator.stillWorks.intro')}</p>
+      <ul className="space-y-2">
+        {access.map((a) => (
+          <li key={`${a.kind}:${a.id}`}>
+            <span className="font-medium">{a.name}</span>
+            <div className="text-muted-fg">
+              <OrganizationName organizationId={a.organizationId} />
+              {' · '}
+              <AppLink href={`/organizations/${a.organizationId}/settings/${ACCESS[a.kind].page}`}>{t(ACCESS[a.kind].label)}</AppLink>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function OrganizationName({ organizationId }: { organizationId: string }) {
+  return useGetOrg(organizationId).data?.name ?? organizationId;
 }
 
 function NewOwnerOf({ organizationId }: { organizationId: string }) {
