@@ -39,7 +39,11 @@
       "couldNotLoadCatalog": "Could not load the model catalog.",
       "couldNotLoadProviders": "Could not load the provider list.",
       "ratesMustBeWhole": "Token rates must be positive whole numbers.",
-      "publisherMissing": "Cannot publish without a signed-in publisher."
+      "publisherMissing": "Cannot publish without a signed-in publisher.",
+      "titleEdit": "Edit the draft of {{tier}} {{version}}",
+      "draftIsFixed": "The tier and version of a draft are fixed.",
+      "asNewVersion": "Make another version",
+      "draftGone": "This draft no longer exists. Save to make it again from what is on the screen."
     },
     "margin": {
       "input": "Input",
@@ -55,6 +59,21 @@
         "green": "In band"
       },
       "serverReadout": "Server-confirmed margin readout"
+    },
+    "drafts": {
+      "title": "Drafts",
+      "empty": "No drafts.",
+      "couldNotLoad": "Could not load the drafts.",
+      "createdAt": "Created",
+      "actions": "Actions",
+      "edit": "Edit",
+      "editNamed": "Edit draft {{tier}} {{version}}",
+      "delete": "Delete",
+      "deleteNamed": "Delete draft {{tier}} {{version}}",
+      "deleteBody": "Its version is free again then. This cannot be undone.",
+      "replaceTitle": "Replace what is in the form?",
+      "replaceBody": "The form has changes that are not saved. They are lost when you open this draft.",
+      "replaceConfirm": "Open the draft"
     }
   },
   "rateCard": {

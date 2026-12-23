@@ -122,6 +122,9 @@ const LOCALIZED_SERVER_ERROR_KEYS: Readonly<Record<string, string>> = {
   ENTERPRISE_PLAN: 'enterprisePlan',
   SUBSCRIPTION_CHANGED: 'subscriptionChanged',
   VAULT_LOCKED: 'vaultLocked',
+  TIER_VERSION_EXISTS: 'tierVersionExists',
+  TIER_DRAFT_CHANGED: 'tierDraftChanged',
+  TIER_NOT_A_DRAFT: 'tierNotADraft',
   // Why a run on an on-prem agent does not start (D16).
   AGENT_SECRETS_UNAVAILABLE: 'agentSecretsUnavailable',
   AGENT_SECRETS_OFF: 'agentSecretsOff',

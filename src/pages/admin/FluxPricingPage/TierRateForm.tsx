@@ -2,8 +2,11 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useCatalogLlms, useCatalogModels } from '@kineticflux/token-svc-ui';
 import { TierKeyENUM } from '@kineticflux/shared-dto/enums/tierKey.enum';
+import type { TierCreditRateDTO } from '@kineticflux/shared-dto/credit/tierCreditRate.dto';
 import type { MarginReadoutDTO } from '@kineticflux/shared-dto/credit/marginReadout.dto';
 import {
+  ConfirmDialog,
+  Description,
   Field,
   Label,
   Select,
@@ -18,6 +21,7 @@ import {
 import {
   useCreateTierRate,
   usePublishTierRate,
+  useUpdateTierRateDraft,
   type CreateTierRateBody,
 } from '@/api/flux/useFluxPricing';
 import {
@@ -30,9 +34,10 @@ import {
 } from '@/lib/fluxMargin';
 import { useAuthStore } from '@/auth/authStore';
 import { useAlertStore } from '@/stores/alertStore';
-import { messageFor } from '@/lib/httpError';
+import { httpStatusOf, messageFor, structuredServerCodeOf } from '@/lib/httpError';
 import { MarginColumn } from './MarginColumn';
 import { formatMicroCentsUsd } from './formatMicroCentsUsd';
+import { TierRateDrafts } from './TierRateDrafts';
 
 // Mirrors token-svc's TierCreditRate entity column defaults
 // (`margin_target_bps` 15000 = 1.5x, `margin_floor_bps` 12000 = 1.2x).
@@ -40,6 +45,22 @@ const DEFAULT_MARGIN_TARGET_BPS = 15_000;
 const DEFAULT_MARGIN_FLOOR_BPS = 12_000;
 
 const TIER_KEYS = Object.values(TierKeyENUM);
+
+/** What the form holds, in the form of a request: of its fields, or of a saved draft. */
+const bodyOf = (rate: Omit<CreateTierRateBody, 'rateChangeNote'> & { rateChangeNote?: string | null }): CreateTierRateBody => ({
+  tierKey: rate.tierKey,
+  version: rate.version,
+  provider: rate.provider,
+  modelSlug: rate.modelSlug,
+  inPerCredit: rate.inPerCredit,
+  outPerCredit: rate.outPerCredit,
+  cacheReadPerCredit: rate.cacheReadPerCredit,
+  cacheWritePerCredit: rate.cacheWritePerCredit,
+  marginTargetBps: rate.marginTargetBps,
+  marginFloorBps: rate.marginFloorBps,
+  rateChangeNote: rate.rateChangeNote || undefined,
+  notifyTenants: rate.notifyTenants,
+});
 
 export interface TierRateFormProps {
   /** The currently-effective peg's credit value, in micro-cents, or null while unset/loading. */
@@ -64,7 +85,8 @@ export function TierRateForm({ creditValueMicroCents }: TierRateFormProps) {
   const [rateChangeNote, setRateChangeNote] = useState('');
   const [notifyTenants, setNotifyTenants] = useState(false);
 
-  // A saved draft, tagged with the EXACT authoring body it was created from.
+  // The saved draft in the form, tagged with the EXACT authoring body that it was saved with.
+  // Its tier and version cannot be changed; saving changes this draft (web-032-02).
   // Publishing POSTs only the draft id (the body was persisted server-side at
   // save time), so if ANY authoring input diverges from `signature` the saved
   // draft no longer describes what's on screen — Publish must re-gate to stop
@@ -103,6 +125,8 @@ export function TierRateForm({ creditValueMicroCents }: TierRateFormProps) {
   const llms = useCatalogLlms();
   const models = useCatalogModels(provider ? { llm: provider } : {});
   const createTierRate = useCreateTierRate();
+  const updateDraft = useUpdateTierRateDraft();
+  const isSaving = createTierRate.isPending || updateDraft.isPending;
   const publishTierRate = usePublishTierRate();
 
   const selectedModel = models.data?.items.find((m) => m.slug === modelSlug);
@@ -164,7 +188,7 @@ export function TierRateForm({ creditValueMicroCents }: TierRateFormProps) {
       : null;
 
   function buildBody(): CreateTierRateBody {
-    return {
+    return bodyOf({
       tierKey,
       version,
       provider,
@@ -175,9 +199,9 @@ export function TierRateForm({ creditValueMicroCents }: TierRateFormProps) {
       cacheWritePerCredit,
       marginTargetBps,
       marginFloorBps,
-      rateChangeNote: rateChangeNote || undefined,
+      rateChangeNote,
       notifyTenants,
-    };
+    });
   }
 
   // Stable signature of the FULL authoring body (rates, tier, provider, model,
@@ -186,6 +210,9 @@ export function TierRateForm({ creditValueMicroCents }: TierRateFormProps) {
   // divergence re-gates Publish (FIX 1-1). Wider than `inputSignature`, which
   // covers only the fields the server readout describes.
   const draftBodySignature = JSON.stringify(buildBody());
+  /** What is saved or published already, or was there at first: to load a draft over it loses nothing. */
+  const [keptSignature, setKeptSignature] = useState(draftBodySignature);
+  const [draftToLoad, setDraftToLoad] = useState<TierCreditRateDTO | null>(null);
   const draftMatchesInputs = draft !== null && draft.signature === draftBodySignature;
 
   // `!publishedBy` is part of the disabled condition so the button's affordance
@@ -193,20 +220,58 @@ export function TierRateForm({ creditValueMicroCents }: TierRateFormProps) {
   // a missing publisher while the button stayed enabled, so a click no-op'd with
   // no feedback (FIX 1-4).
   const publishDisabled =
-    !hasPrice || !draftMatchesInputs || publishTierRate.isPending || !publishedBy;
+    !hasPrice || !draftMatchesInputs || publishTierRate.isPending || isSaving || !publishedBy;
+
+  function loadDraft(rate: TierCreditRateDTO) {
+    const signature = JSON.stringify(bodyOf(rate));
+    setTierKey(rate.tierKey);
+    setVersion(rate.version);
+    setProvider(rate.provider);
+    setModelSlug(rate.modelSlug);
+    setInPerCredit(rate.inPerCredit);
+    setOutPerCredit(rate.outPerCredit);
+    setCacheReadPerCredit(rate.cacheReadPerCredit);
+    setCacheWritePerCredit(rate.cacheWritePerCredit);
+    setMarginTargetBps(rate.marginTargetBps);
+    setMarginFloorBps(rate.marginFloorBps);
+    setRateChangeNote(rate.rateChangeNote ?? '');
+    setNotifyTenants(rate.notifyTenants);
+    setDraft({ id: rate.id, signature });
+    setKeptSignature(signature);
+    setDraftToLoad(null);
+    setFormError(null);
+    setPublishedReadout(null);
+  }
+
+  function handleDraftError(err: unknown) {
+    const code = structuredServerCodeOf(err);
+    const isGone = draft !== null && httpStatusOf(err) === 404;
+    // What is on the screen stays, and can be saved as a new draft.
+    if (isGone || code === 'TIER_NOT_A_DRAFT') setDraft(null);
+    // Not published before it is saved from here or loaded again.
+    if (code === 'TIER_DRAFT_CHANGED') setDraft((prev) => prev && { ...prev, signature: '' });
+    setFormError(isGone ? t('pricing.form.draftGone') : messageFor(err, t));
+  }
 
   function handleSaveDraft() {
     setFormError(null);
     setPublishedReadout(null);
-    createTierRate.mutate(buildBody(), {
-      onSuccess: (saved) => {
+    const body = buildBody();
+    const callbacks = {
+      onSuccess: (saved: { id: string }) => {
         // Tag the draft with the body it was created from so a later edit
         // re-gates Publish (FIX 1-1).
         setDraft({ id: saved.id, signature: draftBodySignature });
+        setKeptSignature(draftBodySignature);
         pushAlert({ variant: 'success', title: t('pricing.form.draftSaved') });
       },
-      onError: (err) => setFormError(messageFor(err, t)),
-    });
+      onError: handleDraftError,
+    };
+    if (draft === null) createTierRate.mutate(body, callbacks);
+    else {
+      const { tierKey: _tierKey, version: _version, rateChangeNote: note, ...fields } = body;
+      updateDraft.mutate({ id: draft.id, body: { ...fields, rateChangeNote: note ?? null } }, callbacks);
+    }
   }
 
   function handlePublish() {
@@ -237,14 +302,28 @@ export function TierRateForm({ creditValueMicroCents }: TierRateFormProps) {
           setDraft(null);
           pushAlert({ variant: 'success', title: t('pricing.form.published') });
         },
-        onError: (err) => setFormError(messageFor(err, t)),
+        onError: handleDraftError,
       },
     );
   }
 
   return (
     <div className="space-y-4 rounded-lg border border-zinc-950/10 p-4 dark:border-white/10">
-      <Text className="font-medium text-fg">{t('pricing.form.title')}</Text>
+      <TierRateDrafts
+        editingId={draft?.id}
+        onEdit={(rate) => (draftBodySignature === keptSignature ? loadDraft(rate) : setDraftToLoad(rate))}
+        onDeleted={(id) => setDraft((prev) => (prev?.id === id ? null : prev))}
+      />
+      <ConfirmDialog
+        open={draftToLoad !== null}
+        onClose={() => setDraftToLoad(null)}
+        onConfirm={() => draftToLoad && loadDraft(draftToLoad)}
+        title={t('pricing.drafts.replaceTitle')}
+        description={t('pricing.drafts.replaceBody')}
+        confirmLabel={t('pricing.drafts.replaceConfirm')}
+        cancelLabel={t('common:actions.cancel')}
+      />
+      <Text className="font-medium text-fg">{draft ? t('pricing.form.titleEdit', { tier: t(`tierKey.${tierKey}`), version }) : t('pricing.form.title')}</Text>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Field>
@@ -252,6 +331,7 @@ export function TierRateForm({ creditValueMicroCents }: TierRateFormProps) {
           <Select
             id="rate-tierKey"
             value={tierKey}
+            disabled={draft !== null}
             onChange={(e) => setTierKey(e.target.value as TierKeyENUM)}
           >
             {TIER_KEYS.map((v) => (
@@ -263,7 +343,8 @@ export function TierRateForm({ creditValueMicroCents }: TierRateFormProps) {
         </Field>
         <Field>
           <Label htmlFor="rate-version">{t('pricing.form.version')}</Label>
-          <Input id="rate-version" value={version} onChange={(e) => setVersion(e.target.value)} />
+          <Input id="rate-version" value={version} disabled={draft !== null} onChange={(e) => setVersion(e.target.value)} />
+          {draft && <Description>{t('pricing.form.draftIsFixed')}</Description>}
         </Field>
         <Field>
           <Label htmlFor="rate-provider">{t('pricing.form.provider')}</Label>
@@ -276,6 +357,7 @@ export function TierRateForm({ creditValueMicroCents }: TierRateFormProps) {
             }}
           >
             <option value="">{t('pricing.form.selectProvider')}</option>
+            {provider && !llms.data?.items.some(({ slug }) => slug === provider) && <option value={provider}>{provider}</option>}
             {(llms.data?.items ?? []).map((llm) => (
               <option key={llm.id} value={llm.slug}>
                 {llm.displayName}
@@ -292,6 +374,7 @@ export function TierRateForm({ creditValueMicroCents }: TierRateFormProps) {
             onChange={(e) => setModelSlug(e.target.value)}
           >
             <option value="">{t('pricing.form.selectModel')}</option>
+            {modelSlug && !selectedModel && <option value={modelSlug}>{modelSlug}</option>}
             {(models.data?.items ?? []).map((m) => (
               <option key={m.id} value={m.slug}>
                 {m.displayName}
@@ -344,7 +427,7 @@ export function TierRateForm({ creditValueMicroCents }: TierRateFormProps) {
         </Field>
       </div>
 
-      {modelSlug && !hasPrice && (
+      {modelSlug && models.data && !hasPrice && (
         <Banner intent="warning">{t('pricing.form.noPriceOnFile')}</Banner>
       )}
       {hasNonIntegerRate && (
@@ -456,9 +539,14 @@ export function TierRateForm({ creditValueMicroCents }: TierRateFormProps) {
       )}
 
       <div className="flex items-center gap-2">
-        <SecondaryButton type="button" onClick={handleSaveDraft} disabled={createTierRate.isPending}>
-          {createTierRate.isPending ? t('pricing.form.saving') : t('pricing.form.saveDraft')}
+        <SecondaryButton type="button" onClick={handleSaveDraft} disabled={isSaving}>
+          {isSaving ? t('pricing.form.saving') : t('pricing.form.saveDraft')}
         </SecondaryButton>
+        {draft && (
+          <SecondaryButton type="button" onClick={() => setDraft(null)} disabled={isSaving || publishTierRate.isPending}>
+            {t('pricing.form.asNewVersion')}
+          </SecondaryButton>
+        )}
         <PrimaryButton type="button" onClick={handlePublish} disabled={publishDisabled}>
           {publishTierRate.isPending ? t('pricing.form.publishing') : t('pricing.form.publish')}
         </PrimaryButton>

@@ -21,6 +21,9 @@ const state = vi.hoisted(() => ({
 vi.mock('@/api/flux/useFluxPricing', () => ({
   usePeg: () => ({ data: { creditValueMicroCents: '990000' }, isLoading: false, isError: false }),
   useSetPeg: () => ({ mutate: mockSetPegMutate, isPending: false }),
+  useTierRateDrafts: () => ({ data: [], isPending: false, isError: false }),
+  useUpdateTierRateDraft: () => ({ mutate: vi.fn(), isPending: false }),
+  useDeleteTierRateDraft: () => ({ mutate: vi.fn(), isPending: false }),
   useCreateTierRate: () => ({ mutate: mockCreateTierRateMutate, isPending: false }),
   usePublishTierRate: () => ({ mutate: mockPublishTierRateMutate, isPending: false }),
 }));
