@@ -375,6 +375,16 @@ describe('SettingsTab — danger zone', () => {
     );
   });
 
+  it('says before a deletion that it cannot be undone, and what can (web-015-01)', async () => {
+    server.use(orgGet());
+    await loginPlatformAdmin();
+    renderTab();
+    await userEvent.click(await screen.findByRole('button', { name: 'Delete organization' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog).toHaveTextContent(/cannot be undone.*turn off “Active”/);
+    expect(dialog).not.toHaveTextContent(/reactivat|reversed/);
+  });
+
   it('hides the danger zone when the user lacks ORGANIZATION_DELETE', async () => {
     server.use(orgGet());
     await loginPlatformAdmin();
