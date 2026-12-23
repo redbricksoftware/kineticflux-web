@@ -11,16 +11,21 @@ export interface SignIn {
 /** `iat` only for a server that does not send `auth_time` yet: the session is not younger than its token. */
 export const signInOf = ({ sub, auth_time, iat }: DecodedAccessToken): SignIn => ({ userId: sub, startedAt: auth_time ?? iat });
 
-/** The last sign-in, if the browser did not store it: its storage is full or switched off. */
-let notStored: SignIn | null = null;
+/**
+ * If the storage of the browser is full or switched off, it is kept in the name
+ * of the window: that too is of this tab only and outlives the loading of the
+ * page, which a sign-in in place of somebody else does (web-910-12).
+ */
+const NAME = `${KEY}:`;
 
 /** Kept over the loading of the page, for this tab only. */
 export function rememberSignIn({ userId, startedAt }: SignIn): void {
+  const value = JSON.stringify({ userId, startedAt });
   try {
-    sessionStorage.setItem(KEY, JSON.stringify({ userId, startedAt }));
-    notStored = null;
+    sessionStorage.setItem(KEY, value);
+    if (window.name.startsWith(NAME)) window.name = '';
   } catch {
-    notStored = { userId, startedAt };
+    window.name = NAME + value;
   }
 }
 
@@ -31,9 +36,9 @@ export function rememberIfNewer(session: SignIn): void {
 }
 
 function lastSignIn(): SignIn | null {
-  if (notStored) return notStored;
   try {
-    return JSON.parse(sessionStorage.getItem(KEY) ?? 'null') as SignIn | null;
+    const value = window.name.startsWith(NAME) ? window.name.slice(NAME.length) : sessionStorage.getItem(KEY);
+    return JSON.parse(value ?? 'null') as SignIn | null;
   } catch {
     return null;
   }
