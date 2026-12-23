@@ -215,8 +215,8 @@ describe('renderInput dispatcher', () => {
     });
     it('INTEGER as a hint, so that the field can be emptied and typed into', () => {
       show({ ...base, type: InputTypeENUM.INTEGER, value: 30 });
-      expect(screen.getByRole('spinbutton')).toHaveValue(null);
-      expect(screen.getByRole('spinbutton')).toHaveAttribute('placeholder', '30');
+      expect(screen.getByRole('textbox')).toHaveValue('');
+      expect(screen.getByRole('textbox')).toHaveAttribute('placeholder', '30');
     });
   });
 });

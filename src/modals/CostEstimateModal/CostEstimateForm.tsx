@@ -1,6 +1,7 @@
-import { useState, useCallback, useMemo } from 'react';
+import { useState, useCallback, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { CancelButton, PrimaryButton, Input } from '@/components/ui';
+import { canBeSaved } from '@/canvas/stepsAreSaved';
+import { CancelButton, PrimaryButton, NumberInput } from '@/components/ui';
 import type {
   CostEstimateVertexDTO,
   CostEstimateSampleSizesDTO,
@@ -60,12 +61,9 @@ export function CostEstimateForm({
   const [loopOverrides, setLoopOverrides] = useState<Record<string, number>>({});
   const [agentOverrides, setAgentOverrides] = useState<Record<string, number>>({});
 
-  // web-17-F5: raw string state per-field so the user can type intermediate
-  // values (empty / partial) without the input snapping back to the last valid
-  // number. Committed numeric overrides are only written on blur or when valid.
-  const [sampleRaw, setSampleRaw] = useState<Record<string, string>>({});
-  const [loopRaw, setLoopRaw] = useState<Record<string, string>>({});
-  const [agentRaw, setAgentRaw] = useState<Record<string, string>>({});
+  // Text that is no number is no override, so a reset has to replace the fields.
+  const [resets, setResets] = useState(0);
+  const formRef = useRef<HTMLDivElement>(null);
 
   const overrides = { samples: sampleOverrides, loops: loopOverrides, agents: agentOverrides };
   const [submitted, setSubmitted] = useState<typeof overrides>({ samples: {}, loops: {}, agents: {} });
@@ -107,12 +105,11 @@ export function CostEstimateForm({
     setSampleOverrides({});
     setLoopOverrides({});
     setAgentOverrides({});
-    setSampleRaw({});
-    setLoopRaw({});
-    setAgentRaw({});
+    setResets((n) => n + 1);
   }, []);
 
   const handleSubmit = () => {
+    if (!canBeSaved([formRef.current!])) return; // the field says why
     setSubmitted(overrides);
     const mergedSampleSizes: Record<string, number> = {
       ...(prefill?.sampleSizesByVertexId ?? {}),
@@ -125,48 +122,10 @@ export function CostEstimateForm({
     });
   };
 
-  // web-17-F5: onChange echoes the raw string so the user can type intermediate
-  // values (empty / partial) without the input snapping back. When the value is
-  // a valid integer we also commit it immediately so the dirty-flag and submit
-  // payload are up to date. On blur we clear the raw buffer so the input falls
-  // back to the committed value (or prefill default).
-  const handleSampleChange = useCallback((vertexId: string, rawValue: string) => {
-    setSampleRaw((prev) => ({ ...prev, [vertexId]: rawValue }));
-    const parsed = parseInt(rawValue, 10);
-    if (!isNaN(parsed) && parsed >= 0) {
-      setSampleOverrides((prev) => ({ ...prev, [vertexId]: parsed }));
-    }
-  }, []);
-
-  const handleSampleBlur = useCallback((vertexId: string) => {
-    // Clear the raw buffer so the field snaps back to the committed/prefill value
-    setSampleRaw((prev) => { const n = { ...prev }; delete n[vertexId]; return n; });
-  }, []);
-
-  const handleLoopChange = useCallback((vertexId: string, rawValue: string) => {
-    setLoopRaw((prev) => ({ ...prev, [vertexId]: rawValue }));
-    const parsed = parseInt(rawValue, 10);
-    if (!isNaN(parsed) && parsed >= 0) {
-      setLoopOverrides((prev) => ({ ...prev, [vertexId]: parsed }));
-    }
-  }, []);
-
-  const handleLoopBlur = useCallback((vertexId: string) => {
-    setLoopRaw((prev) => { const n = { ...prev }; delete n[vertexId]; return n; });
-  }, []);
-
-  const handleAgentChange = useCallback((vertexId: string, rawValue: string) => {
-    setAgentRaw((prev) => ({ ...prev, [vertexId]: rawValue }));
-    const parsed = parseInt(rawValue, 10);
-    // web-17-F5: align lower bound with the min={1} attribute shown in the UI
-    if (!isNaN(parsed) && parsed >= 1) {
-      setAgentOverrides((prev) => ({ ...prev, [vertexId]: parsed }));
-    }
-  }, []);
-
-  const handleAgentBlur = useCallback((vertexId: string) => {
-    setAgentRaw((prev) => { const n = { ...prev }; delete n[vertexId]; return n; });
-  }, []);
+  /** An empty field shows the value before it again when it is left; Estimate is refused for text that is no such number. */
+  const override = (set: typeof setSampleOverrides, vertexId: string) => (value: number | undefined) => {
+    if (value !== undefined && !Number.isNaN(value)) set((prev) => ({ ...prev, [vertexId]: value }));
+  };
 
   function sourceHint(source: CostEstimateVertexDTO['loopIterationsSource']): string | null {
     if (source === 'sample') return t('costEstimate.form.sampledHint');
@@ -185,7 +144,7 @@ export function CostEstimateForm({
         )}
       </summary>
 
-      <div className="mt-3 space-y-4">
+      <div ref={formRef} className="mt-3 space-y-4">
         {/* Sample size overrides */}
         {sampleVertexIds.length > 0 && (
           <div>
@@ -196,7 +155,7 @@ export function CostEstimateForm({
               {sampleVertexIds.map((id) => {
                 const prefillValue = prefill?.sampleSizesByVertexId[id];
                 // Empty when nobody knows it: a 0 would look like a size.
-                const displayValue = sampleRaw[id] ?? String(sampleOverrides[id] ?? prefillValue ?? '');
+                const displayValue = sampleOverrides[id] ?? prefillValue;
                 return (
                   <div key={id} className="flex items-center gap-2">
                     <label
@@ -206,13 +165,13 @@ export function CostEstimateForm({
                       {vertexLabelById[id] ?? id}
                     </label>
                     <div className="flex flex-col items-end">
-                      <Input
+                      <NumberInput
+                        key={resets}
                         id={`sample-${id}`}
-                        type="number"
+                        whole
                         min={0}
                         value={displayValue}
-                        onChange={(e) => handleSampleChange(id, e.target.value)}
-                        onBlur={() => handleSampleBlur(id)}
+                        onChange={override(setSampleOverrides, id)}
                         className="w-24 text-right"
                         aria-label={t('costEstimate.form.sampleSizeChars')}
                       />
@@ -243,7 +202,6 @@ export function CostEstimateForm({
                   v.loopIterationsUsed ??
                   1;
                 const committedLoop = loopOverrides[v.vertexId] ?? prefillCount;
-                const displayLoop = loopRaw[v.vertexId] ?? String(committedLoop);
                 return (
                   <div key={v.vertexId} className="flex items-center gap-2">
                     <label
@@ -253,13 +211,13 @@ export function CostEstimateForm({
                       {vertexLabelById[v.vertexId] ?? v.componentName}
                     </label>
                     <div className="flex flex-col items-end">
-                      <Input
+                      <NumberInput
+                        key={resets}
                         id={`loop-${v.vertexId}`}
-                        type="number"
+                        whole
                         min={0}
-                        value={displayLoop}
-                        onChange={(e) => handleLoopChange(v.vertexId, e.target.value)}
-                        onBlur={() => handleLoopBlur(v.vertexId)}
+                        value={committedLoop}
+                        onChange={override(setLoopOverrides, v.vertexId)}
                         className="w-24 text-right"
                         aria-label={t('costEstimate.form.loopIterations')}
                       />
@@ -287,7 +245,6 @@ export function CostEstimateForm({
               {agentVertices.map((v) => {
                 const prefillIterations = ownValues.agents[v.vertexId] ?? v.agentExpectedIterations ?? 1;
                 const committedAgent = agentOverrides[v.vertexId] ?? prefillIterations;
-                const displayAgent = agentRaw[v.vertexId] ?? String(committedAgent);
                 const maxIterations = v.agentMaxIterations;
                 return (
                   <div key={v.vertexId} className="flex items-center gap-2">
@@ -298,14 +255,14 @@ export function CostEstimateForm({
                       {vertexLabelById[v.vertexId] ?? v.componentName}
                     </label>
                     <div className="flex flex-col items-end">
-                      <Input
+                      <NumberInput
+                        key={resets}
                         id={`agent-${v.vertexId}`}
-                        type="number"
+                        whole
                         min={1}
                         max={maxIterations ?? undefined}
-                        value={displayAgent}
-                        onChange={(e) => handleAgentChange(v.vertexId, e.target.value)}
-                        onBlur={() => handleAgentBlur(v.vertexId)}
+                        value={committedAgent}
+                        onChange={override(setAgentOverrides, v.vertexId)}
                         className="w-24 text-right"
                         aria-label={
                           maxIterations != null

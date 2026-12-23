@@ -54,7 +54,8 @@ describe('useComponentManifests', () => {
     vi.mocked(getComponents).mockRejectedValueOnce(makeAxiosError(404));
     await act(() => result.current.refetch());
     expect(qc.getQueryState(['components', 'org-1'])?.status).toBe('error');
-    expect(result.current.data).toEqual(fixture);
+    // Not `result.current`: the hook is told a moment later.
+    expect(qc.getQueryData(['components', 'org-1'])).toEqual(fixture);
   });
 });
 

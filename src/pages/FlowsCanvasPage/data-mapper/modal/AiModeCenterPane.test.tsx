@@ -31,7 +31,7 @@ describe('AiModeCenterPane', () => {
     render(<AiModeCenterPane ai={ai} onChange={onChange} />);
     expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
     expect(screen.getByText(/connected Language Model step/)).toBeInTheDocument();
-    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'x' } });
+    fireEvent.change(screen.getAllByRole('textbox')[0]!, { target: { value: 'x' } });
     expect(onChange).toHaveBeenCalledWith({ ...ai, prompt: 'x', model: '' });
   });
 
@@ -61,7 +61,7 @@ describe('AiModeCenterPane', () => {
   it('and those that it names after an edit (web-908-06)', () => {
     const onChange = vi.fn();
     render(<AiModeCenterPane ai={{ ...ai, prompt: 'Sum {{$.a}}', bindings: ['$.a'] }} onChange={onChange} />);
-    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Sum {{$.b}}' } });
+    fireEvent.change(screen.getAllByRole('textbox')[0]!, { target: { value: 'Sum {{$.b}}' } });
     expect(onChange.mock.lastCall![0]).toMatchObject({ prompt: 'Sum {{$.b}}', bindings: ['$.b'] });
   });
 
@@ -72,7 +72,7 @@ describe('AiModeCenterPane', () => {
     const prompt = 'Sum {{$.a}}, {{$dynamic.x}}, {{$.$dynamic.x}} and {{$.first-name}}';
     const { rerender } = render(<AiModeCenterPane ai={{ ...ai, bindings: [], prompt: '' }} onChange={onChange} />);
     expect(screen.queryByText(/does not fill in/)).not.toBeInTheDocument();
-    fireEvent.change(screen.getByRole('textbox'), { target: { value: prompt } });
+    fireEvent.change(screen.getAllByRole('textbox')[0]!, { target: { value: prompt } });
     expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ prompt, bindings: ['$.a'] }));
 
     rerender(<AiModeCenterPane ai={{ ...ai, bindings: ['$.a'], prompt }} onChange={onChange} />);

@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import type { FlowIoFieldDTO } from '@kineticflux/shared-dto/runs/flowInterface.dto';
 import { FlowIoTypeENUM } from '@kineticflux/shared-dto/enums/index';
 import type { MovedFields } from '../flowInterfaceEdges';
-import { Input, Select, IconButton, SecondaryButton } from '@/components/ui';
+import { Input, Select, IconButton, SecondaryButton, readNumber } from '@/components/ui';
 
 /** Validates that a field name starts with a letter and contains only letters, numbers, underscores. */
 const FIELD_NAME_RE = /^[A-Za-z][A-Za-z0-9_]*$/;
@@ -53,7 +53,7 @@ function parseDefault(raw: string, type: FlowIoTypeENUM): { value: unknown } | n
   if (text === '') return { value: undefined };
   switch (type) {
     case FlowIoTypeENUM.NUMBER:
-      return Number.isFinite(Number(text)) ? { value: Number(text) } : null;
+      return Number.isNaN(readNumber(text)) ? null : { value: readNumber(text) };
     case FlowIoTypeENUM.BOOLEAN:
       if (text === 'true' || text === '1') return { value: true };
       if (text === 'false' || text === '0') return { value: false };
@@ -170,6 +170,8 @@ export function FlowIoFieldsEditor({ fields: fieldsProp, onChange, readOnly = fa
               const nameDuplicate = !nameEmpty && rows.some((other) => other !== row && (other.name === name || other.savedName === name));
               const hasNameError = nameEmpty || nameInvalid || nameDuplicate;
               const hasDefaultError = parseDefault(row.defaultText, field.type) === null;
+              // One that was stored like this, svc takes. Refusing it would block every other change.
+              const isDefaultRefused = hasDefaultError && row.defaultText !== textOf(field.default);
 
               return (
                 <tr key={i} className="align-top border-b border-border last:border-0">
@@ -251,6 +253,7 @@ export function FlowIoFieldsEditor({ fields: fieldsProp, onChange, readOnly = fa
                   </td>
                   <td className="py-1.5 pr-2">
                     <Input
+                      ref={(field: HTMLInputElement | null) => field?.setCustomValidity(isDefaultRefused ? t('field.defaultErrorInvalid') : '')}
                       data-testid={`flow-io-default-${i}`}
                       className="rounded bg-card-bg px-2 py-1 text-xs text-fg pointer-events-auto w-24"
                       placeholder={t('field.defaultPlaceholder', 'Default')}

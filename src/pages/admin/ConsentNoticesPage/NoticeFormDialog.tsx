@@ -24,6 +24,7 @@ import {
   Field,
   Label,
   Banner,
+  NumberInput,
 } from '@/components/ui';
 import {
   useCreateConsentNotice,
@@ -119,6 +120,11 @@ function NoticeFormDialogInner({ onClose, notice }: NoticeFormDialogProps) {
     }
     if (ackMode === ConsentAckModeENUM.ORG && !minAckRole) {
       setFormError(t('admin.form.minAckRoleRequired'));
+      return;
+    }
+
+    if (frequency === ConsentFrequencyENUM.EVERY_TIME && Number.isNaN(everyTimeTtlHours)) {
+      setFormError(t('common:number.atLeast', { min: 1 }));
       return;
     }
 
@@ -317,12 +323,12 @@ function NoticeFormDialogInner({ onClose, notice }: NoticeFormDialogProps) {
         {frequency === ConsentFrequencyENUM.EVERY_TIME && (
           <Field>
             <Label htmlFor="notice-ttl">{t('admin.fields.everyTimeTtlHours')}</Label>
-            <Input
+            <NumberInput
               id="notice-ttl"
-              type="number"
+              whole
               min={1}
               value={everyTimeTtlHours}
-              onChange={(e) => setEveryTimeTtlHours(Number(e.target.value))}
+              onChange={(hours) => setEveryTimeTtlHours(hours ?? NaN)}
             />
           </Field>
         )}

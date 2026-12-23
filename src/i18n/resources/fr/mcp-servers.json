@@ -125,6 +125,7 @@
         }
       },
       "ott": {
+        "leave": "Si vous partez maintenant, vous ne pourrez plus voir le secret du client.",
         "title": "Client créé — Enregistrez le secret ({{name}})",
         "warning": "Enregistrez ceci maintenant. Le secret du client n'est affiché qu'une seule fois et ne pourra plus être récupéré ensuite. Si vous le perdez, révoquez ce client et créez-en un nouveau.",
         "clientIdLabel": "ID client",

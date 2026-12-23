@@ -27,11 +27,11 @@ function deepFreeze<T>(value: T): T {
 // with svc's Assist add_node default); we only freeze it for singleton safety.
 export const EMPTY_DATA_MAPPER_CONFIG = deepFreeze(createDefaultDataMapperConfig());
 
-/** The temperature typed into a number field; a blank field leaves the model's own default. */
-export function withTemperature<T extends { temperature?: number }>(config: T, input: string): T {
+/** None leaves the model's own default. What cannot be read (NaN) changes nothing: the field refuses to be saved. */
+export function withTemperature<T extends { temperature?: number }>(config: T, value: number | undefined): T {
+  if (Number.isNaN(value)) return config;
   const next = { ...config };
-  const value = parseFloat(input);
-  if (Number.isNaN(value)) delete next.temperature;
+  if (value === undefined) delete next.temperature;
   else next.temperature = value;
   return next;
 }

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Play } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { FormDialog, CancelButton, PrimaryButton } from '@/components/ui';
+import { canBeSaved } from '@/canvas/stepsAreSaved';
 import { useRunFlow } from '@/api/flows/useRunFlow';
 import { useRunNodeStatusContext } from './runs/RunEventsContext';
 import { RunWithInputsDialog } from './RunWithInputsDialog';
@@ -78,7 +79,7 @@ export function RunButton({
 
   async function handleClick(): Promise<void> {
     // The published version runs, with or without a save: say so.
-    if (dirty) {
+    if (dirty || !canBeSaved()) {
       setDialogOpen(true);
     } else if (hasTypedInputs) {
       setInputsDialogOpen(true);

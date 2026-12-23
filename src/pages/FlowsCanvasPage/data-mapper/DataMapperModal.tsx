@@ -1,6 +1,7 @@
-import { useRef, useState, useEffect, useMemo, useCallback } from 'react';
+import { useRef, useState, useEffect, useMemo, useCallback, type MouseEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Dialog, DialogTitle, DialogDescription, DialogBody, CancelButton, SaveButton, DangerConfirmDialog } from '@/components/ui';
+import { canBeSaved } from '@/canvas/stepsAreSaved';
 import { useBeforeUnloadGuard } from '@/hooks/useUnsavedChangesGuard';
 import type { DataMapperConfigDTO } from '@kineticflux/shared-dto/components/data-mapper/data-mapper-config.dto';
 import type { FieldMappingDTO } from '@kineticflux/shared-dto/components/data-mapper/field-mapping.dto';
@@ -260,7 +261,8 @@ function DataMapperModalContent({ open, onOpenChange, initial, onSave, title, wi
     onOpenChange(next);
   };
 
-  const handleSave = () => {
+  const handleSave = (e: MouseEvent<HTMLElement>) => {
+    if (!canBeSaved([e.currentTarget.closest('[role=dialog]')!])) return; // the field says why
     onSave(cfg.commit());
     onOpenChange(false);
   };

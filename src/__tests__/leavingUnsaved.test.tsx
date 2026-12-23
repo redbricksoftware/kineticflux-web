@@ -15,7 +15,9 @@ import { useUnloadGuard } from '@/pages/admin/TemplateEditor/hooks/useUnloadGuar
 import { OneTimeSecretsDisplay } from '@/pages/settings/VaultSettingsPage/components/OneTimeSecretsDisplay';
 import { AppWideConsentGate } from '@/components/shell/AppWideConsentGate';
 import { ImpersonationBanner } from '@/components/shell/ImpersonationBanner';
+import { MemberOrgSwitcherModal } from '@/components/shell/MemberOrgSwitcherModal';
 import { UserMenu } from '@/components/shell/UserMenu';
+import { useActiveOrgStore } from '@/stores/activeOrgStore';
 
 vi.mock('@/api/consent/usePendingConsents', () => ({ usePendingConsents: vi.fn() }));
 vi.mock('@/auth/useActiveOrgId', () => ({ useActiveOrgId: () => 'org-1' }));
@@ -37,6 +39,29 @@ const pages: Record<string, [page: () => React.ReactNode, asks: RegExp]> = {
     /lost forever/i,
   ],
 };
+
+describe('another organization is chosen in the header, which takes the page away', () => {
+  afterEach(() => { vi.unstubAllGlobals(); useAuthStore.setState(useAuthStore.getInitialState()); useActiveOrgStore.setState({ explicitOrgId: null }); });
+
+  it.each(Object.entries(pages).filter(([what]) => what !== 'the data mapper'))('so it asks once, before anything changes: %s', async (_what, [Page, asks]) => {
+    const confirm = vi.fn(() => false);
+    vi.stubGlobal('confirm', confirm);
+    server.use(http.get('*/organizations', () => HttpResponse.json([{ organizationId: 'org-2', name: 'Globex', slug: 'g' }])));
+    useAuthStore.setState({ userPermissions: ['org-1', 'org-2'].map((organizationId) => ({ organizationId, permissions: [] })), isAuthenticated: true });
+    const router = createMemoryRouter([{ path: '/', element: <><Page /><MemberOrgSwitcherModal open onClose={() => {}} currentOrgId="org-1" /></> }, { path: '/home' }]);
+    render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><RouterProvider router={router} /></QueryClientProvider>);
+    const other = await screen.findByRole('option', { name: /Globex|org-2/ });
+    fireEvent.click(other);
+    expect(confirm).toHaveBeenCalledExactlyOnceWith(expect.stringMatching(asks));
+    expect(useActiveOrgStore.getState().explicitOrgId).toBeNull();
+    expect(router.state.location.pathname).toBe('/');
+    confirm.mockReturnValue(true);
+    fireEvent.click(screen.getByRole('option', { name: /Globex|org-2/ }));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/home'));
+    expect(confirm).toHaveBeenCalledTimes(2);
+    expect(useActiveOrgStore.getState().explicitOrgId).toBe('org-2');
+  });
+});
 
 function show(Page: () => React.ReactNode, extra: React.ReactNode = <UserMenu />) {
   const router = createMemoryRouter([{ path: '/', element: <><Page />{extra}</> }]);

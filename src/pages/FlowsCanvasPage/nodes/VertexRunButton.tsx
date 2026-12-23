@@ -2,6 +2,8 @@ import { type MouseEvent, useState } from 'react';
 import { Play } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { FormDialog, CancelButton, SecondaryButton, PrimaryButton } from '@/components/ui';
+import { canBeSaved } from '@/canvas/stepsAreSaved';
+import { useAlertStore } from '@/stores/alertStore';
 import { useActiveOrgId } from '@/auth/useActiveOrgId';
 import { useRunPartial } from '../runs/useRunPartial';
 import { useRunNodeStatusContext } from '../runs/RunEventsContext';
@@ -16,6 +18,7 @@ export function VertexRunButton({ vertexId }: Props) {
   const { flowId, canExecute, dirty, ensureSaved, onRunStarted } = useCanvasRunControls();
   const { runStatus } = useRunNodeStatusContext();
   const { t } = useTranslation('canvas');
+  const push = useAlertStore((s) => s.push);
   const [dialogOpen, setDialogOpen] = useState(false);
 
   // Hooks must run unconditionally; pass empty flowId when not yet available.
@@ -63,6 +66,8 @@ export function VertexRunButton({ vertexId }: Props) {
     if (disabled) return;
     if (dirty) {
       setDialogOpen(true);
+    } else if (!canBeSaved()) {
+      push({ variant: 'error', title: t('canvas.unreadableField.run') });
     } else {
       void executeRun();
     }

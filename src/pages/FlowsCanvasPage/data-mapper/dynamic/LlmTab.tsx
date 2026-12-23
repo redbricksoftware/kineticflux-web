@@ -1,6 +1,6 @@
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Textarea, Input } from '@/components/ui';
+import { Textarea, NumberInput } from '@/components/ui';
 import type { SchemaTreeDTO } from '@kineticflux/shared-dto/components/data-mapper/schema-tree.dto';
 import type { LlmFieldConfigDTO } from '@kineticflux/shared-dto/components/data-mapper/dynamic-field.dto';
 import { withTemperature } from '../defaults.js';
@@ -48,14 +48,10 @@ export function LlmTab({ config, sourceSchema, onChange }: LlmTabProps) {
         <label htmlFor={temperatureId} className="text-xs font-medium text-zinc-700 dark:text-zinc-300">
           {t('dataMapper.aiTemperatureLabel')}
         </label>
-        <Input
+        <NumberInput
           id={temperatureId}
-          type="number"
-          value={config.temperature ?? ''}
-          onChange={(e) => onChange(withTemperature({ ...config, model: '' }, e.target.value))}
-          min={0}
-          max={1}
-          step={0.05}
+          value={config.temperature}
+          onChange={(value) => onChange(withTemperature({ ...config, model: '' }, value))}
           className="w-24"
         />
       </div>

@@ -26,7 +26,7 @@ function isValidJson(s: string): boolean {
  * invalid input); inline error renders under the textarea.
  */
 export function TestHeader({ orgId, flowId, canvasDirty }: { orgId: string; flowId: string; canvasDirty: boolean }) {
-  const { t } = useTranslation('assist');
+  const { t } = useTranslation(['assist', 'canvas']);
   const run = usePipelineRunContext();
   const qc = useQueryClient();
   const flow: Flow | undefined = useFlow(orgId, flowId).data;
@@ -45,7 +45,11 @@ export function TestHeader({ orgId, flowId, canvasDirty }: { orgId: string; flow
       await run.kickOff(inputs);
     } catch (e) {
       const code = e instanceof Error ? e.message : 'start-failed';
-      setPostError(code === 'invalid-json' ? t('pipeline.inputs.invalidJson') : t('pipeline.test.startFailed'));
+      setPostError(
+        code === 'invalid-json' ? t('pipeline.inputs.invalidJson')
+        : code === 'unreadable-field' ? t('canvas:canvas.unreadableField.run')
+        : t('pipeline.test.startFailed'),
+      );
     }
   };
 

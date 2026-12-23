@@ -1,4 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
+import { canBeSaved } from '@/canvas/stepsAreSaved';
 import { describe, it, expect, vi } from 'vitest';
 import type { LlmFieldConfigDTO } from '@kineticflux/shared-dto/components/data-mapper/dynamic-field.dto';
 import type { SchemaTreeDTO } from '@kineticflux/shared-dto/components/data-mapper/schema-tree.dto';
@@ -28,6 +31,23 @@ describe('LlmTab', () => {
     fireEvent.change(screen.getByLabelText('Temperature'), { target: { value: '' } });
     expect(onChange).toHaveBeenCalledOnce();
     expect(onChange.mock.lastCall?.[0]).not.toHaveProperty('temperature');
+  });
+
+  it('takes a temperature as it is typed, key by key', async () => {
+    const seen = vi.fn();
+    function Tab() {
+      const [value, setValue] = useState(config);
+      return <LlmTab config={value} sourceSchema={source} onChange={(next) => { seen(next.temperature); setValue(next); }} />;
+    }
+    const { container } = render(<Tab />);
+    const field = screen.getByLabelText('Temperature');
+    await userEvent.clear(field);
+    await userEvent.type(field, '.5');
+    expect(field).toHaveValue('.5');
+    expect(seen).toHaveBeenLastCalledWith(0.5);
+    await userEvent.type(field, 'e');
+    expect(field).toHaveValue('.5e');
+    expect(canBeSaved([container])).toBe(false);
   });
 
   it('says whose model it uses instead of offering one, and stores none (web-039-03, runner-191-02)', () => {

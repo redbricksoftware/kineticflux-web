@@ -1,8 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
+import type { ReactElement } from 'react';
+import { createMemoryRouter, RouterProvider } from 'react-router';
 import userEvent from '@testing-library/user-event';
 import { useAlertStore } from '@/stores/alertStore';
 import { OttRevealModal } from './OttRevealModal';
+
+const show = (modal: ReactElement) => render(<RouterProvider router={createMemoryRouter([{ path: '/', element: modal }])} />);
 
 const FAKE_DATA = {
   agentId: 'agent-abc-123',
@@ -24,7 +28,7 @@ describe('OttRevealModal — clipboard copy', () => {
       },
     });
 
-    render(
+    show(
       <OttRevealModal
         open
         onClose={vi.fn()}
@@ -56,7 +60,7 @@ describe('OttRevealModal — clipboard copy', () => {
       clipboard: { writeText: vi.fn().mockResolvedValue(undefined) },
     });
 
-    render(
+    show(
       <OttRevealModal open onClose={vi.fn()} data={FAKE_DATA} />,
     );
 
