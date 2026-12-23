@@ -25,6 +25,7 @@ vi.mock('@/api/client', () => ({
 
 import { AxiosError, AxiosHeaders } from 'axios';
 import { client } from '@/api/client';
+import { structuredServerCodeOf } from '@/lib/httpError';
 import { useRunStepsTrace } from '../useRunStepsTrace';
 
 // ---------------------------------------------------------------------------
@@ -60,8 +61,9 @@ function mockClientGet(trace: () => string) {
     return { data: { flowRunId: 'run-1', status: 'SUCCEEDED' } };
   }) as typeof client.get);
 }
-const refuse = (status: number) => () => {
-  throw new AxiosError('refused', undefined, undefined, undefined, { status, data: '', statusText: '', headers: {}, config: { headers: new AxiosHeaders() } });
+/** The body is text, as the trace is asked for as text. */
+const refuse = (status: number, body?: object) => () => {
+  throw new AxiosError('refused', undefined, undefined, undefined, { status, data: body ? JSON.stringify(body) : '', statusText: '', headers: {}, config: { headers: new AxiosHeaders() } });
 };
 const linesOf = (...blocks: unknown[]) => () => blocks.map((b) => `${typeof b === 'string' ? b : JSON.stringify(b)}\n`).join('');
 const show = (...args: [vertexId?: string, liveExpected?: boolean]) => renderHook(() => useRunStepsTrace('org-1', 'run-1', ...args), { wrapper: makeWrapper() }).result;
@@ -85,7 +87,33 @@ describe('useRunStepsTrace', () => {
   it('says that it could not be loaded when the store does not answer', async () => {
     mockClientGet(refuse(502));
     const result = show();
-    await waitFor(() => expect(result.current.status).toBe('error'));
+    await waitFor(() => expect(result.current.status).toBe('error'), { timeout: 3000 });
+  });
+
+  it.each([429, 503])('tries again once by itself when svc sends too many (%i), after the time that svc asks for (web-932-03, svc-1014-04)', async (status) => {
+    vi.useFakeTimers();
+    try {
+      const answer = vi.fn(refuse(status, { code: 'STEP_TRACE_BUSY', message: 'Not now.', retryAfterSeconds: 30 }));
+      mockClientGet(answer as unknown as () => string);
+      const result = show(undefined, false);
+      await act(() => vi.advanceTimersByTimeAsync(29_000));
+      expect(answer).toHaveBeenCalledTimes(1);
+      expect(result.current).toMatchObject({ status: 'loading', triesAgainInSeconds: 30 });
+      expect(structuredServerCodeOf(result.current.error)).toBe('STEP_TRACE_BUSY');
+
+      await act(() => vi.advanceTimersByTimeAsync(2_000));
+      expect(answer).toHaveBeenCalledTimes(2);
+      expect(result.current.status).toBe('error');
+      await act(() => vi.advanceTimersByTimeAsync(120_000));
+      expect(answer).toHaveBeenCalledTimes(2);
+
+      mockClientGet(linesOf(makeTextBlock()));
+      act(() => result.current.retry());
+      await act(() => vi.advanceTimersByTimeAsync(100));
+      expect(result.current).toMatchObject({ status: 'replay', blocks: [{ vertexId: 'agent-1' }] });
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('reads the trace of a finished run through svc, the only origin that the content security policy allows', async () => {
@@ -138,5 +166,13 @@ describe('useRunStepsTrace', () => {
     const result = show('agent-1');
     await waitFor(() => expect(result.current.status).toBe('replay'));
     expect(result.current.blocks.map(({ vertexId }) => vertexId)).toEqual(['agent-1']);
+  });
+
+  it('has the marker of a line that was left out in the view of each step: svc cannot tell whose it was (web-932-02)', async () => {
+    const marker = { vertexId: '', ts: '', block: { type: 'error', reason: 'unknown', message: 'This part of the trace is too large to be shown.' } };
+    mockClientGet(linesOf({ ...makeTextBlock(), vertexId: 'agent-2' }, marker));
+    const result = show('agent-1');
+    await waitFor(() => expect(result.current.status).toBe('replay'));
+    expect(result.current.blocks).toEqual([marker]);
   });
 });

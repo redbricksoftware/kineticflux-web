@@ -1,6 +1,9 @@
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { VertexContentBlockEvent } from '@kineticflux/shared-dto/runs/runEvent.dto';
 import { useRunStepsTrace } from '@/api/runs/useRunStepsTrace';
+import { ErrorState, SecondaryButton } from '@/components/ui';
+import { httpStatusOf, messageFor, structuredServerCodeOf } from '@/lib/httpError';
 import { resolveRenderer } from './renderers/registry';
 // Ensure side-effect renderer registrations are applied.
 import './renderers/index';
@@ -11,10 +14,10 @@ import './renderers/index';
 
 // Plain-render performance starts degrading above this many blocks. Virtualization
 // is a deferred Phase 3 follow-up (no @tanstack/react-virtual dep yet); until then
-// we HARD-CAP the rendered block count so an Agent run that emits tens of thousands
+// we cap the rendered block count so an Agent run that emits tens of thousands
 // of content blocks can't lock the tab (or the whole page) by mounting that many
-// renderer components at once. The user is told how many are hidden and pointed at
-// the downloadable step-trace artifact for the full record.
+// renderer components at once. The user is told how many are hidden, and gets as
+// many more with each click.
 // TODO(spec-5-followup): install @tanstack/react-virtual, virtualize BlockList, and
 // remove this cap.
 const MAX_RENDERED_BLOCKS = 200;
@@ -47,23 +50,39 @@ export const StepsTab: React.FC<Props> = ({
   selectedVertexId,
   liveExpected = true,
 }) => {
-  const { t } = useTranslation('runs');
-  const { blocks, status, malformedLineCount, showAllVertices, toggleShowAll } =
+  const { t } = useTranslation(['runs', 'common', 'errors']);
+  const [shown, setShown] = useState(MAX_RENDERED_BLOCKS);
+  const { blocks, status, malformedLineCount, showAllVertices, toggleShowAll, error, triesAgainInSeconds, retry } =
     useRunStepsTrace(orgId, flowRunId, selectedVertexId ?? undefined, liveExpected);
 
   // -----------------------------------------------------------------------
   // Status-driven states
   // -----------------------------------------------------------------------
 
+  const why = () => {
+    if (structuredServerCodeOf(error) !== 'STEP_TRACE_BUSY') return messageFor(error, t);
+    return httpStatusOf(error) === 429 ? t('steps.error.tooMany') : t('steps.error.serverBusy');
+  };
+
   if (status === 'loading') {
-    return (
+    return triesAgainInSeconds === undefined ? (
       <div className="px-3 py-4 text-xs text-muted-fg">{t('steps.loading.fetching')}</div>
+    ) : (
+      <div role="status" className="px-3 py-4 text-xs text-muted-fg">
+        {why()} {t('steps.loading.triesAgain', { seconds: triesAgainInSeconds })}
+      </div>
     );
   }
 
   if (status === 'error') {
     return (
-      <div className="px-3 py-4 text-xs text-red-600">{t('steps.error.fetchFailed')}</div>
+      <div className="px-3 py-4">
+        <ErrorState
+          title={t('steps.error.fetchFailed')}
+          description={why()}
+          action={<SecondaryButton type="button" onClick={retry}>{t('common:actions.retry')}</SecondaryButton>}
+        />
+      </div>
     );
   }
 
@@ -131,13 +150,13 @@ export const StepsTab: React.FC<Props> = ({
 
   const effectiveVertexId = showAllVertices ? undefined : (selectedVertexId ?? undefined);
 
-  // Hard-cap the rendered blocks (no virtualization yet). When over the cap,
+  // Cap the rendered blocks (no virtualization yet). When over the cap,
   // render only the LAST N (WEB-BUG-013 — the tail carries the terminal
   // error / final answer, the most important part of a long agent run;
   // slicing the head instead hides it with no indication it's gone) and
   // surface a localized "showing last N of M" notice.
-  const isTruncated = blocks.length > MAX_RENDERED_BLOCKS;
-  const renderedBlocks = isTruncated ? blocks.slice(-MAX_RENDERED_BLOCKS) : blocks;
+  const isTruncated = blocks.length > shown;
+  const renderedBlocks = isTruncated ? blocks.slice(-shown) : blocks;
   // F3: VertexContentBlockEvent carries no stable per-block sequence id, so
   // BlockList keys off this ABSOLUTE offset of the rendered window's start
   // within the full `blocks` array (0 when untruncated). `blocks` only ever
@@ -179,11 +198,16 @@ export const StepsTab: React.FC<Props> = ({
         </p>
       )}
 
-      {/* Truncation notice — hard cap until virtualization (Phase 3) ships */}
+      {/* Truncation notice — cap until virtualization (Phase 3) ships */}
       {isTruncated && (
-        <p role="status" className="text-xs text-amber-600">
-          {t('steps.truncated', { shown: MAX_RENDERED_BLOCKS, total: blocks.length })}
-        </p>
+        <div className="flex flex-wrap items-center gap-2">
+          <p role="status" className="text-xs text-amber-600">
+            {t('steps.truncated', { shown, total: blocks.length })}
+          </p>
+          <SecondaryButton type="button" onClick={() => setShown(shown + MAX_RENDERED_BLOCKS)}>
+            {t('steps.showEarlier')}
+          </SecondaryButton>
+        </div>
       )}
 
       {/* Block list — plain render, capped; virtualize when Phase 3 ships */}

@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { VertexContentBlockEvent } from '@kineticflux/shared-dto/runs/runEvent.dto';
+import { makeAxiosError } from '@/test/makeAxiosError';
 import { StepsTab } from '../index';
 import type { StepsTraceResult } from '@/api/runs/useRunStepsTrace';
 import type { ContentBlockRenderer } from '../renderers/types';
@@ -54,6 +55,7 @@ function mockTrace(overrides: Partial<StepsTraceResult> = {}): StepsTraceResult 
     malformedLineCount: 0,
     showAllVertices: false,
     toggleShowAll: vi.fn(),
+    retry: vi.fn(),
     ...overrides,
   };
 }
@@ -170,6 +172,27 @@ describe('StepsTab', () => {
     render(<StepsTab orgId="org" flowRunId="r" />, { wrapper: Wrapper });
 
     expect(screen.getByText(/could not fetch the step trace/i)).toBeInTheDocument();
+  });
+
+  const busy = (status: number, message: string) => makeAxiosError(status, { code: 'STEP_TRACE_BUSY', message, retryAfterSeconds: 30 });
+  it.each([
+    [busy(429, 'You have opened this step trace again elsewhere.'), /opened this one in another window/],
+    [busy(503, 'The server sends many step traces now.'), /server is sending too many step traces/],
+    [makeAxiosError(), /network|connection/i],
+    [makeAxiosError(502), /server/i],
+  ])('says why the trace could not be fetched, and tries again when asked to (web-932-03, %#)', (error, why) => {
+    const retry = vi.fn();
+    vi.mocked(useRunStepsTrace).mockReturnValue(mockTrace({ status: 'error', error, retry }));
+    render(<StepsTab orgId="org" flowRunId="r" />, { wrapper: Wrapper });
+    expect(screen.getByRole('alert')).toHaveTextContent(why);
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(retry).toHaveBeenCalledOnce();
+  });
+
+  it('says why it takes long while it waits to try again', () => {
+    vi.mocked(useRunStepsTrace).mockReturnValue(mockTrace({ status: 'loading', error: busy(503, 'x'), triesAgainInSeconds: 30 }));
+    render(<StepsTab orgId="org" flowRunId="r" />, { wrapper: Wrapper });
+    expect(screen.getByRole('status')).toHaveTextContent(/server is sending too many step traces.*30 seconds/);
   });
 
   it('renders blocks via the registry for first-class types', () => {
@@ -306,6 +329,12 @@ describe('StepsTab', () => {
     expect(screen.getByText('line 50')).toBeInTheDocument();
     expect(screen.queryByText('line 49')).not.toBeInTheDocument();
     expect(screen.queryByText('line 0')).not.toBeInTheDocument();
+
+    // The rest can be had here: the Artifacts tab does not list the trace (web-932-04).
+    expect(notice).not.toHaveTextContent(/artifact/);
+    fireEvent.click(screen.getByRole('button', { name: 'Show earlier blocks' }));
+    expect(screen.getByText('line 0')).toBeInTheDocument();
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
   });
 
   // F3: as a LIVE run's block count grows past MAX_RENDERED_BLOCKS (200), the
