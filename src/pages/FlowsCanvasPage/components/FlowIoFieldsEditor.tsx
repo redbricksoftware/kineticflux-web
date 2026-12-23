@@ -2,20 +2,76 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { FlowIoFieldDTO } from '@kineticflux/shared-dto/runs/flowInterface.dto';
 import { FlowIoTypeENUM } from '@kineticflux/shared-dto/enums/index';
+import type { MovedFields } from '../flowInterfaceEdges';
 import { Input, Select, IconButton, SecondaryButton } from '@/components/ui';
 
 /** Validates that a field name starts with a letter and contains only letters, numbers, underscores. */
 const FIELD_NAME_RE = /^[A-Za-z][A-Za-z0-9_]*$/;
 
-function isPersistable(list: FlowIoFieldDTO[]): boolean {
-  const names = list.map((f) => f.name);
-  if (names.some((n) => n === '' || !FIELD_NAME_RE.test(n))) return false;
-  return new Set(names).size === names.length; // no duplicates
+/** A field as it is being typed. What does not work yet is held back, and only that. */
+interface Row {
+  field: FlowIoFieldDTO;
+  name: string;
+  /** The name under which the field is saved; none as long as a new field has no usable one. */
+  savedName?: string;
+  enumText: string;
+  defaultText: string;
+}
+
+const textOf = (value: unknown): string => (value === undefined ? '' : typeof value === 'string' ? value : JSON.stringify(value));
+
+const rowOf = (field: FlowIoFieldDTO): Row => ({
+  field,
+  name: field.name,
+  savedName: field.name,
+  enumText: (field.enumValues ?? []).join(', '),
+  defaultText: textOf(field.default),
+});
+
+/** Saves each new name that works. One that another field has, or is still saved under, does not. */
+function settle(rows: Row[]): Row[] {
+  const isUsable = (row: Row) =>
+    FIELD_NAME_RE.test(row.name) && !rows.some((other) => other !== row && (other.name === row.name || other.savedName === row.name));
+  const row = rows.find((r) => r.name !== r.savedName && isUsable(r));
+  return row ? settle(rows.map((r) => (r === row ? { ...r, savedName: r.name } : r))) : rows;
+}
+
+const savedFields = (rows: Row[]): FlowIoFieldDTO[] =>
+  rows.flatMap(({ field, savedName }) => (savedName === undefined ? [] : [{ ...field, name: savedName }]));
+
+function parseJson(raw: string): unknown {
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return undefined;
+  }
+}
+
+/** The default that the text means for the type (web-21-F1); null if the type cannot have it. */
+function parseDefault(raw: string, type: FlowIoTypeENUM): { value: unknown } | null {
+  const text = raw.trim();
+  if (text === '') return { value: undefined };
+  switch (type) {
+    case FlowIoTypeENUM.NUMBER:
+      return Number.isFinite(Number(text)) ? { value: Number(text) } : null;
+    case FlowIoTypeENUM.BOOLEAN:
+      if (text === 'true' || text === '1') return { value: true };
+      if (text === 'false' || text === '0') return { value: false };
+      return null;
+    case FlowIoTypeENUM.OBJECT:
+    case FlowIoTypeENUM.ARRAY: {
+      const value = parseJson(text);
+      return typeof value === 'object' && value !== null && Array.isArray(value) === (type === FlowIoTypeENUM.ARRAY) ? { value } : null;
+    }
+    default: // STRING / ENUM
+      return { value: raw };
+  }
 }
 
 interface Props {
   fields: FlowIoFieldDTO[];
-  onChange: (f: FlowIoFieldDTO[]) => void;
+  /** `moved`: the saved fields that got another name with this change, or were removed (null). */
+  onChange: (f: FlowIoFieldDTO[], moved: MovedFields) => void;
   /**
    * When true, every editable control (name/type/required/description/default
    * inputs, add + remove buttons) is disabled so the field set can't be
@@ -28,83 +84,73 @@ interface Props {
 export function FlowIoFieldsEditor({ fields: fieldsProp, onChange, readOnly = false }: Props) {
   const { t } = useTranslation('flow-io');
 
-  // Internal draft state so edits are immediately visible without requiring
-  // the parent to re-render the controlled prop. We only call onChange when the
-  // set is valid (isPersistable) to prevent persisting invalid field names.
-  const [fields, setFields] = useState<FlowIoFieldDTO[]>(fieldsProp);
+  const [rows, setRows] = useState<Row[]>(() => fieldsProp.map(rowOf));
 
-  // Render-time prop-sync: if the parent patches fieldsProp externally (e.g.
-  // Assist), pick it up immediately. Sentinel starts undefined so a
-  // mount-with-data still syncs (see adjust-state-during-render-sentinel-init).
-  const [syncedSig, setSyncedSig] = useState<string | undefined>(undefined);
+  // Render-time prop-sync: fields that somebody else changed (e.g. Assist) replace the rows.
+  // What was handed on from here comes back too, and leaves them as they are typed.
   const propSig = JSON.stringify(fieldsProp);
-  if (propSig !== syncedSig) {
-    setFields(fieldsProp);
-    setSyncedSig(propSig);
-  }
-
-  function commit(next: FlowIoFieldDTO[]): void {
-    setFields(next);
-    if (isPersistable(next)) onChange(next);
-  }
-
-  // Detect duplicate names (case-sensitive); empty names are not considered duplicates.
-  const nameCounts = fields.reduce<Record<string, number>>((acc, f) => {
-    if (f.name !== '') {
-      acc[f.name] = (acc[f.name] ?? 0) + 1;
+  const [seenSig, setSeenSig] = useState(propSig);
+  const [ownSig, setOwnSig] = useState<string | undefined>(undefined);
+  if (propSig !== seenSig) {
+    setSeenSig(propSig);
+    if (propSig !== ownSig) {
+      setRows(fieldsProp.map(rowOf));
+      setOwnSig(undefined);
     }
-    return acc;
-  }, {});
+  }
+
+  function commit(typed: Row[], removed?: Row): void {
+    const next = settle(typed);
+    setRows(next);
+    const fields = savedFields(next);
+    const sig = JSON.stringify(fields);
+    if (sig === JSON.stringify(savedFields(rows))) return;
+    const moved = Object.fromEntries(
+      typed.flatMap(({ savedName }, i): [string, string | null][] =>
+        savedName !== undefined && savedName !== next[i]!.savedName ? [[savedName, next[i]!.savedName ?? null]] : []),
+    );
+    if (removed?.savedName !== undefined) moved[removed.savedName] = null;
+    setOwnSig(sig);
+    onChange(fields, moved);
+  }
 
   function addField(): void {
-    commit([...fields, { name: '', type: FlowIoTypeENUM.STRING, required: false }]);
+    commit([...rows, { field: { name: '', type: FlowIoTypeENUM.STRING, required: false }, name: '', enumText: '', defaultText: '' }]);
   }
 
   function removeField(index: number): void {
-    commit(fields.filter((_, i) => i !== index));
+    commit(rows.filter((_, i) => i !== index), rows[index]);
   }
 
-  function patchField(index: number, patch: Partial<FlowIoFieldDTO>): void {
-    commit(fields.map((f, i) => (i === index ? { ...f, ...patch } : f)));
+  function patchRow(index: number, patch: Partial<Row>): void {
+    commit(rows.map((row, i) => (i === index ? { ...row, ...patch } : row)));
   }
 
-  function handleEnumValuesChange(index: number, raw: string): void {
-    const enumValues = raw
+  const patchField = (index: number, patch: Partial<FlowIoFieldDTO>): void =>
+    patchRow(index, { field: { ...rows[index]!.field, ...patch } });
+
+  function handleEnumValuesChange(index: number, enumText: string): void {
+    const enumValues = enumText
       .split(',')
       .map((v) => v.trim())
       .filter((v) => v.length > 0);
-    patchField(index, { enumValues: enumValues.length > 0 ? enumValues : undefined });
+    patchRow(index, { enumText, field: { ...rows[index]!.field, enumValues: enumValues.length > 0 ? enumValues : undefined } });
   }
 
-  /**
-   * Coerce the raw string from the Default input to the declared field type
-   * (web-21-F1). Mirrors CredentialModal.coerceFieldValuesForApi pattern.
-   */
-  function coerceDefault(raw: string, type: FlowIoTypeENUM): unknown {
-    if (!raw) return undefined;
-    if (type === FlowIoTypeENUM.NUMBER) {
-      const n = Number(raw);
-      return Number.isFinite(n) ? n : raw; // fall back to string on bad input
-    }
-    if (type === FlowIoTypeENUM.BOOLEAN) {
-      if (raw === 'true') return true;
-      if (raw === 'false') return false;
-      return raw;
-    }
-    if (type === FlowIoTypeENUM.OBJECT || type === FlowIoTypeENUM.ARRAY) {
-      try {
-        return JSON.parse(raw);
-      } catch {
-        return raw; // keep raw on invalid JSON — editor stays usable
-      }
-    }
-    // STRING / ENUM — keep as string
-    return raw;
+  function handleDefaultChange(index: number, defaultText: string): void {
+    const { field } = rows[index]!;
+    const parsed = parseDefault(defaultText, field.type);
+    patchRow(index, { defaultText, field: parsed ? { ...field, default: parsed.value } : field });
+  }
+
+  function handleTypeChange(index: number, type: FlowIoTypeENUM): void {
+    // A default of the old type would be refused by each run.
+    patchField(index, { type, default: parseDefault(rows[index]!.defaultText, type)?.value });
   }
 
   return (
     <div className="flex flex-col gap-3">
-      {fields.length > 0 && (
+      {rows.length > 0 && (
         <table className="w-full text-sm border-collapse">
           <thead>
             <tr className="text-left text-xs font-medium text-muted-fg border-b border-border">
@@ -117,11 +163,13 @@ export function FlowIoFieldsEditor({ fields: fieldsProp, onChange, readOnly = fa
             </tr>
           </thead>
           <tbody>
-            {fields.map((field, i) => {
-              const nameEmpty = field.name === '';
-              const nameInvalid = !nameEmpty && !FIELD_NAME_RE.test(field.name);
-              const nameDuplicate = !nameEmpty && (nameCounts[field.name] ?? 0) > 1;
+            {rows.map((row, i) => {
+              const { field, name } = row;
+              const nameEmpty = name === '';
+              const nameInvalid = !nameEmpty && !FIELD_NAME_RE.test(name);
+              const nameDuplicate = !nameEmpty && rows.some((other) => other !== row && (other.name === name || other.savedName === name));
               const hasNameError = nameEmpty || nameInvalid || nameDuplicate;
+              const hasDefaultError = parseDefault(row.defaultText, field.type) === null;
 
               return (
                 <tr key={i} className="align-top border-b border-border last:border-0">
@@ -134,10 +182,10 @@ export function FlowIoFieldsEditor({ fields: fieldsProp, onChange, readOnly = fa
                           hasNameError ? 'border-red-500' : '',
                         ].join(' ')}
                         placeholder={t('field.namePlaceholder', 'field_name')}
-                        value={field.name}
+                        value={name}
                         invalid={hasNameError}
                         disabled={readOnly}
-                        onChange={(e) => patchField(i, { name: e.target.value })}
+                        onChange={(e) => patchRow(i, { name: e.target.value })}
                       />
                       {hasNameError && (
                         <span
@@ -159,9 +207,7 @@ export function FlowIoFieldsEditor({ fields: fieldsProp, onChange, readOnly = fa
                       className="rounded bg-card-bg px-2 py-1 text-xs text-fg pointer-events-auto"
                       value={field.type}
                       disabled={readOnly}
-                      onChange={(e) =>
-                        patchField(i, { type: e.target.value as FlowIoTypeENUM })
-                      }
+                      onChange={(e) => handleTypeChange(i, e.target.value as FlowIoTypeENUM)}
                     >
                       {Object.values(FlowIoTypeENUM).map((v) => (
                         <option key={v} value={v}>
@@ -174,7 +220,7 @@ export function FlowIoFieldsEditor({ fields: fieldsProp, onChange, readOnly = fa
                         data-testid={`flow-io-enum-values-${i}`}
                         className="mt-1 rounded bg-card-bg px-2 py-1 text-xs text-fg pointer-events-auto w-full"
                         placeholder={t('field.enumValuesPlaceholder', 'val1, val2, …')}
-                        value={(field.enumValues ?? []).join(', ')}
+                        value={row.enumText}
                         disabled={readOnly}
                         onChange={(e) => handleEnumValuesChange(i, e.target.value)}
                       />
@@ -208,12 +254,16 @@ export function FlowIoFieldsEditor({ fields: fieldsProp, onChange, readOnly = fa
                       data-testid={`flow-io-default-${i}`}
                       className="rounded bg-card-bg px-2 py-1 text-xs text-fg pointer-events-auto w-24"
                       placeholder={t('field.defaultPlaceholder', 'Default')}
-                      value={field.default !== undefined ? String(field.default) : ''}
+                      value={row.defaultText}
+                      invalid={hasDefaultError}
                       disabled={readOnly}
-                      onChange={(e) =>
-                        patchField(i, { default: coerceDefault(e.target.value, field.type) })
-                      }
+                      onChange={(e) => handleDefaultChange(i, e.target.value)}
                     />
+                    {hasDefaultError && (
+                      <span data-testid={`flow-io-default-error-${i}`} className="block text-[10px] text-red-600">
+                        {t('field.defaultErrorInvalid')}
+                      </span>
+                    )}
                   </td>
                   <td className="py-1.5">
                     <IconButton

@@ -32,7 +32,7 @@ interface ConnectorInstanceComboboxProps {
  *
  * Keyboard model:
  *  - ArrowDown / ArrowUp: move highlight; opens menu if closed
- *  - Enter: commit highlighted option
+ *  - Enter: commit highlighted option, if the menu is open
  *  - Escape: close menu (does not clear value)
  *  - Typing into the input filters the option list by case-insensitive substring
  *
@@ -44,7 +44,7 @@ export function ConnectorInstanceCombobox({ instances, value, disabled = false, 
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [highlight, setHighlight] = useState(0);
-  // Track prev {query, open} to reset highlight to 0 when either changes (adjust-during-render).
+  // Track prev {query, open} to reset the highlight when either changes (adjust-during-render).
   const [prevHighlightKey, setPrevHighlightKey] = useState<{ query: string; open: boolean }>({ query, open });
   const containerRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -63,11 +63,11 @@ export function ConnectorInstanceCombobox({ instances, value, disabled = false, 
     return instances.filter((i) => i.name.toLowerCase().includes(q));
   }, [instances, query]);
 
-  // Reset highlight when query or open changes so the first match is always
-  // pre-selected (adjust-during-render).
+  // Reset highlight when query or open changes (adjust-during-render): to the first match of what
+  // was typed, else to the current connection, so that Enter alone does not replace it.
   if (query !== prevHighlightKey.query || open !== prevHighlightKey.open) {
     setPrevHighlightKey({ query, open });
-    setHighlight(0);
+    setHighlight(value !== '' && query.trim() === '' ? filtered.findIndex((i) => i.connectorInstanceId === value) : 0);
   }
 
   // Close on click outside. The listbox lives in a portal so we must also
@@ -138,6 +138,7 @@ export function ConnectorInstanceCombobox({ instances, value, disabled = false, 
       setHighlight((h) => Math.max(h - 1, 0));
     } else if (e.key === 'Enter') {
       e.preventDefault();
+      if (!open) return;
       if (createItemIndex !== -1 && highlight === createItemIndex) {
         fireCreate();
         return;

@@ -50,6 +50,8 @@ vi.mock('@/hooks/useComponentManifests', () => ({
 }));
 manifests.data = [
   { componentId: 'x.step', vendor: 'x', name: 'step', displayName: 'Step', inputs: [{ type: InputTypeENUM.STRING, name: 'url', displayName: 'URL' }], outputs: [] },
+  { componentId: 'generic.flow_input_trigger', vendor: 'generic', name: 'flow_input_trigger', displayName: 'Flow Input', inputs: [], outputs: [] },
+  { componentId: 'core.flow_return', vendor: 'core', name: 'flow_return', displayName: 'Flow Return', inputs: [], outputs: [] },
   { componentId: 'core.loop', vendor: 'core', name: 'loop', displayName: 'Loop', inputs: [], outputs: [] },
   { componentId: 'core.loop-end', vendor: 'core', name: 'loop-end', displayName: 'Loop End', inputs: [], outputs: [] },
 ];
@@ -188,4 +190,31 @@ describe('the side panel', () => {
     typeUrl('mine');
     expect(await screen.findByText('node n1')).toBeInTheDocument();
   });
+});
+
+it('edges follow a field of the interface to its new name, and go with a removed one (web-036-05)', async () => {
+  const field = (name: string) => ({ name, type: 'STRING', required: false });
+  await open({
+    nodes: [
+      node('in', { componentId: 'generic.flow_input_trigger', __inputs: [field('user'), field('other')], __outputs: [field('sum')] }, { selected: true }),
+      node('step', { componentId: 'x.step' }),
+      node('out', { componentId: 'core.flow_return', __fields: [field('sum')] }),
+    ],
+    edges: [
+      { id: 'u', source: 'in', sourceHandle: 'user', target: 'step', targetHandle: 'url' },
+      { id: 'o', source: 'in', sourceHandle: 'other', target: 'out', targetHandle: 'sum' },
+      { id: 's', source: 'step', sourceHandle: 'user', target: 'out', targetHandle: 'sum' },
+    ],
+  });
+  const names = screen.getAllByTestId('flow-io-name-0');
+  fireEvent.change(names[0]!, { target: { value: 'person' } });
+  fireEvent.change(names[1]!, { target: { value: 'total' } });
+  await waitFor(() => expect(rf.current!.getEdges().map((e) => [e.id, e.sourceHandle, e.targetHandle])).toEqual([
+    ['u', 'person', 'url'], ['o', 'other', 'total'], ['s', 'user', 'total'],
+  ]));
+  expect(rf.current!.getNode('out')!.data['__fields']).toEqual([field('total')]);
+  fireEvent.click(screen.getAllByTestId('flow-io-remove-0')[0]!);
+  await waitFor(() => expect(ids().edges).toEqual(['o', 's']));
+  fireEvent.click(screen.getAllByTestId('flow-io-remove-0')[1]!);
+  await waitFor(() => expect(ids().edges).toEqual([]));
 });

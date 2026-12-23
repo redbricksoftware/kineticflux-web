@@ -10,6 +10,7 @@ import { NodeInputForm } from './nodes/NodeInputForm';
 import { AdvancedPanel } from './nodes/AdvancedPanel';
 import { hasAdvancedSettings } from './nodes/advancedInputs';
 import { ConnectorToolsetConfigPanel } from './nodes/ConnectorToolsetConfigPanel';
+import type { MovedFields } from './flowInterfaceEdges';
 import { FlowInputTriggerConfigPanel } from './nodes/FlowInputTriggerConfigPanel';
 import { FlowReturnConfigPanel } from './nodes/FlowReturnConfigPanel';
 import { LlmModelSourceConfigPanel } from './nodes/config/LlmModelSourceConfigPanel';
@@ -43,7 +44,7 @@ interface Props {
   initialTab?: Tab;
   readOnly?: boolean;
   onClose: () => void;
-  onChange: (inputName: string, value: unknown) => void;
+  onChange: (inputName: string, value: unknown, moved?: MovedFields) => void;
   /**
    * Called instead of `onChange` for DROPDOWN auto-corrections (value not in
    * option list → reset to first option). When provided, these normalizations
@@ -283,7 +284,7 @@ interface ConfigTabProps {
   organizationId: string;
   flowId?: string;
   nodeId: string;
-  onChange: (inputName: string, value: unknown) => void;
+  onChange: (inputName: string, value: unknown, moved?: MovedFields) => void;
   onNormalize?: (inputName: string, value: unknown) => void;
   incomingByInput?: Map<string, { upstreamLabel: string; sourceHandle: string; upstreamNodeId: string }>;
   placeholders?: { backendUrl?: string; flowId?: string; triggerId?: string };

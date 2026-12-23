@@ -9,6 +9,7 @@
   "field.namePlaceholder": "nom_du_champ",
   "field.nameErrorInvalid": "Commence par une lettre (a–z, 0–9, _)",
   "field.nameErrorDuplicate": "Nom en double",
+  "field.defaultErrorInvalid": "Ne correspond pas au type",
   "field.enumValuesPlaceholder": "val1, val2, …",
   "field.descriptionPlaceholder": "Description facultative",
   "field.defaultPlaceholder": "Défaut",

@@ -58,6 +58,7 @@ import { ClearRunButton } from './runs/ClearRunButton';
 import { RunErrorPill } from './runs/RunErrorPill';
 import { DiagnosisBanner } from './DiagnosisBanner';
 import { CanvasToolbarPill } from './toolbar/pill/CanvasToolbarPill';
+import { withDeclaredOutputs, withMovedFields, type MovedFields } from './flowInterfaceEdges';
 import { PublishFailedContext } from './publishFailedContext';
 import { WebhookSecretCacheProvider } from '@/canvas/WebhookSecretCacheProvider';
 import {
@@ -1100,7 +1101,13 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
               );
               setRightPanel(null);
             }}
-            onChange={(inputName, value) => onNodeInputChange(openPanelNode.id, inputName, value)}
+            onChange={(inputName, value, moved) => {
+              onNodeInputChange(openPanelNode.id, inputName, value);
+              if (moved && !isReadOnly) {
+                if (inputName === '__outputs') setNodes((nds) => withDeclaredOutputs(nds, value));
+                setEdges((eds) => withMovedFields(eds, nodes, openPanelNode.id, inputName, moved));
+              }
+            }}
             onNormalize={(inputName, value) => {
               // Auto-correction from DropdownInput (value not in option list →
               // reset to first option). Update node data silently — do NOT call
@@ -1234,7 +1241,7 @@ function NodeEditorPanelContextWrapper(props: {
   manifestsById?: ReadonlyMap<string, ComponentManifestDTO>;
   initialTab?: 'config' | 'advanced' | 'output';
   onClose: () => void;
-  onChange: (inputName: string, value: unknown) => void;
+  onChange: (inputName: string, value: unknown, moved?: MovedFields) => void;
   onNormalize?: (inputName: string, value: unknown) => void;
 }) {
   const { vertexErrors, vertexOutputSummaries } = useRunNodeStatusContext();

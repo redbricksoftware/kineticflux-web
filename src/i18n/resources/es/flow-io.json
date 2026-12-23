@@ -9,6 +9,7 @@
   "field.namePlaceholder": "nombre_campo",
   "field.nameErrorInvalid": "Empieza con una letra (a–z, 0–9, _)",
   "field.nameErrorDuplicate": "Nombre duplicado",
+  "field.defaultErrorInvalid": "No es del tipo elegido",
   "field.enumValuesPlaceholder": "val1, val2, …",
   "field.descriptionPlaceholder": "Descripción opcional",
   "field.defaultPlaceholder": "Predeterminado",

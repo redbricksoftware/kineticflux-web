@@ -110,6 +110,34 @@ describe('ConnectorInstanceCombobox', () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
+  it('Enter alone keeps the current connection, and does nothing in a closed menu (web-036-07)', () => {
+    const onChange = vi.fn();
+    renderCombobox({ onChange, value: 'ci-stage' });
+    const input = screen.getByRole('combobox', { name: 'Connection' });
+    fireEvent.focus(input);
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(onChange).toHaveBeenLastCalledWith('ci-stage');
+    onChange.mockClear();
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(onChange).not.toHaveBeenCalled();
+    fireEvent.keyDown(input, { key: 'ArrowDown' });
+    fireEvent.change(input, { target: { value: 'dev' } });
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(onChange).toHaveBeenLastCalledWith('ci-dev');
+  });
+
+  it('Enter alone does not replace a connection that is not in the list (web-036-07)', () => {
+    const onChange = vi.fn();
+    renderCombobox({ onChange, value: 'ci-gone' });
+    const input = screen.getByRole('combobox', { name: 'Connection' });
+    fireEvent.focus(input);
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(onChange).not.toHaveBeenCalled();
+    fireEvent.keyDown(input, { key: 'ArrowDown' });
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(onChange).toHaveBeenCalledWith('ci-prod');
+  });
+
   it('exposes a clear button that emits empty string when a value is selected', () => {
     const onChange = vi.fn();
     renderCombobox({ onChange, value: 'ci-stage' });

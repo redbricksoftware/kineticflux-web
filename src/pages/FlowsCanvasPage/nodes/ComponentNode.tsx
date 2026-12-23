@@ -1,6 +1,6 @@
 import type { NodeProps } from '@xyflow/react';
-import { Handle, Position, useReactFlow, useNodeConnections } from '@xyflow/react';
-import React, { createElement, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Handle, Position, useReactFlow, useNodeConnections, useUpdateNodeInternals } from '@xyflow/react';
+import React, { createElement, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router';
 import { Plug, Eye, ArrowRightLeft } from 'lucide-react';
@@ -187,6 +187,13 @@ export const ComponentNode = React.memo(function ComponentNode({
 
     return () => ro.disconnect();
   }, [manifest?.outputs]); // depend on manifest.outputs reference so reorder still triggers
+
+  // xyflow measures the handles of a node only when its size changes, which the
+  // handles of declared fields do not do. Without this no edge can start or end there.
+  const updateNodeInternals = useUpdateNodeInternals();
+  const { __inputs, __fields } = data as { __inputs?: { name: string }[]; __fields?: { name: string }[] };
+  const declaredHandles = JSON.stringify([__inputs, __fields].map((fields) => fields?.map((f) => f.name)));
+  useEffect(() => updateNodeInternals(id), [id, declaredHandles, updateNodeInternals]);
 
   const setInputValue = useCallback(
     (inputName: string, value: unknown) => {

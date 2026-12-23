@@ -9,6 +9,7 @@
   "field.namePlaceholder": "field_name",
   "field.nameErrorInvalid": "Letter-first (a–z, 0–9, _)",
   "field.nameErrorDuplicate": "Duplicate name",
+  "field.defaultErrorInvalid": "Does not fit the type",
   "field.enumValuesPlaceholder": "val1, val2, …",
   "field.descriptionPlaceholder": "Optional description",
   "field.defaultPlaceholder": "Default",

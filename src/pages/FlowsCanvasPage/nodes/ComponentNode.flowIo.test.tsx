@@ -5,6 +5,7 @@
  */
 import { describe, it, expect, vi } from 'vitest';
 import { render } from '@testing-library/react';
+import type * as XyFlow from '@xyflow/react';
 import { ReactFlowProvider } from '@xyflow/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router';
@@ -69,6 +70,9 @@ const normalManifest: ComponentManifestDTO = {
 
 const allManifests = [flowInputTriggerManifest, flowReturnManifest, normalManifest];
 const manifestMap = new Map(allManifests.map((m) => [m.componentId, m]));
+
+const remeasure = vi.hoisted(() => vi.fn());
+vi.mock('@xyflow/react', async (importOriginal) => ({ ...(await importOriginal<typeof XyFlow>()), useUpdateNodeInternals: () => remeasure }));
 
 vi.mock('./TranslatedManifestsContext', () => ({
   useTranslatedManifestCtx: (id: string) => allManifests.find((m) => m.componentId === id),
@@ -306,4 +310,17 @@ describe('ComponentNode — handle dedupe for bad data shapes', () => {
     expect(handles).toHaveLength(1);
     expect(handles[0]?.getAttribute('data-handleid')).toBe('x');
   });
+});
+
+it.each([
+  ['generic.flow_input_trigger', '__inputs'],
+  ['core.flow_return', '__fields'],
+])('has xyflow measure the handles of %s again when a field is added (web-043-05)', (componentId, key) => {
+  const show = (names: string[], label = '') => <ComponentNode {...baseProps} data={{ componentId, label, [key]: names.map((name) => ({ name, type: 'STRING', required: false })) }} />;
+  const { rerender } = render(show(['a']), { wrapper });
+  remeasure.mockClear();
+  rerender(show(['a'], 'renamed'));
+  expect(remeasure).not.toHaveBeenCalled();
+  rerender(show(['a', 'b']));
+  expect(remeasure).toHaveBeenCalledExactlyOnceWith('n1');
 });
