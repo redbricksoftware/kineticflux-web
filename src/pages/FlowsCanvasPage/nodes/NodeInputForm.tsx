@@ -6,8 +6,8 @@ import { readJsonTemplate } from '@kineticflux/shared-dto/template-expressions/j
 import { parseTemplate } from '@kineticflux/shared-dto/template-expressions/parser';
 import { InputTypeENUM } from '@kineticflux/shared-dto/enums/index';
 import { InputRow } from './inputs/InputRow';
-import { MultilineStringInput } from './inputs/MultilineStringInput';
 import { renderInput } from './inputs/inputRenderer';
+import { SigningSecretBlock } from './SigningSecretBlock';
 import { useWebhookSecret, useWebhookPollingKey } from '@/canvas/WebhookSecretCacheContext';
 import { RotateApiKeyButton } from '../RotateApiKeyButton';
 import { RotatePollingKeyButton } from '../RotatePollingKeyButton';
@@ -268,30 +268,11 @@ export function NodeInputForm({ manifest, data, organizationId, errors, incoming
         </div>
       )}
 
-      {/* Signing-secret reveal block — for connector webhook triggers (ADP, Slack)
-          that declare webhookSignature but have no apiKey canvas input. The generic
-          webhook trigger keeps its apiKey-input reveal path above. */}
+      {/* For connector webhook triggers (ADP, Slack) that declare webhookSignature but have
+          no apiKey canvas input. The generic webhook trigger keeps its apiKey-input reveal path above. */}
       {providesSigningSecret && !hasApiKeyInput && nodeId && flowId && (
         <div data-input-row data-input-name="signingSecret" data-testid="signing-secret-block" className="flex flex-col gap-1">
-          <InputRow
-            label={t('input.signingSecret.label')}
-            required={false}
-            info={t('input.signingSecret.info')}
-          >
-            <div className="flex items-start gap-2">
-              <div className="flex-1">
-                <MultilineStringInput
-                  value={webhookSecret ?? ''}
-                  placeholder={webhookSecret ? undefined : t('input.webhookSecret.masked')}
-                  onChange={() => {}}
-                  readOnly
-                  copyButton={!!webhookSecret}
-                  aria-label={t('input.signingSecret.label')}
-                />
-              </div>
-              <RotateApiKeyButton orgId={organizationId} flowId={flowId} vertexId={nodeId} readOnly={readOnly} />
-            </div>
-          </InputRow>
+          <SigningSecretBlock key={nodeId} orgId={organizationId} flowId={flowId} vertexId={nodeId} componentId={manifest.componentId} readOnly={readOnly} />
         </div>
       )}
 

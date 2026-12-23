@@ -24,7 +24,10 @@ vi.mock('@/api/flows/useFlow', () => ({
   useFlow: vi.fn(),
 }));
 
-vi.mock('@/api/triggers', () => ({
+vi.mock('@/api/triggers', async (original) => ({
+  ...(await original<object>()),
+  // Triggers whose secret kineticflux makes. Those of a vendor: SigningSecretBlock.test.tsx.
+  useFlowTriggers: () => ({ data: [{ triggerId: 't1', vertexId: 'v1', config: {} }] }),
   useRotateWebhookSecret: vi.fn(() => ({
     mutate: vi.fn(),
     isPending: false,
