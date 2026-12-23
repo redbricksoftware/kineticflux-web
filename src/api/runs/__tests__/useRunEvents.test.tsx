@@ -641,7 +641,63 @@ describe('useRunEvents — REST resync fallback (RES-WEB-3b)', () => {
     expect(result.current.vertexStatus.get('v1')).toBe('built');
   });
 
-  it('stops REST polling once the SSE stream reports connected (healthy stream → no more polling)', async () => {
+  describe('what happened before the stream was open (web-005-01)', () => {
+    const opened = { ok: true, headers: { get: () => 'text/event-stream' } } as unknown as Response;
+    /** The run and its steps as REST knows them at the moment. */
+    const serve = (now: { run: string; steps: unknown[] }) =>
+      vi.mocked(client.get).mockImplementation(((url: string) =>
+        Promise.resolve({ data: url.includes('/vertex-results') ? now.steps : { flowRunId: 'fr-1', status: now.run } })) as typeof client.get);
+
+    it('is asked for: a run that ended in between does not stay "running"', async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      try {
+        const now = { run: 'RUNNING', steps: [] as unknown[] };
+        serve(now);
+        const { result } = renderRunEventsHook(() => useRunEvents('org-1', 'fr-1'));
+        await waitFor(() => expect(result.current.runStatus).toBe('running'));
+        await act(async () => captured[0]!.init.onopen?.(opened));
+        await act(() => vi.advanceTimersByTimeAsync(100));
+        // svc writes it down only now, and the stream does not tell
+        Object.assign(now, { run: 'SUCCEEDED', steps: [{ vertexId: 'v1', status: 'BUILT', eventSeq: '1' }] });
+        await act(() => vi.advanceTimersByTimeAsync(5000));
+        expect(result.current.runStatus).toBe('succeeded');
+        expect(result.current.vertexStatus.get('v1')).toBe('built');
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('a step in a loop is as its last row says', async () => {
+      serve({ run: 'RUNNING', steps: [{ vertexId: 'v1', status: 'BUILT', iterationIndex: 0 }, { vertexId: 'v1', status: 'BUILDING', iterationIndex: 1 }] });
+      const { result } = renderRunEventsHook(() => useRunEvents('org-1', 'fr-1'));
+      await waitFor(() => expect(result.current.vertexStatus.get('v1')).toBe('building'));
+    });
+
+    it('is asked for as well while the gateway is cut off from the events, and afterwards (web-005-05)', async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      try {
+        const now = { run: 'RUNNING', steps: [] as unknown[] };
+        serve(now);
+        const { result } = renderRunEventsHook(() => useRunEvents('org-1', 'fr-1'));
+        await act(async () => captured[0]!.init.onopen?.(opened));
+        await act(() => vi.advanceTimersByTimeAsync(15_000));
+        act(() => dispatch(captured[0]!, 'gateway-degraded', { reason: 'redis-reconnecting' }));
+        expect(result.current.connectionStatus).toBe('reconnecting');
+        now.steps = [{ vertexId: 'v1', status: 'BUILT' }];
+        await act(() => vi.advanceTimersByTimeAsync(5000));
+        expect(result.current.vertexStatus.get('v1')).toBe('built');
+        now.run = 'FAILED';
+        act(() => dispatch(captured[0]!, 'gateway-recovered', {}));
+        expect(result.current.connectionStatus).toBe('connected');
+        await act(() => vi.advanceTimersByTimeAsync(1000));
+        expect(result.current.runStatus).toBe('failed');
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+  });
+
+  it('stops REST polling a moment after the SSE stream reports connected (healthy stream → no more polling)', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     try {
       vi.mocked(client.get).mockImplementation(((url: string) => {
@@ -662,6 +718,11 @@ describe('useRunEvents — REST resync fallback (RES-WEB-3b)', () => {
           ok: true,
           headers: { get: () => 'text/event-stream' },
         } as unknown as Response);
+      });
+
+      // What came before the stream was open is still asked for.
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(11_000);
       });
 
       const callsAfterConnect = vi.mocked(client.get).mock.calls.length;

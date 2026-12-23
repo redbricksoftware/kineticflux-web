@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { RunEvent, RunErrorSummary, VertexOutputSummary, VertexContentBlockEvent } from '@kineticflux/shared-dto/runs/runEvent.dto';
 import { RunStatusENUM } from '@kineticflux/shared-dto/enums/flowRun.enum';
 import { VertexResultStatusENUM } from '@kineticflux/shared-dto/enums/flowRunVertexResult.enum';
@@ -117,6 +117,13 @@ const RUN_STATUS_BY_FINISH: Record<'SUCCEEDED' | 'FAILED' | 'TIMED_OUT' | 'CANCE
 // is unhealthy/disconnected and the run is still non-terminal.
 const RESYNC_POLL_MS = 4000;
 
+/**
+ * How long it goes on asking after a stream has opened (web-005-01). The gateway repeats
+ * nothing, so what happened before that, or while the stream was broken, comes only from
+ * REST. svc writes it down a moment after the event, so one answer is not enough.
+ */
+const CATCH_UP_MS = 10_000;
+
 // Full-coverage server RunStatusENUM -> client RunStatus, exhaustive by
 // construction (a new enum member fails to typecheck here). Distinct from
 // RUN_STATUS_BY_FINISH above, which only covers the run-finished SSE event's
@@ -189,6 +196,10 @@ export function useRunEvents(
     logs: [],
     connectionStatus: 'connecting',
   });
+  // Whether what was missed before the stream opened has been asked for.
+  const [caughtUp, setCaughtUp] = useState(false);
+  // Whether the stream told of the end. Then it has told of what came before too.
+  const [endStreamed, setEndStreamed] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
   const lastEventIdRef = useRef<string | null>(null);
   // Latest seed, read by the stream-lifecycle effect at reset time WITHOUT
@@ -243,6 +254,8 @@ export function useRunEvents(
       connectionStatus: 'connecting',
     });
 
+    setEndStreamed(false);
+
     if (!flowRunId) return;
 
     const ctrl = new AbortController();
@@ -252,6 +265,7 @@ export function useRunEvents(
 
     const handle = (parsed: RunEvent, evId: string | null) => {
       lastEventIdRef.current = evId ?? lastEventIdRef.current;
+      if (parsed.type === 'run-finished') setEndStreamed(true);
       setState((prev) => {
         // content-category events only accumulate into contentBlocks — no terminal-state
         // changes, no query invalidations. Preserves the existing rekeying behavior.
@@ -400,6 +414,13 @@ export function useRunEvents(
             // Per the kineticflux SSE wire-format rule: the event type lives
             // ONLY inside the data payload (data.type). The `ev.event` field
             // (the SSE `event:` line) is optional and must not gate processing.
+            // The gateway's own events are the exception: they have no `type` (web-005-05).
+            // While it is degraded the stream stays open, but events get lost.
+            if (ev.event === 'gateway-degraded' || ev.event === 'gateway-recovered') {
+              const connectionStatus = ev.event === 'gateway-degraded' ? 'reconnecting' : 'connected';
+              setState((prev) => (prev.connectionStatus === connectionStatus ? prev : { ...prev, connectionStatus }));
+              return;
+            }
             if (!ev.data) return;
             try {
               const parsed = JSON.parse(ev.data) as RunEvent;
@@ -494,15 +515,24 @@ export function useRunEvents(
 
   // RES-WEB-3b: REST resync fallback. Polls while the run is non-terminal AND
   // the SSE stream isn't proven healthy ('connecting' counts — SSE hasn't
-  // succeeded yet either) — see the connectionStatus field's doc comment and
+  // succeeded yet either), and for CATCH_UP_MS after it opened — see the connectionStatus field's doc comment and
   // the onclose handler above for the "reconnectOnClose:false clean-close"
-  // case this also covers. Stops the instant SSE reports 'connected' or the
-  // run reaches a terminal status, so a healthy stream never pays for it.
+  // case this also covers. After that a healthy stream never pays for it, nor
+  // does a run that has ended.
   const ended = CANVAS_TERMINAL_RUN_STATUSES.has(state.runStatus);
+  const connected = state.connectionStatus === 'connected';
+  useEffect(() => {
+    if (!connected) return;
+    const timer = setTimeout(() => setCaughtUp(true), CATCH_UP_MS);
+    return () => {
+      clearTimeout(timer);
+      setCaughtUp(false);
+    };
+  }, [connected, flowRunId]);
   const resyncEnabled =
     Boolean(flowRunId) &&
     !ended &&
-    state.connectionStatus !== 'connected';
+    !(connected && caughtUp);
 
   const runResync = useRun(orgId, flowRunId ?? '', {
     enabled: resyncEnabled,
@@ -511,8 +541,20 @@ export function useRunEvents(
   // Once the run has ended, the final rows: the poll that learned of the end may have
   // read the steps before their last events were written.
   const vertexResync = useVertexResults(orgId, flowRunId ?? '', ended
-    ? { enabled: Boolean(flowRunId) && state.connectionStatus !== 'connected' }
+    ? { enabled: Boolean(flowRunId) && !(connected && endStreamed) }
     : { live: true, enabled: resyncEnabled, refetchInterval: resyncEnabled ? RESYNC_POLL_MS : false });
+
+  // Asked anew once the stream is open: an answer from before does not tell what came until then.
+  const { refetch: askForRun } = runResync;
+  const { refetch: askForSteps } = vertexResync;
+  const askAgain = useEffectEvent(() => {
+    if (!resyncEnabled) return;
+    void askForRun();
+    void askForSteps();
+  });
+  useEffect(() => {
+    if (connected) askAgain();
+  }, [connected]);
 
   useEffect(() => {
     const runData = runResync.data;
@@ -541,7 +583,9 @@ export function useRunEvents(
       const nextVertexStatus = new Map(prev.vertexStatus);
       const nextVertexErrors = new Map(prev.vertexErrors);
       const nextVertexOutputSummaries = new Map(prev.vertexOutputSummaries);
-      for (const row of rows) {
+      // A step in a loop has a row for each iteration. The last one says how it is now.
+      const lastRows = new Map(rows.map((row) => [row.vertexId, row]));
+      for (const row of lastRows.values()) {
         const current = nextVertexStatus.get(row.vertexId);
         if (current !== undefined && CLIENT_VERTEX_TERMINAL_STATUSES.has(current)) {
           // SSE already resolved this vertex — REST resync only fills gaps,

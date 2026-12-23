@@ -33,6 +33,15 @@ describe('useRunPartial', () => {
     expect(response).toEqual({ flowRunId: 'r-1', kind: 'PARTIAL' });
   });
 
+  it('has the lists of runs asked for again (web-005-08)', async () => {
+    server.use(http.post('/organizations/:orgId/flows/:flowId/runs/partial', () => HttpResponse.json({ flowRunId: 'r-1', kind: 'PARTIAL' })));
+    const qc = new QueryClient();
+    qc.setQueryData(['runs', 'o', 50], []);
+    const { result } = renderHook(() => useRunPartial({ orgId: 'o', flowId: 'f' }), { wrapper: ({ children }) => <QueryClientProvider client={qc}>{children}</QueryClientProvider> });
+    await act(async () => { await result.current.mutateAsync({ targetVertexId: 'v-A' }); });
+    expect(qc.getQueryState(['runs', 'o', 50])!.isInvalidated).toBe(true);
+  });
+
   it('forwards reuseStrategy in the body when provided', async () => {
     let capturedBody: unknown;
     server.use(

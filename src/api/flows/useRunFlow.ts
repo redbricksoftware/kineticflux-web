@@ -1,7 +1,8 @@
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { AxiosError } from 'axios';
 import { useTranslation } from 'react-i18next';
 import { client } from '@/api/client';
+import { runListsFilter } from '@/api/runs/useListRuns';
 import { messageFor, httpStatusOf, localizedServerMessageOf } from '@/lib/httpError';
 import { useAlertStore } from '@/stores/alertStore';
 
@@ -19,6 +20,7 @@ export function useRunFlow(orgId: string, flowId: string) {
   // Pull both namespaces so messageFor can resolve the errors.* keys.
   const { t } = useTranslation(['runs', 'errors']);
   const push = useAlertStore((s) => s.push);
+  const qc = useQueryClient();
   return useMutation<RunFlowResult, AxiosError<unknown>, RunFlowInput>({
     mutationFn: async (body: RunFlowInput) => {
       const res = await client.post<RunFlowResult>(
@@ -27,6 +29,7 @@ export function useRunFlow(orgId: string, flowId: string) {
       );
       return res.data;
     },
+    onSuccess: () => qc.invalidateQueries(runListsFilter(orgId)),
     // web-20-F1 / web-20-F2: surface run-creation failures (budget-cap 422, RBAC 403,
     // validation 422, 5xx) as a toast so the user is not left with a dead button and
     // no feedback. The global MutationCache.onError skips this hook because onError is

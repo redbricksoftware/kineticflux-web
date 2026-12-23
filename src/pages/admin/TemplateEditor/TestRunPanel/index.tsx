@@ -28,6 +28,7 @@ export function TestRunPanel({ templateId, graph, runFlowOrgs, onClose }: Props)
   const { t } = useTranslation('admin');
   const [orgId, setOrgId] = useState<string | null>(runFlowOrgs[0]?.orgId ?? null);
   const [runId, setRunId] = useState<string | null>(null);
+  const [startedAt, setStartedAt] = useState(0);
   const startMutation = useStartTemplateTestRunMutation(orgId ?? '');
   // The run that is found to be gone. It has ended: svc deletes a test run then.
   const [goneRunId, setGoneRunId] = useState<string | null>(null);
@@ -38,8 +39,8 @@ export function TestRunPanel({ templateId, graph, runFlowOrgs, onClose }: Props)
   // Asked for besides the events: a short run can be over before the stream is open, and the
   // gateway does not repeat what it has sent.
   const poll = useRun(orgId ?? '', runId ?? '', { enabled: !ended, refetchInterval: POLL_MS });
-  // Not at the first 404: right after the start the replica may not have the run yet.
-  if (!ended && runId && httpStatusOf(poll.error) === 404 && (poll.data || poll.errorUpdateCount > 1)) setGoneRunId(runId);
+  // Not right after the start: the replica may not have the run yet.
+  if (!ended && runId && httpStatusOf(poll.error) === 404 && (poll.data || poll.errorUpdatedAt - startedAt >= POLL_MS)) setGoneRunId(runId);
   // A stream that is refused for good and a run that cannot be read: nothing more will come.
   const lost = run.connectionStatus === 'error' && poll.isError;
   const running = runId !== null && !ended && !lost;
@@ -56,7 +57,12 @@ export function TestRunPanel({ templateId, graph, runFlowOrgs, onClose }: Props)
     if (!orgId) return;
     startMutation.mutate(
       { templateId, graph },
-      { onSuccess: (data) => setRunId(data.runId) },
+      {
+        onSuccess: (data) => {
+          setStartedAt(Date.now());
+          setRunId(data.runId);
+        },
+      },
     );
   };
 

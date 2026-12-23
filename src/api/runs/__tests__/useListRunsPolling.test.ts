@@ -18,6 +18,7 @@ vi.mock('@/api/client', () => ({
 import { client } from '@/api/client';
 import { useListRuns } from '../useListRuns';
 import { useFlowRuns } from '../useFlowRuns';
+import { useRunFlow } from '@/api/flows/useRunFlow';
 import { isTerminalRunStatus, runsRefetchInterval } from '../runStatus';
 
 function makeRun(status: RunStatusENUM): FlowRun {
@@ -72,11 +73,11 @@ describe('isTerminalRunStatus', () => {
 // ---------------------------------------------------------------------------
 
 describe('runsRefetchInterval', () => {
-  it('returns false when all runs are terminal', () => {
+  it('returns a minute when all runs are terminal: others can start (web-005-08)', () => {
     expect(runsRefetchInterval([
       makeRun(RunStatusENUM.SUCCEEDED),
       makeRun(RunStatusENUM.FAILED),
-    ])).toBe(false);
+    ])).toBe(60_000);
   });
 
   it('returns 15_000 when any run is non-terminal', () => {
@@ -86,8 +87,8 @@ describe('runsRefetchInterval', () => {
     ])).toBe(15_000);
   });
 
-  it('returns false for an empty list', () => {
-    expect(runsRefetchInterval([])).toBe(false);
+  it('returns a minute for an empty list', () => {
+    expect(runsRefetchInterval([])).toBe(60_000);
   });
 
   it('returns false for undefined (not yet loaded)', () => {
@@ -104,7 +105,7 @@ describe('runsRefetchInterval', () => {
 // ---------------------------------------------------------------------------
 
 describe('useListRuns — terminal-aware polling', () => {
-  it('fetches and returns data; interval is false when all runs are terminal', async () => {
+  it('fetches and returns data; interval is a minute when all runs are terminal', async () => {
     const terminalRuns = [
       makeRun(RunStatusENUM.SUCCEEDED),
       makeRun(RunStatusENUM.FAILED),
@@ -117,8 +118,7 @@ describe('useListRuns — terminal-aware polling', () => {
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
     expect(result.current.data).toHaveLength(2);
-    // The interval decision for this loaded data must be false (all terminal)
-    expect(runsRefetchInterval(result.current.data)).toBe(false);
+    expect(runsRefetchInterval(result.current.data)).toBe(60_000);
   });
 
   it('interval is 15_000 when any run is non-terminal', async () => {
@@ -142,7 +142,7 @@ describe('useListRuns — terminal-aware polling', () => {
 // ---------------------------------------------------------------------------
 
 describe('useFlowRuns — terminal-aware polling', () => {
-  it('fetches and returns data; interval is false when all runs are terminal', async () => {
+  it('fetches and returns data; interval is a minute when all runs are terminal', async () => {
     const terminalRuns = [makeRun(RunStatusENUM.SUCCEEDED)];
     vi.mocked(client.get).mockResolvedValue({ data: terminalRuns });
 
@@ -155,7 +155,7 @@ describe('useFlowRuns — terminal-aware polling', () => {
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
     expect(result.current.data).toHaveLength(1);
-    expect(runsRefetchInterval(result.current.data)).toBe(false);
+    expect(runsRefetchInterval(result.current.data)).toBe(60_000);
   });
 
   it('interval is 15_000 when any run is non-terminal', async () => {
@@ -172,4 +172,14 @@ describe('useFlowRuns — terminal-aware polling', () => {
 
     expect(runsRefetchInterval(result.current.data)).toBe(15_000);
   });
+});
+
+it('a started run is looked for in every list of the organization, and nothing else is asked for (web-005-08)', async () => {
+  const { wrapper, qc } = makeWrapper();
+  const keys = [['runs', 'org-1', 50], ['runs', 'org-1', 'flow', 'f-2', undefined, 1, 0], ['runs', 'org-1', 'r-1', 'vertex-results'], ['runs', 'org-2', 50]];
+  keys.forEach((key) => qc.setQueryData(key, []));
+  vi.mocked(client.post).mockResolvedValue({ data: { flowRunId: 'r-2' } });
+  const { result } = renderHook(() => useRunFlow('org-1', 'f-1'), { wrapper });
+  await result.current.mutateAsync({});
+  expect(keys.map((key) => qc.getQueryState(key)!.isInvalidated)).toEqual([true, true, false, false]);
 });

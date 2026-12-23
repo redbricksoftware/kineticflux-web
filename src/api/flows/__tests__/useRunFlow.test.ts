@@ -67,11 +67,12 @@ describe('useRunFlow', () => {
     expect(err?.response?.data?.code).toBe('FLOW_DISABLED');
   });
 
-  it('does not invalidate any query on success', async () => {
+  it('has only the lists of runs asked for again on success (web-005-08)', async () => {
     vi.mocked(client.post).mockResolvedValueOnce({ data: { flowRunId: 'run-xyz' } });
 
     const qc = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
-    const invalidateSpy = vi.spyOn(qc, 'invalidateQueries');
+    const keys = [['runs', 'org-1', 50], ['flow', 'org-1', 'flow-1'], ['runs', 'org-2', 50]];
+    keys.forEach((key) => qc.setQueryData(key, []));
 
     function qcWrapper({ children }: { children: ReactNode }) {
       return createElement(QueryClientProvider, { client: qc }, children);
@@ -85,7 +86,7 @@ describe('useRunFlow', () => {
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
-    expect(invalidateSpy).not.toHaveBeenCalled();
+    expect(keys.map((key) => qc.getQueryState(key)!.isInvalidated)).toEqual([true, false, false]);
   });
 
   // web-20-F1 / web-20-F2: rejected run mutation must push an error toast via alertStore

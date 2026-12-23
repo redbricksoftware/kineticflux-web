@@ -124,10 +124,10 @@ describe('TestRunPanel', () => {
 
   it('does not take a run for over that the replica does not have yet', async () => {
     let asked = 0;
-    run = () => (++asked === 1 ? new HttpResponse(null, { status: 404 }) : HttpResponse.json({ flowRunId: 'run-1', status: 'RUNNING' }));
+    run = () => (++asked <= 2 ? new HttpResponse(null, { status: 404 }) : HttpResponse.json({ flowRunId: 'run-1', status: 'RUNNING' }));
     renderWithProviders(<TestRunPanel {...props} />);
     await start();
-    await waitFor(() => expect(asked).toBe(1));
+    await waitFor(() => expect(asked).toBe(2)); // at the start, and when the stream is open
     await wait(100);
     expect(screen.getByRole('button', { name: /running/i })).toBeDisabled();
     await wait(12_000);

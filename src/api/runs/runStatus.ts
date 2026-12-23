@@ -19,13 +19,14 @@ export function isTerminalRunStatus(status: RunStatusENUM | undefined): boolean 
 
 /**
  * TanStack Query `refetchInterval` decision for run-list queries.
- * Returns 15 s while any run in the list is non-terminal, `false` once all
- * have settled (or when the list is not yet loaded).
+ * Returns 15 s while any run in the list is non-terminal, and a minute once all
+ * have settled: a schedule, a webhook or somebody else can start another one at
+ * any time (web-005-08). `false` when the list is not yet loaded.
  *
  * Guards against an envelope-shaped response (e.g. {items, nextCursor}) in
  * case the svc route ever migrates away from a bare array (web-07-F3).
  */
 export function runsRefetchInterval(data: FlowRun[] | undefined): number | false {
   if (!Array.isArray(data)) return false;
-  return data.some((r) => !isTerminalRunStatus(r.status)) ? 15_000 : false;
+  return data.some((r) => !isTerminalRunStatus(r.status)) ? 15_000 : 60_000;
 }
