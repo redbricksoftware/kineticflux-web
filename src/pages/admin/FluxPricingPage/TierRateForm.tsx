@@ -243,34 +243,32 @@ export function TierRateForm({ creditValueMicroCents }: TierRateFormProps) {
     setPublishedReadout(null);
   }
 
-  function handleDraftError(err: unknown) {
+  /** What to say about a refusal. */
+  function draftProblem(err: unknown): string {
     const code = structuredServerCodeOf(err);
     const isGone = draft !== null && httpStatusOf(err) === 404;
     // What is on the screen stays, and can be saved as a new draft.
     if (isGone || code === 'TIER_NOT_A_DRAFT') setDraft(null);
     // Not published before it is saved from here or loaded again.
     if (code === 'TIER_DRAFT_CHANGED') setDraft((prev) => prev && { ...prev, signature: '' });
-    setFormError(isGone ? t('pricing.form.draftGone') : messageFor(err, t));
+    return isGone ? t('pricing.form.draftGone') : messageFor(err, t);
   }
 
   function handleSaveDraft() {
     setFormError(null);
     setPublishedReadout(null);
     const body = buildBody();
-    const callbacks = {
-      onSuccess: (saved: { id: string }) => {
-        // Tag the draft with the body it was created from so a later edit
-        // re-gates Publish (FIX 1-1).
-        setDraft({ id: saved.id, signature: draftBodySignature });
-        setKeptSignature(draftBodySignature);
-        pushAlert({ variant: 'success', title: t('pricing.form.draftSaved') });
-      },
-      onError: handleDraftError,
+    const onSuccess = (saved: { id: string }) => {
+      // Tag the draft with the body it was created from so a later edit
+      // re-gates Publish (FIX 1-1).
+      setDraft({ id: saved.id, signature: draftBodySignature });
+      setKeptSignature(draftBodySignature);
+      pushAlert({ variant: 'success', title: t('pricing.form.draftSaved') });
     };
-    if (draft === null) createTierRate.mutate(body, callbacks);
+    if (draft === null) createTierRate.mutate(body, { onSuccess, onError: (err) => setFormError(draftProblem(err)) });
     else {
       const { tierKey: _tierKey, version: _version, rateChangeNote: note, ...fields } = body;
-      updateDraft.mutate({ id: draft.id, body: { ...fields, rateChangeNote: note ?? null } }, callbacks);
+      updateDraft.mutate({ id: draft.id, body: { ...fields, rateChangeNote: note ?? null } }, { onSuccess, onError: (err) => setFormError(draftProblem(err)) });
     }
   }
 
@@ -302,7 +300,7 @@ export function TierRateForm({ creditValueMicroCents }: TierRateFormProps) {
           setDraft(null);
           pushAlert({ variant: 'success', title: t('pricing.form.published') });
         },
-        onError: handleDraftError,
+        onError: (err) => setFormError(draftProblem(err)),
       },
     );
   }

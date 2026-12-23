@@ -32,7 +32,7 @@ export function RequirePermission({
   const isOver = !allowed && shownFor === forWhom;
   useLayoutEffect(() => {
     if (!isOver) return;
-    const page: KeptAfterRefusal = { retry: () => useAuthStore.getState().refreshAccessToken(), drop: () => setShownFor(null) };
+    const page: KeptAfterRefusal = { isShown: () => true, retry: () => useAuthStore.getState().refreshAccessToken(), drop: () => setShownFor(null) };
     if (!hasUnsavedWork()) return page.drop();
     keepAfterRefusal(page);
     return () => forgetRefusal(page);

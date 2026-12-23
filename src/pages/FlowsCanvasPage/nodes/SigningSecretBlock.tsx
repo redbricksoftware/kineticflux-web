@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { isElevationCanceled } from '@/api/queryClient';
-import { isSigningSecret, useFlowTriggers, useSetTriggerSigningSecret, useWebhookHandshakes, vendorSecretOf } from '@/api/triggers';
+import { isSigningSecret, useFlowTriggers, takesTokens, useSetTriggerSigningSecret, useWebhookHandshakes, vendorSecretOf } from '@/api/triggers';
 import { dateTimeOrNull } from '@/lib/format/dateTime';
 import { useWebhookSecret } from '@/canvas/WebhookSecretCacheContext';
 import { Banner, CompactDescription, CompactField, CompactLabel, ConfirmDialog, Input, LoadFailed, RefreshFailed, SecondaryButton, UnsavedWork } from '@/components/ui';
@@ -128,10 +128,9 @@ function VendorSecretField({ orgId, flowId, triggerId, isStored, componentId, re
           {t(save.isPending ? 'input.vendorSecret.saving' : 'input.vendorSecret.save')}
         </SecondaryButton>
       </div>
-      {vendor === 'notion' && !isStored && !readOnly && (
-        <NotionHandshake orgId={orgId} flowId={flowId} triggerId={triggerId} isSaving={save.isPending} onConfirm={(token) => void store(token)} />
+      {vendor === 'notion' && !readOnly && (
+        <NotionHandshake isStored={isStored} orgId={orgId} flowId={flowId} triggerId={triggerId} isSaving={save.isPending} onConfirm={(token) => void store(token)} />
       )}
-      {vendor === 'notion' && isStored && <p className="text-muted-fg">{t('input.handshake.stored')}</p>}
       {error && (
         <CompactDescription role="alert" className="text-red-600 dark:text-red-400">
           {error}
@@ -152,17 +151,22 @@ function VendorSecretField({ orgId, flowId, triggerId, isStored, componentId, re
  * Anybody who knows that address can send one too, and only Notion can tell its own: so the order of
  * the steps matters, none is chosen beforehand, and the one that is used is named in a question.
  */
-function NotionHandshake({ orgId, flowId, triggerId, isSaving, onConfirm }: { orgId: string; flowId: string; triggerId: string; isSaving: boolean; onConfirm: (token: string) => void }) {
+function NotionHandshake({ isStored, orgId, flowId, triggerId, isSaving, onConfirm }: { isStored: boolean; orgId: string; flowId: string; triggerId: string; isSaving: boolean; onConfirm: (token: string) => void }) {
   const { t } = useTranslation('canvas');
   const query = useWebhookHandshakes(orgId, flowId, triggerId, true);
   const [asked, setAsked] = useState<string | null>(null);
-  // An older svc does not have the route: the field above is all there is then.
-  if (!query.data) return query.isError && !isRefusal(query.error) ? <LoadFailed query={query} /> : null;
-  if (!query.data.awaitsSecret) return null;
+  const closed = isStored ? <p className="text-muted-fg">{t('input.handshake.closed')}</p> : null;
+  if (!query.data) {
+    if (!query.isError) return null;
+    // An older svc does not have the route: the field above is all there is then.
+    return isRefusal(query.error) ? closed : <LoadFailed query={query} />;
+  }
+  if (!takesTokens(query.data)) return closed;
   const { handshakes } = query.data;
 
   return (
     <div className="mt-2 space-y-2 rounded border border-border p-2">
+      {isStored && <p className="text-fg">{t('input.handshake.stored')}</p>}
       <ol className="list-decimal space-y-1 pl-4 text-fg">
         {(['publish', 'subscribe', 'verify', 'use'] as const).map((step) => (
           <li key={step}>{t(`input.handshake.step.${step}`)}</li>

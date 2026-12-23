@@ -33,8 +33,9 @@ export function useSetTriggerSigningSecret(orgId: string, flowId: string) {
       );
     },
     onSuccess: async (_, { triggerId }) => {
+      // The tokens go at once. What shows them asks again: it may still take one (svc-1006-04).
+      void qc.resetQueries({ queryKey: handshakesQueryKey(orgId, flowId, triggerId) });
       // Written here, not asked for: svc reads the list from a replica, which may not have it yet.
-      qc.removeQueries({ queryKey: handshakesQueryKey(orgId, flowId, triggerId) });
       const queryKey = flowTriggersQueryKey(orgId, flowId);
       await qc.cancelQueries({ queryKey });
       qc.setQueryData<Trigger[]>(queryKey, (rows) =>

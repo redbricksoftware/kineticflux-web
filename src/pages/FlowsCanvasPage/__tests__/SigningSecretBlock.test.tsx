@@ -137,8 +137,9 @@ describe('the signing secret of a trigger (web-922-01)', () => {
     const TOKENS = ['secret_NotionsOwnToken_111111', 'secret_SomebodyElses_222222'];
     const HANDSHAKES = `${TRIGGERS}/t1/handshakes`;
     const notion = { rows: [row(vendorMade)], componentId: 'notion.events_trigger' };
+    // svc forgets the tokens when a secret is stored.
     const answerWith = (tokens: string[], awaitsSecret = true) =>
-      server.use(http.get(HANDSHAKES, () => HttpResponse.json({ awaitsSecret, handshakes: tokens.map((token, i) => ({ token, receivedAt: `2026-12-23T10:0${9 - i}:00.000Z` })) })));
+      server.use(http.get(HANDSHAKES, () => HttpResponse.json({ awaitsSecret, handshakes: (sent.length ? [] : tokens).map((token, i) => ({ token, receivedAt: `2026-12-23T10:0${9 - i}:00.000Z` })) })));
     const tokenField = (token: string) => screen.findByRole('textbox', { name: `Token that ends in ${token.slice(-6)}` });
 
     it('is shown after the steps in their order, and used only when a person says that Notion accepted it', async () => {
@@ -193,14 +194,47 @@ describe('the signing secret of a trigger (web-922-01)', () => {
       await field();
       cleanup();
       queries.clear();
-      show({ rows: [row({ ...vendorMade, signingSecretSupplied: true })], componentId: notion.componentId });
-      await field();
-      expect(screen.getByText(/needs a new trigger step/)).toBeInTheDocument();
-      cleanup();
-      queries.clear();
       show({ ...notion, readOnly: true });
       await field();
       expect(asked).not.toHaveBeenCalled();
+    });
+
+    describe('once a secret is stored', () => {
+      const stored = { rows: [row({ ...vendorMade, signingSecretSupplied: true })], componentId: notion.componentId };
+      const answer = (body: object) => server.use(http.get(HANDSHAKES, () => HttpResponse.json(body)));
+
+      it('is still shown until an event has proved the secret, for that one may be wrong (svc-1006-04)', async () => {
+        answer({ awaitsSecret: false, takesTokens: true, handshakes: [{ token: TOKENS[0], receivedAt: '2026-12-23T10:00:00.000Z' }] });
+        show(stored);
+        expect(await tokenField(TOKENS[0]!)).toHaveValue(TOKENS[0]);
+        expect(screen.getByText(/Notion can send its token again until its first event has arrived/)).toBeInTheDocument();
+        expect(screen.queryByText(/needs a new trigger step/)).toBeNull();
+      });
+
+      it.each([['by an event', { awaitsSecret: false, takesTokens: false, handshakes: [] }], ['on an older svc', { awaitsSecret: false, handshakes: [] }]])('is over %s', async (_how, body) => {
+        answer(body);
+        show(stored);
+        expect(await screen.findByText(/needs a new trigger step/)).toBeInTheDocument();
+        expect(screen.queryByText(/No token has arrived yet/)).toBeNull();
+      });
+
+      it('is over on a svc without the route', async () => {
+        server.use(http.get(HANDSHAKES, () => new HttpResponse(null, { status: 404 })));
+        show(stored);
+        expect(await screen.findByText(/needs a new trigger step/)).toBeInTheDocument();
+      });
+
+      it('is asked for again after another secret was saved', async () => {
+        let asked = 0;
+        server.use(http.get(HANDSHAKES, () => { asked += 1; return HttpResponse.json({ awaitsSecret: asked === 1, takesTokens: true, handshakes: asked === 1 ? [{ token: TOKENS[0], receivedAt: '2026-12-23T10:00:00.000Z' }] : [] }); }));
+        show(notion);
+        await tokenField(TOKENS[0]!);
+        await userEvent.click(screen.getByRole('button', { name: 'Use as signing secret' }));
+        await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Use as signing secret' }));
+        expect(await screen.findByText(/until its first event has arrived/)).toBeInTheDocument();
+        expect(screen.getByText(/No token has arrived yet/)).toBeInTheDocument();
+        expect(asked).toBe(2);
+      });
     });
 
     it('leaves the field for it on an older svc', async () => {
