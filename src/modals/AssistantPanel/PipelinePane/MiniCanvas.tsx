@@ -7,13 +7,10 @@ import {
   type Edge,
 } from '@xyflow/react';
 import dagre from 'dagre';
-import type { FlowGraph } from '@kineticflux/shared-dto/runs/flow.entity';
-import type { FlowVersionDetailDTO } from '@kineticflux/shared-dto/runs/flowVersion.entity';
-import { useFlow } from '@/api/flows/useFlow';
 import { useCanvasColorMode } from '@/canvas/useCanvasColorMode';
-import { useAssistantStore } from '@/stores/assistantStore';
 import { MiniCanvasNode, MINI_CANVAS_NODE_TYPE, type MiniCanvasNodeData } from './MiniCanvasNode';
 import { toMiniCanvasEdges } from './miniCanvasEdges';
+import { usePipelineGraph } from './usePipelineGraph';
 
 const nodeTypes = { [MINI_CANVAS_NODE_TYPE]: MiniCanvasNode } as const;
 
@@ -41,25 +38,6 @@ function layoutTopDown(nodes: ReadonlyArray<Node>, edges: ReadonlyArray<Edge>): 
   });
 }
 
-/**
- * Resolve the graph for the mini-canvas. Prefers the in-memory snapshot
- * written by the Assist tool layer (so newly-applied mutations show
- * immediately), falling back to the persisted draft, then the published
- * version. Mirrors FlowsCanvasPage.resolveFlowGraph.
- */
-function resolveGraph(
-  flow: { draftVersion?: unknown; publishedVersion?: unknown } | undefined,
-  snapshot: FlowGraph | null,
-): FlowGraph | null {
-  if (snapshot) return snapshot;
-  if (!flow) return null;
-  const draft = flow.draftVersion as FlowVersionDetailDTO | null | undefined;
-  const published = flow.publishedVersion as FlowVersionDetailDTO | null | undefined;
-  if (draft?.data) return draft.data;
-  if (published?.data) return published.data;
-  return null;
-}
-
 interface Props {
   orgId: string;
   flowId: string;
@@ -68,11 +46,9 @@ interface Props {
 
 function MiniCanvasInner({ orgId, flowId, onSelectVertex }: Props) {
   const canvasColorMode = useCanvasColorMode();
-  const { data: flow } = useFlow(orgId, flowId);
-  const latestFlowSnapshot = useAssistantStore((s) => s.latestFlowSnapshot);
+  const graph = usePipelineGraph(orgId, flowId);
 
   const { nodes, edges } = useMemo(() => {
-    const graph = resolveGraph(flow as { draftVersion?: unknown; publishedVersion?: unknown } | undefined, latestFlowSnapshot);
     if (!graph) return { nodes: [] as Node[], edges: [] as Edge[] };
     // Re-type each node to MINI_CANVAS_NODE_TYPE and inject onSelect so the
     // node renderer can fire the container callback. onSelect IS embedded in
@@ -98,7 +74,7 @@ function MiniCanvasInner({ orgId, flowId, onSelectVertex }: Props) {
     // absence of an onEdgeClick handler.
     const layoutEdges: Edge[] = toMiniCanvasEdges(graph.edges ?? []);
     return { nodes: layoutTopDown(layoutNodes, layoutEdges), edges: layoutEdges };
-  }, [flow, latestFlowSnapshot, onSelectVertex]);
+  }, [graph, onSelectVertex]);
 
   return (
     <ReactFlow

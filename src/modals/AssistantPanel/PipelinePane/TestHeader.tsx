@@ -25,7 +25,7 @@ function isValidJson(s: string): boolean {
  * JSON-inputs accordion. JSON validation gates the button (disabled on
  * invalid input); inline error renders under the textarea.
  */
-export function TestHeader({ orgId, flowId }: { orgId: string; flowId: string }) {
+export function TestHeader({ orgId, flowId, canvasDirty }: { orgId: string; flowId: string; canvasDirty: boolean }) {
   const { t } = useTranslation('assist');
   const run = usePipelineRunContext();
   const qc = useQueryClient();
@@ -83,7 +83,7 @@ export function TestHeader({ orgId, flowId }: { orgId: string; flowId: string })
         <PublishButton
           orgId={orgId}
           flowId={flowId}
-          dirty={false}
+          dirty={canvasDirty}
           draftVersionId={flow?.draftVersionId ?? null}
           publishedVersionId={flow?.publishedVersionId ?? null}
           canPublish={canPublish}

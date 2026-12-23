@@ -5,16 +5,19 @@ import { useAssistantStore } from '../../../stores/assistantStore';
 
 /**
  * Loads the per-flow assist conversation on mount and feeds the result into
- * `assistantStore.setConversation`. `staleTime: Infinity` because we own
- * subsequent updates via the SSE stream (see `useAssistStream`) — refetching
- * here would clobber in-flight stream state.
+ * `assistantStore.setConversation`. Every mount asks svc: the SSE stream (see
+ * `useAssistStream`) feeds the store, not this query, so what is cached lacks
+ * the turns since then and may be a conversation that was reset (web-026-05).
  */
 export function useAssistConversation(orgId: string, flowId: string) {
   const setConversation = useAssistantStore((s) => s.setConversation);
   const q = useQuery({
     queryKey: ['assist-conversation', orgId, flowId],
     queryFn: () => fetchConversation(orgId, flowId),
-    staleTime: Infinity,
+    staleTime: 0,
+    refetchOnMount: 'always',
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
   });
   // BUG-QA-1/A2: apply only SETTLED server data. The unguarded version replaced
   // the store's messages wholesale the moment the mount-time GET resolved —

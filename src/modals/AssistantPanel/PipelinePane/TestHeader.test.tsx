@@ -47,10 +47,10 @@ function makeCtx(over: Partial<PipelineRunContextValue> = {}): PipelineRunContex
   };
 }
 
-function renderHeader(over?: Partial<PipelineRunContextValue>) {
+function renderHeader(over?: Partial<PipelineRunContextValue>, canvasDirty = false) {
   return render(
     <PipelineRunContext.Provider value={makeCtx(over)}>
-      <TestHeader orgId="org1" flowId="flow1" />
+      <TestHeader orgId="org1" flowId="flow1" canvasDirty={canvasDirty} />
     </PipelineRunContext.Provider>,
   );
 }
@@ -101,7 +101,13 @@ describe('TestHeader', () => {
     expect(screen.getByLabelText(/run failed/i)).toBeInTheDocument();
   });
 
-  it('wires PublishButton with dirty=false, version ids, and canPublish', () => {
+  // Publishing takes the saved draft, without the edits on the canvas (web-026-08).
+  it('tells PublishButton that the canvas has unsaved edits', () => {
+    renderHeader({}, true);
+    expect(screen.getByTestId('publish-button-stub')).toHaveAttribute('data-dirty', 'true');
+  });
+
+  it('wires PublishButton with version ids and canPublish', () => {
     renderHeader();
     const btn = screen.getByTestId('publish-button-stub');
     expect(btn).toHaveAttribute('data-dirty', 'false');

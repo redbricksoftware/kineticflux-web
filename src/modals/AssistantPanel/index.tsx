@@ -8,6 +8,11 @@ import { useAssistContext } from './hooks/useAssistContext';
 import { useAssistConversation } from './hooks/useAssistConversation';
 import { useGreet } from './hooks/useGreet';
 
+interface Props {
+  /** The canvas behind the panel has edits that are not saved. */
+  canvasDirty: boolean;
+}
+
 /**
  * Top-level Assist panel mount. Reads `layoutMode` from the assistant store
  * and renders nothing / the side panel / the fullscreen takeover.
@@ -29,13 +34,13 @@ import { useGreet } from './hooks/useGreet';
  * and swallowed, producing noise. Panel (dock) mode deliberately does NOT
  * auto-greet — slide-out mode stays silent until the user types.
  */
-export function AssistantPanel() {
+export function AssistantPanel({ canvasDirty }: Props) {
   const mode = useAssistantStore((s) => s.layoutMode);
   if (mode === 'closed') return null;
-  return <AssistantPanelInner />;
+  return <AssistantPanelInner canvasDirty={canvasDirty} />;
 }
 
-function AssistantPanelInner() {
+function AssistantPanelInner({ canvasDirty }: Props) {
   const { orgId, flowId } = useAssistContext();
   const mode = useAssistantStore((s) => s.layoutMode);
   const messagesLength = useAssistantStore((s) => s.messages.length);
@@ -82,7 +87,7 @@ function AssistantPanelInner() {
       </div>
       {isFullscreen && (
         <div className="col-span-1 min-h-0 overflow-y-auto bg-sidebar-bg">
-          <PipelinePane orgId={orgId} flowId={flowId} />
+          <PipelinePane orgId={orgId} flowId={flowId} canvasDirty={canvasDirty} />
         </div>
       )}
     </aside>

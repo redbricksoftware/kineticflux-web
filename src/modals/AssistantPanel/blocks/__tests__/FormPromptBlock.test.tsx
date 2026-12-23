@@ -266,6 +266,12 @@ describe('FormPromptBlock', () => {
     await waitFor(() => expect(api.postSecretFromForm).toHaveBeenCalledTimes(2));
     expect(submitFormMock).not.toHaveBeenCalled();
 
+    // svc would keep the first value, so the saved field takes no other (web-025-05).
+    expect(screen.getByLabelText(/client secret/i)).toBeDisabled();
+    expect(screen.getByLabelText(/client id/i)).toBeEnabled();
+    expect(screen.getAllByRole('button', { name: /upload|file/i })).toHaveLength(1);
+    expect(screen.getByText(/can no longer be changed/)).toBeInTheDocument();
+
     // Retry: clientId re-POSTed (3rd call), clientSecret skipped (still 3).
     await userEvent.click(screen.getByRole('button', { name: /submit/i }));
     await waitFor(() => expect(api.postSecretFromForm).toHaveBeenCalledTimes(3));

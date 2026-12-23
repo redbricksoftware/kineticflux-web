@@ -38,7 +38,7 @@ describe('PipelinePane', () => {
     const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(
       <QueryClientProvider client={qc}>
-        <PipelinePane orgId="org-1" flowId="flow-1" />
+        <PipelinePane orgId="org-1" flowId="flow-1" canvasDirty={false} />
       </QueryClientProvider>,
     );
 

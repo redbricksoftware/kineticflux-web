@@ -18,9 +18,25 @@ function nodeLabel(n: FlowNode | undefined): string {
   return (n as { id?: string } | undefined)?.id ?? '?';
 }
 
-function nodeConfig(n: FlowNode): Record<string, unknown> {
-  const cfg = (n as { data?: { config?: unknown } }).data?.config;
-  return cfg && typeof cfg === 'object' ? (cfg as Record<string, unknown>) : {};
+type Fields = Record<string, unknown>;
+const isObject = (value: unknown): value is Fields => typeof value === 'object' && value !== null && !Array.isArray(value);
+
+/** The values of a step stand beside what says which component it is. */
+function fieldsOf(n: FlowNode): Fields {
+  const { componentId, componentVersion, ...fields } = (n as { data?: Fields }).data ?? {};
+  void componentId;
+  void componentVersion;
+  return fields;
+}
+
+/** Two objects are compared by their keys, one level deep: `config.mappings` says more than `config`. */
+function changesOf(before: Fields, after: Fields, path = ''): { field: string; old: unknown; new: unknown }[] {
+  return [...new Set([...Object.keys(before), ...Object.keys(after)])].flatMap((key) => {
+    const [old, now] = [before[key], after[key]];
+    if (JSON.stringify(old) === JSON.stringify(now)) return [];
+    if (path === '' && isObject(old) && isObject(now)) return changesOf(old, now, `${key}.`);
+    return [{ field: path + key, old, new: now }];
+  });
 }
 
 function indexById<T extends { id?: unknown }>(arr: readonly T[] | undefined): Map<string, T> {
@@ -41,15 +57,7 @@ export function diffFlowGraphs(pre: FlowGraph, post: FlowGraph): FlowGraphDiff {
   for (const [id, n] of postNodes) {
     const before = preNodes.get(id);
     if (!before) { nodesAdded.push({ id, label: nodeLabel(n) }); continue; }
-    const beforeCfg = nodeConfig(before);
-    const afterCfg = nodeConfig(n);
-    const fields = new Set([...Object.keys(beforeCfg), ...Object.keys(afterCfg)]);
-    const fieldChanges: { field: string; old: unknown; new: unknown }[] = [];
-    for (const f of fields) {
-      if (JSON.stringify(beforeCfg[f]) !== JSON.stringify(afterCfg[f])) {
-        fieldChanges.push({ field: f, old: beforeCfg[f], new: afterCfg[f] });
-      }
-    }
+    const fieldChanges = changesOf(fieldsOf(before), fieldsOf(n));
     if (fieldChanges.length > 0) nodesChanged.push({ id, label: nodeLabel(n), fieldChanges });
   }
   const nodesRemoved: FlowGraphDiff['nodesRemoved'] = [];

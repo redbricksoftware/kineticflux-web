@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { X } from 'lucide-react';
-import { useFlow } from '@/api/flows/useFlow';
 import { useVertexOutput } from '@/api/runs/useVertexOutput';
 import { CANVAS_TERMINAL_RUN_STATUSES } from '@/lib/runStatus';
 import { useTranslatedManifest } from '@/hooks/useTranslatedManifests';
@@ -9,10 +8,9 @@ import { redactRunPayload, redactRunText } from '@/pages/RunInspectPage/redactRu
 import { JsonTree } from '@/pages/FlowsCanvasPage/runs/JsonTree';
 import { useAssistantStore } from '@/stores/assistantStore';
 import { IconButton, SecondaryButton } from '@/components/ui';
-import type { FlowGraph } from '@kineticflux/shared-dto/runs/flow.entity';
-import type { FlowVersionDetailDTO } from '@kineticflux/shared-dto/runs/flowVersion.entity';
 import type { ComponentNodeData } from '@kineticflux/shared-dto/components/component-node.dto';
 import { usePipelineRunContext } from './PipelineRunContext';
+import { usePipelineGraph } from './usePipelineGraph';
 
 interface Props {
   orgId: string;
@@ -22,19 +20,6 @@ interface Props {
 }
 
 type Tab = 'input' | 'output' | 'error';
-
-function resolveGraph(
-  flow: { draftVersion?: unknown; publishedVersion?: unknown } | undefined,
-  snapshot: FlowGraph | null,
-): FlowGraph | null {
-  if (snapshot) return snapshot;
-  if (!flow) return null;
-  const draft = flow.draftVersion as FlowVersionDetailDTO | null | undefined;
-  const published = flow.publishedVersion as FlowVersionDetailDTO | null | undefined;
-  if (draft?.data) return draft.data;
-  if (published?.data) return published.data;
-  return null;
-}
 
 /**
  * Slide-over drawer for per-vertex inspection. Tabs: Input | Output | Error.
@@ -49,8 +34,7 @@ function resolveGraph(
  */
 export function VertexInspectorDrawer({ orgId, flowId, vertexId, onClose }: Props) {
   const { t } = useTranslation('assist');
-  const { data: flow } = useFlow(orgId, flowId);
-  const latestFlowSnapshot = useAssistantStore((s) => s.latestFlowSnapshot);
+  const graph = usePipelineGraph(orgId, flowId);
   const setComposerDraft = useAssistantStore((s) => s.setComposerDraft);
   const setComposerAutoSend = useAssistantStore((s) => s.setComposerAutoSend);
   const { testRunId, runStatus, vertexStatus, vertexError, vertexDurationMs } = usePipelineRunContext();
@@ -71,13 +55,12 @@ export function VertexInspectorDrawer({ orgId, flowId, vertexId, onClose }: Prop
   const tab: Tab = userTab ?? (isFailed ? 'error' : 'input');
 
   const { node, manifestId } = useMemo(() => {
-    const graph = resolveGraph(flow as { draftVersion?: unknown; publishedVersion?: unknown } | undefined, latestFlowSnapshot);
     const n = graph?.nodes?.find((x) => x.id === vertexId);
     return {
       node: n,
       manifestId: n ? (n.data as ComponentNodeData).componentId : null,
     };
-  }, [flow, latestFlowSnapshot, vertexId]);
+  }, [graph, vertexId]);
 
   const manifest = useTranslatedManifest(manifestId ?? '');
   const vertexName = manifest?.displayName ?? vertexId;

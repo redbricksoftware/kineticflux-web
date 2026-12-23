@@ -79,7 +79,7 @@ function renderPanel() {
     <MemoryRouter initialEntries={['/flows/flow-1']}>
       <QueryClientProvider client={qc}>
         <Routes>
-          <Route path="/flows/:id" element={<AssistantPanel />} />
+          <Route path="/flows/:id" element={<AssistantPanel canvasDirty={false} />} />
         </Routes>
       </QueryClientProvider>
     </MemoryRouter>,

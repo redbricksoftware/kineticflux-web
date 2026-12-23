@@ -1,3 +1,5 @@
+import { holdsWrittenCredential } from '@kineticflux/shared-dto/templates/writtenCredential';
+import { redactRunPayload } from '@/pages/RunInspectPage/redactRunOutput';
 import { useRef, useState, useEffect, useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
@@ -413,14 +415,15 @@ const DIFF_VALUE_MAX_LEN = 80;
  * `extractToolResultError`. JSON-encode those instead, and cap the length so a
  * single large value can't blow the diff row out of the panel.
  */
-function formatDiffValue(v: unknown): string {
+function formatDiffValue(field: string, v: unknown): string {
+  if (holdsWrittenCredential(field, v)) return '••••••••';
   if (v === null || v === undefined) return '';
   let s: string;
   if (typeof v === 'string') {
     s = v;
   } else if (typeof v === 'object') {
     try {
-      s = JSON.stringify(v) ?? String(v);
+      s = JSON.stringify(redactRunPayload(v)) ?? String(v);
     } catch {
       // Circular or otherwise non-encodable — better a lossy label than a crash.
       s = String(v);
@@ -570,8 +573,8 @@ export function ToolGroup({
                     <li key={`${nc.id}-${fc.field}`} className="pl-3">
                       {t('panel.thread.diff.fieldChange', {
                         field: fc.field,
-                        old: formatDiffValue(fc.old),
-                        new: formatDiffValue(fc.new),
+                        old: formatDiffValue(fc.field, fc.old),
+                        new: formatDiffValue(fc.field, fc.new),
                       })}
                     </li>
                   )),

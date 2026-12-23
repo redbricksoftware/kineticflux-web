@@ -8,6 +8,8 @@ import { VertexInspectorDrawer } from './VertexInspectorDrawer';
 interface Props {
   orgId: string;
   flowId: string;
+  /** The canvas behind the panel has edits that are not saved. */
+  canvasDirty: boolean;
 }
 
 /**
@@ -15,14 +17,14 @@ interface Props {
  * `selectedVertexId` (drives the inspector drawer) and the
  * PipelineRunContext provider used by the mini-canvas + drawer.
  */
-export function PipelinePane({ orgId, flowId }: Props) {
+export function PipelinePane({ orgId, flowId, canvasDirty }: Props) {
   const [selectedVertexId, setSelectedVertexId] = useState<string | null>(null);
   const run = usePipelineRun(orgId, flowId);
 
   return (
     <PipelineRunContext.Provider value={run}>
       <div className="flex h-full flex-col" data-testid="pipeline-pane">
-        <TestHeader orgId={orgId} flowId={flowId} />
+        <TestHeader orgId={orgId} flowId={flowId} canvasDirty={canvasDirty} />
         <div className="relative flex-1">
           <MiniCanvas
             orgId={orgId}

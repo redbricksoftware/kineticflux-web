@@ -281,18 +281,22 @@ export function FormPromptBlock({
                 <div className="mt-0.5 flex items-center gap-2 rounded border border-emerald-300 bg-emerald-50 px-2 py-1 text-xs text-emerald-900">
                   <Paperclip size={12} aria-hidden="true" />
                   <span className="truncate">{fileNames[f.name]}</span>
-                  <SecondaryButton
-                    type="button"
-                    className="ml-auto"
-                    onClick={() => clearSecretFile(f.name)}
-                  >
-                    {t('panel.form.replaceFile')}
-                  </SecondaryButton>
+                  {!savedRefs[f.name] && (
+                    <SecondaryButton
+                      type="button"
+                      className="ml-auto"
+                      onClick={() => clearSecretFile(f.name)}
+                    >
+                      {t('panel.form.replaceFile')}
+                    </SecondaryButton>
+                  )}
                 </div>
               ) : (
                 <Input
                   type={f.kind === 'secret' ? 'password' : 'text'}
                   autoComplete={f.kind === 'secret' ? 'off' : 'on'}
+                  // svc keeps the first value that a field of this form got (web-025-05).
+                  disabled={Boolean(savedRefs[f.name])}
                   value={values[f.name] ?? ''}
                   onChange={(e) =>
                     setValues((v) => ({ ...v, [f.name]: e.target.value }))
@@ -304,7 +308,7 @@ export function FormPromptBlock({
                 values survive intact — pasting them into a single-line input strips
                 the line breaks. Rendered outside the <label> so it doesn't shadow the
                 field's input for label-association. */}
-            {f.kind === 'secret' && !fileNames[f.name] && (
+            {f.kind === 'secret' && !fileNames[f.name] && !savedRefs[f.name] && (
               <div className="mt-1">
                 <SecondaryButton
                   type="button"

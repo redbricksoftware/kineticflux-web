@@ -121,12 +121,12 @@ describe('ToolGroup — undo affordance', () => {
 
   describe('diff panel — config field values', () => {
     /** Same node id in both graphs so the node reads as CHANGED, not added. */
-    function graphWithConfig(config: Record<string, unknown>): FlowGraph {
+    function graphWithConfig(fields: Record<string, unknown>): FlowGraph {
       return {
         nodes: [
           {
             id: 'n1',
-            data: { label: 'Http', config },
+            data: { componentId: 'core.http', label: 'Http', ...fields },
             position: { x: 0, y: 0 },
           } as unknown as FlowGraph['nodes'][0],
         ],
@@ -134,18 +134,25 @@ describe('ToolGroup — undo affordance', () => {
       };
     }
 
+    it('shows that a credential changed, but not what it is', () => {
+      const undo = makeUndoHandle({ preGraph: graphWithConfig({ verifyToken: 'hunter1' }), currentGraph: graphWithConfig({ verifyToken: 'hunter2' }) });
+      const { container } = render(<ToolGroup pairs={SINGLE_TOOL_PAIR} t={getT()} undo={undo} />);
+      expect(container).toHaveTextContent('verifyToken');
+      expect(container).not.toHaveTextContent('hunter');
+    });
+
     it('JSON-encodes object/array config values instead of rendering [object Object]', () => {
       const t = getT();
       const undo = makeUndoHandle({
-        preGraph: graphWithConfig({ headers: { 'X-Api-Key': 'old' } }),
-        currentGraph: graphWithConfig({ headers: { 'X-Api-Key': 'new' } }),
+        preGraph: graphWithConfig({ rows: [{ to: 'old', apiKey: 'hunter' }] }),
+        currentGraph: graphWithConfig({ rows: [{ to: 'new', apiKey: 'hunter' }] }),
       });
       const { container } = render(<ToolGroup pairs={SINGLE_TOOL_PAIR} t={t} undo={undo} />);
 
       const diff = container.querySelector('[data-testid="assist-undo-diff"]');
-      expect(diff!.textContent).not.toContain('[object Object]');
-      expect(diff!.textContent).toContain('{"X-Api-Key":"old"}');
-      expect(diff!.textContent).toContain('{"X-Api-Key":"new"}');
+      expect(diff!.textContent).not.toMatch(/\[object Object\]|hunter/);
+      expect(diff!.textContent).toContain('{"to":"old"');
+      expect(diff!.textContent).toContain('{"to":"new"');
     });
 
     it('truncates a long value so one field cannot blow out the row', () => {

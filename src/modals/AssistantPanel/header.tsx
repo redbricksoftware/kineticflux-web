@@ -2,7 +2,10 @@ import { useTranslation } from 'react-i18next';
 import { Sparkles, Maximize2, Minimize2, RotateCcw, X } from 'lucide-react';
 import { formatCostCeil2 } from '@kineticflux/shared-dto/utils/formatCost';
 import { useAssistantStore } from '@/stores/assistantStore';
+import { useAlertStore } from '@/stores/alertStore';
+import { refusalReasonOf } from '@/lib/httpError';
 import { postReset } from '@/api/assist';
+import { assistStreamKey, getStreamController } from './hooks/assistStreamRegistry';
 import { IconButton, CancelButton } from '@/components/ui';
 
 interface Props {
@@ -16,11 +19,19 @@ export function Header({ orgId, flowId }: Props) {
   const setLayout = useAssistantStore((s) => s.setLayout);
   const close = useAssistantStore((s) => s.close);
   const setConversation = useAssistantStore((s) => s.setConversation);
+  const setStreaming = useAssistantStore((s) => s.setStreaming);
   const totalCostUsd = useAssistantStore((s) => s.totalCostUsd);
 
   const onReset = async () => {
-    const c = await postReset(orgId, flowId);
-    setConversation(c.id, c.messages);
+    // The turn, or the form that waits for an answer, belongs to the conversation that ends.
+    getStreamController(assistStreamKey(orgId, flowId))?.abort();
+    setStreaming(null);
+    try {
+      const c = await postReset(orgId, flowId);
+      setConversation(c.id, c.messages);
+    } catch (err) {
+      useAlertStore.getState().push({ variant: 'error', title: t('panel.header.resetFailed'), description: refusalReasonOf(err, t) });
+    }
   };
 
   const isPanel = layoutMode === 'panel';
@@ -49,7 +60,7 @@ export function Header({ orgId, flowId }: Props) {
           type="button"
           aria-label={t('panel.header.resetAriaLabel')}
           title={t('panel.header.reset')}
-          onClick={onReset}
+          onClick={() => void onReset()}
         >
           <RotateCcw size={13} data-slot="icon" />
         </IconButton>

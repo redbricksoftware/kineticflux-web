@@ -2,7 +2,9 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Header } from '../header';
+import { useAlertStore } from '@/stores/alertStore';
 import { useAssistantStore } from '@/stores/assistantStore';
+import { assistStreamKey, setStreamController } from '../hooks/assistStreamRegistry';
 import { postReset } from '@/api/assist';
 
 // Mock postReset so the Reset button doesn't actually fetch.
@@ -52,6 +54,26 @@ describe('Header', () => {
     // setConversation replaces the conversationId and clears messages
     expect(useAssistantStore.getState().conversationId).toBe('c-2');
     expect(useAssistantStore.getState().messages).toHaveLength(0);
+  });
+
+  // web-026-04
+  it('Reset ends the turn, and the form that waits for an answer', async () => {
+    const turn = new AbortController();
+    setStreamController(assistStreamKey('org-1', 'flow-1'), turn);
+    useAssistantStore.setState({ streaming: { messageId: 'm', pendingFormCallId: 'form' } });
+    render(<Header orgId="org-1" flowId="flow-1" />);
+    await userEvent.click(screen.getByRole('button', { name: 'Reset conversation' }));
+    await waitFor(() => expect(useAssistantStore.getState().conversationId).toBe('c-2'));
+    expect(turn.signal.aborted).toBe(true);
+    expect(useAssistantStore.getState().streaming).toBeNull();
+  });
+
+  it('says so when the conversation could not be reset', async () => {
+    vi.mocked(postReset).mockRejectedValueOnce(new Error('network'));
+    render(<Header orgId="org-1" flowId="flow-1" />);
+    await userEvent.click(screen.getByRole('button', { name: 'Reset conversation' }));
+    await waitFor(() => expect(useAlertStore.getState().alerts.at(-1)).toMatchObject({ variant: 'error', title: 'The conversation could not be reset' }));
+    expect(useAssistantStore.getState().conversationId).toBe('c-1');
   });
 
   it('clicking Close sets layoutMode to closed', async () => {

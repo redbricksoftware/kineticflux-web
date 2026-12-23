@@ -22,6 +22,8 @@ interface AssistantStoreState {
    * leak into another.
    */
   latestFlowSnapshot: FlowGraph | null;
+  /** When it came: a flow that was loaded later is newer. */
+  latestFlowSnapshotAt: number;
   /**
    * flowRunId of the most recent test run kicked off from the fullscreen
    * Assistant's PipelinePane. Drives `usePipelineRun` → `useRunEvents` SSE.
@@ -132,6 +134,7 @@ export const useAssistantStore = create<AssistantStoreState>((set, get) => ({
   streaming: null,
   totalCostUsd: 0,
   latestFlowSnapshot: null,
+  latestFlowSnapshotAt: 0,
   testRunId: null,
   composerDraft: '',
   composerAutoSend: false,
@@ -185,7 +188,13 @@ export const useAssistantStore = create<AssistantStoreState>((set, get) => ({
       const n = m.costUsd ? Number.parseFloat(m.costUsd) : 0;
       return acc + (Number.isFinite(n) ? n : 0);
     }, 0);
-    set((s) => ({ conversationId, messages: withWhatIsShown(s.messages, messages), totalCostUsd: total, testRunId: null }));
+    set((s) => ({
+      conversationId,
+      messages: withWhatIsShown(s.messages, messages),
+      totalCostUsd: total,
+      // Loading the same conversation again must not take the test run off the screen.
+      testRunId: s.conversationId === conversationId ? s.testRunId : null,
+    }));
   },
   appendMessage(m) {
     set((s) => ({
@@ -210,7 +219,7 @@ export const useAssistantStore = create<AssistantStoreState>((set, get) => ({
     set((s) => ({ totalCostUsd: s.totalCostUsd + usd }));
   },
   setLatestFlowSnapshot(graph) {
-    set({ latestFlowSnapshot: graph });
+    set({ latestFlowSnapshot: graph, latestFlowSnapshotAt: Date.now() });
   },
   setTestRunId(id) {
     set({ testRunId: id });

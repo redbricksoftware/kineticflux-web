@@ -79,6 +79,32 @@ describe('useAssistConversation guards (BUG-QA-1 / A2)', () => {
     expect(useAssistantStore.getState().messages[0]?.id).toBe('local-1');
   });
 
+  it('asks again when the panel is opened again, and never shows the old conversation (web-026-05)', async () => {
+    const qc = new QueryClient();
+    const open = () => renderHook(() => useAssistConversation('org-1', 'flow-1'), { wrapper: ({ children }) => <QueryClientProvider client={qc}>{children}</QueryClientProvider> });
+    mockFetchConversation.mockResolvedValue({ id: 'old', messages: [makeMessage('m-1', 'before the reset')] });
+    const first = open();
+    await waitFor(() => expect(useAssistantStore.getState().conversationId).toBe('old'));
+    first.unmount();
+
+    useAssistantStore.getState().setConversation('new', []);
+    mockFetchConversation.mockResolvedValue({ id: 'new', messages: [makeMessage('m-2', 'after it')] });
+    const shown: unknown[] = [];
+    const unsubscribe = useAssistantStore.subscribe((s) => shown.push(s.conversationId));
+    open();
+    await waitFor(() => expect(useAssistantStore.getState().messages.map((m) => m.id)).toEqual(['m-2']));
+    unsubscribe();
+    expect(shown).not.toContain('old');
+  });
+
+  it('keeps the test run on the screen when the same conversation is loaded again', () => {
+    useAssistantStore.setState({ conversationId: 'conv-1', testRunId: 'run-1' });
+    useAssistantStore.getState().setConversation('conv-1', []);
+    expect(useAssistantStore.getState().testRunId).toBe('run-1');
+    useAssistantStore.getState().setConversation('conv-2', []);
+    expect(useAssistantStore.getState().testRunId).toBeNull();
+  });
+
   it('does NOT apply server data while a stream is in flight', async () => {
     useAssistantStore.setState({
       messages: [makeMessage('local-1', 'in flight')],

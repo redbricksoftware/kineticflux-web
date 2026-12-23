@@ -1141,7 +1141,7 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
         </IncomingByInputProvider>
         </TranslatedManifestsProvider>
       </RunEventsProvider>
-      <AssistantPanel />
+      <AssistantPanel canvasDirty={dirty} />
       <ComponentAssistPopover
         orgId={organizationId}
         flowId={flowId}
