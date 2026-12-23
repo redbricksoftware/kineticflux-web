@@ -14,6 +14,7 @@ import type * as ReactRouter from 'react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ConversationThread } from '../conversation-thread';
 import { useAssistantStore } from '../../../stores/assistantStore';
+import { flowQueryKey } from '../../../api/flows/useFlow';
 import { proServiceQuotesApi } from '../../../api/proServiceQuotes';
 import { AssistMessageRoleENUM, AssistToolNameENUM } from '../../../api/assist/types';
 import type { PanelBlock } from '../../../api/assist/types';
@@ -74,7 +75,8 @@ function makeMessage(id: string, blocks: PanelBlock[]) {
 }
 
 function renderThread() {
-  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
+  qc.setQueryData(flowQueryKey('org-1', 'flow-1'), { flowId: 'flow-1', draftVersionId: 'v1', publishedVersionId: null });
   return render(
     <MemoryRouter>
       <QueryClientProvider client={qc}>

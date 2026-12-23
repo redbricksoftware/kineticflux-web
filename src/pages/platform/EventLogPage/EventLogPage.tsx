@@ -19,8 +19,10 @@ import {
   TableRow,
   TableHeader,
   TableCell,
+  LoadFailed,
+  LoadMore,
+  RefreshFailed,
 } from '@/components/ui';
-import { LoadFailed, LoadMore, RefreshFailed } from '../queryStates';
 
 const wholeIdOrNone = (value: string | undefined) => (value !== undefined && isUuid(value) ? value : undefined);
 

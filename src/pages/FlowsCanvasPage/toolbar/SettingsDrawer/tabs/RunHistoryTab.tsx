@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router';
 import { ChevronRight } from 'lucide-react';
 import { RunStatusENUM } from '@kineticflux/shared-dto/enums/flowRun.enum';
 import { useFlowRuns } from '@/api/runs/useFlowRuns';
-import { Select, SecondaryButton, PrimaryButton, CancelButton, FormDialog } from '@/components/ui';
+import { Select, SecondaryButton, PrimaryButton, CancelButton, FormDialog, LoadFailed, RefreshFailed } from '@/components/ui';
 import { STATUS_DOT_CLASS } from '@/components/runs/statusLabels';
 import { formatRelativeTime } from '@/lib/format/relativeTime';
 import { formatDuration } from '@/lib/format/duration';
@@ -63,11 +63,12 @@ export function RunHistoryTab({ orgId, flowId, dirty, onSave, onDiscard }: RunHi
   const [dialogOpen, setDialogOpen] = useState(false);
   const [saving, setSaving] = useState(false);
 
-  const { data: runs, isLoading, isError } = useFlowRuns({
+  const query = useFlowRuns({
     orgId,
     flowId,
     status: statusFilter || undefined,
   });
+  const { data: runs, isLoading, isError } = query;
 
   function handleRunClick(flowRunId: string) {
     if (!dirty) {
@@ -130,7 +131,7 @@ export function RunHistoryTab({ orgId, flowId, dirty, onSave, onDiscard }: RunHi
       </div>
 
       {/* Count line */}
-      {!isLoading && !isError && runs && runs.length > 0 && (
+      {runs && runs.length > 0 && (
         <p className="text-xs text-muted-foreground">
           {t('settings.tab.runHistory.showing', { count: runs.length })}
         </p>
@@ -150,19 +151,18 @@ export function RunHistoryTab({ orgId, flowId, dirty, onSave, onDiscard }: RunHi
       )}
 
       {/* Error state */}
-      {isError && (
-        <p className="text-sm text-destructive">{t('run.failedOutput')}</p>
-      )}
+      <RefreshFailed query={query} />
+      {isError && !runs && <LoadFailed query={query} title={t('run.failedOutput')} />}
 
       {/* Empty state */}
-      {!isLoading && !isError && runs && runs.length === 0 && (
+      {runs && runs.length === 0 && (
         <p className="text-sm text-muted-foreground py-6 text-center">
           {t('settings.tab.runHistory.empty')}
         </p>
       )}
 
       {/* Run list */}
-      {!isLoading && !isError && runs && runs.length > 0 && (
+      {runs && runs.length > 0 && (
         <ul className="flex flex-col gap-1" role="list">
           {runs.map((run) => {
             const shortId = run.flowRunId.slice(0, 8) + '…';

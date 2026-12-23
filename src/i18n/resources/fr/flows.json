@@ -61,7 +61,6 @@
   "templates.community.installs": "{{count}} installations",
   "templates.community.browse": "Parcourir",
   "templates.community.mine": "De mon organisation",
-  "templates.community.loadMore": "Charger plus",
   "templates.community.empty": "Aucun modèle communautaire pour le moment.",
   "templates.community.status.SCANNING": "Analyse en cours",
   "templates.community.status.LIVE": "Publié",

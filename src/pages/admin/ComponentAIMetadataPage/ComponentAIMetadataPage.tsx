@@ -5,6 +5,7 @@ import {
   PageHeader,
   LoadingState,
   ErrorState,
+  RefreshFailed,
 } from '@/components/ui';
 import { useListComponentAIMetadata } from '@/api/component-ai-metadata/useListComponentAIMetadata';
 import { useUpsertComponentAIMetadata } from '@/api/component-ai-metadata/useUpsertComponentAIMetadata';
@@ -60,9 +61,10 @@ export function ComponentAIMetadataPage() {
         className="max-w-sm"
       />
 
+      <RefreshFailed query={list} />
       {list.isLoading ? (
         <LoadingState label={t('componentAi.loadingComponents')} />
-      ) : list.isError ? (
+      ) : list.isError && !list.data ? (
         <ErrorState title={t('componentAi.failedToLoad')} />
       ) : (
         <div className="flex flex-col gap-2">

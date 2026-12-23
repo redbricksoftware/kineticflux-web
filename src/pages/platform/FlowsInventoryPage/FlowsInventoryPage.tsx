@@ -29,9 +29,11 @@ import {
   Label,
   Input,
   Select,
+  LoadFailed,
+  LoadMore,
+  RefreshFailed,
 } from '@/components/ui';
 import { isUuid } from '@/lib/uuid';
-import { LoadFailed, LoadMore, RefreshFailed } from '../queryStates';
 import {
   StartImpersonationForm,
   type ImpersonationTargetOrg,

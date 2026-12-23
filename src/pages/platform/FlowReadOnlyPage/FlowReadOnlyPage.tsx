@@ -1,7 +1,7 @@
 import { useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { usePlatformFlow } from '@/api/platform/usePlatformFlow';
-import { LoadingState, ErrorState, AppLink, Banner, Text } from '@/components/ui';
+import { LoadingState, ErrorState, AppLink, Banner, Text, RefreshFailed } from '@/components/ui';
 
 /**
  * Platform-admin read-only view of a single org's flow.
@@ -24,7 +24,8 @@ import { LoadingState, ErrorState, AppLink, Banner, Text } from '@/components/ui
 export function FlowReadOnlyPage() {
   const { t } = useTranslation('platform');
   const { orgId = '', flowId = '' } = useParams();
-  const { data, isLoading, isError } = usePlatformFlow(orgId, flowId);
+  const query = usePlatformFlow(orgId, flowId);
+  const { data, isLoading } = query;
 
   if (isLoading) {
     return (
@@ -34,7 +35,7 @@ export function FlowReadOnlyPage() {
     );
   }
 
-  if (isError || !data) {
+  if (!data) {
     return (
       <div className="flex h-screen items-center justify-center">
         <ErrorState title={t('common.error')} />
@@ -46,6 +47,7 @@ export function FlowReadOnlyPage() {
 
   return (
     <div className="flex h-screen flex-col">
+      <RefreshFailed query={query} />
       <header className="shrink-0 border-b border-amber-200 bg-amber-50 px-4 py-2 dark:border-amber-700/50 dark:bg-amber-900/20">
         <div className="flex items-center justify-between">
           <Banner intent="warning" className="border-0 bg-transparent p-0">

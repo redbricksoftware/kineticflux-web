@@ -19,6 +19,7 @@ import {
   LoadingState,
   EmptyState,
   ErrorState,
+  RefreshFailed,
 } from '@/components/ui';
 import {
   useCommunityReviewQueue,
@@ -99,9 +100,10 @@ export function CommunityReviewPage() {
     <div className="flex flex-col gap-4 p-6">
       <PageHeader title={t('communityReview.title')} />
 
+      <RefreshFailed query={queueQuery} />
       {queueQuery.isLoading ? (
         <LoadingState label={t('common:status.loading')} />
-      ) : queueQuery.isError ? (
+      ) : queueQuery.isError && !queueQuery.data ? (
         <ErrorState title={messageFor(queueQuery.error, t)} />
       ) : rows.length === 0 ? (
         <EmptyState title={t('communityReview.empty')} />

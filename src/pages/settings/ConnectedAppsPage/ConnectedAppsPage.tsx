@@ -8,6 +8,7 @@ import {
   PageHeader,
   SecondaryButton,
   TablePagination,
+  RefreshFailed,
 } from '@/components/ui';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 import {
@@ -30,7 +31,8 @@ export function ConnectedAppsPage() {
   const pushAlert = useAlertStore((s) => s.push);
   const [requestedPage, setPage] = useState(1);
   const [target, setTarget] = useState<ConnectedApp | null>(null);
-  const { data, isLoading, isError } = useConnectedApps(orgId, requestedPage);
+  const query = useConnectedApps(orgId, requestedPage);
+  const { data, isLoading, isError } = query;
   const disconnect = useDisconnectApp(orgId);
 
   const totalPages = Math.max(1, Math.ceil((data?.total ?? 0) / CONNECTED_APPS_PAGE_SIZE));
@@ -109,7 +111,8 @@ export function ConnectedAppsPage() {
         description={t(orgId ? 'connectedApps.description.organization' : 'connectedApps.description.own')}
       />
       <p className="text-sm text-muted-fg">{t('connectedApps.unverified')}</p>
-      {isError ? (
+      <RefreshFailed query={query} />
+      {isError && !data ? (
         <div role="alert" className="rounded-md border border-border bg-bg p-4 text-sm text-muted-fg">
           {t('connectedApps.loadError')}
         </div>

@@ -44,8 +44,8 @@ const mocks = {
 const pushAlert = vi.fn();
 
 function mockPermission(canManage: boolean) {
-  mocks.useAuthStore.mockImplementation((selector: (s: { hasPermission: () => boolean }) => unknown) =>
-    selector({ hasPermission: () => canManage }),
+  mocks.useAuthStore.mockImplementation((selector: (s: { hasPermission: () => boolean; userPermissions: unknown[] }) => unknown) =>
+    selector({ hasPermission: () => canManage, userPermissions: [] }),
   );
 }
 

@@ -1,7 +1,7 @@
 import { useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import type { CreditRateCardItemDTO } from '@kineticflux/shared-dto/credit/creditRateCard.dto';
-import { PageHeader, DataTable, type DataTableColumn, ErrorState } from '@/components/ui';
+import { PageHeader, DataTable, type DataTableColumn, ErrorState, RefreshFailed } from '@/components/ui';
 import { useCreditRateCard } from '@/api/flux/useFluxPricing';
 
 /**
@@ -13,7 +13,8 @@ import { useCreditRateCard } from '@/api/flux/useFluxPricing';
 export function RateCardPage() {
   const { t } = useTranslation('flux');
   const { orgId } = useParams<{ orgId: string }>();
-  const { data, isLoading, isError } = useCreditRateCard(orgId);
+  const query = useCreditRateCard(orgId);
+  const { data, isLoading, isError } = query;
 
   // IMPORTANT-2 (Flux B final whole-branch review): svc's org-facing proxy
   // always masks each row's provider (-> 'kineticflux' for every row, zero
@@ -32,7 +33,8 @@ export function RateCardPage() {
   return (
     <div className="space-y-6 p-6">
       <PageHeader title={t('rateCard.title')} description={t('rateCard.pageSubtitle')} />
-      {isError ? (
+      <RefreshFailed query={query} />
+      {isError && !data ? (
         <ErrorState title={t('rateCard.couldNotLoad')} />
       ) : (
         <DataTable<CreditRateCardItemDTO>

@@ -29,6 +29,7 @@ import {
   Select,
   Textarea,
   ErrorMessage,
+  RefreshFailed,
 } from '@/components/ui';
 
 export interface CreditsCardProps {
@@ -254,7 +255,8 @@ export function CreditsCard({ orgId }: CreditsCardProps) {
   });
 
   const isLoading = balance.isLoading || policy.isLoading;
-  const isError = balance.isError || policy.isError;
+  // Without the terms the forms below would start from none.
+  const isError = (balance.isError && !balance.data) || (policy.isError && !policy.data);
 
   return (
     <div className="rounded-lg border border-border bg-bg shadow-sm" data-testid="credits-card">
@@ -283,6 +285,7 @@ export function CreditsCard({ orgId }: CreditsCardProps) {
           />
         )}
 
+        {!isError && <RefreshFailed query={balance.isError ? balance : policy} />}
         {!isLoading && !isError && balance.data && !balance.data.configured && (
           <Text data-testid="credits-unconfigured">{t('orgDetail.credits.notConfigured')}</Text>
         )}

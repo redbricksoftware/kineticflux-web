@@ -3,8 +3,7 @@ import { usePlatformCostUsage } from '@/api/platform/usePlatformCostUsage';
 import { CostKpiCards } from './CostKpiCards';
 import { PerOrgCostTable } from './PerOrgCostTable';
 import { TopSpendersStrip } from './TopSpendersStrip';
-import { PageHeader, LoadingState } from '@/components/ui';
-import { LoadFailed, RefreshFailed } from '../queryStates';
+import { PageHeader, LoadingState, LoadFailed, RefreshFailed } from '@/components/ui';
 
 export function PlatformCostUsagePage() {
   const { t } = useTranslation('platform-cost-usage');

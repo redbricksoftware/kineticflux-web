@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { CreditReconciliationRowDTO } from '@kineticflux/shared-dto/credit/creditReconciliation.dto';
-import { PageHeader, DataTable, type DataTableColumn, Field, Label, Select, Input, ErrorState } from '@/components/ui';
+import { PageHeader, DataTable, type DataTableColumn, Field, Label, Select, Input, ErrorState, RefreshFailed } from '@/components/ui';
 import { useReconciliation, type ReconciliationParams } from '@/api/flux/useFluxPricing';
 import { formatUsdCents } from '@/lib/format/money';
 
@@ -47,11 +47,12 @@ export function FluxReconDashboard() {
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
 
-  const { data, isLoading, isError } = useReconciliation({
+  const query = useReconciliation({
     groupBy,
     from: from || undefined,
     to: to ? startOfNextDay(to) : undefined,
   });
+  const { data, isLoading, isError } = query;
 
   const columns: DataTableColumn<CreditReconciliationRowDTO>[] = [
     { key: 'key', label: t('recon.columns.key'), render: (r) => <span className="font-mono text-xs">{r.key}</span> },
@@ -86,7 +87,8 @@ export function FluxReconDashboard() {
         </Field>
       </div>
 
-      {isError ? (
+      <RefreshFailed query={query} />
+      {isError && !data ? (
         <ErrorState title={t('recon.couldNotLoad')} />
       ) : (
         <DataTable<CreditReconciliationRowDTO>

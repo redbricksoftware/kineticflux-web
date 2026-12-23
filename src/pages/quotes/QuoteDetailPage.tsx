@@ -17,6 +17,7 @@ import {
   AppLink,
   DeleteButton,
   Heading,
+  RefreshFailed,
 } from '@/components/ui';
 
 export function QuoteDetailPage() {
@@ -25,7 +26,8 @@ export function QuoteDetailPage() {
   const userId = useAuthStore((s) => s.user?.userId);
   const { id } = useParams<{ id: string }>();
 
-  const { data: quote, isLoading, isError, error } = useProServiceQuote(orgId, id);
+  const query = useProServiceQuote(orgId, id);
+  const { data: quote, isLoading, error } = query;
   const patchQuote = usePatchProServiceQuote();
 
   const onCancel = () => {
@@ -48,7 +50,7 @@ export function QuoteDetailPage() {
     return <LoadingState label={t('quotes.detail.loading')} />;
   }
 
-  if (isError || !quote) {
+  if (!quote) {
     const notFound = httpStatusOf(error) === 404;
     return (
       <div className="p-6">
@@ -68,6 +70,7 @@ export function QuoteDetailPage() {
 
   return (
     <div className="p-6 max-w-3xl">
+      <RefreshFailed query={query} />
       <PageHeader title={quote.headlineSummary} />
       <p className="text-sm text-muted-fg mb-1">
         {t('quotes.detail.status')} <strong>{t(`quotes.quoteStatus.${quote.status}`)}</strong>

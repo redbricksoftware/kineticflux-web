@@ -22,13 +22,15 @@ import {
   ErrorState,
   Heading,
   Text,
+  RefreshFailed,
 } from '@/components/ui';
 
 export function AdminQuoteDetailPage() {
   const { t } = useTranslation('admin');
   const { id } = useParams<{ id: string }>();
 
-  const { data: quote, isLoading, isError } = useAdminProServiceQuote(id);
+  const query = useAdminProServiceQuote(id);
+  const { data: quote, isLoading } = query;
   const patchQuote = usePatchAdminProServiceQuote();
 
   // Seed the editable admin-notes textarea from the loaded quote without a
@@ -77,7 +79,7 @@ export function AdminQuoteDetailPage() {
     return <LoadingState label={t('quotes.detail.loading')} />;
   }
 
-  if (isError || !quote) {
+  if (!quote) {
     return (
       <div className="p-6">
         <ErrorState title={t('quotes.detail.error')} />
@@ -92,6 +94,7 @@ export function AdminQuoteDetailPage() {
 
   return (
     <div className="p-6 max-w-3xl">
+      <RefreshFailed query={query} />
       <PageHeader title={quote.headlineSummary} />
       <Text className="mb-1">
         {t('quotes.detail.status')} <strong>{t(`quoteStatus.${quote.status}`)}</strong>

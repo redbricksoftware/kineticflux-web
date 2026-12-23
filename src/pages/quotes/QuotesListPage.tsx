@@ -11,6 +11,7 @@ import {
   EmptyState,
   DataTable,
   AppLink,
+  RefreshFailed,
 } from '@/components/ui';
 import type { DataTableColumn } from '@/components/ui';
 
@@ -34,7 +35,8 @@ export function QuotesListPage() {
   const hasOrg = Boolean(orgId);
   const [status, setStatus] = useState<QuoteStatusENUM | undefined>(undefined);
 
-  const { data, isLoading: loading, isError } = useProServiceQuotes(orgId, status);
+  const query = useProServiceQuotes(orgId, status);
+  const { data, isLoading: loading, isError } = query;
   const items: ProServiceQuoteRead[] = data ?? [];
 
   const columns: DataTableColumn<ProServiceQuoteRead>[] = [
@@ -91,7 +93,8 @@ export function QuotesListPage() {
         ))}
       </div>
 
-      {isError ? (
+      <RefreshFailed query={query} />
+      {isError && !data ? (
         <ErrorState title={t('quotes.list.error')} />
       ) : loading ? (
         <LoadingState label={t('quotes.list.loading')} />

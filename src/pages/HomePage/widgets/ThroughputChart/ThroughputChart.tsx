@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Chart } from '@tanstack/charts/react';
 import { TimeRangeENUM } from '@kineticflux/shared-dto/enums/index';
 import { useDashboardThroughput } from '@/api/dashboard/useDashboardThroughput';
-import { EmptyMessage, ErrorBanner, Skeleton, WidgetCard } from '@/pages/HomePage/widgets/WidgetCard';
+import { EmptyMessage, WidgetError, Skeleton, WidgetCard } from '@/pages/HomePage/widgets/WidgetCard';
 import { buildThroughputDefinition } from './throughputDefinition';
 
 interface Props {
@@ -20,7 +20,8 @@ function formatBucketLabel(iso: string, range: TimeRangeENUM): string {
 
 export function ThroughputChart({ orgId, range }: Props) {
   const { t } = useTranslation('common');
-  const { data, isLoading, isError, refetch } = useDashboardThroughput(orgId, range);
+  const query = useDashboardThroughput(orgId, range);
+  const { data, isLoading } = query;
   const hasTraffic = !!data && data.buckets.some((b) => b.successCount > 0 || b.errorCount > 0);
 
   const definition = useMemo(
@@ -35,11 +36,11 @@ export function ThroughputChart({ orgId, range }: Props) {
 
   return (
     <WidgetCard title={t('dashboard.throughput.title')}>
-      <div className="h-48">
-        {isLoading && <Skeleton className="h-full w-full" />}
-        {isError && <ErrorBanner onRetry={() => void refetch()} message={t('dashboard.throughput.errorLoad')} />}
-        {!isLoading && !isError && data && !hasTraffic && <EmptyMessage>{t('dashboard.throughput.empty')}</EmptyMessage>}
-        {!isLoading && !isError && data && hasTraffic && (
+      <div className="min-h-48">
+        {isLoading && <Skeleton className="h-48 w-full" />}
+        <WidgetError query={query} message={t('dashboard.throughput.errorLoad')} />
+        {data && !hasTraffic && <EmptyMessage>{t('dashboard.throughput.empty')}</EmptyMessage>}
+        {data && hasTraffic && (
           <Chart definition={definition} height={192} ariaLabel={t('dashboard.throughput.title')} />
         )}
       </div>

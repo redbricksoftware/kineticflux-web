@@ -5,8 +5,10 @@ import {
   PageHeader,
   LoadingState,
   EmptyState,
+  LoadFailed,
+  LoadMore,
+  RefreshFailed,
 } from '@/components/ui';
-import { LoadFailed, LoadMore, RefreshFailed } from '../queryStates';
 
 export function DriftHeatmapPage() {
   const { t } = useTranslation('platform');

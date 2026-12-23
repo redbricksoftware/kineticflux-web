@@ -12,6 +12,7 @@ import {
   TableCell,
   LoadingState,
   ErrorState,
+  RefreshFailed,
 } from '@/components/ui';
 import {
   useCommunityTemplateReports,
@@ -35,7 +36,8 @@ export function ReportsDialog({ open, onClose, target }: ReportsDialogProps) {
   const { t } = useTranslation(['admin', 'flows', 'common', 'errors']);
   const push = useAlertStore((s) => s.push);
   const templateId = open ? (target?.templateId ?? null) : null;
-  const { data, isLoading, isError } = useCommunityTemplateReports(templateId);
+  const query = useCommunityTemplateReports(templateId);
+  const { data, isLoading, isError } = query;
   const resolve = useResolveCommunityTemplateReport();
 
   const handleResolve = (reportId: string) => {
@@ -56,9 +58,10 @@ export function ReportsDialog({ open, onClose, target }: ReportsDialogProps) {
         </CancelButton>
       }
     >
+      <RefreshFailed query={query} />
       {isLoading ? (
         <LoadingState label={t('common:status.loading')} />
-      ) : isError ? (
+      ) : isError && !data ? (
         <ErrorState title={t('admin:communityReview.reportsLoadError')} />
       ) : (data ?? []).length === 0 ? (
         <p className="p-4 text-center text-sm text-muted-fg">{t('admin:communityReview.reportsEmpty')}</p>

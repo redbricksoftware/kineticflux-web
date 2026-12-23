@@ -61,7 +61,6 @@
   "templates.community.installs": "{{count}} instalaciones",
   "templates.community.browse": "Explorar",
   "templates.community.mine": "De mi organización",
-  "templates.community.loadMore": "Cargar más",
   "templates.community.empty": "Aún no hay plantillas de la comunidad.",
   "templates.community.status.SCANNING": "Escaneando",
   "templates.community.status.LIVE": "Publicada",

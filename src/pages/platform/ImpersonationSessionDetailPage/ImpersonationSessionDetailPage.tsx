@@ -6,8 +6,6 @@ import type { ImpersonationSessionDTO } from '@kineticflux/shared-dto/platform/i
 import {
   PageHeader,
   LoadingState,
-  ErrorState,
-  SecondaryButton,
   AppLink,
   Table,
   TableHead,
@@ -16,33 +14,26 @@ import {
   TableHeader,
   TableCell,
   Text,
+  LoadFailed,
+  RefreshFailed,
 } from '@/components/ui';
 
 export function ImpersonationSessionDetailPage() {
   const { t } = useTranslation('platform');
   const { id } = useParams<{ id: string }>();
-  const { data, isPending, isError, refetch } = useImpersonationSession(id);
+  const query = useImpersonationSession(id);
+  const { data, isPending } = query;
 
   if (isPending) return <LoadingState label={t('common.loading')} />;
 
-  if (isError || !data) {
-    return (
-      <ErrorState
-        title={t('common.error')}
-        action={
-          <SecondaryButton type="button" onClick={() => void refetch()}>
-            {t('common.loadMore')}
-          </SecondaryButton>
-        }
-      />
-    );
-  }
+  if (!data) return <LoadFailed query={query} />;
 
   const sess = data.session as ImpersonationSessionDTO;
 
   return (
     <div className="space-y-6">
       <PageHeader title={t('impersonation.detail.title')} />
+      <RefreshFailed query={query} />
 
       <div className="space-y-1 text-sm">
         <Text>

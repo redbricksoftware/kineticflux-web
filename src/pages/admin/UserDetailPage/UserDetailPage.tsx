@@ -13,6 +13,7 @@ import {
   Avatar,
   AvatarFallback,
   AppLink,
+  RefreshFailed,
 } from '@/components/ui';
 import { useGetUser } from '@/api/admin-users/useGetUser';
 import { useSendSetPasswordLink } from '@/api/admin-users/useSendSetPasswordLink';
@@ -34,7 +35,8 @@ function initials(name: string): string {
 export function UserDetailPage() {
   const { t } = useTranslation('admin');
   const { userId } = useParams<{ userId: string }>();
-  const { data: user, isLoading, isError } = useGetUser(userId);
+  const query = useGetUser(userId);
+  const { data: user, isLoading } = query;
   const updateUser = useUpdateUser(userId ?? '');
   const sendLink = useSendSetPasswordLink(userId ?? '');
   const pushAlert = useAlertStore((s) => s.push);
@@ -79,7 +81,7 @@ export function UserDetailPage() {
   if (isLoading) {
     return <div className="p-6 text-sm text-muted-fg">{t('userDetail.loading')}</div>;
   }
-  if (isError || !user) {
+  if (!user) {
     return (
       <div className="space-y-4 p-6">
         <AppLink href="/admin/users">
@@ -92,6 +94,7 @@ export function UserDetailPage() {
 
   return (
     <div className="space-y-6 p-6">
+      <RefreshFailed query={query} />
       <nav className="text-xs text-muted-fg">
         <AppLink href="/admin/users">
           {t('users.page.title')}

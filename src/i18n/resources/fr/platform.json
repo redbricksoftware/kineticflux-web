@@ -200,8 +200,6 @@
     "loadMore": "Charger plus",
     "loading": "Chargement…",
     "error": "Une erreur s'est produite lors du chargement de cette vue.",
-    "refreshFailed": "Les dernières données n'ont pas pu être chargées. Ce que vous voyez a été chargé plus tôt.",
-    "loadMoreFailed": "Les lignes suivantes n'ont pas pu être chargées.",
     "nothingYet": "Rien trouvé pour l'instant. Il reste des éléments à parcourir.",
     "wholeId": "Pas appliqué tant que l'identifiant n'est pas complet."
   },

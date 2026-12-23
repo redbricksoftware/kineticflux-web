@@ -16,8 +16,10 @@ import {
   TableRow,
   TableHeader,
   TableCell,
+  LoadFailed,
+  LoadMore,
+  RefreshFailed,
 } from '@/components/ui';
-import { LoadFailed, LoadMore, RefreshFailed } from '../queryStates';
 
 export function AuditLogPage() {
   const { t } = useTranslation('platform');

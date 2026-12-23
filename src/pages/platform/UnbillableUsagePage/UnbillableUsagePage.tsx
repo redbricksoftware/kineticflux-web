@@ -17,8 +17,9 @@ import {
   Select,
   Field,
   Label,
+  LoadFailed,
+  RefreshFailed,
 } from '@/components/ui';
-import { LoadFailed, RefreshFailed } from '../queryStates';
 
 const WINDOW_HOURS: Record<RunsWindow, number> = { '24h': 24, '7d': 24 * 7, '30d': 24 * 30 };
 const SOURCE_FILTER_OPTIONS: Array<DroppedUsageSource> = ['RUNNER_DROP', 'TOKEN_SVC_REJECT'];

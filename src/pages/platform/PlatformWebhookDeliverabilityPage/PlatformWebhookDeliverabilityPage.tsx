@@ -4,8 +4,7 @@ import { InboundKpiCards } from './InboundKpiCards';
 import { InboundHourlyChart } from './InboundHourlyChart';
 import { VendorBreakdownTable } from './VendorBreakdownTable';
 import { OutboundDlqTable } from './OutboundDlqTable';
-import { PageHeader, LoadingState } from '@/components/ui';
-import { LoadFailed, RefreshFailed } from '../queryStates';
+import { PageHeader, LoadingState, LoadFailed, RefreshFailed } from '@/components/ui';
 
 export function PlatformWebhookDeliverabilityPage() {
   const { t } = useTranslation('platform-webhook-deliverability');

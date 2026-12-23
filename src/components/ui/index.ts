@@ -10,6 +10,7 @@ export * from './dialogs'
 export * from './page'
 export * from './data-table'
 export * from './feedback'
+export * from './query-states'
 export * from './tabs'
 export * from './tooltip'
 // ui/avatar.tsx (Radix-backed) — keep the existing avatar; Catalyst Avatar is

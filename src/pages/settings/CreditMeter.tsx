@@ -6,7 +6,7 @@ import { useCreditBalance } from '@/api/credits/useCreditBalance';
 import { useCreditPolicy } from '@/api/credits/useCreditPolicy';
 import { computeSpendProjection, formatShortDate } from '@/lib/spendProjection';
 import i18n from '@/i18n';
-import { Section, Text, LoadingState, ErrorState, SecondaryButton } from '@/components/ui';
+import { Section, Text, LoadingState, ErrorState, SecondaryButton, RefreshFailed } from '@/components/ui';
 
 export interface CreditMeterProps {
   orgId: string;
@@ -70,7 +70,8 @@ function projectionFor(data: CreditVerdictDTO, billingPeriod: CreditBillingPerio
 
 export function CreditMeter({ orgId }: CreditMeterProps) {
   const { t } = useTranslation('settings');
-  const { data, isLoading, isError, refetch } = useCreditBalance(orgId);
+  const query = useCreditBalance(orgId);
+  const { data, isLoading, isError, refetch } = query;
   // Same ['org', orgId, 'credit-policy'] query key as CreditPolicyForm — when
   // both are mounted on the same settings page react-query dedupes this to a
   // single request, so reading the real billing period here costs nothing
@@ -85,7 +86,7 @@ export function CreditMeter({ orgId }: CreditMeterProps) {
     );
   }
 
-  if (isError) {
+  if (isError && !data) {
     return (
       <Section title={t('credits.meter.title')}>
         <ErrorState
@@ -143,6 +144,7 @@ export function CreditMeter({ orgId }: CreditMeterProps) {
 
   return (
     <Section title={t('credits.meter.title')}>
+      <RefreshFailed query={query} />
       <div
         role="progressbar"
         aria-label={t('credits.meter.title')}

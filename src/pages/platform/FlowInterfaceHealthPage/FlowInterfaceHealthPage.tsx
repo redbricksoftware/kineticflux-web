@@ -8,8 +8,10 @@ import {
   PageHeader,
   LoadingState,
   EmptyState,
+  LoadFailed,
+  LoadMore,
+  RefreshFailed,
 } from '@/components/ui';
-import { LoadFailed, LoadMore, RefreshFailed } from '../queryStates';
 
 /**
  * Platform-admin inventory of flows whose published interface stopped deriving

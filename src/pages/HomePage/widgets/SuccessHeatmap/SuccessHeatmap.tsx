@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { SuccessHeatmapCellDTO } from '@kineticflux/shared-dto/dashboard/successHeatmap.dto';
 import { useSuccessHeatmap } from '@/api/dashboard/useSuccessHeatmap';
-import { EmptyMessage, ErrorBanner, Skeleton, WidgetCard } from '@/pages/HomePage/widgets/WidgetCard';
+import { EmptyMessage, WidgetError, Skeleton, WidgetCard } from '@/pages/HomePage/widgets/WidgetCard';
 import { cn } from '@/lib/utils';
 
 interface Props {
@@ -36,7 +36,8 @@ const TOOLTIP_FMT = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'n
 
 export function SuccessHeatmap({ orgId }: Props) {
   const { t } = useTranslation('common');
-  const { data, isLoading, isError, refetch } = useSuccessHeatmap(orgId);
+  const query = useSuccessHeatmap(orgId);
+  const { data, isLoading } = query;
 
   const axis = useMemo(() => buildAxis(new Date()), []);
 
@@ -60,9 +61,9 @@ export function SuccessHeatmap({ orgId }: Props) {
       }
     >
       {isLoading && <Skeleton className="h-48 w-full" />}
-      {isError && <ErrorBanner onRetry={() => void refetch()} message={t('dashboard.heatmap.errorLoad')} />}
-      {!isLoading && !isError && data && data.flowIds.length === 0 && <EmptyMessage>{t('dashboard.heatmap.empty')}</EmptyMessage>}
-      {!isLoading && !isError && data && data.flowIds.length > 0 && (
+      <WidgetError query={query} message={t('dashboard.heatmap.errorLoad')} />
+      {data && data.flowIds.length === 0 && <EmptyMessage>{t('dashboard.heatmap.empty')}</EmptyMessage>}
+      {data && data.flowIds.length > 0 && (
         <div className="overflow-x-auto">
           <div className="inline-block min-w-full">
             <div

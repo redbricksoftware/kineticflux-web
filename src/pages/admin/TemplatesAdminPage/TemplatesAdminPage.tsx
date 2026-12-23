@@ -20,6 +20,7 @@ import {
   LoadingState,
   EmptyState,
   ErrorState,
+  RefreshFailed,
 } from '@/components/ui';
 import { useListTemplates } from '@/api/templates/useListTemplates';
 import { usePatchTemplate } from '@/api/templates/usePatchTemplate';
@@ -240,9 +241,10 @@ export function TemplatesAdminPage() {
       </div>
 
       {/* Table */}
+      <RefreshFailed query={listQuery} />
       {listQuery.isLoading ? (
         <LoadingState label={t('templates.loadingTemplates')} />
-      ) : listQuery.isError ? (
+      ) : listQuery.isError && !listQuery.data ? (
         <ErrorState title={t('templates.failedToLoad')} />
       ) : visible.length === 0 ? (
         <EmptyState title={t('templates.noMatch')} />

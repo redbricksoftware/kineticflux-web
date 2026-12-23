@@ -10,6 +10,7 @@ import {
   ErrorState,
   EmptyState,
   AppLink,
+  RefreshFailed,
 } from '@/components/ui';
 
 // ── Formatting helpers (same approach as FailedRunsPage) ─────────────────────
@@ -157,11 +158,12 @@ function RunDetailContent({ run }: { run: PlatformRunDetail }) {
 export function PlatformRunDetailPage() {
   const { flowRunId } = useParams<{ flowRunId: string }>();
   const { t } = useTranslation('platform');
-  const { data, isLoading, isError, error } = usePlatformRun(flowRunId);
+  const query = usePlatformRun(flowRunId);
+  const { data, isLoading, isError, error } = query;
 
   if (isLoading) return <LoadingState label={t('common.loading')} />;
 
-  if (isError) {
+  if (isError && !data) {
     // Treat 404 as empty rather than a hard error
     const status = httpStatusOf(error);
     if (status === 404) {
@@ -172,5 +174,10 @@ export function PlatformRunDetailPage() {
 
   if (!data) return <EmptyState title={t('runDetail.notFound')} description={flowRunId} />;
 
-  return <RunDetailContent run={data} />;
+  return (
+    <div className="space-y-4">
+      <RefreshFailed query={query} />
+      <RunDetailContent run={data} />
+    </div>
+  );
 }

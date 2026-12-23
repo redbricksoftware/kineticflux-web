@@ -200,8 +200,6 @@
     "loadMore": "Load more",
     "loading": "Loading…",
     "error": "Something went wrong loading this view.",
-    "refreshFailed": "The latest data couldn't be loaded. What you see was loaded earlier.",
-    "loadMoreFailed": "The next rows couldn't be loaded.",
     "nothingYet": "Nothing found so far. There is more to look through.",
     "wholeId": "Not used until the ID is complete."
   },

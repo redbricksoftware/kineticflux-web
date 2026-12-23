@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { useDashboardAlerts } from '@/api/dashboard/useDashboardAlerts';
-import { EmptyMessage, ErrorBanner, Skeleton, WidgetCard } from '@/pages/HomePage/widgets/WidgetCard';
+import { EmptyMessage, WidgetError, Skeleton, WidgetCard } from '@/pages/HomePage/widgets/WidgetCard';
 import { AlertRow } from './AlertRow';
 
 interface Props {
@@ -9,7 +9,8 @@ interface Props {
 
 export function RecentAlerts({ orgId }: Props) {
   const { t } = useTranslation('common');
-  const { data, isLoading, isError, refetch } = useDashboardAlerts(orgId);
+  const query = useDashboardAlerts(orgId);
+  const { data, isLoading } = query;
 
   return (
     <WidgetCard
@@ -23,9 +24,9 @@ export function RecentAlerts({ orgId }: Props) {
           ))}
         </div>
       )}
-      {isError && <ErrorBanner onRetry={() => void refetch()} message={t('dashboard.recentAlerts.errorLoad')} />}
-      {!isLoading && !isError && data && data.length === 0 && <EmptyMessage>{t('dashboard.recentAlerts.empty')}</EmptyMessage>}
-      {!isLoading && !isError && data && data.length > 0 && (
+      <WidgetError query={query} message={t('dashboard.recentAlerts.errorLoad')} />
+      {data && data.length === 0 && <EmptyMessage>{t('dashboard.recentAlerts.empty')}</EmptyMessage>}
+      {data && data.length > 0 && (
         <div className="-mx-2">
           {data.map((a) => (
             <AlertRow key={a.alertId} alert={a} />

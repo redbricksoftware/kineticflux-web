@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { Section, LoadingState, ErrorState } from '@/components/ui';
+import { Section, LoadingState, ErrorState, RefreshFailed } from '@/components/ui';
 import { useAlertStore } from '@/stores/alertStore';
 import { messageFor } from '@/lib/httpError';
 import { useEligibleFlows } from '@/api/mcp-servers/useMcpServers';
@@ -25,7 +25,8 @@ export function FlowsTab({ orgId, server, canManage }: Props) {
   const { t } = useTranslation('mcp-servers');
   const pushAlert = useAlertStore((s) => s.push);
 
-  const { data: eligibleFlows, isLoading, isError } = useEligibleFlows(orgId, server.mcpServerId);
+  const query = useEligibleFlows(orgId, server.mcpServerId);
+  const { data: eligibleFlows, isLoading, isError } = query;
   const assignMutation = useAssignFlow(orgId);
   const removeMutation = useRemoveFlow(orgId);
 
@@ -84,9 +85,10 @@ export function FlowsTab({ orgId, server, canManage }: Props) {
       </Section>
 
       <Section title={t('detail.flows.title')}>
+        <RefreshFailed query={query} />
         {isLoading ? (
           <LoadingState label={t('common:status.loading')} />
-        ) : isError ? (
+        ) : isError && !eligibleFlows ? (
           <ErrorState title={t('detail.flows.couldNotLoad')} />
         ) : (eligibleFlows ?? []).length === 0 ? (
           <p className="text-sm text-zinc-500 dark:text-zinc-400">{t('detail.flows.empty')}</p>

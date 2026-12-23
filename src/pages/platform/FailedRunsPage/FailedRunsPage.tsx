@@ -15,8 +15,10 @@ import {
   Select,
   Field,
   Label,
+  LoadFailed,
+  LoadMore,
+  RefreshFailed,
 } from '@/components/ui';
-import { LoadFailed, LoadMore, RefreshFailed } from '../queryStates';
 import { formatDuration } from '@/lib/format/duration';
 
 function formatRunDuration(startedAt: string, finishedAt: string | null): string {

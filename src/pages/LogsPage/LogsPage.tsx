@@ -27,7 +27,7 @@ import { isUuid } from '@/lib/uuid';
 import { formatRelativeTime } from '@/lib/format/relativeTime';
 import { formatDuration } from '@/lib/format/duration';
 import { formatUsdMicros } from '@/lib/formatUsdMicros';
-import { IconButton, IconLink, Input, Select, SecondaryButton, CancelButton, ConfirmDialog, ErrorState } from '@/components/ui';
+import { IconButton, IconLink, Input, Select, SecondaryButton, CancelButton, ConfirmDialog, LoadFailed, RefreshFailed } from '@/components/ui';
 import { escapeCsvCell } from '@/lib/csvExport';
 import { RowRerunButton } from './RowRerunButton';
 import { rerunAlertFor, rerunErrorAlertFor, RERUN_LIMIT, type BulkRerunResponse } from './rerunFailed';
@@ -238,11 +238,12 @@ export function LogsPage() {
     dir: parseSortDirParam(searchParams.get('sortDir')),
   }));
   // svc filters before it cuts the list off, so older runs are found too. It takes one status; the rest is filtered below.
-  const { data: runs, isLoading, isError, isPlaceholderData } = useListRuns(orgId, RUN_LIMIT, {
+  const query = useListRuns(orgId, RUN_LIMIT, {
     staleTime: 15_000,
     flowId: isUuid(filterFlowId) ? filterFlowId : undefined,
     status: filterStatuses.size === 1 ? [...filterStatuses][0] : undefined,
   });
+  const { data: runs, isLoading, isError, isPlaceholderData } = query;
   /** The runs that "rerun all failed" asks about. */
   const [rerunTargets, setRerunTargets] = useState<{ runIds: string[]; rerunAlready: number } | null>(null);
   const [cancelTarget, setCancelTarget] = useState<FlowRun | null>(null);
@@ -570,7 +571,7 @@ export function LogsPage() {
         </SecondaryButton>
       </div>
 
-      {!isLoading && !isError && atRunCap && (
+      {atRunCap && (
         <div
           role="status"
           className="flex shrink-0 items-center gap-2 border-b border-amber-300 bg-amber-50 px-4 py-2 text-xs text-amber-800 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-300"
@@ -580,20 +581,22 @@ export function LogsPage() {
         </div>
       )}
 
+      <RefreshFailed query={query} />
+
       <div className="flex min-h-0 flex-1 overflow-hidden">
         <div className="min-w-0 flex-1 overflow-auto">
           {(isLoading || awaitingOther) && (
             <p className="px-4 py-8 text-sm text-muted-fg">{t('common:status.loading')}</p>
           )}
-          {!isLoading && isError && (
+          {isError && !runs && (
             <div className="px-4 py-8">
-              <ErrorState title={t('runs:list.errorLoad')} />
+              <LoadFailed query={query} title={t('runs:list.errorLoad')} />
             </div>
           )}
-          {!isLoading && !isError && !awaitingOther && filtered.length === 0 && (
+          {runs && !awaitingOther && filtered.length === 0 && (
             <p className="px-4 py-8 text-sm text-muted-fg">{t('runs:list.noMatch')}</p>
           )}
-          {!isLoading && !isError && filtered.length > 0 && (
+          {filtered.length > 0 && (
             <table className="w-full text-sm">
               <thead className="sticky top-0 z-10">
                 <tr className="border-b border-border bg-muted text-left text-xs font-medium text-muted-fg">

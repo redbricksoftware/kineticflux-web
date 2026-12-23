@@ -11,6 +11,7 @@ import {
   Input,
   Field,
   Label,
+  RefreshFailed,
 } from '@/components/ui';
 import { useAlertStore } from '@/stores/alertStore';
 import { messageFor } from '@/lib/httpError';
@@ -51,7 +52,8 @@ export function ClientsTab({ orgId, server, canManage }: Props) {
   const { t } = useTranslation('mcp-servers');
   const pushAlert = useAlertStore((s) => s.push);
 
-  const { data: clients, isLoading, isError } = useMcpClients(orgId, server.mcpServerId);
+  const query = useMcpClients(orgId, server.mcpServerId);
+  const { data: clients, isLoading, isError } = query;
   const mintMutation = useMintMcpClient(orgId);
   const revokeMutation = useRevokeMcpClient(orgId);
 
@@ -118,9 +120,10 @@ export function ClientsTab({ orgId, server, canManage }: Props) {
       )}
 
       <Section title={t('detail.clients.title')}>
+        <RefreshFailed query={query} />
         {isLoading ? (
           <LoadingState label={t('common:status.loading')} />
-        ) : isError ? (
+        ) : isError && !clients ? (
           <ErrorState title={t('detail.clients.couldNotLoad')} />
         ) : sorted.length === 0 ? (
           <p className="text-sm text-zinc-500 dark:text-zinc-400">{t('detail.clients.empty')}</p>

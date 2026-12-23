@@ -11,6 +11,7 @@ import {
   TablePagination,
   PrimaryButton,
   StatusBadge,
+  RefreshFailed,
 } from '@/components/ui';
 import { useListOrgs } from '@/api/organizations/useListOrgs';
 import type {
@@ -75,7 +76,8 @@ export function OrganizationsPage() {
     }),
     [debouncedSearch, isActive, page],
   );
-  const { data, isLoading, isError } = useListOrgs(queryParams);
+  const query = useListOrgs(queryParams);
+  const { data, isLoading, isError } = query;
 
   const columns: DataTableColumn<OrganizationSummary>[] = [
     {
@@ -154,7 +156,8 @@ export function OrganizationsPage() {
         </Select>
       </div>
 
-      {isError ? (
+      <RefreshFailed query={query} />
+      {isError && !data ? (
         <div role="alert" className="rounded-md border border-border bg-bg p-4 text-sm text-muted-fg">
           {t('orgs.couldNotLoad')}
         </div>

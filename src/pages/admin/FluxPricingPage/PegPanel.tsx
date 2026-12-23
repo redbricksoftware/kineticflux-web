@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Field, Label, Input, SaveButton, Banner, Text } from '@/components/ui';
+import { Field, Label, Input, SaveButton, Banner, Text, RefreshFailed } from '@/components/ui';
 import { usePeg, useSetPeg } from '@/api/flux/useFluxPricing';
 import { useAuthStore } from '@/auth/authStore';
 import { useAlertStore } from '@/stores/alertStore';
@@ -17,7 +17,8 @@ export function PegPanel() {
   const { t } = useTranslation('flux');
   const pushAlert = useAlertStore((s) => s.push);
   const userId = useAuthStore((s) => s.user?.userId);
-  const { data: peg, isLoading, isError } = usePeg();
+  const query = usePeg();
+  const { data: peg, isLoading, isError } = query;
   const setPeg = useSetPeg();
 
   const [creditValueMicroCents, setCreditValueMicroCents] = useState('');
@@ -47,7 +48,8 @@ export function PegPanel() {
     <div className="space-y-3 rounded-lg border border-zinc-950/10 p-4 dark:border-white/10">
       <Text className="font-medium text-fg">{t('pricing.peg.title')}</Text>
 
-      {isError ? (
+      <RefreshFailed query={query} />
+      {isError && !peg ? (
         <Banner intent="danger">{t('pricing.peg.couldNotLoad')}</Banner>
       ) : (
         <div>

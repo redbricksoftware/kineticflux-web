@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import type { TimeRangeENUM } from '@kineticflux/shared-dto/enums/index';
 import { useConnectorStatus } from '@/api/dashboard/useConnectorStatus';
-import { EmptyMessage, ErrorBanner, Skeleton, WidgetCard } from '@/pages/HomePage/widgets/WidgetCard';
+import { EmptyMessage, WidgetError, Skeleton, WidgetCard } from '@/pages/HomePage/widgets/WidgetCard';
 import { ConnectorStatusRow } from './ConnectorStatusRow';
 
 interface Props {
@@ -11,7 +11,8 @@ interface Props {
 
 export function ConnectorStatusTable({ orgId, range }: Props) {
   const { t } = useTranslation('common');
-  const { data, isLoading, isError, refetch } = useConnectorStatus(orgId, range);
+  const query = useConnectorStatus(orgId, range);
+  const { data, isLoading } = query;
 
   return (
     <WidgetCard title={t('dashboard.connectorStatus.title')}>
@@ -22,9 +23,9 @@ export function ConnectorStatusTable({ orgId, range }: Props) {
           ))}
         </div>
       )}
-      {isError && <ErrorBanner onRetry={() => void refetch()} message={t('dashboard.connectorStatus.errorLoad')} />}
-      {!isLoading && !isError && data && data.length === 0 && <EmptyMessage>{t('dashboard.connectorStatus.empty')}</EmptyMessage>}
-      {!isLoading && !isError && data && data.length > 0 && (
+      <WidgetError query={query} message={t('dashboard.connectorStatus.errorLoad')} />
+      {data && data.length === 0 && <EmptyMessage>{t('dashboard.connectorStatus.empty')}</EmptyMessage>}
+      {data && data.length > 0 && (
         <div className="overflow-hidden rounded border border-border">
           <table className="w-full text-sm">
             <thead>

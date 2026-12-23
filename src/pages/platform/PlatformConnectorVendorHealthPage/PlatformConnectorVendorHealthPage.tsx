@@ -3,8 +3,7 @@ import { usePlatformConnectorVendorHealth } from '@/api/platform/usePlatformConn
 import { VendorKpiCards } from './VendorKpiCards';
 import { VendorBreakdownTable } from './VendorBreakdownTable';
 import { RecentVendorFailuresTable } from './RecentVendorFailuresTable';
-import { PageHeader, LoadingState } from '@/components/ui';
-import { LoadFailed, RefreshFailed } from '../queryStates';
+import { PageHeader, LoadingState, LoadFailed, RefreshFailed } from '@/components/ui';
 
 export function PlatformConnectorVendorHealthPage() {
   const { t } = useTranslation('platform-connector-vendor-health');

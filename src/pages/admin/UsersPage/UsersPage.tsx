@@ -13,6 +13,7 @@ import {
   PrimaryButton,
   RoleBadge,
   StatusBadge,
+  RefreshFailed,
 } from '@/components/ui';
 import { useListUsers } from '@/api/admin-users/useListUsers';
 import type {
@@ -96,7 +97,8 @@ export function UsersPage() {
     }),
     [debouncedSearch, status, platformRole, page],
   );
-  const { data, isLoading, isError } = useListUsers(queryParams);
+  const query = useListUsers(queryParams);
+  const { data, isLoading, isError } = query;
 
   const totalPages = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1;
 
@@ -181,7 +183,8 @@ export function UsersPage() {
         </div>
       </div>
 
-      {isError ? (
+      <RefreshFailed query={query} />
+      {isError && !data ? (
         <div role="alert" className="rounded-md border border-border bg-bg p-4 text-sm text-muted-fg">
           {t('users.couldNotLoad')}
         </div>

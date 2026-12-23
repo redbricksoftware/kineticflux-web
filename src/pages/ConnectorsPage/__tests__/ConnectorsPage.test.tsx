@@ -29,7 +29,7 @@ let mockCatalogLoading = false;
 
 vi.mock('@/api/connectors/useConnectorInstances', () => ({
   useConnectorInstances: () => ({
-    data: mockInstances,
+    data: mockInstancesError ? undefined : mockInstances,
     isLoading: mockInstancesLoading,
     isError: mockInstancesError,
   }),

@@ -12,8 +12,9 @@ import {
   PageHeader,
   PrimaryButton,
   LoadingState,
-  ErrorState,
   EmptyState,
+  LoadFailed,
+  RefreshFailed,
 } from '@/components/ui';
 import { ConnectorInstanceRow } from './ConnectorInstanceRow';
 import { ConnectorInstanceFormDialog } from './ConnectorInstanceFormDialog';
@@ -27,7 +28,8 @@ export function ConnectorsPage() {
   const canManage = hasPermission(orgId, PermissionENUM.CONNECTOR_MANAGE);
 
   const { data: catalog = [], isLoading: catalogLoading } = useCatalog();
-  const { data: instances, isLoading: instancesLoading, isError } = useConnectorInstances(orgId);
+  const query = useConnectorInstances(orgId);
+  const { data: instances, isLoading: instancesLoading, isError } = query;
   const { data: usageList, isLoading: usageLoading } = useConnectorUsage(orgId);
   const usageById = useMemo(
     () => new Map((usageList ?? []).map((u) => [u.connectorInstanceId, u])),
@@ -82,11 +84,10 @@ export function ConnectorsPage() {
         <LoadingState label={t('common:status.loading')} />
       )}
 
-      {!isLoading && isError && (
-        <ErrorState title={t('settings:connectors.errorLoad')} />
-      )}
+      <RefreshFailed query={query} />
+      {isError && !instances && <LoadFailed query={query} title={t('settings:connectors.errorLoad')} />}
 
-      {!isLoading && !isError && (!instances || instances.length === 0) && (
+      {!isLoading && instances?.length === 0 && (
         <EmptyState
           title={t('settings:connectors.empty.description')}
           action={

@@ -8,6 +8,7 @@ import {
   TabPanel,
   StatusBadge,
   AppLink,
+  RefreshFailed,
 } from '@/components/ui';
 import { useGetOrg } from '@/api/organizations/useGetOrg';
 import { SettingsTab } from './SettingsTab';
@@ -29,7 +30,8 @@ export function OrganizationDetailPage() {
   const tab: TabValue = isTabValue(searchParams.get('tab')) ? (searchParams.get('tab') as TabValue) : 'settings';
   const selectedIndex = TAB_VALUES.indexOf(tab);
 
-  const { data: org, isLoading, isError } = useGetOrg(orgId);
+  const query = useGetOrg(orgId);
+  const { data: org, isLoading } = query;
 
   function changeTab(index: number) {
     const next = TAB_VALUES[index];
@@ -42,7 +44,7 @@ export function OrganizationDetailPage() {
   if (isLoading) {
     return <div className="p-6 text-sm text-muted-fg">{t('orgDetail.loading')}</div>;
   }
-  if (isError || !org || !orgId) {
+  if (!org || !orgId) {
     return (
       <div className="space-y-4 p-6">
         <AppLink href="/admin/organizations">
@@ -55,6 +57,7 @@ export function OrganizationDetailPage() {
 
   return (
     <div className="space-y-6 p-6">
+      <RefreshFailed query={query} />
       <nav className="text-xs text-muted-fg">
         <AppLink href="/admin/organizations">
           {t('organizations.page.title')}

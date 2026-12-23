@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Chart } from '@tanstack/charts/react';
 import type { TimeRangeENUM } from '@kineticflux/shared-dto/enums/index';
 import { useConnectorHealth } from '@/api/dashboard/useConnectorHealth';
-import { EmptyMessage, ErrorBanner, Skeleton, WidgetCard } from '@/pages/HomePage/widgets/WidgetCard';
+import { EmptyMessage, WidgetError, Skeleton, WidgetCard } from '@/pages/HomePage/widgets/WidgetCard';
 import { buildConnectorHealthDefinition } from './connectorHealthDefinition';
 
 interface Props {
@@ -20,7 +20,8 @@ const COLORS = {
 
 export function ConnectorHealthDonut({ orgId, range }: Props) {
   const { t } = useTranslation('common');
-  const { data, isLoading, isError, refetch } = useConnectorHealth(orgId, range);
+  const query = useConnectorHealth(orgId, range);
+  const { data, isLoading } = query;
 
   const definition = useMemo(
     () =>
@@ -39,11 +40,11 @@ export function ConnectorHealthDonut({ orgId, range }: Props) {
 
   return (
     <WidgetCard title={t('dashboard.connectorHealth.title')}>
-      <div className="h-48">
-        {isLoading && <Skeleton className="h-full w-full" />}
-        {isError && <ErrorBanner onRetry={() => void refetch()} message={t('dashboard.connectorHealth.errorLoad')} />}
-        {!isLoading && !isError && data && data.total === 0 && <EmptyMessage>{t('dashboard.connectorHealth.emptyConfigured')}</EmptyMessage>}
-        {!isLoading && !isError && data && data.total > 0 && (
+      <div className="min-h-48">
+        {isLoading && <Skeleton className="h-48 w-full" />}
+        <WidgetError query={query} message={t('dashboard.connectorHealth.errorLoad')} />
+        {data && data.total === 0 && <EmptyMessage>{t('dashboard.connectorHealth.emptyConfigured')}</EmptyMessage>}
+        {data && data.total > 0 && (
           <Chart definition={definition} height={192} ariaLabel={t('dashboard.connectorHealth.title')} />
         )}
       </div>

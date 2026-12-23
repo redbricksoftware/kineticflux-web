@@ -67,7 +67,6 @@
   "templates.community.installs": "{{count}} installs",
   "templates.community.browse": "Browse",
   "templates.community.mine": "My organization's",
-  "templates.community.loadMore": "Load more",
   "templates.community.empty": "No community templates yet.",
   "templates.community.status.SCANNING": "Scanning",
   "templates.community.status.LIVE": "Live",

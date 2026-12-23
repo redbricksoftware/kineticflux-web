@@ -15,6 +15,8 @@ import {
   Badge,
   DangerConfirmDialog,
   SecondaryButton,
+  LoadMore,
+  RefreshFailed,
   LoadingState,
   Table,
   TableHead,
@@ -206,10 +208,11 @@ export function CommunityContent({ selectedKey, onSelect, onExitCommunity }: Com
 
       {view === 'browse' ? (
         <>
+          <RefreshFailed query={list} />
           <TemplatesGridSection
             header={null}
             isPending={list.isPending}
-            isError={list.isError}
+            isError={list.isError && !list.data}
             onRetry={() => void list.refetch()}
             isEmpty={items.length === 0}
             emptyState={<p className="text-sm text-muted-foreground">{t('templates.community.empty')}</p>}
@@ -228,24 +231,19 @@ export function CommunityContent({ selectedKey, onSelect, onExitCommunity }: Com
               />
             ))}
           </TemplatesGridSection>
-          {list.hasNextPage && (
-            <SecondaryButton
-              type="button"
-              onClick={() => void list.fetchNextPage()}
-              disabled={list.isFetchingNextPage}
-            >
-              {t('templates.community.loadMore')}
-            </SecondaryButton>
-          )}
+          <LoadMore query={list} />
         </>
       ) : (
-        <MineTable
-          rows={mine.data ?? []}
-          isPending={mine.isPending}
-          isError={mine.isError}
-          onArchive={setToArchive}
-          archivePending={archiveMutation.isPending}
-        />
+        <>
+          <RefreshFailed query={mine} />
+          <MineTable
+            rows={mine.data ?? []}
+            isPending={mine.isPending}
+            isError={mine.isError && !mine.data}
+            onArchive={setToArchive}
+            archivePending={archiveMutation.isPending}
+          />
+        </>
       )}
       <DangerConfirmDialog
         open={toArchive !== null}

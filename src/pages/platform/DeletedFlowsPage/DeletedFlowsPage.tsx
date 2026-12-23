@@ -9,7 +9,6 @@ import {
   EmptyState,
   PrimaryButton,
   CancelButton,
-  Banner,
   Field,
   Label,
   Input,
@@ -20,6 +19,8 @@ import {
   TableHeader,
   TableCell,
   useToast,
+  LoadFailed,
+  RefreshFailed,
 } from '@/components/ui';
 import { formatRelativeTime } from '@/lib/format/relativeTime';
 
@@ -124,7 +125,8 @@ export function DeletedFlowsPage() {
   const [selectedOrgId, setSelectedOrgId] = useState<string | null>(null);
   const [orgSelectorKey, setOrgSelectorKey] = useState(0);
 
-  const { data: rows, isLoading, isError } = useDeletedFlows(selectedOrgId);
+  const query = useDeletedFlows(selectedOrgId);
+  const { data: rows, isLoading, isError } = query;
 
   function handleOrgChange(orgId: string) {
     setSelectedOrgId(orgId);
@@ -161,15 +163,14 @@ export function DeletedFlowsPage() {
 
       {selectedOrgId && isLoading && <LoadingState label={t('deletedFlows.loading')} />}
 
-      {selectedOrgId && isError && (
-        <Banner intent="danger" role="alert">{t('deletedFlows.loadError')}</Banner>
-      )}
+      {selectedOrgId && <RefreshFailed query={query} />}
+      {selectedOrgId && isError && !rows && <LoadFailed query={query} title={t('deletedFlows.loadError')} />}
 
-      {selectedOrgId && !isLoading && !isError && rows?.length === 0 && (
+      {selectedOrgId && rows?.length === 0 && (
         <EmptyState title={t('deletedFlows.empty')} />
       )}
 
-      {selectedOrgId && !isLoading && !isError && rows && rows.length > 0 && (
+      {selectedOrgId && rows && rows.length > 0 && (
         <div className="overflow-x-auto rounded-lg border border-zinc-200 dark:border-white/10">
           <Table>
             <TableHead>

@@ -7,8 +7,7 @@ import { LiveWorkersTable } from './LiveWorkersTable';
 import { WedgedWorkerBanner } from './WedgedWorkerBanner';
 import { WedgedWorkerDrawer } from './WedgedWorkerDrawer';
 import { RecentFailuresStrip } from './RecentFailuresStrip';
-import { PageHeader, LoadingState } from '@/components/ui';
-import { LoadFailed, RefreshFailed } from '../queryStates';
+import { PageHeader, LoadingState, LoadFailed, RefreshFailed } from '@/components/ui';
 
 export function PlatformQueueHealthPage() {
   const { t } = useTranslation('platform-queue-health');

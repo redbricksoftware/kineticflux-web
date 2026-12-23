@@ -21,6 +21,7 @@ import {
   EmptyState,
   LoadingState,
   ErrorState,
+  RefreshFailed,
 } from '@/components/ui';
 import { ConnectorAppCard } from './ConnectorAppCard';
 
@@ -157,9 +158,10 @@ export function ConnectorAppsPage() {
         {t('connectorApps.runtimeWiredNote')}
       </p>
 
+      <RefreshFailed query={apps} />
       {apps.isLoading ? (
         <LoadingState label={t('connectorApps.loading')} />
-      ) : apps.isError ? (
+      ) : apps.isError && !apps.data ? (
         <ErrorState
           title={t('connectorApps.failedToLoad')}
           action={

@@ -4,8 +4,7 @@ import { usePlatformHealth } from '@/api/platform/usePlatformHealth';
 import { usePlatformHealthEvents } from '@/api/platform/usePlatformHealthEvents';
 import { EntityGrid } from './EntityGrid';
 import { TransitionList } from './TransitionList';
-import { PageHeader, LoadingState, Banner } from '@/components/ui';
-import { LoadFailed, RefreshFailed } from '../queryStates';
+import { PageHeader, LoadingState, Banner, LoadFailed, RefreshFailed } from '@/components/ui';
 
 export function PlatformHealthPage() {
   const { t } = useTranslation('platform');

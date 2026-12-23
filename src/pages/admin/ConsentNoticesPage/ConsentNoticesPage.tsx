@@ -15,6 +15,7 @@ import {
   DropdownItem,
   DataTable,
   type DataTableColumn,
+  RefreshFailed,
 } from '@/components/ui';
 import {
   useAdminConsentNotices,
@@ -40,7 +41,8 @@ const ACTION_TOAST_KEY: Record<ConsentNoticeLifecycleAction, string> = {
 export function ConsentNoticesPage() {
   const { t } = useTranslation(['consent', 'admin', 'common']);
   const pushAlert = useAlertStore((s) => s.push);
-  const { data, isLoading, isError } = useAdminConsentNotices();
+  const query = useAdminConsentNotices();
+  const { data, isLoading, isError } = query;
   const action = useConsentNoticeAction();
 
   const [formOpen, setFormOpen] = useState(false);
@@ -128,7 +130,8 @@ export function ConsentNoticesPage() {
         }
       />
 
-      {isError ? (
+      <RefreshFailed query={query} />
+      {isError && !data ? (
         <div role="alert" className="rounded-md border border-border bg-bg p-4 text-sm text-muted-fg">
           {t('admin.couldNotLoad')}
         </div>

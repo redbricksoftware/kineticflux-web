@@ -200,8 +200,6 @@
     "loadMore": "Cargar más",
     "loading": "Cargando…",
     "error": "Algo salió mal al cargar esta vista.",
-    "refreshFailed": "No se pudieron cargar los datos más recientes. Lo que ves se cargó antes.",
-    "loadMoreFailed": "No se pudieron cargar las filas siguientes.",
     "nothingYet": "No se ha encontrado nada por ahora. Aún queda por revisar.",
     "wholeId": "No se aplica hasta que el ID esté completo."
   },

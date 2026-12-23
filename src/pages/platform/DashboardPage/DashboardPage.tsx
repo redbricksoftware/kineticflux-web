@@ -16,8 +16,9 @@ import {
   Select,
   Field,
   Label,
+  LoadFailed,
+  RefreshFailed,
 } from '@/components/ui';
-import { LoadFailed, RefreshFailed } from '../queryStates';
 
 interface KpiTileProps {
   label: string;

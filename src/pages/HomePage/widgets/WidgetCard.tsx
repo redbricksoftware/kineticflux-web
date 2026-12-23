@@ -51,6 +51,17 @@ export function ErrorBanner({ onRetry, message }: ErrorBannerProps) {
   );
 }
 
+/** What a widget could not load is missing; what it could not load again stays below this (web-920-02). */
+export function WidgetError({ query, message }: { query: { data: unknown; isError: boolean; refetch: () => unknown }; message: string }) {
+  const { t } = useTranslation('common');
+  if (!query.isError) return null;
+  return (
+    <div role="alert" className={query.data === undefined ? undefined : 'mb-2'}>
+      <ErrorBanner onRetry={() => void query.refetch()} message={query.data === undefined ? message : t('queryState.refreshFailed')} />
+    </div>
+  );
+}
+
 interface EmptyProps {
   children: ReactNode;
 }

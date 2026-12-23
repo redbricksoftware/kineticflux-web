@@ -23,6 +23,7 @@ import {
   FormDialog,
   Field,
   Label,
+  RefreshFailed,
 } from '@/components/ui';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 import { useListMemberships } from '@/api/memberships/useListMemberships';
@@ -94,7 +95,8 @@ export function MembersTab({ orgId }: MembersTabProps) {
     }),
     [orgId, debouncedSearch, roleFilter, page],
   );
-  const { data, isLoading, isError } = useListMemberships(params);
+  const query = useListMemberships(params);
+  const { data, isLoading, isError } = query;
 
   const updateMembership = useUpdateMembership(orgId);
   const removeMember = useRemoveMember(orgId);
@@ -228,7 +230,8 @@ export function MembersTab({ orgId }: MembersTabProps) {
         )}
       </div>
 
-      {isError ? (
+      <RefreshFailed query={query} />
+      {isError && !data ? (
         <div role="alert" className="rounded-md border border-border bg-bg p-4 text-sm text-muted-fg">
           {t('members.couldNotLoad')}
         </div>

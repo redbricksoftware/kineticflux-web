@@ -2,7 +2,7 @@ import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import type { TimeRangeENUM } from '@kineticflux/shared-dto/enums/index';
 import { useTopFlows } from '@/api/dashboard/useTopFlows';
-import { EmptyMessage, ErrorBanner, Skeleton, WidgetCard } from '@/pages/HomePage/widgets/WidgetCard';
+import { EmptyMessage, WidgetError, Skeleton, WidgetCard } from '@/pages/HomePage/widgets/WidgetCard';
 
 interface Props {
   orgId: string;
@@ -11,7 +11,8 @@ interface Props {
 
 export function TopFlows({ orgId, range }: Props) {
   const { t } = useTranslation('common');
-  const { data, isLoading, isError, refetch } = useTopFlows(orgId, range);
+  const query = useTopFlows(orgId, range);
+  const { data, isLoading } = query;
   const nav = useNavigate();
 
   return (
@@ -23,9 +24,9 @@ export function TopFlows({ orgId, range }: Props) {
           ))}
         </div>
       )}
-      {isError && <ErrorBanner onRetry={() => void refetch()} message={t('dashboard.topFlows.errorLoad')} />}
-      {!isLoading && !isError && data && data.length === 0 && <EmptyMessage>{t('dashboard.topFlows.empty')}</EmptyMessage>}
-      {!isLoading && !isError && data && data.length > 0 && (
+      <WidgetError query={query} message={t('dashboard.topFlows.errorLoad')} />
+      {data && data.length === 0 && <EmptyMessage>{t('dashboard.topFlows.empty')}</EmptyMessage>}
+      {data && data.length > 0 && (
         <ul className="space-y-2">
           {data.map((row) => {
             const successPct = Math.max(0, Math.min(100, row.successPct));
