@@ -10,7 +10,7 @@ const wrapper = ({ children }: { children: React.ReactNode }) => (
   <QueryClientProvider client={new QueryClient()}>{children}</QueryClientProvider>
 );
 
-// Legacy tests using the simple `options` array prop (no nodeData / orgId / componentName)
+// Legacy tests using the simple `options` array prop (no nodeData / orgId / componentId)
 describe('DropdownInput — legacy static options', () => {
   it('renders options and current value', () => {
     render(
@@ -20,7 +20,7 @@ describe('DropdownInput — legacy static options', () => {
         onChange={vi.fn()}
         nodeData={{}}
         orgId="o"
-        componentName="test"
+        componentId="test"
       />,
       { wrapper },
     );
@@ -37,7 +37,7 @@ describe('DropdownInput — legacy static options', () => {
         onChange={onChange}
         nodeData={{}}
         orgId="o"
-        componentName="test"
+        componentId="test"
       />,
       { wrapper },
     );
@@ -63,7 +63,7 @@ describe('DropdownInput — optionsByDep', () => {
         onChange={onChange}
         nodeData={{ provider: 'anthropic' }}
         orgId="o"
-        componentName="llm"
+        componentId="llm"
       />,
       { wrapper },
     );
@@ -87,7 +87,7 @@ describe('DropdownInput — optionsByDep', () => {
         onChange={onChange}
         nodeData={{ provider: 'anthropic' }}
         orgId="o"
-        componentName="llm"
+        componentId="llm"
       />,
       { wrapper },
     );
@@ -106,7 +106,7 @@ describe('DropdownInput — optionsByDep', () => {
           onChange={onChange}
           nodeData={{ provider: 'openai' }}
           orgId="o"
-          componentName="llm"
+          componentId="llm"
         />
       </QueryClientProvider>,
     );
@@ -121,7 +121,7 @@ describe('DropdownInput — an optional choice without a default', () => {
     const written = vi.fn();
     const normalized = vi.fn();
     render(
-      <DropdownInput def={{ ...def, ...over }} value={value} onChange={written} onNormalize={normalized} nodeData={{}} orgId="o" componentName="jira" />,
+      <DropdownInput def={{ ...def, ...over }} value={value} onChange={written} onNormalize={normalized} nodeData={{}} orgId="o" componentId="jira" />,
       { wrapper },
     );
     return { written, normalized, select: screen.getByRole('combobox') };
@@ -168,7 +168,7 @@ describe('DropdownInput — loadOptions refresh button', () => {
         onChange={vi.fn()}
         nodeData={{ provider: 'ollama' }}
         orgId="o"
-        componentName="llm"
+        componentId="llm"
       />,
       { wrapper },
     );
@@ -189,7 +189,7 @@ describe('DropdownInput — loadOptions refresh button', () => {
         onChange={vi.fn()}
         nodeData={{ provider: 'anthropic' }}
         orgId="o"
-        componentName="llm"
+        componentId="llm"
       />,
       { wrapper },
     );
@@ -210,7 +210,7 @@ describe('DropdownInput — loadOptions refresh button', () => {
         onChange={vi.fn()}
         nodeData={{}}
         orgId="o"
-        componentName="example"
+        componentId="example"
       />,
       { wrapper },
     );
@@ -226,7 +226,7 @@ describe('DropdownInput — a saved value that only the server knows (web-043-02
   function show(value: string, answer: () => Response | Promise<Response>) {
     server.use(http.post('*/organizations/o/components/llm/inputs/model/options', answer));
     const onChange = vi.fn();
-    render(<DropdownInput def={def} value={value} onChange={onChange} nodeData={{ provider: 'ollama' }} orgId="o" componentName="llm" />, {
+    render(<DropdownInput def={def} value={value} onChange={onChange} nodeData={{ provider: 'ollama' }} orgId="o" componentId="llm" />, {
       wrapper: ({ children }) => <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>{children}</QueryClientProvider>,
     });
     return onChange;

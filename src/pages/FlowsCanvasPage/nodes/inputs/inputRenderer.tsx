@@ -49,6 +49,7 @@ function substitutePlaceholders(
 interface RenderContext {
   nodeData: Record<string, unknown>;
   componentName: string;
+  componentId: string;
   /** Substituted into string/multilineString values at render time when the
    *  input declares readOnly: true (so the user sees the live URL). */
   placeholders?: { backendUrl?: string; flowId?: string; triggerId?: string };
@@ -198,7 +199,7 @@ function renderEditor(
           onNormalize={ctx?.onNormalize ? (v) => ctx.onNormalize!(v) : undefined}
           nodeData={ctx?.nodeData ?? {}}
           orgId={organizationId}
-          componentName={ctx?.componentName ?? ''}
+          componentId={ctx?.componentId ?? ''}
         />
       );
     }

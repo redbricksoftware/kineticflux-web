@@ -60,6 +60,7 @@ export function AdvancedPanel({ manifest, data, organizationId, errors, onClose,
           {renderInput(input, data[input.name], (v) => onChange(input.name, v), organizationId, {
             nodeData: withDefaults(manifest.inputs, data),
             componentName: manifest.name,
+            componentId: manifest.componentId,
             placeholders,
             onNormalize: onNormalize ? (v) => onNormalize(input.name, v) : undefined,
             readOnly,

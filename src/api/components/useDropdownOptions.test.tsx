@@ -42,7 +42,7 @@ describe('useDropdownOptions', () => {
       () =>
         useDropdownOptions({
           orgId: 'o',
-          componentName: 'llm',
+          componentId: 'llm',
           inputName: 'model',
           inputs: { provider: 'ollama' },
           enabled: false,
@@ -60,7 +60,7 @@ describe('useDropdownOptions', () => {
       () =>
         useDropdownOptions({
           orgId: 'o',
-          componentName: 'llm',
+          componentId: 'llm',
           inputName: 'model',
           inputs: { provider: 'ollama' },
           enabled: true,
@@ -89,7 +89,7 @@ describe('useDropdownOptions', () => {
       () =>
         useDropdownOptions({
           orgId: 'o',
-          componentName: 'llm',
+          componentId: 'llm',
           inputName: 'model',
           inputs: { a: '1', b: '2' },
           enabled: true,
@@ -104,7 +104,7 @@ describe('useDropdownOptions', () => {
       () =>
         useDropdownOptions({
           orgId: 'o',
-          componentName: 'llm',
+          componentId: 'llm',
           inputName: 'model',
           inputs: { b: '2', a: '1' },
           enabled: true,

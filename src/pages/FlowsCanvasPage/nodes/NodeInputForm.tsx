@@ -228,6 +228,7 @@ export function NodeInputForm({ manifest, data, organizationId, errors, incoming
               {renderInput(input, data[input.name], (v) => onChange(input.name, v), organizationId, {
                 nodeData: withDefaults(manifest.inputs, data),
                 componentName: manifest.name,
+                componentId: manifest.componentId,
                 placeholders,
                 webhookSecret: isApiKey ? webhookSecret : undefined,
                 webhookSecretPlaceholder: isApiKey ? t('input.webhookSecret.masked') : undefined,

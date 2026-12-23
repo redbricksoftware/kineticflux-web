@@ -70,7 +70,7 @@ describe('renderInput dispatcher', () => {
     it('renders the API_KEY curl when requireSignature is falsy', () => {
       render(
         <>{renderInput(def, undefined, vi.fn(), 'org-1', {
-          componentName: 'webhook_trigger',
+          componentName: 'webhook_trigger', componentId: 'webhook_trigger',
           nodeData: { requireSignature: false },
           placeholders: { backendUrl: 'http://api', flowId: 'F', triggerId: 'T' },
         })}</>,
@@ -83,7 +83,7 @@ describe('renderInput dispatcher', () => {
     it('renders the HMAC curl when requireSignature is true', () => {
       render(
         <>{renderInput(def, undefined, vi.fn(), 'org-1', {
-          componentName: 'webhook_trigger',
+          componentName: 'webhook_trigger', componentId: 'webhook_trigger',
           nodeData: { requireSignature: true },
           placeholders: { backendUrl: 'http://api', flowId: 'F', triggerId: 'T' },
         })}</>,
@@ -115,7 +115,7 @@ describe('renderInput dispatcher', () => {
     it('renders the polling cURL with backendUrl/flowId/triggerId substituted', () => {
       render(
         <>{renderInput(def, undefined, vi.fn(), 'org-1', {
-          componentName: 'webhook_trigger',
+          componentName: 'webhook_trigger', componentId: 'webhook_trigger',
           nodeData: {},
           placeholders: { backendUrl: 'http://api', flowId: 'F', triggerId: 'T' },
         })}</>,
@@ -134,7 +134,7 @@ describe('renderInput dispatcher', () => {
       // produce the same polling cURL — there is no HMAC variant for polling.
       const { rerender } = render(
         <>{renderInput(def, undefined, vi.fn(), 'org-1', {
-          componentName: 'webhook_trigger',
+          componentName: 'webhook_trigger', componentId: 'webhook_trigger',
           nodeData: { requireSignature: false },
           placeholders: { backendUrl: 'http://api', flowId: 'F', triggerId: 'T' },
         })}</>,
@@ -143,7 +143,7 @@ describe('renderInput dispatcher', () => {
 
       rerender(
         <>{renderInput(def, undefined, vi.fn(), 'org-1', {
-          componentName: 'webhook_trigger',
+          componentName: 'webhook_trigger', componentId: 'webhook_trigger',
           nodeData: { requireSignature: true },
           placeholders: { backendUrl: 'http://api', flowId: 'F', triggerId: 'T' },
         })}</>,
@@ -159,7 +159,7 @@ describe('renderInput dispatcher', () => {
 
   describe('read-only', () => {
     const show = (input: object, value: unknown, onChange = vi.fn()) => {
-      render(<>{renderInput({ name: 'x', displayName: 'X', ...input } as never, value, onChange, 'org-1', { nodeData: {}, componentName: 'c', readOnly: true })}</>, { wrapper });
+      render(<>{renderInput({ name: 'x', displayName: 'X', ...input } as never, value, onChange, 'org-1', { nodeData: {}, componentName: 'c', componentId: 'c', readOnly: true })}</>, { wrapper });
       return onChange;
     };
     it('corrects no stored choice', () => {

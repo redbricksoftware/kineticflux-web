@@ -20,10 +20,11 @@ interface Props {
   onNormalize?: (v: string) => void;
   nodeData: Record<string, unknown>;
   orgId: string;
-  componentName: string;
+  /** The id of the manifest, by which svc knows the component, not its `name`. */
+  componentId: string;
 }
 
-export function DropdownInput({ def, value, onChange, onNormalize, nodeData, orgId, componentName }: Props) {
+export function DropdownInput({ def, value, onChange, onNormalize, nodeData, orgId, componentId }: Props) {
   const { t } = useTranslation('canvas');
   const activeWhenMatches = useMemo(() => {
     if (!def.loadOptions) return false; // no loadOptions declared → no fetching
@@ -45,7 +46,7 @@ export function DropdownInput({ def, value, onChange, onNormalize, nodeData, org
 
   const loadOpts = useDropdownOptions({
     orgId,
-    componentName,
+    componentId,
     inputName: def.name,
     inputs: relevantInputs,
     enabled: activeWhenMatches && def.loadOptions !== undefined,

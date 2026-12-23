@@ -8,7 +8,7 @@ interface Option {
 
 interface Params {
   orgId: string;
-  componentName: string;
+  componentId: string;
   inputName: string;
   inputs: Record<string, unknown>;
   enabled: boolean;
@@ -34,12 +34,12 @@ export function stableStringify(value: unknown): string {
 }
 
 export function useDropdownOptions(params: Params): UseQueryResult<DropdownOptionsResponse, Error> {
-  const { orgId, componentName, inputName, inputs, enabled } = params;
+  const { orgId, componentId, inputName, inputs, enabled } = params;
   return useQuery({
-    queryKey: ['dropdown-options', orgId, componentName, inputName, stableStringify(inputs)],
+    queryKey: ['dropdown-options', orgId, componentId, inputName, stableStringify(inputs)],
     queryFn: async () => {
       const res = await client.post<DropdownOptionsResponse>(
-        `/organizations/${encodeURIComponent(orgId)}/components/${encodeURIComponent(componentName)}/inputs/${encodeURIComponent(inputName)}/options`,
+        `/organizations/${encodeURIComponent(orgId)}/components/${encodeURIComponent(componentId)}/inputs/${encodeURIComponent(inputName)}/options`,
         { inputs },
         { isRead: true },
       );

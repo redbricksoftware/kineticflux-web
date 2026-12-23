@@ -1,0 +1,781 @@
+[
+ {
+  "componentId": "kineticflux.llm",
+  "vendor": "kineticflux",
+  "name": "llm",
+  "displayName": "Language Model",
+  "description": "Connects to an LLM provider (Anthropic, OpenAI, Gemini, Mistral, Azure OpenAI, AWS Bedrock, Vertex AI, Perplexity, Groq, OpenRouter, or Ollama) and emits a client handle for use by the Agent component.",
+  "icon": "Brain",
+  "category": "AGENT",
+  "kind": "ACTION",
+  "version": 7,
+  "inputs": [
+   {
+    "type": "TAB",
+    "name": "modelSource",
+    "displayName": "Model source",
+    "options": [
+     "KF_TIER",
+     "BYO"
+    ],
+    "value": "KF_TIER",
+    "info": "KF Tier (managed, credits-priced) or Bring Your Own provider key."
+   },
+   {
+    "type": "DROPDOWN",
+    "name": "tier",
+    "displayName": "Capability tier",
+    "options": [
+     "SWIFT",
+     "FOCUS",
+     "DEEP"
+    ],
+    "value": "FOCUS",
+    "dependsOn": [
+     "modelSource"
+    ],
+    "activeWhen": {
+     "modelSource": "KF_TIER"
+    },
+    "info": "Capability tier to route this step through. Swift = fastest/cheapest, Deep = most capable."
+   },
+   {
+    "type": "DROPDOWN",
+    "name": "versionPin",
+    "displayName": "Version",
+    "options": [],
+    "dependsOn": [
+     "modelSource"
+    ],
+    "required": false,
+    "activeWhen": {
+     "modelSource": "KF_TIER"
+    },
+    "info": "Pin this step to a specific tier manifest version. Leave unset to always use the latest."
+   },
+   {
+    "type": "DROPDOWN",
+    "name": "provider",
+    "displayName": "Provider",
+    "options": [
+     "anthropic",
+     "openai",
+     "ollama",
+     "gemini",
+     "mistral",
+     "azure-openai",
+     "aws-bedrock",
+     "vertex-ai",
+     "perplexity",
+     "groq",
+     "openrouter"
+    ],
+    "value": "anthropic",
+    "activeWhen": {
+     "modelSource": "BYO"
+    },
+    "info": "LLM provider to use."
+   },
+   {
+    "type": "DROPDOWN",
+    "name": "model",
+    "displayName": "Model",
+    "options": [
+     "claude-fable-5-2",
+     "claude-opus-5-6",
+     "claude-sonnet-5-6",
+     "claude-haiku-5-5"
+    ],
+    "value": "claude-sonnet-5-6",
+    "dependsOn": [
+     "provider",
+     "ollamaConnection"
+    ],
+    "activeWhen": {
+     "modelSource": "BYO"
+    },
+    "optionsByDep": {
+     "anthropic": [
+      "claude-fable-5-2",
+      "claude-opus-5-6",
+      "claude-sonnet-5-6",
+      "claude-haiku-5-5"
+     ],
+     "openai": [
+      "gpt-6.3-astra",
+      "gpt-6.2-sol",
+      "gpt-6.1-terra",
+      "gpt-6-luna"
+     ],
+     "ollama": [
+      "llama3.2",
+      "llama3.1",
+      "llama3",
+      "mistral",
+      "mistral-nemo",
+      "qwen2.5",
+      "qwen2.5-coder",
+      "phi3",
+      "gemma2",
+      "codellama"
+     ],
+     "gemini": [
+      "gemini-3.8-flash",
+      "gemini-3.5-flash-lite",
+      "gemini-4-hydrogen",
+      "gemini-4-carbon",
+      "gemini-4-neon",
+      "gemini-helium"
+     ],
+     "mistral": [
+      "mistral-large-latest",
+      "mistral-small-latest",
+      "ministral-14b-latest",
+      "ministral-8b-latest"
+     ],
+     "azure-openai": [
+      "gpt-6.3-astra",
+      "gpt-6.2-sol",
+      "gpt-6.1-terra",
+      "gpt-6-luna"
+     ],
+     "aws-bedrock": [
+      "global.anthropic.claude-fable-5-2",
+      "global.anthropic.claude-opus-5-6",
+      "global.anthropic.claude-sonnet-5-6",
+      "global.anthropic.claude-haiku-5-5",
+      "global.amazon.nova-2-lite-v1:0",
+      "amazon.nova-pro-v1:0",
+      "amazon.nova-lite-v1:0",
+      "amazon.nova-micro-v1:0",
+      "mistral.mistral-large-3-675b-instruct"
+     ],
+     "vertex-ai": [
+      "gemini-3.8-flash",
+      "gemini-3.5-flash-lite",
+      "gemini-4-hydrogen",
+      "gemini-4-carbon",
+      "gemini-4-neon",
+      "gemini-helium"
+     ],
+     "perplexity": [
+      "sonar",
+      "sonar-pro",
+      "sonar-reasoning-pro",
+      "sonar-deep-research"
+     ],
+     "groq": [
+      "openai/gpt-oss-120b",
+      "openai/gpt-oss-20b",
+      "qwen/qwen3.8-27b"
+     ],
+     "openrouter": [
+      "~anthropic/claude-sonnet-latest",
+      "~anthropic/claude-opus-latest",
+      "~anthropic/claude-haiku-latest",
+      "~anthropic/claude-fable-latest",
+      "~openai/gpt-astra-latest",
+      "~openai/gpt-sol-latest",
+      "~openai/gpt-terra-latest",
+      "~openai/gpt-luna-latest",
+      "~google/gemini-pro-latest",
+      "~google/gemini-flash-latest",
+      "~x-ai/grok-latest",
+      "~deepseek/deepseek-v4-flash-latest",
+      "meta-llama/llama-3.3-70b-instruct",
+      "mistralai/mistral-large-2512"
+     ]
+    },
+    "loadOptions": {
+     "source": "svc",
+     "allowedHosts": [],
+     "activeWhen": {
+      "provider": "ollama"
+     }
+    },
+    "info": "Model to use. For Ollama, the canvas fetches available models from your Ollama server when a connection is selected. Every other provider has a curated list."
+   },
+   {
+    "type": "CONNECTOR_INSTANCE",
+    "name": "anthropicCredential",
+    "displayName": "Anthropic Credential",
+    "vendor": "anthropic",
+    "required": true,
+    "dependsOn": [
+     "provider"
+    ],
+    "activeWhen": {
+     "modelSource": "BYO",
+     "provider": "anthropic"
+    },
+    "info": "Per-org Anthropic API key. Create one in Settings → Connectors or via the in-canvas Create button."
+   },
+   {
+    "type": "CONNECTOR_INSTANCE",
+    "name": "openaiCredential",
+    "displayName": "OpenAI Credential",
+    "vendor": "openai",
+    "required": true,
+    "dependsOn": [
+     "provider"
+    ],
+    "activeWhen": {
+     "modelSource": "BYO",
+     "provider": "openai"
+    },
+    "info": "Per-org OpenAI API key. Create one in Settings → Connectors or via the in-canvas Create button."
+   },
+   {
+    "type": "CONNECTOR_INSTANCE",
+    "name": "ollamaConnection",
+    "displayName": "Ollama Connection",
+    "vendor": "ollama",
+    "required": true,
+    "dependsOn": [
+     "provider"
+    ],
+    "activeWhen": {
+     "modelSource": "BYO",
+     "provider": "ollama"
+    },
+    "info": "Per-org Ollama server URL. Create one in Settings → Connectors or via the in-canvas Create button."
+   },
+   {
+    "type": "CONNECTOR_INSTANCE",
+    "name": "geminiCredential",
+    "displayName": "Gemini Credential",
+    "vendor": "gemini",
+    "required": true,
+    "dependsOn": [
+     "provider"
+    ],
+    "activeWhen": {
+     "modelSource": "BYO",
+     "provider": "gemini"
+    },
+    "info": "Per-org Google Gemini API key. Create one in Settings → Connectors or via the in-canvas Create button."
+   },
+   {
+    "type": "CONNECTOR_INSTANCE",
+    "name": "mistralCredential",
+    "displayName": "Mistral Credential",
+    "vendor": "mistral",
+    "required": true,
+    "dependsOn": [
+     "provider"
+    ],
+    "activeWhen": {
+     "modelSource": "BYO",
+     "provider": "mistral"
+    },
+    "info": "Per-org Mistral API key. Create one in Settings → Connectors or via the in-canvas Create button."
+   },
+   {
+    "type": "CONNECTOR_INSTANCE",
+    "name": "azureOpenaiCredential",
+    "displayName": "Azure OpenAI Credential",
+    "vendor": "azure-openai",
+    "required": true,
+    "dependsOn": [
+     "provider"
+    ],
+    "activeWhen": {
+     "modelSource": "BYO",
+     "provider": "azure-openai"
+    },
+    "info": "Per-org Azure OpenAI endpoint and API key. Create one in Settings → Connectors or via the in-canvas Create button."
+   },
+   {
+    "type": "STRING",
+    "name": "azureDeployment",
+    "displayName": "Azure Deployment",
+    "required": false,
+    "dependsOn": [
+     "provider"
+    ],
+    "activeWhen": {
+     "modelSource": "BYO",
+     "provider": "azure-openai"
+    },
+    "info": "Name of your Azure deployment. Leave empty when it is named after the model. Set Model to the model behind the deployment."
+   },
+   {
+    "type": "CONNECTOR_INSTANCE",
+    "name": "bedrockCredential",
+    "displayName": "Bedrock Credential",
+    "vendor": "aws-bedrock",
+    "required": true,
+    "dependsOn": [
+     "provider"
+    ],
+    "activeWhen": {
+     "modelSource": "BYO",
+     "provider": "aws-bedrock"
+    },
+    "info": "Per-org AWS credentials (access key, secret key, region) for Amazon Bedrock. Create one in Settings → Connectors or via the in-canvas Create button."
+   },
+   {
+    "type": "CONNECTOR_INSTANCE",
+    "name": "vertexAiCredential",
+    "displayName": "Vertex AI Credential",
+    "vendor": "vertex-ai",
+    "required": true,
+    "dependsOn": [
+     "provider"
+    ],
+    "activeWhen": {
+     "modelSource": "BYO",
+     "provider": "vertex-ai"
+    },
+    "info": "Per-org Google Cloud service account JSON, project ID, and region (e.g. us-central1) for Vertex AI. Create one in Settings → Connectors or via the in-canvas Create button."
+   },
+   {
+    "type": "CONNECTOR_INSTANCE",
+    "name": "perplexityCredential",
+    "displayName": "Perplexity Credential",
+    "vendor": "perplexity",
+    "required": true,
+    "dependsOn": [
+     "provider"
+    ],
+    "activeWhen": {
+     "modelSource": "BYO",
+     "provider": "perplexity"
+    },
+    "info": "Per-org Perplexity API key. Create one in Settings → Connectors or via the in-canvas Create button."
+   },
+   {
+    "type": "CONNECTOR_INSTANCE",
+    "name": "groqCredential",
+    "displayName": "Groq Credential",
+    "vendor": "groq",
+    "required": true,
+    "dependsOn": [
+     "provider"
+    ],
+    "activeWhen": {
+     "modelSource": "BYO",
+     "provider": "groq"
+    },
+    "info": "Per-org Groq API key. Create one in Settings → Connectors or via the in-canvas Create button."
+   },
+   {
+    "type": "CONNECTOR_INSTANCE",
+    "name": "openrouterCredential",
+    "displayName": "OpenRouter Credential",
+    "vendor": "openrouter",
+    "required": true,
+    "dependsOn": [
+     "provider"
+    ],
+    "activeWhen": {
+     "modelSource": "BYO",
+     "provider": "openrouter"
+    },
+    "info": "Per-org OpenRouter API key. Create one in Settings → Connectors or via the in-canvas Create button."
+   },
+   {
+    "type": "INTEGER",
+    "name": "maxTokens",
+    "displayName": "Max Tokens",
+    "info": "Maximum tokens to generate, including the reasoning of models that think before they answer. Leave unset to use the provider default.",
+    "required": false,
+    "advanced": true
+   },
+   {
+    "type": "DATA",
+    "name": "temperature",
+    "displayName": "Temperature",
+    "info": "Sampling temperature (0–2). Lower = more deterministic; higher = more creative. Leave unset to use the provider default. Current Claude, GPT and Gemini models do not take a temperature; the value is then ignored with a warning.",
+    "required": false,
+    "advanced": true
+   }
+  ],
+  "outputs": [
+   {
+    "type": "HANDLE",
+    "name": "llm",
+    "displayName": "Language Model",
+    "handleType": "LlmClient",
+    "secret": true
+   }
+  ],
+  "changelog": []
+ },
+ {
+  "componentId": "core.embedding",
+  "vendor": "core",
+  "name": "embedding",
+  "displayName": "Embedding",
+  "description": "Generate vector embeddings for a text string or array of strings using OpenAI, Cohere, or Ollama.",
+  "icon": "vector-square",
+  "category": "LLM",
+  "kind": "ACTION",
+  "version": 4,
+  "inputs": [
+   {
+    "type": "DROPDOWN",
+    "name": "provider",
+    "displayName": "Provider",
+    "options": [
+     "openai",
+     "cohere",
+     "ollama"
+    ],
+    "value": "openai",
+    "info": "Embedding provider to use."
+   },
+   {
+    "type": "DROPDOWN",
+    "name": "model",
+    "displayName": "Model",
+    "options": [
+     "text-embedding-3-small",
+     "text-embedding-3-large",
+     "text-embedding-ada-002"
+    ],
+    "value": "text-embedding-3-small",
+    "dependsOn": [
+     "provider",
+     "ollamaConnection"
+    ],
+    "optionsByDep": {
+     "openai": [
+      "text-embedding-3-small",
+      "text-embedding-3-large",
+      "text-embedding-ada-002"
+     ],
+     "cohere": [
+      "embed-english-v3.0",
+      "embed-multilingual-v3.0",
+      "embed-english-light-v3.0"
+     ],
+     "ollama": [
+      "nomic-embed-text",
+      "mxbai-embed-large",
+      "all-minilm"
+     ]
+    },
+    "loadOptions": {
+     "source": "svc",
+     "allowedHosts": [],
+     "activeWhen": {
+      "provider": "ollama"
+     }
+    },
+    "info": "Embedding model to use. For Ollama, the canvas fetches available models from your Ollama server when a connection is selected. For OpenAI and Cohere the list is curated; you can type a custom model name too."
+   },
+   {
+    "type": "MULTILINE_STRING",
+    "name": "text",
+    "displayName": "Text",
+    "info": "Text to embed. Pass a single string or a JSON array of strings for batch embedding.",
+    "required": true
+   },
+   {
+    "type": "CONNECTOR_INSTANCE",
+    "name": "openaiCredential",
+    "displayName": "OpenAI Credential",
+    "vendor": "openai",
+    "required": true,
+    "dependsOn": [
+     "provider"
+    ],
+    "activeWhen": {
+     "provider": "openai"
+    },
+    "info": "Per-org OpenAI API key. Create one in Settings → Connectors or via the in-canvas Create button."
+   },
+   {
+    "type": "CONNECTOR_INSTANCE",
+    "name": "cohereCredential",
+    "displayName": "Cohere Credential",
+    "vendor": "cohere",
+    "required": true,
+    "dependsOn": [
+     "provider"
+    ],
+    "activeWhen": {
+     "provider": "cohere"
+    },
+    "info": "Per-org Cohere API key. Create one in Settings → Connectors or via the in-canvas Create button."
+   },
+   {
+    "type": "CONNECTOR_INSTANCE",
+    "name": "ollamaConnection",
+    "displayName": "Ollama Connection",
+    "vendor": "ollama",
+    "required": true,
+    "dependsOn": [
+     "provider"
+    ],
+    "activeWhen": {
+     "provider": "ollama"
+    },
+    "info": "Per-org Ollama server URL. Create one in Settings → Connectors or via the in-canvas Create button."
+   },
+   {
+    "type": "INTEGER",
+    "name": "dimensions",
+    "displayName": "Dimensions",
+    "info": "Reduce vector length when the provider supports it (OpenAI text-embedding-3-*). Not supported by Cohere — will error if set.",
+    "required": false,
+    "advanced": true
+   },
+   {
+    "type": "DROPDOWN",
+    "name": "inputType",
+    "displayName": "Input Type (Cohere)",
+    "options": [
+     "search_document",
+     "search_query",
+     "classification",
+     "clustering",
+     "image"
+    ],
+    "value": "search_document",
+    "required": false,
+    "advanced": true,
+    "dependsOn": [
+     "provider"
+    ],
+    "activeWhen": {
+     "provider": "cohere"
+    },
+    "info": "Cohere v3 embeddings are asymmetric. Use 'search_document' when indexing a corpus, 'search_query' when embedding a query for retrieval — mismatching this degrades nearest-neighbor quality. Ignored by openai/ollama."
+   }
+  ],
+  "outputs": [
+   {
+    "type": "DATA",
+    "handleType": "json",
+    "name": "embedding",
+    "displayName": "Embedding"
+   },
+   {
+    "type": "DATA",
+    "handleType": "json",
+    "name": "model",
+    "displayName": "Model"
+   },
+   {
+    "type": "DATA",
+    "handleType": "number",
+    "name": "dimensions",
+    "displayName": "Dimensions"
+   },
+   {
+    "type": "DATA",
+    "handleType": "number",
+    "name": "tokensUsed",
+    "displayName": "Tokens Used"
+   }
+  ],
+  "changelog": []
+ },
+ {
+  "componentId": "core.rag",
+  "vendor": "core",
+  "name": "rag",
+  "displayName": "RAG",
+  "description": "Retrieval-Augmented Generation — embed the query, search a vector store, ground the LLM answer in retrieved documents.",
+  "icon": "library-big",
+  "category": "LLM",
+  "kind": "ACTION",
+  "version": 5,
+  "inputs": [
+   {
+    "type": "MULTILINE_STRING",
+    "name": "query",
+    "displayName": "Query",
+    "info": "User question text to answer using the retrieved context.",
+    "required": true
+   },
+   {
+    "type": "HANDLE",
+    "name": "llm",
+    "displayName": "Language Model",
+    "accepts": "LlmClient",
+    "info": "LLM client wired from an upstream Language Model node.",
+    "required": true
+   },
+   {
+    "type": "DROPDOWN",
+    "name": "embeddingProvider",
+    "displayName": "Embedding Provider",
+    "options": [
+     "openai",
+     "cohere",
+     "ollama"
+    ],
+    "value": "openai",
+    "info": "Provider to use when embedding the query. Must match the provider used to index the documents."
+   },
+   {
+    "type": "DROPDOWN",
+    "name": "embeddingModel",
+    "displayName": "Embedding Model",
+    "options": [
+     "text-embedding-3-small",
+     "text-embedding-3-large",
+     "text-embedding-ada-002"
+    ],
+    "value": "text-embedding-3-small",
+    "dependsOn": [
+     "embeddingProvider"
+    ],
+    "optionsByDep": {
+     "openai": [
+      "text-embedding-3-small",
+      "text-embedding-3-large",
+      "text-embedding-ada-002"
+     ],
+     "cohere": [
+      "embed-english-v3.0",
+      "embed-multilingual-v3.0",
+      "embed-english-light-v3.0"
+     ]
+    },
+    "loadOptions": {
+     "source": "svc",
+     "allowedHosts": [
+      "localhost",
+      "127.0.0.1",
+      "host.docker.internal"
+     ],
+     "activeWhen": {
+      "embeddingProvider": "ollama"
+     }
+    },
+    "info": "Embedding model to use. Must match the model used to index the documents."
+   },
+   {
+    "type": "CONNECTOR_INSTANCE",
+    "name": "embeddingOpenaiCredential",
+    "displayName": "OpenAI Credential (embedding)",
+    "vendor": "openai",
+    "required": true,
+    "dependsOn": [
+     "embeddingProvider"
+    ],
+    "activeWhen": {
+     "embeddingProvider": "openai"
+    },
+    "info": "Per-org OpenAI API key for the embedding step. Create one in Settings → Connectors."
+   },
+   {
+    "type": "CONNECTOR_INSTANCE",
+    "name": "embeddingCohereCredential",
+    "displayName": "Cohere Credential (embedding)",
+    "vendor": "cohere",
+    "required": true,
+    "dependsOn": [
+     "embeddingProvider"
+    ],
+    "activeWhen": {
+     "embeddingProvider": "cohere"
+    },
+    "info": "Per-org Cohere API key for the embedding step."
+   },
+   {
+    "type": "CONNECTOR_INSTANCE",
+    "name": "embeddingOllamaConnection",
+    "displayName": "Ollama Connection (embedding)",
+    "vendor": "ollama",
+    "required": true,
+    "dependsOn": [
+     "embeddingProvider"
+    ],
+    "activeWhen": {
+     "embeddingProvider": "ollama"
+    },
+    "info": "Per-org Ollama server URL for the embedding step."
+   },
+   {
+    "type": "DROPDOWN",
+    "name": "vectorProvider",
+    "displayName": "Vector Store",
+    "options": [
+     "pgvector",
+     "inMemory"
+    ],
+    "value": "pgvector",
+    "info": "Vector store backend to search. pgvector uses Postgres; inMemory is ephemeral (dev/testing)."
+   },
+   {
+    "type": "CONNECTOR_INSTANCE",
+    "name": "vectorStorePostgresConnection",
+    "displayName": "Vector Store (Postgres)",
+    "vendor": "postgres",
+    "required": true,
+    "dependsOn": [
+     "vectorProvider"
+    ],
+    "activeWhen": {
+     "vectorProvider": "pgvector"
+    },
+    "info": "Per-org Postgres credentials (host/port/database/user/password/ssl) for the pgvector store. Create one in Settings → Connectors."
+   },
+   {
+    "type": "STRING",
+    "name": "tableName",
+    "displayName": "Table Name",
+    "value": "kineticflux_vectors",
+    "info": "Table that holds the vectors. Required when vector store is pgvector.",
+    "required": false
+   },
+   {
+    "type": "STRING",
+    "name": "namespace",
+    "displayName": "Namespace",
+    "value": "default",
+    "info": "Logical partition inside the vector store.",
+    "required": false
+   },
+   {
+    "type": "INTEGER",
+    "name": "topK",
+    "displayName": "Top K",
+    "info": "Number of nearest-neighbour documents to retrieve (1–20). Default 4.",
+    "required": false
+   },
+   {
+    "type": "DATA",
+    "name": "metadataFilter",
+    "displayName": "Metadata Filter",
+    "info": "Optional JSON object for exact-match filtering on metadata fields, e.g. {\"source\": \"docs\"}.",
+    "required": false,
+    "advanced": true
+   },
+   {
+    "type": "MULTILINE_STRING",
+    "name": "systemPromptTemplate",
+    "displayName": "System Prompt Template",
+    "info": "Override the default RAG prompt. Use {context} and {query} as placeholders.",
+    "required": false,
+    "advanced": true
+   }
+  ],
+  "outputs": [
+   {
+    "type": "DATA",
+    "handleType": "json",
+    "name": "answer",
+    "displayName": "Answer"
+   },
+   {
+    "type": "DATA",
+    "handleType": "json",
+    "name": "sources",
+    "displayName": "Sources"
+   },
+   {
+    "type": "DATA",
+    "handleType": "number",
+    "name": "tokensUsed",
+    "displayName": "Tokens Used"
+   }
+  ],
+  "changelog": []
+ }
+]
