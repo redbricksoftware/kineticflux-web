@@ -35,6 +35,15 @@ describe('AiModeCenterPane', () => {
     expect(onChange).toHaveBeenCalledWith({ ...ai, prompt: 'x', model: '' });
   });
 
+  it('the checkbox has its text as its name, and a click on the text sets it (web-911-05)', () => {
+    const onChange = vi.fn();
+    render(<AiModeCenterPane ai={{ ...ai, prompt: 'Sum {{$.a}}' }} onChange={onChange} />);
+    expect(screen.getByRole('checkbox')).toHaveAccessibleName(/payload/i);
+    fireEvent.click(screen.getByText(/payload/i, { selector: 'label' }));
+    expect(onChange).toHaveBeenCalledOnce();
+    expect(onChange.mock.lastCall![0]).toMatchObject({ bindings: ['$.a'] });
+  });
+
   it('without the whole payload it sends the fields that the prompt names (as web-039-07)', () => {
     const onChange = vi.fn();
     render(<AiModeCenterPane ai={{ ...ai, prompt: 'Sum {{$.a}}' }} onChange={onChange} />);

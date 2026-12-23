@@ -1,6 +1,6 @@
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Textarea, Checkbox, Input, PrimaryButton } from '@/components/ui';
+import { Textarea, Checkbox, Field, Input, Label, PrimaryButton } from '@/components/ui';
 import type { AiConfigDTO } from '@kineticflux/shared-dto/components/data-mapper/ai-config.dto';
 import { withTemperature } from '../defaults.js';
 import { aiBindingsOf, unfilledOf } from '../dmUtils.js';
@@ -55,19 +55,10 @@ export function AiModeCenterPane({
         </div>
 
         {/* Whole payload toggle */}
-        <div className="flex items-center gap-2">
-          <Checkbox
-            id="ai-whole-payload"
-            checked={isWholePayload}
-            onChange={(checked) => handleWholePayloadToggle(checked)}
-          />
-          <label
-            htmlFor="ai-whole-payload"
-            className="text-sm text-zinc-700 dark:text-zinc-300 cursor-pointer select-none"
-          >
-            {t('dataMapper.aiWholePayload')}
-          </label>
-        </div>
+        <Field className="flex items-center gap-2">
+          <Checkbox checked={isWholePayload} onChange={handleWholePayloadToggle} />
+          <Label className="cursor-pointer select-none">{t('dataMapper.aiWholePayload')}</Label>
+        </Field>
 
         {/* Whose model it is, and the temperature */}
         <div className="flex items-end gap-4">
