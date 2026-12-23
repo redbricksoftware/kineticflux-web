@@ -13,7 +13,7 @@ import {
   Field,
   Label,
   Banner,
-  UnsavedWork,
+  UnsavedForm,
 } from '@/components/ui';
 
 interface Props {
@@ -78,7 +78,7 @@ export function MyAssistKeyForm({
 
   return (
     <div className="space-y-6">
-      <UnsavedWork active={dirty} />
+      <UnsavedForm active={dirty} />
       {/* Status banner */}
       {initial.hasApiKey ? (
         <Banner intent="success">{t('status.usingOwnKey')}</Banner>

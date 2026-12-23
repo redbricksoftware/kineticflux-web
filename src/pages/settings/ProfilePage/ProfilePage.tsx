@@ -16,7 +16,7 @@ import {
   Divider,
   RefreshFailed,
   EditsOf,
-  UnsavedWork,
+  UnsavedForm,
 } from '@/components/ui';
 import {
   PasswordStrengthField,
@@ -124,10 +124,10 @@ export function ProfilePage() {
       />
 
       <RefreshFailed query={profileQuery} />
-      <UnsavedWork active={profileForm.formState.isDirty} />
       <Section title={t('profile.card.title')}>
         <Text className="mb-4">{t('profile.card.description')}</Text>
         <form onSubmit={onSaveProfile} className="space-y-4">
+          <UnsavedForm active={profileForm.formState.isDirty} />
           <Field>
             <Label htmlFor="email">{t('profile.field.email')}</Label>
             <Input id="email" value={profile?.user.emailOrUserName ?? ''} disabled readOnly />

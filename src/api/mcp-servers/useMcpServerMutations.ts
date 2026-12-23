@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { shownByCaller } from '@/api/shownByCaller';
+import { showSaved } from '@/api/showSaved';
 import {
   createMcpServer,
   updateMcpServer,
@@ -14,8 +15,10 @@ import type {
   UpdateMcpServerDTO,
   UpsertMcpServerFlowDTO,
   CreateMcpClientDTO,
+  EligibleFlowDTO,
+  McpServerDetailResponseDTO,
 } from './index';
-import { mcpServersQueryKey } from './useMcpServers';
+import { mcpServerEligibleFlowsQueryKey, mcpServerQueryKey, mcpServersQueryKey } from './useMcpServers';
 
 export function useCreateMcpServer(orgId: string) {
   const qc = useQueryClient();
@@ -34,7 +37,8 @@ export function useUpdateMcpServer(orgId: string) {
     onError: shownByCaller,
     mutationFn: ({ mcpServerId, body }: { mcpServerId: string; body: UpdateMcpServerDTO }) =>
       updateMcpServer(orgId, mcpServerId, body),
-    onSuccess: () => {
+    onSuccess: (_saved, { mcpServerId, body: { confirmBreakingSlugChange: _, ...sent } }) => {
+      showSaved<McpServerDetailResponseDTO>(qc, mcpServerQueryKey(orgId, mcpServerId), sent);
       void qc.invalidateQueries({ queryKey: mcpServersQueryKey(orgId) });
     },
   });
@@ -70,7 +74,10 @@ export function useAssignFlow(orgId: string) {
       flowId: string;
       body: UpsertMcpServerFlowDTO;
     }) => assignFlow(orgId, mcpServerId, flowId, body),
-    onSuccess: () => {
+    onSuccess: (_saved, { mcpServerId, flowId, body }) => {
+      showSaved<EligibleFlowDTO[]>(qc, mcpServerEligibleFlowsQueryKey(orgId, mcpServerId), (flows) =>
+        flows.map((flow) => (flow.flowId === flowId ? { ...flow, assignment: { toolName: null, toolDescription: null, enabled: true, ...flow.assignment, ...body } } : flow)),
+      );
       void qc.invalidateQueries({ queryKey: mcpServersQueryKey(orgId) });
     },
   });

@@ -16,7 +16,7 @@ import {
   DeleteButton,
   PrimaryButton,
   IconButton,
-  UnsavedWork,
+  UnsavedForm,
 } from '@/components/ui';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 import { AssistCard } from './AssistCard';
@@ -181,7 +181,7 @@ export function SettingsTab({ orgId }: SettingsTabProps) {
 
   return (
     <div className="space-y-6">
-      <UnsavedWork active={formState.isDirty || contactsDirty || contactInput !== ''} />
+      <UnsavedForm active={formState.isDirty || contactsDirty || contactInput !== ''} />
       {/* ── General settings card ── */}
       <div className="rounded-lg border border-border bg-bg shadow-sm">
         <div className="p-6">

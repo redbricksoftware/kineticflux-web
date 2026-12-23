@@ -24,7 +24,7 @@ import {
   Text,
   RefreshFailed,
   EditsOf,
-  UnsavedWork,
+  UnsavedForm,
 } from '@/components/ui';
 
 export function AdminQuoteDetailPage() {
@@ -97,7 +97,6 @@ export function AdminQuoteDetailPage() {
   return (
     <div className="p-6 max-w-3xl">
       <RefreshFailed query={query} />
-      <UnsavedWork active={adminNotes !== (quote.adminNotes ?? '')} />
       <PageHeader title={quote.headlineSummary} />
       <Text className="mb-1">
         {t('quotes.detail.status')} <strong>{t(`quoteStatus.${quote.status}`)}</strong>
@@ -128,6 +127,7 @@ export function AdminQuoteDetailPage() {
         )}
         {quote.status !== QuoteStatusENUM.CLOSED && (
           <Select
+            data-acts-at-once
             onChange={(e) => {
               const val = e.target.value as QuoteCloseReasonENUM;
               if (val) transition(QuoteStatusENUM.CLOSED, val);
@@ -145,6 +145,7 @@ export function AdminQuoteDetailPage() {
       </div>
       <Heading level={2} className="mt-4 mb-1">{t('quotes.detail.adminNotes')}</Heading>
       <Field>
+        <UnsavedForm active={adminNotes !== (quote.adminNotes ?? '')} />
         <Label htmlFor="admin-notes" className="sr-only">{t('quotes.detail.adminNotes')}</Label>
         <Textarea
           id="admin-notes"

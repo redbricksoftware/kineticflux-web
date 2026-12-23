@@ -85,6 +85,7 @@ export function newQueryCache(): QueryCache {
         // An outage does not take it away, but after a refusal it does not bring it back either.
         if (!isRefusal(error)) return;
         entry = {
+          isShown: () => query.getObserversCount() > 0,
           retry: () => query.fetch(),
           // When it is being asked for again (after a save), the answer decides.
           drop: () => { if (query.state.fetchStatus === 'idle') query.setState({ data: undefined }); },

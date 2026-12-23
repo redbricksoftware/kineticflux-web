@@ -32,6 +32,7 @@ import { useTemplateDetailQuery, type EditedTemplate } from './api/useTemplateDe
 import { TemplateEditorToolbar } from './TemplateEditorToolbar';
 import { SaveTemplateModal } from './SaveTemplateModal';
 import { TestRunPanel } from './TestRunPanel';
+import { stepsAreSaved } from '@/canvas/stepsAreSaved';
 import { useUnloadGuard } from './hooks/useUnloadGuard';
 import { nodeTypes, defaultEdgeOptions } from './canvasConfig';
 
@@ -218,7 +219,10 @@ function TemplateEditorInner({ templateId }: { templateId: string }) {
         currentMetadata={meta}
         currentGraph={{ nodes: nodes as Parameters<typeof SaveTemplateModal>[0]['currentGraph']['nodes'], edges }}
         lockVersion={lockVersion}
-        onSaved={show}
+        onSaved={(saved) => {
+          show(saved);
+          stepsAreSaved();
+        }}
       />
     </div></EditsOf>
   );

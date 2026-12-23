@@ -1,9 +1,12 @@
 import { describe, it, expect, vi } from 'vitest';
-import { renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import type { ComponentManifestDTO } from '@kineticflux/shared-dto/components/component.dto';
 import { ComponentCategoryENUM, ComponentKindENUM } from '@kineticflux/shared-dto/enums/index';
+import { getComponents } from '@/api/components';
+import { newQueryCache } from '@/api/queryClient';
+import { makeAxiosError } from '@/test/makeAxiosError';
 import { useComponentManifests, useManifest } from './useComponentManifests';
 
 const fixture: ComponentManifestDTO[] = [
@@ -42,6 +45,16 @@ describe('useComponentManifests', () => {
   it('fetches and caches the manifests array', async () => {
     const { result } = renderHook(() => useComponentManifests('org-1'), { wrapper });
     await waitFor(() => expect(result.current.data).toEqual(fixture));
+  });
+
+  it('keeps them after a refusal: they are the same for everybody, and a flow has no fields without them (web-924-05)', async () => {
+    const qc = new QueryClient({ queryCache: newQueryCache(), defaultOptions: { queries: { retry: false } } });
+    const { result } = renderHook(() => useComponentManifests('org-1'), { wrapper: ({ children }) => <QueryClientProvider client={qc}>{children}</QueryClientProvider> });
+    await waitFor(() => expect(result.current.data).toEqual(fixture));
+    vi.mocked(getComponents).mockRejectedValueOnce(makeAxiosError(404));
+    await act(() => result.current.refetch());
+    expect(qc.getQueryState(['components', 'org-1'])?.status).toBe('error');
+    expect(result.current.data).toEqual(fixture);
   });
 });
 

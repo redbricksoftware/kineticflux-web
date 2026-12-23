@@ -2,7 +2,7 @@ import { act, screen, waitFor } from '@testing-library/react';
 import userEvent, { type UserEvent } from '@testing-library/user-event';
 import type { ReactElement } from 'react';
 import { Route, Routes } from 'react-router';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { client } from '@/api/client';
 import { useAuthStore } from '@/auth/authStore';
 import { FormDialog, Input } from '@/components/ui';
@@ -31,6 +31,7 @@ const at = '2026-12-22T10:00:00.000Z';
 const TYPED = 'typed-by-me';
 const KEPT = /What is on the screen stays.*nothing on this page can be saved/;
 const ownKey = { provider: 'ANTHROPIC', modelId: 'm', hasApiKey: false, baseUrl: null, updatedAt: null, mode: 'ORG_KEY', autonomyMaxSelfDrivenRuns: null, autonomyMaxLoopWallClockMs: null };
+const slack = { vendor: 'slack', clientId: null, redirectUri: null, hasClientSecret: false, hasSigningSecret: false, enabled: true, updatedAt: at, updatedByUserId: null };
 const policy = { billingMode: 'PREPAID', billingPeriod: 'MONTHLY', allotmentCredits: '1', overageCapCredits: null, rolloverPercent: 0, negotiatedOverageRateMicroCents: null, thresholdPercents: [80], dailyWarningCredits: null, dailyCutoffCredits: null, weeklyWarningCredits: null, weeklyCutoffCredits: null, termsEffectiveAt: null };
 const bodies: Record<string, unknown> = {
   '/organizations/o-1/mcp-servers/i-1': { mcpServerId: 'i-1', name: 'Payroll', description: null, slug: 's', mode: 'SELECTED', isEnabled: true, syncTimeoutMs: 1000, toolCount: 0, tools: [], canonicalUrl: 'https://mcp.example/s' },
@@ -43,7 +44,8 @@ const bodies: Record<string, unknown> = {
   '/organizations/o-1/assist-config': ownKey,
   '/organizations/o-1/assist-config/me': ownKey,
   '/admin/assist-config': ownKey,
-  '/admin/connector-apps': [{ vendor: 'slack', clientId: null, redirectUri: null, hasClientSecret: false, hasSigningSecret: false, enabled: true, updatedAt: at, updatedByUserId: null }],
+  '/admin/connector-apps': [slack],
+  '/admin/connector-apps/slack': slack, // the answer when it is saved
   '/admin/pro-service-quotes/i-1': { id: 'i-1', headlineSummary: 'Payroll', status: 'OPEN', organizationId: 'o-1', submittedAt: at, estimatedMinutesLow: 1, estimatedMinutesHigh: 2, flowSnapshot: null, adminNotes: null },
   '/admin/pro-service-quote-settings': { defaultRateLowPerHour: null, defaultRateHighPerHour: null, webhookUrl: null, hasWebhookSecret: false },
   '/admin/users/u-1': { userId: 'u-1', name: 'Payroll', emailOrUserName: 'p@example.com', isAccountActive: true, createdAt: at, memberships: [], platformRole: null },
@@ -53,11 +55,10 @@ const bodies: Record<string, unknown> = {
 };
 
 let failing: number | undefined;
-const get = vi.spyOn(client, 'get');
+afterEach(() => vi.restoreAllMocks());
 beforeEach(() => {
   failing = undefined;
-  get.mockReset();
-  get.mockImplementation((url) => (failing ? Promise.reject(makeAxiosError(failing)) : Promise.resolve(axiosResponse(bodies[url] ?? []))));
+  vi.spyOn(client, 'get').mockImplementation((url) => (failing ? Promise.reject(makeAxiosError(failing)) : Promise.resolve(axiosResponse(bodies[url] ?? []))));
   useAuthStore.setState({ hasPermission: () => true });
 });
 
@@ -93,8 +94,9 @@ describe.each<[string, ReactElement, string, (user: UserEvent) => Promise<() => 
   ['the tier policy', <TierPolicyPage />, '', switchOn(/disclos|model/i), /save/i],
   ['the caps of an organization', <BillingPage />, '', async (user) => {
     await user.type(await waitFor(() => { const el = document.getElementById('daily-warning-credits'); if (!el) throw new Error('not yet'); return el; }), '123');
+    await user.type(document.getElementById('daily-cutoff-credits')!, '456');
     return () => expect(document.getElementById('daily-warning-credits')).toHaveValue(123);
-  }, /cap|save/i],
+  }, 'Save'],
   ['the profile', <ProfilePage />, '', typeInto('Name'), /save/i],
   ["one's own Assist key", <MyAssistConfigPage />, '', typeKey, /save/i],
   ['the Assist key of an organization', <AssistOrgConfigPage />, '', typeKey, /save/i],
@@ -110,7 +112,7 @@ describe.each<[string, ReactElement, string, (user: UserEvent) => Promise<() => 
     const { queryClient } = show(page, tab);
     await waitFor(() => expect(queryClient.isFetching()).toBe(0)); // a form may be there before what it is about
     const isStillThere = await edit(user);
-    const saveButton = () => screen.getAllByRole('button', { name: save }).at(tab ? -1 : 0)!;
+    const saveButton = () => screen.getAllByRole('button', { name: save }).at(save === 'Save' ? -1 : 0)!;
 
     failing = status;
     await act(() => queryClient.refetchQueries());
@@ -124,6 +126,21 @@ describe.each<[string, ReactElement, string, (user: UserEvent) => Promise<() => 
     await waitFor(() => expect(screen.queryByText(KEPT)).not.toBeInTheDocument());
     isStillThere();
     expect(saveButton()).toBeEnabled();
+  });
+
+  it('does not stay after a refusal that comes with the save: what is saved is no longer unsaved', async () => {
+    const user = userEvent.setup();
+    for (const method of ['patch', 'put'] as const) {
+      vi.spyOn(client, method).mockImplementation((url, body) => Promise.resolve(axiosResponse({ ...(bodies[url] as object | undefined), ...(body as object) })));
+    }
+    const { queryClient } = show(page, tab);
+    await waitFor(() => expect(queryClient.isFetching()).toBe(0));
+    await edit(user);
+    failing = 403;
+    await user.click(screen.getAllByRole('button', { name: save }).at(save === 'Save' ? -1 : 0)!);
+    await act(() => queryClient.refetchQueries());
+    await waitFor(() => expect(screen.queryByText(KEPT)).not.toBeInTheDocument(), { timeout: 4000 });
+    expect(queryClient.getQueryCache().getAll().filter((q) => q.state.error && q.state.data !== undefined)).toEqual([]);
   });
 });
 

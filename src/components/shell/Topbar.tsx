@@ -9,7 +9,7 @@ import { AppLink } from '@/components/ui';
 export function Topbar() {
   const { t } = useTranslation('common');
   return (
-    <header className="flex h-11 shrink-0 items-center justify-between border-b border-zinc-950/10 bg-white px-4 dark:border-white/10 dark:bg-zinc-900">
+    <header data-acts-at-once className="flex h-11 shrink-0 items-center justify-between border-b border-zinc-950/10 bg-white px-4 dark:border-white/10 dark:bg-zinc-900">
       <AppLink href="/" className="flex items-center gap-1.5 no-underline hover:no-underline">
         <img src="/logo.svg" alt={t('app.brand')} className="h-6 w-6 dark:hidden" />
         <img src="/logo_darkmode.svg" alt={t('app.brand')} className="h-6 w-6 hidden dark:block" />

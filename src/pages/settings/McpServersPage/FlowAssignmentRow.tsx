@@ -17,7 +17,7 @@ import {
   Field,
   Label,
   ErrorMessage,
-  UnsavedWork,
+  UnsavedForm,
 } from '@/components/ui';
 import type { EligibleFlowDTO, UpsertMcpServerFlowDTO } from '@/api/mcp-servers';
 
@@ -73,7 +73,7 @@ export function FlowAssignmentRow({ flow, mode, canManage, isSaving, onAssign, o
 
   return (
     <li className={`rounded-lg border border-zinc-200 p-3 dark:border-zinc-700 ${flow.eligible || assignment ? '' : 'opacity-60'}`}>
-      <UnsavedWork active={toolName !== (assignment?.toolName ?? '') || toolDescription !== (assignment?.toolDescription ?? '')} />
+      <UnsavedForm active={toolName !== (assignment?.toolName ?? '') || toolDescription !== (assignment?.toolDescription ?? '')} />
       <div role="group" aria-label={flow.flowName} className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="text-sm font-medium text-zinc-950 dark:text-white">{flow.flowName}</span>
