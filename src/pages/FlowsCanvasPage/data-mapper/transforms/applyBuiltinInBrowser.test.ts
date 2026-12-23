@@ -1,6 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { BuiltinOpENUM } from '@kineticflux/shared-dto/components/data-mapper/builtin-op.enum';
-import { applyBuiltinInBrowser } from './applyBuiltinInBrowser';
+import { applyBuiltinInBrowser as apply } from './applyBuiltinInBrowser';
+
+const applyBuiltinInBrowser = (op: BuiltinOpENUM, value: unknown, args: Record<string, unknown> | undefined) =>
+  apply(op, value, args, ({ pattern, flags, replacement, input }) => input.replace(new RegExp(pattern, flags), replacement));
 
 describe('applyBuiltinInBrowser parity', () => {
   it('TRIM, LOWERCASE, UPPERCASE basic', () => {

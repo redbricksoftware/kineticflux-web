@@ -28,7 +28,9 @@ export function SwaggerImportDialog({ open, onOpenChange, onAccept }: Props) {
     // web-22-F2: capture the text version at parse-time; reset selections.
     const currentText = text;
     try {
-      setParsed(parseOpenApi(currentText));
+      const result = parseOpenApi(currentText);
+      if (result.endpoints.length === 0) setError(t('dataMapper.swagger.noEndpoints'));
+      setParsed(result);
       setParsedFromText(currentText);
       setEndpointKey('');
       setStatus('');
@@ -44,15 +46,19 @@ export function SwaggerImportDialog({ open, onOpenChange, onAccept }: Props) {
     [endpoints, endpointKey],
   );
 
+  const schema = useMemo(
+    () => (parsed && selected && status ? parsed.schemaOf(selected.path, selected.method, status) : null),
+    [parsed, selected, status],
+  );
+
   const accept = () => {
     if (!parsed || !selected) return;
-    const inferred = parsed.schemas.get(`${selected.path}|${selected.method}|${status}`);
-    if (!inferred) { setError(t('dataMapper.swagger.noSchema')); return; }
+    if (!schema) { setError(t('dataMapper.swagger.noSchema')); return; }
     // web-22-F2: use parsedFromText (the snapshot at parse-time) instead of
     // the live textarea value so spec and inferred always correspond.
     onAccept({
       kind: 'swagger', spec: parsedFromText,
-      path: selected.path, method: selected.method, status, inferred: recordSchemaOf(inferred),
+      path: selected.path, method: selected.method, status, inferred: recordSchemaOf(schema.tree),
     });
     onOpenChange(false);
   };
@@ -92,7 +98,7 @@ export function SwaggerImportDialog({ open, onOpenChange, onAccept }: Props) {
         <SecondaryButton type="button" onClick={tryParse}>{t('dataMapper.swagger.parse')}</SecondaryButton>
         {error && <span className="text-xs text-red-600 dark:text-red-400">{error}</span>}
       </div>
-      {parsed && (
+      {parsed && endpoints.length > 0 && (
         <div className="mt-3 grid grid-cols-2 gap-3">
           <div>
             <div className="text-[10px] text-muted-fg uppercase mb-1">{t('dataMapper.swagger.endpoint')}</div>
@@ -121,6 +127,12 @@ export function SwaggerImportDialog({ open, onOpenChange, onAccept }: Props) {
               {selected?.statuses.map(s => <option key={s} value={s}>{s}</option>)}
             </Select>
           </div>
+        </div>
+      )}
+      {schema && (schema.unresolved.length > 0 || schema.cut) && (
+        <div role="status" className="mt-2 text-xs text-amber-700 dark:text-amber-400">
+          {schema.unresolved.length > 0 && <p>{t('dataMapper.swagger.unresolved', { refs: schema.unresolved.slice(0, 5).join(', ') })}</p>}
+          {schema.cut && <p>{t('dataMapper.swagger.cut')}</p>}
         </div>
       )}
     </FormDialog>

@@ -2,6 +2,7 @@ import type { DataMapperConfigDTO } from '@kineticflux/shared-dto/components/dat
 import type { DynamicFieldDTO } from '@kineticflux/shared-dto/components/data-mapper/dynamic-field.dto';
 import type { TransformStepDTO } from '@kineticflux/shared-dto/components/data-mapper/transform-step.dto';
 import { applyBuiltinInBrowser } from './transforms/applyBuiltinInBrowser';
+import { RegexPending, type RegexReplace } from './transforms/regexInWorker';
 
 export interface PreviewResult {
   output: unknown;
@@ -12,6 +13,7 @@ export interface PreviewResult {
 export function previewMapping(
   record: unknown,
   config: Pick<DataMapperConfigDTO, 'mappings' | 'outputMode' | 'dynamicFields'>,
+  regexReplace: RegexReplace,
 ): PreviewResult {
   const diagnostics: PreviewResult['diagnostics'] = [];
   if (record === undefined || record === null) {
@@ -28,9 +30,10 @@ export function previewMapping(
     }
     let v = field === undefined ? readPath(record, m.sourcePath) : dynamic.get(field);
     try {
-      v = runChainInBrowser(m.transforms, v, record, m.id, diagnostics);
+      v = runChainInBrowser(m.transforms, v, record, m.id, diagnostics, regexReplace);
       writePath(out, m.targetPath, v);
     } catch (err) {
+      if (err instanceof RegexPending) continue; // the preview is worked out again when the result is there
       diagnostics.push({ mappingId: m.id, level: 'error', message: (err as Error).message });
     }
   }
@@ -74,13 +77,14 @@ function runChainInBrowser(
   source: unknown,
   mappingId: string,
   diagnostics: PreviewResult['diagnostics'],
+  regexReplace: RegexReplace,
 ): unknown {
   void source;  // Phase 1: source is intentionally unused for JS evaluation; kept for forward-compat
   let v = initial;
   for (let i = 0; i < steps.length; i++) {
     const step = steps[i]!;
     if (step.kind === 'builtin') {
-      v = applyBuiltinInBrowser(step.op, v, step.args);
+      v = applyBuiltinInBrowser(step.op, v, step.args, regexReplace);
     } else if (step.kind === 'js') {
       diagnostics.push({
         mappingId,

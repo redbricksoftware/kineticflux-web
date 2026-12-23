@@ -5,6 +5,7 @@ import { IconButton, DeleteButton, SecondaryButton, CancelButton, Input } from '
 import { BuiltinOpENUM } from '@kineticflux/shared-dto/components/data-mapper/builtin-op.enum';
 import type { TransformStepDTO } from '@kineticflux/shared-dto/components/data-mapper/transform-step.dto';
 import { applyBuiltinInBrowser } from './applyBuiltinInBrowser';
+import { RegexPending, useRegexReplace } from './regexInWorker';
 import { stepId } from './stepId';
 
 interface Props {
@@ -25,18 +26,19 @@ export function BuiltinTab({ initialValue, recordSource, steps, onChange }: Prop
   const builtinSteps = steps.filter(s => s.kind === 'builtin') as Array<TransformStepDTO & { kind: 'builtin' }>;
 
   // Compute running preview values per step
-  const previews: Array<{ ok: true; value: unknown } | { ok: false; error: string }> = [];
+  const regexReplace = useRegexReplace();
+  const previews: Array<{ ok: true; value: unknown } | { ok: false; error: string | null }> = [];
   let cursor: unknown = initialValue;
   for (const step of steps) {
     try {
       if (step.kind === 'builtin') {
-        cursor = applyBuiltinInBrowser(step.op, cursor, step.args);
+        cursor = applyBuiltinInBrowser(step.op, cursor, step.args, regexReplace);
       } else {
         cursor = undefined;
       }
       previews.push({ ok: true, value: cursor });
     } catch (err) {
-      previews.push({ ok: false, error: (err as Error).message });
+      previews.push({ ok: false, error: err instanceof RegexPending ? null : (err as Error).message });
       break;
     }
   }
@@ -108,8 +110,8 @@ export function BuiltinTab({ initialValue, recordSource, steps, onChange }: Prop
         <div><span className="opacity-60">{t('dataMapper.transform.preview.in')}</span> {JSON.stringify(initialValue)}</div>
         {previews.map((p, i) => (
           // Preview rows are stable-ordered (same index = same step) so idx key is acceptable here
-          <div key={i} className={p.ok ? '' : 'text-red-300'}>
-            <span className="opacity-60">{t('dataMapper.transform.preview.step', { n: i + 1 })}</span> {p.ok ? JSON.stringify(p.value) : t('dataMapper.transform.preview.error', { msg: p.error })}
+          <div key={i} className={p.ok || p.error === null ? '' : 'text-red-300'}>
+            <span className="opacity-60">{t('dataMapper.transform.preview.step', { n: i + 1 })}</span> {p.ok ? JSON.stringify(p.value) : p.error === null ? '…' : t('dataMapper.transform.preview.error', { msg: p.error })}
           </div>
         ))}
       </div>

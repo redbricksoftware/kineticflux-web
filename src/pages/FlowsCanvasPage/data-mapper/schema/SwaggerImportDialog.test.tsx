@@ -106,6 +106,21 @@ describe('SwaggerImportDialog', () => {
     expect((screen.getByTestId('status-select') as HTMLSelectElement).value).toBe('');
   });
 
+  it('says that there is nothing to pick, and what of a schema is missing (web-040-06)', () => {
+    render(<SwaggerImportDialog open onOpenChange={() => {}} onAccept={vi.fn()} />);
+    fireEvent.change(screen.getByTestId('swagger-spec'), { target: { value: '{"openapi":"3.0.0","paths":{}}' } });
+    fireEvent.click(screen.getByText('Parse'));
+    expect(screen.getByText(/No endpoint in this spec has a response/)).toBeInTheDocument();
+    expect(screen.queryByTestId('endpoint-select')).not.toBeInTheDocument();
+
+    fireEvent.change(screen.getByTestId('swagger-spec'), { target: { value: VALID_SPEC.replace('"name":{"type":"string"}', '"name":{"$ref":"#/nowhere"}') } });
+    fireEvent.click(screen.getByText('Parse'));
+    fireEvent.change(screen.getByTestId('endpoint-select'), { target: { value: '/users|GET' } });
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    fireEvent.change(screen.getByTestId('status-select'), { target: { value: '200' } });
+    expect(screen.getByRole('status')).toHaveTextContent('#/nowhere');
+  });
+
   it('takes the fields of a list from its items (web-040-02)', () => {
     const spec = JSON.parse(VALID_SPEC) as { paths: { '/users': { get: { responses: { '200': { content: { 'application/json': { schema: object } } } } } } } };
     const content = spec.paths['/users'].get.responses['200'].content['application/json'];

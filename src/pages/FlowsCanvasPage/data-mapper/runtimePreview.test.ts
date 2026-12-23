@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { previewMapping } from './runtimePreview';
+import { previewMapping as preview } from './runtimePreview';
+import { RegexPending, type RegexReplace } from './transforms/regexInWorker';
 import type { DataMapperConfigDTO } from '@kineticflux/shared-dto/components/data-mapper/data-mapper-config.dto';
 import { BuiltinOpENUM } from '@kineticflux/shared-dto/components/data-mapper/builtin-op.enum';
 
@@ -13,6 +14,9 @@ const cfg = (mappings: DataMapperConfigDTO['mappings']): DataMapperConfigDTO => 
   errorMode: 'fail',
   cacheMode: 'always',
 });
+
+const atOnce: RegexReplace = ({ pattern, flags, replacement, input }) => input.replace(new RegExp(pattern, flags), replacement);
+const previewMapping = (record: unknown, config: DataMapperConfigDTO, regexReplace = atOnce) => preview(record, config, regexReplace);
 
 describe('previewMapping', () => {
   it('direct-copies fields', () => {
@@ -175,5 +179,17 @@ describe('previewMapping', () => {
     });
     expect(out.output).toEqual({ greeting: 'Hi Ann{"city":"Rome"}', full: 'Ann{"city":"Rome"}', ai: undefined, loop: '' });
     expect(out.diagnostics).toEqual([expect.objectContaining({ mappingId: 'ai', level: 'info' })]);
+  });
+
+  it('leaves out only the field whose regular expression has no result yet, or none at all (web-040-05)', () => {
+    const regex = { kind: 'builtin' as const, op: BuiltinOpENUM.REGEX_REPLACE, args: { pattern: '(a+)+$', replacement: '' } };
+    const config = cfg([
+      { id: '1', scope: '$', sourcePath: '$.a', targetPath: '$.slow', transforms: [regex] },
+      { id: '2', scope: '$', sourcePath: '$.a', targetPath: '$.plain', transforms: [] },
+    ]);
+    const pending = previewMapping({ a: 'x' }, config, () => { throw new RegexPending(); });
+    expect(pending).toEqual({ output: { plain: 'x' }, diagnostics: [] });
+    const never = previewMapping({ a: 'x' }, config, () => { throw new Error('REGEX_REPLACE: took longer than 100 ms'); });
+    expect(never).toEqual({ output: { plain: 'x' }, diagnostics: [{ mappingId: '1', level: 'error', message: 'REGEX_REPLACE: took longer than 100 ms' }] });
   });
 });

@@ -19,6 +19,7 @@ import { PasteSampleDialog } from './schema/PasteSampleDialog';
 import { SwaggerImportDialog } from './schema/SwaggerImportDialog';
 import { TransformEditor } from './transforms/TransformEditor';
 import { previewMapping } from './runtimePreview';
+import { useRegexReplace } from './transforms/regexInWorker';
 import { ModeToggle } from './modal/ModeToggle';
 import { ScopeBreadcrumb } from './modal/ScopeBreadcrumb';
 import { AiModeCenterPane } from './modal/AiModeCenterPane';
@@ -191,11 +192,12 @@ function DataMapperModalContent({ open, onOpenChange, initial, onSave, title, wi
   // `cfg.draft` means the memo re-runs on every keystroke in any field (e.g.
   // target schema edits, source changes) even when mappings haven't changed.
   const { mappings, outputMode, dynamicFields } = cfg.draft;
+  const regexReplace = useRegexReplace();
   const computedOutput = useMemo(
     // Pass only the fields previewMapping actually reads (enforced by its Pick
     // parameter type) so exhaustive-deps is satisfied without any suppression.
-    () => previewMapping(currentRecord, { mappings, outputMode, dynamicFields }).output,
-    [currentRecord, mappings, outputMode, dynamicFields],
+    () => previewMapping(currentRecord, { mappings, outputMode, dynamicFields }, regexReplace).output,
+    [currentRecord, mappings, outputMode, dynamicFields, regexReplace],
   );
 
   const editingMapping = useMemo(

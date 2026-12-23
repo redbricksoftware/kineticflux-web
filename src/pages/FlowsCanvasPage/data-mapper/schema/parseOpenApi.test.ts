@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { parseOpenApi } from './parseOpenApi';
-import type { SchemaTreeObjectDTO } from '@kineticflux/shared-dto/components/data-mapper/schema-tree.dto';
+import type { SchemaTreeDTO, SchemaTreeObjectDTO } from '@kineticflux/shared-dto/components/data-mapper/schema-tree.dto';
 
 const minimalSpec = {
   openapi: '3.0.0',
@@ -37,7 +37,7 @@ describe('parseOpenApi', () => {
   it('parses a minimal spec into endpoints + schemas', () => {
     const out = parseOpenApi(JSON.stringify(minimalSpec));
     expect(out.endpoints).toEqual([{ path: '/orders/{id}', method: 'GET', statuses: ['200'] }]);
-    const schema = out.schemas.get('/orders/{id}|GET|200') as SchemaTreeObjectDTO;
+    const schema = out.schemaOf('/orders/{id}', 'GET', '200')?.tree as SchemaTreeObjectDTO;
     expect(schema?.kind).toBe('object');
     expect(schema.fields['id']?.optional).toBe(false);
     const customer = schema.fields['customer'] as SchemaTreeObjectDTO;
@@ -86,7 +86,7 @@ describe('parseOpenApi', () => {
       },
     };
     const out = parseOpenApi(JSON.stringify(spec));
-    const schema = out.schemas.get('/x|GET|200') as SchemaTreeObjectDTO;
+    const schema = out.schemaOf('/x', 'GET', '200')?.tree as SchemaTreeObjectDTO;
     // Both sibling fields should resolve to full Address objects, not empty {}
     const billing = schema.fields['billing'] as SchemaTreeObjectDTO;
     const shipping = schema.fields['shipping'] as SchemaTreeObjectDTO;
@@ -104,7 +104,7 @@ describe('parseOpenApi', () => {
         items: { type: 'object', properties: { sku: { type: 'string' } } },
       }}}}}}}},
     }));
-    expect(out.schemas.get('/x|GET|200')?.kind).toBe('array');
+    expect(out.schemaOf('/x', 'GET', '200')?.tree?.kind).toBe('array');
   });
 
   // Security: a crafted spec whose properties block contains "__proto__" (or
@@ -145,7 +145,7 @@ describe('parseOpenApi', () => {
     };
 
     const out = parseOpenApi(JSON.stringify(spec));
-    const schema = out.schemas.get('/x|GET|200');
+    const schema = out.schemaOf('/x', 'GET', '200')?.tree;
     expect(schema?.kind).toBe('object');
     if (schema?.kind === 'object') {
       // Dangerous keys must not appear in the inferred fields
@@ -161,5 +161,70 @@ describe('parseOpenApi', () => {
     // Object.prototype must not have been polluted
     expect(Object.keys(proto).length).toBe(before);
     expect((proto as Record<string, unknown>)['injected']).toBeUndefined();
+  });
+});
+
+describe('parseOpenApi: what generated documents hold', () => {
+  const of = (schema: object, components: object = {}) =>
+    parseOpenApi(JSON.stringify({ openapi: '3.1.0', paths: { '/x': { get: { responses: { '200': { content: { 'application/json': { schema } } } } } } }, components })).schemaOf('/x', 'GET', '200')!;
+  const plain = (tree: unknown) => JSON.parse(JSON.stringify(tree)) as unknown;
+  const scalar = (scalarType: string, optional = true) => ({ kind: 'scalar', scalarType, optional });
+  const Customer = { type: 'object', required: ['id'], properties: { id: { type: 'integer' }, name: { type: 'string' } } };
+
+  it('takes over compositions, type lists, enums without a type and values of any kind (web-040-06)', () => {
+    const { tree, unresolved, cut } = of(
+      {
+        allOf: [
+          { type: 'object', properties: { owner: { allOf: [{ $ref: '#/components/schemas/Customer' }], nullable: true } } },
+          { required: ['note'], properties: { note: { type: ['string', 'null'] }, level: { enum: [null, 'low', 'high'] }, fixed: { const: 3 }, any: {} } },
+        ],
+      },
+      { schemas: { Customer } },
+    );
+    expect(plain(tree)).toEqual({
+      kind: 'object', optional: false,
+      fields: {
+        owner: { kind: 'object', optional: true, fields: { id: scalar('number', false), name: scalar('string') } },
+        note: scalar('string', false), level: scalar('string'), fixed: scalar('number'), any: { kind: 'object', optional: true, fields: {} },
+      },
+    });
+    expect([unresolved, cut]).toEqual([[], false]);
+  });
+
+  it('has every field of the variants; one that not all of them need may be missing', () => {
+    const { tree } = of({ oneOf: [{ type: 'null' }, { type: 'string' }, Customer, { required: ['id', 'tax'], properties: { id: { type: 'integer' }, tax: { type: 'string' } } }] });
+    expect(plain(tree)).toMatchObject({ kind: 'object', fields: { id: scalar('number'), name: scalar('string'), tax: scalar('string') } });
+    expect(plain(of({ anyOf: [Customer, { type: 'null' }] }).tree)).toMatchObject({ fields: { id: scalar('number', false), name: scalar('string') } });
+  });
+
+  it('follows references of responses and path items, also to other places, and names those that lead nowhere', () => {
+    const doc = parseOpenApi(JSON.stringify({
+      paths: { '/x': { $ref: '#/components/pathItems/X' } },
+      components: {
+        pathItems: { X: { get: { responses: { '200': { $ref: '#/components/responses/Ok' } } } } },
+        responses: { Ok: { content: { 'application/json': { schema: { properties: { a: { $ref: '#/definitions/a~1b' }, b: { $ref: 'other.yaml#/B' } } } } } } },
+      },
+      definitions: { 'a/b': { type: 'boolean' } },
+    }));
+    expect(doc.endpoints).toEqual([{ path: '/x', method: 'GET', statuses: ['200'] }]);
+    const { tree, unresolved } = doc.schemaOf('/x', 'GET', '200')!;
+    expect(plain(tree)).toMatchObject({ fields: { a: scalar('boolean'), b: { kind: 'object', fields: {} } } });
+    expect(unresolved).toEqual(['other.yaml#/B']);
+  });
+
+  it('cuts schemas that refer to each other where they get too large, and keeps every field of the first levels (web-040-07)', () => {
+    const names = Array.from({ length: 14 }, (_, i) => `S${i}`);
+    const schemas = Object.fromEntries(names.map((n) => [n, { type: 'object', properties: { id: { type: 'string' }, ...Object.fromEntries(names.map((m) => [m, { $ref: `#/components/schemas/${m}` }])) } }]));
+    const { tree, cut } = of({ $ref: '#/components/schemas/S0' }, { schemas });
+    expect(cut).toBe(true);
+    const size = (t: SchemaTreeDTO): number => 1 + (t.kind === 'object' ? Object.values(t.fields).reduce((n, f) => n + size(f), 0) : 0);
+    expect(size(tree)).toBeLessThanOrEqual(5_000);
+    expect(Object.keys((tree as SchemaTreeObjectDTO).fields)).toEqual(['id', ...names]);
+    expect((tree as SchemaTreeObjectDTO).fields.S13).toMatchObject({ kind: 'object', fields: { id: scalar('string') } });
+  });
+
+  it('comes to an end with a YAML document that contains itself', () => {
+    const doc = parseOpenApi('paths:\n  /x:\n    get:\n      responses:\n        "200":\n          content:\n            application/json:\n              schema: &a\n                allOf: [*a]\n                properties: { self: *a, id: { type: string } }\n');
+    expect(doc.schemaOf('/x', 'GET', '200')).toMatchObject({ cut: true, tree: { kind: 'object' } });
   });
 });
