@@ -97,14 +97,22 @@ describe('assistantStore', () => {
     expect(useAssistantStore.getState().composerDraft).toBe('');
   });
 
-  it('pendingSeedPrompt is NOT cleared on flow change (survives the build handoff)', () => {
+  it('pendingSeedPrompt is NOT cleared on arriving at its flow (survives the build handoff)', () => {
     // The org-Assist build seed is set while navigating INTO a flow; setActiveFlow
     // must not wipe it (or the StrictMode mount cycle drops the build).
     useAssistantStore.getState().setActiveFlow('flow-1');
-    useAssistantStore.getState().setPendingSeedPrompt('build me a flow');
+    useAssistantStore.getState().setPendingSeedPrompt({ flowId: 'flow-2', text: 'build me a flow' });
     useAssistantStore.getState().setActiveFlow('flow-2');
-    expect(useAssistantStore.getState().pendingSeedPrompt).toBe('build me a flow');
+    expect(useAssistantStore.getState().pendingSeedPrompt).toEqual({ flowId: 'flow-2', text: 'build me a flow' });
     useAssistantStore.getState().setPendingSeedPrompt(null);
+    expect(useAssistantStore.getState().pendingSeedPrompt).toBeNull();
+  });
+
+  it('drops a pendingSeedPrompt that never reached its flow, on arriving at another one (web-061-01)', () => {
+    useAssistantStore.getState().setPendingSeedPrompt({ flowId: 'flow-a', text: 'build me a flow' });
+    useAssistantStore.getState().setActiveFlow(null);
+    expect(useAssistantStore.getState().pendingSeedPrompt).not.toBeNull();
+    useAssistantStore.getState().setActiveFlow('flow-b');
     expect(useAssistantStore.getState().pendingSeedPrompt).toBeNull();
   });
 

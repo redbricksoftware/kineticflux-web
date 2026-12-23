@@ -76,7 +76,7 @@ describe('Composer + real useAssistStream under StrictMode (BUG-QA-1 / A1)', () 
   });
 
   it('seed drain: dispatches exactly one stream and it SURVIVES the StrictMode remount', async () => {
-    useAssistantStore.setState({ pendingSeedPrompt: 'Build a CSV to SFTP flow' });
+    useAssistantStore.setState({ pendingSeedPrompt: { flowId: 'flow-1', text: 'Build a CSV to SFTP flow' } });
 
     renderComposer(true);
 
@@ -124,7 +124,7 @@ describe('Composer + real useAssistStream under StrictMode (BUG-QA-1 / A1)', () 
   });
 
   it('WEB-PERF-003 preserved: a REAL unmount still aborts the in-flight stream', async () => {
-    useAssistantStore.setState({ pendingSeedPrompt: 'Build a CSV to SFTP flow' });
+    useAssistantStore.setState({ pendingSeedPrompt: { flowId: 'flow-1', text: 'Build a CSV to SFTP flow' } });
 
     const { unmount } = renderComposer(false);
     await waitFor(() => expect(captured.length).toBe(1));

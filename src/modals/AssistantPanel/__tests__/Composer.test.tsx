@@ -122,7 +122,7 @@ describe('Composer', () => {
   });
 
   it('drains pendingSeedPrompt: auto-sends the build seed once, then clears it', async () => {
-    useAssistantStore.setState({ pendingSeedPrompt: 'Build a CSV to SFTP flow' });
+    useAssistantStore.setState({ pendingSeedPrompt: { flowId: 'flow-1', text: 'Build a CSV to SFTP flow' } });
     render(<Composer orgId="org-1" flowId="flow-1" />);
     await waitFor(() =>
       expect(sendUserTextMock).toHaveBeenCalledWith('Build a CSV to SFTP flow'),
@@ -132,7 +132,7 @@ describe('Composer', () => {
   });
 
   it('drains pendingSeedPrompt exactly once under StrictMode (no double send)', async () => {
-    useAssistantStore.setState({ pendingSeedPrompt: 'Build it once' });
+    useAssistantStore.setState({ pendingSeedPrompt: { flowId: 'flow-1', text: 'Build it once' } });
     render(
       <StrictMode>
         <Composer orgId="org-1" flowId="flow-1" />
@@ -143,14 +143,20 @@ describe('Composer', () => {
     expect(useAssistantStore.getState().pendingSeedPrompt).toBeNull();
   });
 
+  it('does not send the build seed of another flow (web-061-01)', () => {
+    useAssistantStore.setState({ pendingSeedPrompt: { flowId: 'flow-of-the-build', text: 'Build it' } });
+    render(<Composer orgId="org-1" flowId="flow-1" />);
+    expect(sendUserTextMock).not.toHaveBeenCalled();
+  });
+
   it('does NOT drain pendingSeedPrompt while a stream is active', () => {
     useAssistantStore.setState({
-      pendingSeedPrompt: 'seed',
+      pendingSeedPrompt: { flowId: 'flow-1', text: 'seed' },
       streaming: { messageId: 'm-1', pendingFormCallId: null },
     });
     render(<Composer orgId="org-1" flowId="flow-1" />);
     expect(sendUserTextMock).not.toHaveBeenCalled();
-    expect(useAssistantStore.getState().pendingSeedPrompt).toBe('seed');
+    expect(useAssistantStore.getState().pendingSeedPrompt?.text).toBe('seed');
   });
 
   // ---------------------------------------------------------------------

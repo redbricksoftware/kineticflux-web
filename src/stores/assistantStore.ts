@@ -48,11 +48,13 @@ interface AssistantStoreState {
    * navigates into this flow's canvas (start_flow_build). The Composer drains
    * it (sends it, then clears) once mounted. Kept SEPARATE from
    * composerDraft/composerAutoSend, and deliberately NOT reset by
-   * `setActiveFlow`, because the seed is set while navigating INTO the flow —
+   * `setActiveFlow` for its own flow, because the seed is set while navigating INTO the flow —
    * setActiveFlow's flow-change reset (plus React StrictMode's mount
    * run→cleanup→run) would otherwise wipe it before the Composer ever sees it.
+   * It names its flow, and arriving at another one drops it: the Composer of that
+   * flow would send it there (web-061-01).
    */
-  pendingSeedPrompt: string | null;
+  pendingSeedPrompt: { flowId: string; text: string } | null;
   /**
    * Non-auto-send analog of `pendingSeedPrompt` — a one-shot composer-draft
    * handoff from a page OUTSIDE the canvas (e.g. RunInspectPage's Diagnosis
@@ -110,7 +112,7 @@ interface AssistantStoreState {
    */
   setComposerDraft(s: string): void;
   setComposerAutoSend(v: boolean): void;
-  setPendingSeedPrompt(v: string | null): void;
+  setPendingSeedPrompt(v: { flowId: string; text: string } | null): void;
   /** `flowId` is the flow the caller is about to navigate to (or already on). */
   setPendingComposerDraft(flowId: string, text: string): void;
   /**
@@ -144,6 +146,7 @@ export const useAssistantStore = create<AssistantStoreState>((set, get) => ({
   setActiveFlow(flowId) {
     if (flowId === get().flowId) return;
     const pending = get().pendingComposerDraft;
+    const seed = get().pendingSeedPrompt;
     set({
       flowId,
       conversationId: null,
@@ -168,10 +171,10 @@ export const useAssistantStore = create<AssistantStoreState>((set, get) => ({
       // (leaving the canvas — not a delivery point, and not evidence of
       // abandonment either), is left completely untouched.
       ...(pending && flowId !== null && pending.flowId !== flowId ? { pendingComposerDraft: null } : {}),
-      // NOTE: pendingSeedPrompt is intentionally NOT reset here. It is set while
-      // navigating INTO this flow; resetting it on flow-change would race the
-      // StrictMode mount cycle and wipe the seed before the Composer drains it.
-      // The Composer clears it after sending.
+      // The same for the build seed. It is set while navigating INTO its flow, so
+      // resetting it for that flow would race the StrictMode mount cycle and wipe
+      // it before the Composer has sent it.
+      ...(seed && flowId !== null && seed.flowId !== flowId ? { pendingSeedPrompt: null } : {}),
     });
   },
   open(mode) {

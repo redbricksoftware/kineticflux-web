@@ -38,7 +38,7 @@ function SeedHarness({ flowId }: { flowId: string }) {
     if (!seedPrompt) return;
     seedConsumedRef.current = true;
     openAssistPanel('panel');
-    setPendingSeedPrompt(seedPrompt);
+    setPendingSeedPrompt({ flowId, text: seedPrompt });
     window.history.replaceState({ ...window.history.state, usr: {} }, '');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -75,7 +75,7 @@ describe('FlowsCanvasPage assist-seed consumption', () => {
     act(() => {});
     const state = useAssistantStore.getState();
     expect(state.layoutMode).toBe('panel');
-    expect(state.pendingSeedPrompt).toBe('Build a Slack sync');
+    expect(state.pendingSeedPrompt).toEqual({ flowId: 'flow-abc', text: 'Build a Slack sync' });
     expect(replaceStateSpy).toHaveBeenCalled();
   });
 
@@ -86,7 +86,7 @@ describe('FlowsCanvasPage assist-seed consumption', () => {
     renderHarness({ state: { assistSeedPrompt: 'Build under StrictMode' }, strict: true });
     act(() => {});
     const state = useAssistantStore.getState();
-    expect(state.pendingSeedPrompt).toBe('Build under StrictMode');
+    expect(state.pendingSeedPrompt).toEqual({ flowId: 'flow-abc', text: 'Build under StrictMode' });
     expect(state.layoutMode).toBe('panel');
   });
 

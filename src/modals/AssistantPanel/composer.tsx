@@ -71,12 +71,12 @@ export function Composer({ orgId, flowId, onRefetchConversation }: Props) {
   // send makes this single-fire under StrictMode's double-invoke — same shape as
   // the auto-send drain above.
   useEffect(() => {
-    if (!pendingSeedPrompt) return;
+    if (!pendingSeedPrompt || pendingSeedPrompt.flowId !== flowId) return;
     if (disabled) return; // wait until any active stream finishes
-    const text = useAssistantStore.getState().pendingSeedPrompt?.trim() ?? '';
+    const text = useAssistantStore.getState().pendingSeedPrompt?.text.trim() ?? '';
     setPendingSeedPrompt(null);
     if (text) void sendUserText(text);
-  }, [pendingSeedPrompt, disabled, sendUserText, setPendingSeedPrompt]);
+  }, [pendingSeedPrompt, flowId, disabled, sendUserText, setPendingSeedPrompt]);
 
   // Convergent, re-applying drain for the cross-page composer-draft handoff
   // (AUTODIAG Task 7 review, round 3 — see `pendingComposerDraft`'s doc
