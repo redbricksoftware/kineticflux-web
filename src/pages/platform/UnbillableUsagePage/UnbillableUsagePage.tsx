@@ -67,7 +67,7 @@ export function UnbillableUsagePage() {
       <PageHeader
         title={t('unbillableUsage.title')}
         actions={
-          <>
+          <div role="search" className="flex flex-wrap items-center gap-2">
             <Field className="w-40">
               <Label className="sr-only">{t('unbillableUsage.windowLabel')}</Label>
               <Select
@@ -89,7 +89,7 @@ export function UnbillableUsagePage() {
                 ))}
               </Select>
             </Field>
-          </>
+          </div>
         }
       />
 

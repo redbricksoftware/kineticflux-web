@@ -8,8 +8,6 @@ import {
   DialogActions,
   CancelButton,
   PrimaryButton,
-  UnsavedWork,
-  RefusedBanner,
 } from '@/components/ui';
 import { CredentialModal } from '@/pages/FlowsCanvasPage/connectorInstance/CredentialModal';
 import { ConnectorPickerStep } from './ConnectorPickerStep';
@@ -96,8 +94,6 @@ export function ConnectorInstanceFormDialog({
 
   return (
     <Dialog open={open} onClose={handleClose}>
-      <UnsavedWork />
-      <RefusedBanner />
       <DialogTitle>
         {isEdit ? t('settings:connectors.form.editTitle') : t('settings:connectors.addConnector')}
       </DialogTitle>

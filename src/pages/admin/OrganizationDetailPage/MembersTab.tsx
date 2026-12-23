@@ -198,7 +198,7 @@ export function MembersTab({ orgId }: MembersTabProps) {
     <div className="space-y-4">
       {isSuperAdmin && <FirstOwner orgId={orgId} />}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-2">
+        <div role="search" className="flex flex-wrap items-center gap-2">
           <Input
             aria-label={t('members.searchAriaLabel')}
             placeholder={t('members.searchByNameOrEmail')}

@@ -468,7 +468,7 @@ export function LogsPage() {
 
   return (
     <div className="flex h-full flex-col overflow-hidden">
-      <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-border bg-sidebar-bg px-4 py-2.5">
+      <div role="search" className="flex shrink-0 flex-wrap items-center gap-2 border-b border-border bg-sidebar-bg px-4 py-2.5">
         <h1 className="mr-2 text-sm font-semibold text-fg">{t('runs:page.title')}</h1>
 
         <div className="flex items-center gap-1.5">

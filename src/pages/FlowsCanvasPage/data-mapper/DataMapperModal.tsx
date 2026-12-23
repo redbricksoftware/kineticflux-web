@@ -1,6 +1,6 @@
 import { useRef, useState, useEffect, useMemo, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Dialog, DialogTitle, DialogDescription, DialogBody, CancelButton, SaveButton, DangerConfirmDialog, RefusedBanner } from '@/components/ui';
+import { Dialog, DialogTitle, DialogDescription, DialogBody, CancelButton, SaveButton, DangerConfirmDialog } from '@/components/ui';
 import { useBeforeUnloadGuard } from '@/hooks/useUnsavedChangesGuard';
 import type { DataMapperConfigDTO } from '@kineticflux/shared-dto/components/data-mapper/data-mapper-config.dto';
 import type { FieldMappingDTO } from '@kineticflux/shared-dto/components/data-mapper/field-mapping.dto';
@@ -289,7 +289,6 @@ function DataMapperModalContent({ open, onOpenChange, initial, onSave, title, wi
         <div role="status" aria-live="polite" aria-atomic className="sr-only">
           {kbd.announcement}
         </div>
-        <RefusedBanner />
         <header className="flex items-center justify-between px-4 py-2 bg-fg text-bg">
           <DialogTitle className="text-sm font-medium">{resolvedTitle}</DialogTitle>
           <div className="flex items-center gap-3">

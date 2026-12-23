@@ -183,6 +183,7 @@ const advManifest = {
   category: ComponentCategoryENUM.CONNECTOR, kind: ComponentKindENUM.ACTION, version: 1,
   inputs: [
     { type: InputTypeENUM.STRING, name: 'url', displayName: 'URL' },
+    { type: InputTypeENUM.DATA, name: 'payload', displayName: 'Payload' },
     { type: InputTypeENUM.STRING, name: 'adv_url', displayName: 'Adv URL', advanced: true },
     { type: InputTypeENUM.STRING, name: 'object_key', displayName: 'Object key', advanced: true },
     { type: InputTypeENUM.SECRET, name: 'signing', displayName: 'Signing', advanced: true },
@@ -1722,7 +1723,7 @@ describe('FlowsCanvasPage', () => {
     });
 
     describe('with unsaved changes, after a refusal', () => {
-      const REFUSED = /You can no longer open this.*What you entered is still here, but it can't be saved/;
+      const REFUSED = /You can no longer open this.*What is on the screen stays.*nothing on this page can be saved/;
       const refused = async (status: number) => {
         const { reload } = await load();
         await edit(2);
@@ -1749,6 +1750,20 @@ describe('FlowsCanvasPage', () => {
         await act(async () => answer(makeAxiosError(status)));
         expect(screen.getByRole('button', { name: 'Retry' })).toBeEnabled();
         expect(screen.getAllByTestId(/^mock-node-/)).toHaveLength(2);
+      });
+
+      it.each([403, 404])('keeps the text in a field that was not left yet, after a %i', async (status) => {
+        const { reload } = await load();
+        fireEvent.click(screen.getByTestId('mock-node-n1'));
+        const field = () => [...document.querySelectorAll('textarea')].find((el) => el.className.includes('font-mono'))!;
+        await waitFor(() => expect(field()).toBeDefined());
+        await userEvent.type(field(), '12345');
+        getFlowMock.mockRejectedValue(makeAxiosError(status));
+        await reload();
+        expect(await screen.findByText(REFUSED)).toBeInTheDocument();
+        expect(field()).toHaveValue('12345');
+        fireEvent.blur(field());
+        expect(field()).toHaveValue('12345');
       });
 
       it('does not take what an older flow is migrated to for a change of somebody who may only read it', async () => {

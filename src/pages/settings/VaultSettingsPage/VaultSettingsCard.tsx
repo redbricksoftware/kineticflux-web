@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { OrgVaultStatusENUM, PermissionENUM } from '@kineticflux/shared-dto/enums/index';
 import { isVaultLocked, useVaultStatus, useLockVault } from '@/api/orgVault';
@@ -35,12 +35,46 @@ interface Props {
   initializeBlockedReason?: string;
 }
 
+/**
+ * The wizards stand beside what the status gives, not in it: they show tokens that nobody can get
+ * again, and may not go when the status is refused, or not there (web-924-05).
+ */
 export function VaultSettingsCard({ orgId, initializeBlockedReason }: Props) {
-  const { t } = useTranslation('vault');
   const status = useVaultStatus(orgId);
+  const [active, setActive] = useState<ActiveModal>(null);
+  const v = status.data;
+  const close = () => setActive(null);
+  return (
+    <Fragment key={orgId}>
+      <VaultStatus orgId={orgId} status={status} initializeBlockedReason={initializeBlockedReason} onStart={setActive} />
+      {active === 'init' && <InitVaultWizard open orgId={orgId} onClose={close} />}
+      {active === 'verify' && <VerifyTokenModal open orgId={orgId} onClose={close} />}
+      {active === 'rotate' && <RotateVaultWizard open orgId={orgId} onClose={close} />}
+      {active === 'resume' && <ResumeRotationWizard open orgId={orgId} threshold={v?.recoveryThreshold ?? 0} onClose={close} />}
+      {active === 'recover' && (
+        // recoveryThreshold / recoveryTotalShares come from GET /vault/status.
+        // They are `null` only when the org has no recovery shares configured,
+        // in which case we fall back to a 3/5 default for the wizard inputs.
+        <RecoverVaultWizard
+          open
+          orgId={orgId}
+          minShares={v?.recoveryThreshold ?? 3}
+          maxShares={v?.recoveryTotalShares ?? 5}
+          onClose={close}
+        />
+      )}
+      {active === 'migrate' && (
+        <MigrateConfirmDialog open orgId={orgId} pendingCount={v?.migrationPendingCount ?? 0} onClose={close} />
+      )}
+      {active === 'recovery-shares' && <AddRecoverySharesWizard open orgId={orgId} onClose={close} />}
+    </Fragment>
+  );
+}
+
+function VaultStatus({ orgId, status, initializeBlockedReason, onStart }: Props & { status: ReturnType<typeof useVaultStatus>; onStart: (wizard: ActiveModal) => void }) {
+  const { t } = useTranslation('vault');
   const lock = useLockVault(orgId);
   const canManage = useAuthStore((s) => s.hasPermission(orgId, PermissionENUM.MANAGE_ORG_VAULT));
-  const [active, setActive] = useState<ActiveModal>(null);
   const operation = useLatestVaultOperation(orgId, canManage && (status.data?.pendingKekVersion != null || status.data?.migrationPending === true));
 
   if (!status.data) {
@@ -124,35 +158,35 @@ export function VaultSettingsCard({ orgId, initializeBlockedReason }: Props) {
             <PrimaryButton
               disabled={!!initializeBlockedReason}
               title={initializeBlockedReason}
-              onClick={() => setActive('init')}
+              onClick={() => onStart('init')}
             >
               {t('card.cta.initialize')}
             </PrimaryButton>
           )}
           {(isLocked || (v.newTokenUnconfirmedSince && !isPending)) && (
-            <PrimaryButton onClick={() => setActive('verify')}>
+            <PrimaryButton onClick={() => onStart('verify')}>
               {t('card.cta.verify')}
             </PrimaryButton>
           )}
           {isPending && !isLockedByPerson && !running && (
-            <PrimaryButton onClick={() => setActive('resume')}>
+            <PrimaryButton onClick={() => onStart('resume')}>
               {t('card.cta.resume')}
             </PrimaryButton>
           )}
           {v.migrationPending && !isLocked && !isPending && !running && (
-            <PrimaryButton onClick={() => setActive('migrate')}>
+            <PrimaryButton onClick={() => onStart('migrate')}>
               {t('card.cta.migrate')}
             </PrimaryButton>
           )}
           {isActive && !isLocked && !isPending && (
             <>
-              <SecondaryButton onClick={() => setActive('rotate')}>
+              <SecondaryButton onClick={() => onStart('rotate')}>
                 {t('card.cta.rotate')}
               </SecondaryButton>
               <SecondaryButton onClick={onLock} aria-describedby="vault-lock-help">
                 {t('card.cta.lock')}
               </SecondaryButton>
-              <SecondaryButton onClick={() => setActive('recovery-shares')}>
+              <SecondaryButton onClick={() => onStart('recovery-shares')}>
                 {t('card.cta.recoveryShares')}
               </SecondaryButton>
             </>
@@ -169,33 +203,12 @@ export function VaultSettingsCard({ orgId, initializeBlockedReason }: Props) {
           <summary className="cursor-pointer">{t('card.disclosure.lostToken')}</summary>
           <div className="mt-2 space-y-2">
             <p>{t('card.disclosure.lostToken.body')}</p>
-            <SecondaryButton onClick={() => setActive('recover')}>
+            <SecondaryButton onClick={() => onStart('recover')}>
               {t('card.disclosure.lostToken.cta')}
             </SecondaryButton>
           </div>
         </details>
       )}
-
-      {active === 'init' && <InitVaultWizard open orgId={orgId} onClose={() => setActive(null)} />}
-      {active === 'verify' && <VerifyTokenModal open orgId={orgId} onClose={() => setActive(null)} />}
-      {active === 'rotate' && <RotateVaultWizard open orgId={orgId} onClose={() => setActive(null)} />}
-      {active === 'resume' && <ResumeRotationWizard open orgId={orgId} threshold={v.recoveryThreshold ?? 0} onClose={() => setActive(null)} />}
-      {active === 'recover' && (
-        // recoveryThreshold / recoveryTotalShares come from GET /vault/status.
-        // They are `null` only when the org has no recovery shares configured,
-        // in which case we fall back to a 3/5 default for the wizard inputs.
-        <RecoverVaultWizard
-          open
-          orgId={orgId}
-          minShares={v.recoveryThreshold ?? 3}
-          maxShares={v.recoveryTotalShares ?? 5}
-          onClose={() => setActive(null)}
-        />
-      )}
-      {active === 'migrate' && (
-        <MigrateConfirmDialog open orgId={orgId} pendingCount={v.migrationPendingCount} onClose={() => setActive(null)} />
-      )}
-      {active === 'recovery-shares' && <AddRecoverySharesWizard open orgId={orgId} onClose={() => setActive(null)} />}
     </section>
   );
 }

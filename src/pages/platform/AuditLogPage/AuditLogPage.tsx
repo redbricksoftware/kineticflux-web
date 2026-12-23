@@ -84,7 +84,7 @@ export function AuditLogPage() {
       )}
 
       {/* Filter inputs */}
-      <div className="flex flex-wrap gap-3 rounded border border-zinc-200 p-3 dark:border-white/10">
+      <div role="search" className="flex flex-wrap gap-3 rounded border border-zinc-200 p-3 dark:border-white/10">
         <Field>
           <Label className="text-xs">{t('auditLog.col.actor')}</Label>
           <Input

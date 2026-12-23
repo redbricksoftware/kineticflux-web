@@ -139,7 +139,7 @@ it.each([[true, 403], [true, 404], [false, 403]])('after a refusal, with unsaved
     expect(screen.queryByDisplayValue('Hi')).not.toBeInTheDocument();
     return;
   }
-  expect(await screen.findByText(/What you entered is still here, but it can't be saved/)).toBeInTheDocument();
+  expect(await screen.findByText(/What is on the screen stays.*nothing on this page can be saved/)).toBeInTheDocument();
   expect(screen.getByDisplayValue('Welcome!')).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
   server.use(http.get('*/templates/t1', () => HttpResponse.json(template)));

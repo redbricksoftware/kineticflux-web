@@ -20,7 +20,7 @@
   "status.loading": "Cargando…",
   "queryState.error": "Algo salió mal al cargar esta vista.",
   "queryState.refused": "Ya no puedes ver esto, o ya no existe.",
-  "queryState.refusedWithWork": "Ya no puedes abrir esto: tu acceso terminó o se eliminó. Lo que has introducido sigue aquí, pero no se puede guardar. Si recuperas el acceso, elige Reintentar antes de salir de esta página.",
+  "queryState.refusedWithWork": "Ya no puedes abrir esto: tu acceso terminó o se eliminó. Lo que hay en pantalla se queda hasta que termines, pero nada de esta página se puede guardar. Si recuperas el acceso, elige Reintentar antes de salir de esta página.",
   "queryState.refreshFailed": "No se pudieron cargar los datos más recientes. Lo que ves se cargó antes.",
   "queryState.loadMore": "Cargar más",
   "queryState.loadMoreFailed": "No se pudieron cargar las filas siguientes.",

@@ -137,7 +137,7 @@ export function OrganizationsPage() {
         }
       />
 
-      <div className="flex flex-wrap items-center gap-2">
+      <div role="search" className="flex flex-wrap items-center gap-2">
         <Input
           aria-label={t('orgs.searchAriaLabel')}
           placeholder={t('orgs.searchPlaceholder')}

@@ -183,7 +183,7 @@ export function TemplatesAdminPage() {
       />
 
       {/* Toolbar */}
-      <div className="flex flex-wrap items-center gap-3">
+      <div role="search" className="flex flex-wrap items-center gap-3">
         <Input
           aria-label={t('templates.searchAriaLabel')}
           placeholder={t('templates.searchPlaceholder')}

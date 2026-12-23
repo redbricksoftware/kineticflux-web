@@ -27,8 +27,6 @@ import {
   CompactDescription,
   CompactField,
   CompactLabel,
-  UnsavedWork,
-  RefusedBanner,
 } from '@/components/ui';
 import { useAlertStore } from '@/stores/alertStore';
 import { isSafeHelpUrl } from '@/lib/isSafeSignedUrl';
@@ -790,8 +788,6 @@ export function CredentialModal({
     }
     return (
       <Dialog open onClose={onClose}>
-        <UnsavedWork />
-        <RefusedBanner />
         <DialogTitle>{title}</DialogTitle>
         {requiredBy ? (
           <DialogDescription>
@@ -1000,8 +996,6 @@ export function CredentialModal({
 
   return (
     <Dialog open onClose={onClose}>
-      <UnsavedWork />
-      <RefusedBanner />
       <DialogTitle className="flex items-center gap-2">
         <span>{title}</span>
         {helpLink}

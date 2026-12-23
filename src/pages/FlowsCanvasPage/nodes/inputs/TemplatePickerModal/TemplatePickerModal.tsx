@@ -1,11 +1,10 @@
-import { UnsavedWork, RefusedBanner } from '@/components/ui';
 import { useState } from 'react';
 import { X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { PathStep } from '@kineticflux/shared-dto/template-expressions/grammar';
 import type { ComponentManifestDTO } from '@kineticflux/shared-dto/components/component.dto';
 import { RESERVED_NOW_REF } from '@kineticflux/shared-dto/template-expressions/date-presets';
-import { Dialog } from '@/components/catalyst/dialog';
+import { Dialog } from '@/components/ui';
 import { NodePickerList } from './NodePickerList';
 import { FieldTree } from './FieldTree';
 import { DefaultValueField } from './DefaultValueField';
@@ -137,8 +136,6 @@ export function TemplatePickerModal({
 
   return (
     <Dialog open={open} onClose={onClose} size="4xl">
-      <UnsavedWork />
-      <RefusedBanner />
       {/* Custom inner layout — Dialog provides focus trap, Escape handling, and
           backdrop. We render our own header/body/footer to keep the precise
           two-pane 720×520 design. */}

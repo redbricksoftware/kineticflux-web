@@ -87,16 +87,21 @@ export function renderInput(
   organizationId: string,
   ctx?: RenderContext,
 ): ReactNode {
-  if (!ctx?.readOnly) {
-    const field = renderEditor(input, value, onChange, organizationId, ctx);
-    // The same wrapper with and without the text, so that the field keeps the focus.
-    return field === null ? null : <>{field}{holdsHiddenValue(value) && <HiddenValueToReplace />}</>;
-  }
-  const editor = renderEditor(input, value, ignore, organizationId, { ...ctx, onNormalize: ignore });
-  const showsOnly = READABLE_WITHOUT_EDITING.has(input.type) || ('readOnly' in input && input.readOnly) || ctx.webhookSecretPlaceholder !== undefined;
-  const shown = showsOnly || editor === null ? editor : <fieldset disabled className="min-w-0">{editor}</fieldset>;
+  const readOnly = ctx?.readOnly ?? false;
+  const editor = renderEditor(input, value, readOnly ? ignore : onChange, organizationId, ctx?.readOnly ? { ...ctx, onNormalize: ignore } : ctx);
+  const isHidden = holdsHiddenValue(value);
+  if (editor === null && !(readOnly && isHidden)) return null;
+  const showsOnly = READABLE_WITHOUT_EDITING.has(input.type) || ('readOnly' in input && input.readOnly) || ctx?.webhookSecretPlaceholder !== undefined;
+  // The same elements in each case: the field keeps its focus, and the text that was typed in it and
+  // not stored yet when the canvas becomes read-only (web-924-05).
+  const field = (
+    <fieldset role="presentation" disabled={readOnly && !showsOnly} className={readOnly && !showsOnly ? 'min-w-0' : 'contents'}>
+      {editor}
+    </fieldset>
+  );
   // Only people who may not edit get marks in place of credentials.
-  return holdsHiddenValue(value) ? <HiddenValue value={value}>{shown}</HiddenValue> : shown;
+  if (readOnly && isHidden) return <HiddenValue value={value}>{field}</HiddenValue>;
+  return <>{field}{isHidden && <HiddenValueToReplace />}</>;
 }
 
 function renderEditor(

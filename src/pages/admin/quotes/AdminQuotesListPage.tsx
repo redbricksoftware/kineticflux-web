@@ -41,7 +41,7 @@ export function AdminQuotesListPage() {
   return (
     <div className="p-6">
       <PageHeader title={t('quotes.page.title')} />
-      <div className="flex flex-wrap gap-2 mb-4">
+      <div role="search" className="flex flex-wrap gap-2 mb-4">
         <Input
           placeholder={t('quotes.list.filterByOrgId')}
           value={orgFilter}

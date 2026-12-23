@@ -132,21 +132,45 @@ export function AgentsPage() {
   const isPending =
     revokeMutation.isPending || deleteMutation.isPending || rotateMutation.isPending;
 
+  // Shown once, and nobody can get them again: they do not depend on the list (web-924-05).
+  const tokens = (
+    <>
+      {/* OTT reveal modal */}
+      <OttRevealModal
+        open={ottData !== null}
+        onClose={() => setOttData(null)}
+        data={ottData}
+      />
+
+      {/* Session token reveal (after rotate) */}
+      {rotateResult !== null && (
+        <SessionTokenRevealModal
+          token={rotateResult}
+          onClose={() => setRotateResult(null)}
+        />
+      )}
+    </>
+  );
+
   if (isLoading) {
-    return <LoadingState label={t('state.loading')} />;
+    return <>{tokens}<LoadingState label={t('state.loading')} /></>;
   }
 
   if (isError && !agents) {
     return (
-      <ErrorState
-        title={t('state.networkError')}
-        action={<SecondaryButton type="button" onClick={() => void refetch()}>{t('state.retry')}</SecondaryButton>}
-      />
+      <>
+        {tokens}
+        <ErrorState
+          title={t('state.networkError')}
+          action={<SecondaryButton type="button" onClick={() => void refetch()}>{t('state.retry')}</SecondaryButton>}
+        />
+      </>
     );
   }
 
   return (
     <div>
+      {tokens}
       <PageHeader
         title={t('agents.title')}
         description={t('agents.subtitle')}
@@ -195,13 +219,6 @@ export function AgentsPage() {
         onCreated={(data) => setOttData(data)}
       />
 
-      {/* OTT reveal modal */}
-      <OttRevealModal
-        open={ottData !== null}
-        onClose={() => setOttData(null)}
-        data={ottData}
-      />
-
       {/* Confirm action modal */}
       {confirmAction && confirmMeta && (
         <ConfirmActionModal
@@ -212,14 +229,6 @@ export function AgentsPage() {
           body={confirmMeta.body}
           confirmLabel={confirmMeta.label}
           isPending={isPending}
-        />
-      )}
-
-      {/* Session token reveal (after rotate) */}
-      {rotateResult !== null && (
-        <SessionTokenRevealModal
-          token={rotateResult}
-          onClose={() => setRotateResult(null)}
         />
       )}
     </div>

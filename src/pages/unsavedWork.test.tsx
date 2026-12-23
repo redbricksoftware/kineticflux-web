@@ -29,7 +29,7 @@ vi.mock('@kineticflux/token-svc-ui', async (original) => ({ ...(await original<o
 
 const at = '2026-12-22T10:00:00.000Z';
 const TYPED = 'typed-by-me';
-const KEPT = /What you entered is still here, but it can't be saved/;
+const KEPT = /What is on the screen stays.*nothing on this page can be saved/;
 const ownKey = { provider: 'ANTHROPIC', modelId: 'm', hasApiKey: false, baseUrl: null, updatedAt: null, mode: 'ORG_KEY', autonomyMaxSelfDrivenRuns: null, autonomyMaxLoopWallClockMs: null };
 const policy = { billingMode: 'PREPAID', billingPeriod: 'MONTHLY', allotmentCredits: '1', overageCapCredits: null, rolloverPercent: 0, negotiatedOverageRateMicroCents: null, thresholdPercents: [80], dailyWarningCredits: null, dailyCutoffCredits: null, weeklyWarningCredits: null, weeklyCutoffCredits: null, termsEffectiveAt: null };
 const bodies: Record<string, unknown> = {

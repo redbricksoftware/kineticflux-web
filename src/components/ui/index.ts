@@ -29,7 +29,7 @@ export { Checkbox, CheckboxGroup } from '@/components/catalyst/checkbox'
 export { Switch, SwitchGroup } from '@/components/catalyst/switch'
 // Radio/RadioGroup/Listbox* /Combobox* already exported via fields.tsx — skip.
 export { Fieldset, Legend, FieldGroup, Field, Label, Description, ErrorMessage } from '@/components/catalyst/fieldset'
-export { Dialog, DialogTitle, DialogDescription, DialogBody, DialogActions } from '@/components/catalyst/dialog'
+export { DialogTitle, DialogDescription, DialogBody, DialogActions } from '@/components/catalyst/dialog'
 export {
   Table,
   TableHead,

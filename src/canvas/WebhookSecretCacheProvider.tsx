@@ -1,5 +1,6 @@
 import type { ReactNode} from 'react';
 import { useEffect, useMemo, useState } from 'react';
+import { useUnsavedWork } from '@/lib/unsavedWork';
 import { forget, waitingFor } from './triggerSecretHandover';
 import {
   cacheCtx,
@@ -34,6 +35,9 @@ export function WebhookSecretCacheProvider({ flowId, children }: { flowId?: stri
   const [store, setStore] = useState<Map<string, TriggerCredentials>>(() => withEntries(new Map(), waitingFor(flowId)));
   // Not in the initializer, which React runs twice in development.
   useEffect(() => forget(flowId), [flowId]);
+
+  // Shown once, and only in the panels of the canvas.
+  useUnsavedWork(store.size > 0);
 
   const api = useMemo<WebhookSecretCacheApi>(() => ({
     get(vertexId) {

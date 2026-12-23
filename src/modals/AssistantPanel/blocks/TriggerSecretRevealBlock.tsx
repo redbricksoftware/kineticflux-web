@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 import { Copy, Check } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { IconButton } from '@/components/ui';
+import { useUnsavedWork } from '@/lib/unsavedWork';
 
 interface Props {
   componentId: string;
@@ -22,6 +23,7 @@ interface Props {
  */
 export function TriggerSecretRevealBlock({ componentId: _componentId, signingSecret }: Props) {
   const { t } = useTranslation('assist');
+  useUnsavedWork(!!signingSecret);
   const [copied, setCopied] = useState(false);
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 

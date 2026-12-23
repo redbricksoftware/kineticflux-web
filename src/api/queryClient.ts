@@ -2,7 +2,7 @@ import { QueryClient, MutationCache, QueryCache, type Query } from '@tanstack/re
 import { isAxiosError } from 'axios';
 import i18n from '@/i18n';
 import { isRefusal, messageFor } from '@/lib/httpError';
-import { forgetRefusal, hasUnsavedWork, keepAfterRefusal, type KeptAfterRefusal } from '@/lib/unsavedWork';
+import { forgetRefusal, hasUnsavedWork, holdWhileRunning, keepAfterRefusal, type KeptAfterRefusal } from '@/lib/unsavedWork';
 import { useAlertStore } from '@/stores/alertStore';
 
 // Many pages in this app are SSE-paired: a live EventSource pushes the
@@ -71,8 +71,8 @@ function globalMutationOnError(error: unknown, _variables: unknown, _context: un
 /**
  * A query keeps its data when a later request fails. That is of use in an outage, but what svc
  * refuses, or no longer has, may not stay on the screen or in the cache: the page then shows the
- * error, as after a first load (web-924-05). Not while a person has typed something on the page and
- * not saved it: then it stays until that is done (`useUnsavedWork`). `meta.keepWhenRefused` for a
+ * error, as after a first load (web-924-05). Not while something is on the screen that
+ * cannot be fetched again (`hasUnsavedWork`): then it stays until that is done. `meta.keepWhenRefused` for a
  * query that needs the last answer for itself.
  */
 export function newQueryCache(): QueryCache {
@@ -105,7 +105,7 @@ export function newQueryCache(): QueryCache {
 
 export const queryClient = new QueryClient({
   queryCache: newQueryCache(),
-  mutationCache: new MutationCache({ onError: globalMutationOnError }),
+  mutationCache: new MutationCache({ ...holdWhileRunning, onError: globalMutationOnError }),
   defaultOptions: {
     queries: {
       staleTime: 30_000,
@@ -122,5 +122,6 @@ export const queryClient = new QueryClient({
  */
 export const packagePagesQueryClient = new QueryClient({
   queryCache: queryClient.getQueryCache(),
+  mutationCache: new MutationCache(holdWhileRunning),
   defaultOptions: queryClient.getDefaultOptions(),
 });
