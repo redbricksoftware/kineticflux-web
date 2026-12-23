@@ -10,7 +10,8 @@ import {
   ConnectionLineType,
 } from '@xyflow/react';
 import { X } from 'lucide-react';
-import { DangerConfirmDialog, EmptyState, IconButton, SecondaryButton } from '@/components/ui';
+import { cn } from '@/lib/utils';
+import { DangerConfirmDialog, EmptyState, IconButton, LoadFailed, RefreshFailed, SecondaryButton } from '@/components/ui';
 import { InputTypeENUM } from '@kineticflux/shared-dto/enums/index';
 import { COMPONENT_NODE_TYPE } from '@kineticflux/shared-dto/components/component-node.dto';
 import { PermissionENUM, FlowEdgeKindENUM } from '@kineticflux/shared-dto/enums/index';
@@ -108,7 +109,8 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
   const activeFlowRunId = searchParams.get('run');
 
   const qc = useQueryClient();
-  const { data: flow, isLoading, error } = useFlow(organizationId, flowId);
+  const flowQuery = useFlow(organizationId, flowId);
+  const { data: flow, isLoading, error } = flowQuery;
   const patch = useUpdateFlow(organizationId, flowId);
   const { push } = useAlertStore();
 
@@ -648,11 +650,13 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
     setDirty(true);
   }, [instanceTargets, isReadOnly, setNodes, setDirty]);
 
+  const isLoaded = flow !== undefined;
   useEffect(() => {
     if (error) {
-      reportError({ id: 'canvas.load', boundary: 'load', error });
+      // With a flow on the canvas the banner says it, and goes when it is loaded.
+      reportError({ id: 'canvas.load', boundary: 'load', error, toast: !isLoaded });
     }
-  }, [error]);
+  }, [error, isLoaded]);
 
   const selectedNodes = useMemo(() => nodes.filter((n) => n.selected), [nodes]);
   const isValidConnection: IsValidConnection<Edge> = useMemo(
@@ -872,7 +876,8 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
   );
 
   if (isLoading) return <div className="p-4 text-sm text-muted-foreground">{t('canvas.loading')}</div>;
-  if (error) {
+  // Only when there is nothing to show: a flow on the canvas, with what was typed since, stays (web-920-01).
+  if (error && !flow) {
     // A 404 is the ordinary case — a deleted flow, a stale bookmark, or a link
     // to another org's flow (svc scopes every read by :orgId, so a foreign id
     // is simply not found). The QA sweep hit exactly that and got no state at
@@ -893,7 +898,7 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
         </div>
       );
     }
-    return <div className="p-4 text-sm text-muted-foreground">{t('canvas.failedToLoad')}</div>;
+    return <div className="p-4"><LoadFailed query={flowQuery} title={t('canvas.failedToLoad')} /></div>;
   }
 
   return (
@@ -942,6 +947,14 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
               <div className="rounded-md border border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-800 shadow">
                 {t('canvas.readOnly', { user: lockedByName ?? t('canvas.lockedByUnknown') })}
               </div>
+            </div>
+          )}
+
+          {error && (
+            <div className={cn('absolute left-1/2 z-30 w-max max-w-[90%] -translate-x-1/2 rounded-lg bg-bg shadow', isLockedByOther ? 'top-28' : 'top-16')}>
+              <RefreshFailed query={flowQuery}>
+                {t(httpStatusOf(error) === 404 ? 'canvas.reloadNotFound' : 'canvas.reloadFailed')}
+              </RefreshFailed>
             </div>
           )}
 

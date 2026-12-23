@@ -144,6 +144,8 @@
   "run.secretRefBadge": "🔒 secretRef {{refId}}",
   "canvas.loading": "Loading flow…",
   "canvas.failedToLoad": "Failed to load flow.",
+  "canvas.reloadFailed": "The flow couldn't be loaded again. What you see, with your changes, is still here.",
+  "canvas.reloadNotFound": "This flow isn't available anymore. It may have been deleted. What you see, with your changes, is still here.",
   "canvas.notFound.title": "This flow isn't available",
   "canvas.notFound.body": "It may have been deleted, or the link points to a flow in a different organization.",
   "canvas.notFound.backToFlows": "Back to flows",

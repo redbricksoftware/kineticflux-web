@@ -1621,6 +1621,78 @@ describe('FlowsCanvasPage', () => {
     });
   });
 
+  describe('a flow that cannot be loaded again (web-920-01)', () => {
+    const getFlowMock = getFlow as ReturnType<typeof vi.fn>;
+    const RELOAD_FAILED = "The flow couldn't be loaded again. What you see, with your changes, is still here.";
+    const version = (id: string, nodes: unknown[]) => ({ ...flowWithNode, draftVersionId: id, draftVersion: { flowVersionId: id, versionNumber: 2, data: { nodes, edges: [], viewport: { x: 0, y: 0, zoom: 1 } } } });
+
+    const load = async () => {
+      setPermissions(['FLOW_EDIT']);
+      getFlowMock.mockResolvedValue(flowWithNode);
+      const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+      render(
+        <QueryClientProvider client={qc}>
+          <MemoryRouter initialEntries={['/flows/f']}>
+            <Routes>
+              <Route path="/flows/:id" element={<FlowsCanvasPage />} />
+            </Routes>
+          </MemoryRouter>
+        </QueryClientProvider>,
+      );
+      await screen.findByTestId('react-flow');
+      return { reload: () => act(() => qc.invalidateQueries({ queryKey: ['flow', 'o', 'f'] })) };
+    };
+    const edit = async (count: number) => {
+      primeNextDrop('test.comp');
+      fireEvent.drop(screen.getByTestId('flow-canvas-drop'));
+      await waitFor(() => expect(screen.getAllByTestId(/^mock-node-/)).toHaveLength(count));
+    };
+
+    it('keeps the canvas and what was changed since the save, and is loaded with Retry', async () => {
+      updateFlowMutateAsync.mockResolvedValue({ draftVersionId: 'v-saved' });
+      const { reload } = await load();
+      const canvas = screen.getByTestId('react-flow');
+      await edit(2);
+      fireEvent.keyDown(document, { key: 's', metaKey: true });
+      await waitFor(() => expect(screen.queryByTestId('save-button')).not.toBeInTheDocument());
+      await edit(3);
+      const alerts = useAlertStore.getState().alerts.length;
+      getFlowMock.mockRejectedValue(makeAxiosError(500));
+      await reload();
+
+      expect(await screen.findByText(RELOAD_FAILED)).toBeInTheDocument();
+      expect(screen.getByTestId('react-flow')).toBe(canvas);
+      expect(screen.getAllByTestId(/^mock-node-/)).toHaveLength(3);
+      expect(screen.getByTestId('save-button')).toHaveTextContent('Save');
+      expect(useAlertStore.getState().alerts).toHaveLength(alerts);
+
+      getFlowMock.mockResolvedValue(version('v-saved', []));
+      fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+      await waitFor(() => expect(screen.queryByText(RELOAD_FAILED)).not.toBeInTheDocument());
+      expect(screen.getAllByTestId(/^mock-node-/)).toHaveLength(3);
+      expect(screen.getByTestId('save-button')).toBeInTheDocument();
+    });
+
+    it('says when it is gone, and keeps the canvas then too', async () => {
+      const { reload } = await load();
+      await edit(2);
+      getFlowMock.mockRejectedValue(makeAxiosError(404));
+      await reload();
+      expect(await screen.findByText(/This flow isn't available anymore/)).toBeInTheDocument();
+      expect(screen.getAllByTestId(/^mock-node-/)).toHaveLength(2);
+    });
+
+    it('can be asked for again when it could not be loaded at all', async () => {
+      setPermissions(['FLOW_EDIT']);
+      getFlowMock.mockRejectedValue(makeAxiosError(500));
+      render(wrap(<FlowsCanvasPage />));
+      await screen.findByText('Failed to load flow.');
+      getFlowMock.mockResolvedValue(flowWithNode);
+      fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+      expect(await screen.findByTestId('react-flow')).toBeInTheDocument();
+    });
+  });
+
   // ------------------------------------------------------------------
   // Flow GET 404 — deleted flow, stale bookmark, or a link to another org's
   // flow (svc scopes every read by :orgId, so a foreign id is simply not

@@ -143,6 +143,8 @@
   "run.secretRefBadge": "🔒 secretRef {{refId}}",
   "canvas.loading": "Cargando flujo…",
   "canvas.failedToLoad": "Error al cargar el flujo.",
+  "canvas.reloadFailed": "No se pudo volver a cargar el flujo. Lo que ves, con tus cambios, sigue aquí.",
+  "canvas.reloadNotFound": "Este flujo ya no está disponible. Puede que se haya eliminado. Lo que ves, con tus cambios, sigue aquí.",
   "canvas.notFound.title": "Este flujo no está disponible",
   "canvas.notFound.body": "Puede que se haya eliminado, o el enlace apunta a un flujo de otra organización.",
   "canvas.notFound.backToFlows": "Volver a los flujos",
