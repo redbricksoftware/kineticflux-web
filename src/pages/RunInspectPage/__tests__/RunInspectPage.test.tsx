@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor, fireEvent } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, fireEvent } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
@@ -677,16 +677,45 @@ describe('RunInspectPage', () => {
 // steps only existed in an unpublished draft) — see runner/src/worker/handler.ts
 // for the `{ type: 'ValidationError', details: ValidationError[] }` terminal
 // error shape written in that case.
-it('says that a run needed a secret that flows may not use (svc-944-05)', async () => {
-  mockGetByUrl([
-    { match: (u) => u.includes('/vertex-results'), response: [] },
-    {
-      match: (u) => u.includes('/runs/'),
-      response: { ...mockRun, status: RunStatusENUM.FAILED, error: { type: 'Error', message: 'svc resolve-secrets 403: {"code":"SECRET_RESERVED"}' } },
-    },
-  ]);
-  renderPage();
-  expect(await screen.findByText(/belongs to a connection, Assist or billing/)).toBeInTheDocument();
+describe('a run that failed before its first step (web-914-01)', () => {
+  const showRun = (error: object, vertexResults: unknown[] = [], status = RunStatusENUM.FAILED) => {
+    mockGetByUrl([
+      { match: (u) => u.includes('/vertex-results'), response: vertexResults },
+      { match: (u) => u.includes('/runs/'), response: { ...mockRun, status, error } },
+    ]);
+    renderPage();
+  };
+
+  it.each([
+    ['a secret that flows may not use (svc-944-05)', { type: 'Error', message: 'svc resolve-secrets 403: {"code":"SECRET_RESERVED"}' }, /belongs to a connection, Assist or billing/],
+    ['a server that stopped', { type: 'worker_lost', message: 'no heartbeat within 60s' }, /the server that ran it stopped/],
+    ['something that only the server has words for', { type: 'Error', message: 'no route to host' }, /^no route to host$/],
+  ])('says why: %s', async (_name, error, text) => {
+    showRun(error);
+    expect(await screen.findByText(text)).toBeInTheDocument();
+  });
+
+  it('names what is wrong with the flow', async () => {
+    showRun({ type: 'ValidationError', message: 'raw', details: [{ code: 'MISSING_REQUIRED_INPUT', nodeId: 'gone', inputName: 'url' }] });
+    expect(await screen.findByText("node gone: 'url' is required")).toBeInTheDocument();
+  });
+
+  it('says it of a step only while the result of the step has not arrived', async () => {
+    const failed = { ...mockVertexResults[0]!, status: 'FAILED', error: { errorType: 'E', message: 'from the step' } };
+    const error = { type: 'E', message: 'from the run', details: { vertexId: failed.vertexId } };
+    showRun(error);
+    expect(await screen.findByText('from the run')).toBeInTheDocument();
+    cleanup();
+    showRun(error, [failed]);
+    await waitFor(() => expect(screen.queryByText('Loading run…')).not.toBeInTheDocument());
+    expect(screen.queryByText('from the run')).not.toBeInTheDocument();
+  });
+
+  it('says nothing of the kind for a run that succeeded with a failure that the flow handled', async () => {
+    showRun({ type: 'E', message: 'from the run' }, [], RunStatusENUM.SUCCEEDED);
+    await waitFor(() => expect(screen.queryByText('Loading run…')).not.toBeInTheDocument());
+    expect(screen.queryByText('from the run')).not.toBeInTheDocument();
+  });
 });
 
 describe('empty flowSnapshot (bug 1c)', () => {
@@ -733,7 +762,7 @@ describe('empty flowSnapshot (bug 1c)', () => {
     renderPage();
 
     await screen.findByText('This run failed before any steps could execute.');
-    expect(screen.getByText('exceeded 300s')).toBeInTheDocument();
+    expect(screen.getByText('The run exceeded its time limit and was stopped.')).toBeInTheDocument();
     expect(screen.queryByText('This run had no vertices to execute.')).toBeNull();
   });
 

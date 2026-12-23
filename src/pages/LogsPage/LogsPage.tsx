@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { RUN_FAILURE_NAMESPACES, runFailureOf } from '@/modals/shared/runErrors';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
@@ -204,6 +205,14 @@ function SortIcon({ col, sort }: { col: SortKey; sort: { key: SortKey; dir: Sort
 function ariaSortFor(col: SortKey, sort: { key: SortKey; dir: SortDir }): 'ascending' | 'descending' | 'none' {
   if (sort.key !== col) return 'none';
   return sort.dir === 'asc' ? 'ascending' : 'descending';
+}
+
+/** Why it failed, in one line. An older svc does not say it in the list. */
+function FailureLine({ error }: { error: FlowRun['error'] | undefined }) {
+  const { t } = useTranslation(RUN_FAILURE_NAMESPACES);
+  const failure = runFailureOf(error, t);
+  if (!failure) return null;
+  return <p className="mt-0.5 max-w-64 truncate text-xs text-muted-fg" title={[failure.text, ...failure.details].join('\n')}>{failure.text}</p>;
 }
 
 export function LogsPage() {
@@ -703,7 +712,10 @@ export function LogsPage() {
                           {run.enqueuedAt ? formatRelativeTime(new Date(run.enqueuedAt).getTime(), t) : '—'}
                         </span>
                       </td>
-                      <td className="px-4 py-2.5"><StatusBadge status={run.status} /></td>
+                      <td className="px-4 py-2.5">
+                        <StatusBadge status={run.status} />
+                        {(run.status === RunStatusENUM.FAILED || run.status === RunStatusENUM.TIMED_OUT) && <FailureLine error={run.error} />}
+                      </td>
                       <td className="px-4 py-2.5"><TriggerBadge trigger={run.triggeredBy} /></td>
                       <td className="px-4 py-2.5 text-muted-fg tabular-nums">
                         {/* formatUsdMicros ceil-rounds to the cent (the universal

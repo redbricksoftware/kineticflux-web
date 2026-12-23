@@ -218,6 +218,25 @@ describe('escapeCsvCell (web-28-F1 CSV injection guard)', () => {
 });
 
 describe('LogsPage', () => {
+  it('says in the list why a run failed; an older svc does not (web-914-01)', () => {
+    const run = (flowRunId: string, status: RunStatusENUM, error?: object) => ({ ...mockRuns[0]!, flowRunId, status, error });
+    vi.mocked(useListRunsModule.useListRuns).mockReturnValue({
+      data: [
+        run('lost', RunStatusENUM.FAILED, { type: 'worker_lost', message: 'raw' }),
+        run('step', RunStatusENUM.TIMED_OUT, { type: 'E', message: 'raw', userMessage: 'Check the URL', details: { vertexId: 'v' } }),
+        run('old', RunStatusENUM.FAILED),
+        run('handled', RunStatusENUM.SUCCEEDED, { type: 'E', message: 'handled by the flow' }),
+      ],
+      isLoading: false,
+      isError: false,
+    } as unknown as RunsQueryResult);
+    render(<LogsPage />, { wrapper });
+    expect(within(screen.getByTestId('run-row-lost')).getByText(/the server that ran it stopped/)).toBeInTheDocument();
+    expect(within(screen.getByTestId('run-row-step')).getByText('Check the URL')).toHaveAttribute('title', 'Check the URL');
+    expect(screen.getByTestId('run-row-old')).toBeInTheDocument();
+    expect(screen.queryByText('handled by the flow')).not.toBeInTheDocument();
+  });
+
   it('navigates to /inspect when a row is clicked', () => {
     render(wrapper({ children: <LogsPage /> }));
 

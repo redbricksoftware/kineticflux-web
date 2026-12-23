@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { runErrorText } from '@/lib/runErrors';
+import { RUN_FAILURE_NAMESPACES, runFailureOf } from '@/modals/shared/runErrors';
 import { useRunError } from '@/api/runs/useRunError';
 import { Dialog, DialogTitle, DialogBody, PrimaryButton, CancelButton } from '@/components/ui';
 import { useRunNodeStatusContext } from './RunEventsContext';
@@ -13,7 +13,7 @@ interface Props {
 }
 
 export function RunErrorModal({ orgId, flowRunId, onClose, onJumpToVertex }: Props) {
-  const { t } = useTranslation('canvas');
+  const { t } = useTranslation(['canvas', ...RUN_FAILURE_NAMESPACES]);
   const { runStatus } = useRunNodeStatusContext();
   const { data, isLoading, isError, refetch } = useRunError({
     orgId,
@@ -22,7 +22,9 @@ export function RunErrorModal({ orgId, flowRunId, onClose, onJumpToVertex }: Pro
     enabled: true,
   });
   const err = data?.error;
-  const text = runErrorText(err, t);
+  const failure = runFailureOf(err, t);
+  // Otherwise the error below says the same.
+  const text = failure?.translated ? failure.text : undefined;
   return (
     <Dialog open onClose={onClose} size="3xl">
       <DialogTitle>{t('run.errorModal.title')}</DialogTitle>

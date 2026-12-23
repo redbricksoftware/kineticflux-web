@@ -1,16 +1,16 @@
 import { useState, useCallback } from 'react';
-import { runErrorText } from '@/lib/runErrors';
 import { useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { X } from 'lucide-react';
 import type { FlowGraph } from '@kineticflux/shared-dto/runs/flow.entity';
 import type { FlowRun } from '@kineticflux/shared-dto/runs/flowRun.entity';
 import { RunStatusENUM } from '@kineticflux/shared-dto/enums/flowRun.enum';
-import type { ValidationError } from '@kineticflux/shared-dto/validators/types';
 import { useListFlows } from '@/api/flows/useListFlows';
 import { useFlow } from '@/api/flows/useFlow';
 import { useFlowVersions } from '@/api/flows/useFlowVersions';
+import { useComponentManifests } from '@/hooks/useComponentManifests';
 import { LoadingState, ErrorState, AppLink, Banner, IconButton, SecondaryButton } from '@/components/ui';
+import { RUN_FAILURE_NAMESPACES, runFailureOf } from '@/modals/shared/runErrors';
 import { DiagnosisPanel } from '@/components/runs/DiagnosisPanel';
 import { RunInspectHeader } from './RunInspectHeader';
 import { RunChainStrip } from './RunChainStrip';
@@ -23,6 +23,7 @@ import { LoopIterationDrawer } from './LoopIterationDrawer';
 import { loopIdsOf, loopNameOfStep, loopNamesOf } from './loopNames';
 import { useRunSnapshot, isTerminalRunStatus, iterationPathOf } from './useRunSnapshot';
 
+const UNSUCCESSFUL: ReadonlySet<RunStatusENUM> = new Set([RunStatusENUM.FAILED, RunStatusENUM.TIMED_OUT]);
 const EMPTY_FLOW_GRAPH: FlowGraph = { nodes: [], edges: [], viewport: { x: 0, y: 0, zoom: 1 } };
 
 interface ErrorStatePageProps {
@@ -60,48 +61,24 @@ function ErrorStatePage({ statusCode, onRetry }: ErrorStatePageProps) {
   );
 }
 
-// Terminal error JSON shape written by runner/src/worker/handler.ts (`type` +
-// `message` always present; `details` only for validation failures, e.g. a
-// run that failed because the published version had no vertices).
-// FlowRun.error is typed as `object | null` on the wire — narrow it here.
-interface RunTerminalError {
-  type?: string;
-  message?: string;
-  details?: ValidationError[];
-}
-
 interface EmptyGraphStateProps {
   run: FlowRun;
 }
 
 function EmptyGraphState({ run }: EmptyGraphStateProps) {
-  const { t } = useTranslation('runs');
+  const { t } = useTranslation(RUN_FAILURE_NAMESPACES);
 
   // bug 1c: a FAILED run with an empty snapshot didn't fail because "there
   // was nothing to execute" — it failed BEFORE executing anything (e.g. the
   // published version was empty because the flow's steps only exist in an
   // unpublished draft). The old copy here ("no vertices to execute") read as
   // a neutral/expected state and hid the real reason.
-  if (run.status === RunStatusENUM.FAILED && run.error) {
-    const error = run.error as RunTerminalError;
-    const isEmptyPublishedVersion = error.details?.some((d) => d.code === 'EMPTY_GRAPH') ?? false;
-
-    if (isEmptyPublishedVersion) {
-      return (
-        <div className="flex h-full items-center justify-center px-6">
-          <p className="max-w-md text-center text-sm text-muted-fg">
-            {t('inspect.emptyPublishedVersion')}
-          </p>
-        </div>
-      );
-    }
-
+  const failure = UNSUCCESSFUL.has(run.status) ? runFailureOf(run.error, t) : null;
+  if (failure) {
     return (
       <div className="flex h-full flex-col items-center justify-center gap-1 px-6">
         <p className="text-sm text-muted-fg">{t('inspect.failedNoVertices')}</p>
-        {error.message ? (
-          <p className="max-w-md text-center text-xs text-destructive">{runErrorText(error, t) ?? error.message}</p>
-        ) : null}
+        <p className="max-w-md text-center text-xs text-destructive">{failure.text}</p>
       </div>
     );
   }
@@ -115,7 +92,9 @@ function EmptyGraphState({ run }: EmptyGraphStateProps) {
 
 export function RunInspectPage() {
   const { orgId = '', flowRunId = '' } = useParams<{ orgId: string; flowRunId: string }>();
-  const { t } = useTranslation('runs');
+  const { t } = useTranslation(RUN_FAILURE_NAMESPACES);
+
+  const { data: manifests } = useComponentManifests(orgId);
 
   const [selectedVertexId, setSelectedVertexId] = useState<string | null>(null);
   // WEB-BUG-008: which loop iteration's row was clicked. Non-loop vertices
@@ -254,7 +233,9 @@ export function RunInspectPage() {
     ? (selectedVertexNode?.data as { componentId?: string } | undefined)?.componentId ?? selectedVertexId
     : '';
 
-  const failure = runErrorText(flowRun.error as RunTerminalError | null, t);
+  const failure = UNSUCCESSFUL.has(flowRun.status) ? runFailureOf(flowRun.error, t, flowSnapshot.nodes, manifests) : null;
+  // A step that failed says why itself, if its result has arrived.
+  const failureOfRun = failure && !vertexResults.some((r) => r.vertexId === failure.vertexId && r.error) ? failure : null;
   const inspectingLoopDisplayName = inspectingLoop
     ? loopNamesOf(flowSnapshot.nodes, loopIdsOf(vertexResults)).get(inspectingLoop) ?? inspectingLoop
     : '';
@@ -281,7 +262,16 @@ export function RunInspectPage() {
         currentPublishedVersionNumber={currentPublishedVersionNumber}
         flowDeleted={flowDeleted}
       />
-      {failure && <Banner intent="danger" role="alert" className="mx-4 mt-2">{failure}</Banner>}
+      {failureOfRun && (
+        <Banner intent="danger" role="alert" className="mx-4 mt-2">
+          <p>{failureOfRun.text}</p>
+          {failureOfRun.details.length > 0 && (
+            <ul className="mt-1 list-disc pl-4">
+              {failureOfRun.details.map((line, i) => <li key={i}>{line}</li>)}
+            </ul>
+          )}
+        </Banner>
+      )}
       <DiagnosisPanel orgId={orgId} flowRunId={flowRun.flowRunId} />
       {/* BUG-QA-5 follow-up: a pendingEventSync stub row means svc hasn't yet
           persisted this vertex's real status — the run may already have
