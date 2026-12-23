@@ -887,7 +887,7 @@ describe('useAssistStream — event handling', () => {
     expect(mockAddCost).not.toHaveBeenCalled();
   });
 
-  it('`usage` before any message allocation is a no-op (no phantom message)', async () => {
+  it('`usage` before any message allocation counts the cost, without a phantom message (svc-939-01)', async () => {
     const { onmessage } = await startStream();
     act(() => {
       onmessage({
@@ -906,7 +906,11 @@ describe('useAssistStream — event handling', () => {
     // Only the echoed USER message exists — no assistant message was allocated.
     expect(mockAppendMessage).toHaveBeenCalledTimes(1);
     expect(mockUpdateMessage).not.toHaveBeenCalled();
-    expect(mockAddCost).not.toHaveBeenCalled();
+    expect(mockAddCost).toHaveBeenCalledExactlyOnceWith(0.01);
+    // The error that ends such an answer carries it.
+    act(() => onmessage({ event: 'error', data: JSON.stringify({ messageId: 'm-1', code: 'x', message: 'y' }) }));
+    expect(mockAppendMessage).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'm-1', inputTokens: 5, costUsd: '0.01' }));
+    expect(mockAddCost).toHaveBeenCalledTimes(1);
   });
 
   it('an `error` event before any text-delta still allocates a message and renders', async () => {

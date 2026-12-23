@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { PermissionENUM, TemplateAttributionENUM, TemplateScopeENUM } from '@kineticflux/shared-dto/enums/index';
 import { ConsentFeatureKeyENUM } from '@kineticflux/shared-dto/enums/consent.enum';
 import { useTranslation } from 'react-i18next';
+import type { BlankedFieldDTO } from '@/api/templates/types';
+import { tellLeftOut } from '@/modals/shared/tellLeftOut';
 import { refusalReasonOf } from '@/lib/httpError';
 import {
   FormDialog,
@@ -226,6 +228,8 @@ export function SaveAsTemplateForm({ flow, onCancel, onSaved }: SaveAsTemplateFo
     };
   }
 
+  const tellWhatIsMissing = (saved: unknown, sent: { blankedFields?: BlankedFieldDTO[] }) => tellLeftOut(saved, sent.blankedFields ?? [], nodes as { id: string; data?: unknown }[], manifestById, t);
+
   function buildDTO() {
     return {
       ...buildBaseFields(),
@@ -258,8 +262,9 @@ export function SaveAsTemplateForm({ flow, onCancel, onSaved }: SaveAsTemplateFo
     const dto = buildDTO();
 
     try {
-      await createTemplate.mutateAsync({ orgId, body: dto });
+      const saved = await createTemplate.mutateAsync({ orgId, body: dto });
       pushAlert({ variant: 'success', title: t('saveAsTemplate.successSaved', { name: dto.name }) });
+      tellWhatIsMissing(saved, dto);
       onSaved?.();
     } catch (err: unknown) {
       const status = (err as { response?: { status?: number } })?.response?.status;
@@ -289,8 +294,9 @@ export function SaveAsTemplateForm({ flow, onCancel, onSaved }: SaveAsTemplateFo
   async function handleCommunitySubmit() {
     const body = buildCommunityDTO();
     try {
-      await publishCommunity.mutateAsync({ orgId: flow.organizationId!, body });
+      const saved = await publishCommunity.mutateAsync({ orgId: flow.organizationId!, body });
       pushAlert({ variant: 'info', title: t('saveAsTemplate.community.submitted') });
+      tellWhatIsMissing(saved, body);
       onSaved?.();
     } catch (err: unknown) {
       const status = (err as { response?: { status?: number } })?.response?.status;
@@ -320,12 +326,13 @@ export function SaveAsTemplateForm({ flow, onCancel, onSaved }: SaveAsTemplateFo
     if (!communityConflict) return;
     const body = buildCommunityDTO();
     try {
-      await publishCommunityUpdate.mutateAsync({
+      const saved = await publishCommunityUpdate.mutateAsync({
         orgId: flow.organizationId!,
         templateId: communityConflict.templateId,
         body,
       });
       pushAlert({ variant: 'info', title: t('saveAsTemplate.community.submitted') });
+      tellWhatIsMissing(saved, body);
       setCommunityConfirmOpen(false);
       setCommunityConflict(null);
       onSaved?.();
@@ -349,7 +356,7 @@ export function SaveAsTemplateForm({ flow, onCancel, onSaved }: SaveAsTemplateFo
     if (!conflict) return;
     const dto = buildDTO();
     try {
-      await updateTemplate.mutateAsync({
+      const saved = await updateTemplate.mutateAsync({
         templateId: conflict.templateId,
         body: {
           sourceFlowId: dto.sourceFlowId,
@@ -363,6 +370,7 @@ export function SaveAsTemplateForm({ flow, onCancel, onSaved }: SaveAsTemplateFo
         },
       });
       pushAlert({ variant: 'success', title: t('saveAsTemplate.successUpdated', { name: dto.name }) });
+      tellWhatIsMissing(saved, dto);
       setConfirmOpen(false);
       onSaved?.();
     } catch (err: unknown) {

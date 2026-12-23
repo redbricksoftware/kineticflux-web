@@ -13,6 +13,7 @@ import {
   Label,
 } from '@/components/ui';
 import { ExpandedStripPanel } from '@/modals/shared/ExpandedStripPanel';
+import { tellLeftOut } from '@/modals/shared/tellLeftOut';
 import { scanFields } from '@/modals/shared/scanFields';
 import { ManifestsGate } from '@/modals/shared/ManifestsGate';
 import { useComponentManifests, useManifests } from '@/hooks/useComponentManifests';
@@ -151,6 +152,7 @@ export function SaveTemplateModal(props: SaveTemplateModalProps) {
       },
       {
         onSuccess: (data) => {
+          tellLeftOut(data, blankedFields as BlankedFieldDTO[], props.currentGraph.nodes, manifestById, t);
           props.onSaved(data);
           props.onClose();
         },

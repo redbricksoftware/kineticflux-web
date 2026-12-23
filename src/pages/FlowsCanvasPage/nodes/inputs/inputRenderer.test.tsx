@@ -186,6 +186,16 @@ describe('renderInput dispatcher', () => {
     });
   });
 
+  it('says at a field that can be changed that the mark of svc cannot be saved there, and keeps the focus (svc-941-03)', () => {
+    const field = (value: string) => <>{renderInput({ name: 'x', displayName: 'X', type: InputTypeENUM.STRING } as never, value, vi.fn(), 'org-1')}</>;
+    const { rerender } = render(field('[REDACTED]'), { wrapper });
+    expect(screen.getByRole('alert')).toHaveTextContent('[REDACTED] stands for a value that was hidden');
+    screen.getByRole('textbox').focus();
+    rerender(field('mine'));
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.getByRole('textbox')).toHaveFocus();
+  });
+
   describe('an input that nobody set shows what the run will use (web-043-04)', () => {
     const show = (input: object, value?: unknown) => render(<>{renderInput(input as never, value, vi.fn(), 'org-1')}</>);
     const base = { name: 'x', displayName: 'X' };

@@ -15,6 +15,7 @@ const CODES = [
   'BUDGET_CHECK_UNAVAILABLE',
   'assist_stream_stalled',
   'flow_persist_failed',
+  'flow_changed_meanwhile',
   'assist_disabled',
   'assist_org_not_configured',
   'assist_platform_not_configured',

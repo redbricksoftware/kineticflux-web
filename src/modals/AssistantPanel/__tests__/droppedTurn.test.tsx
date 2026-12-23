@@ -265,6 +265,47 @@ it('the canvas goes back to what is saved when a newer message took over', async
   expect(useAssistantStore.getState().latestFlowSnapshot).toEqual(graph('saved'));
 });
 
+describe('a turn that svc ends with an error', () => {
+  const prompt = ['form-prompt', { messageId: 'm', callId: 'c', form: { fields: [] } }] as const;
+  const changed = (what: string) => ['error', { messageId: 'm', code: 'flow_changed_meanwhile', message: what }] as const;
+  const usage = ['usage', { messageId: 'm', inputTokens: 1, outputTokens: 1, cacheCreationTokens: 0, cacheReadTokens: 0, costUsd: null, modelId: 'x' }] as const;
+  const done = ['done', { messageId: 'm' }] as const;
+  const graph = (id: string) => ({ nodes: [{ id }], edges: [] });
+
+  async function answerWith(...frames: (readonly [string, object])[]) {
+    fetchMock.mockResolvedValue(new Response(frames.map(([event, data]) => `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`).join(''), { headers: { 'content-type': 'text/event-stream' } }));
+    const { result } = renderHook(() => useAssistStream('o', 'f'), { wrapper });
+    await act(async () => {
+      void result.current.sendUserText('hello');
+      await vi.advanceTimersByTimeAsync(10_000);
+    });
+    const { messages, streaming, latestFlowSnapshot } = useAssistantStore.getState();
+    return { shown: kinds(messages).slice(1), streaming, latestFlowSnapshot };
+  }
+
+  // svc-939-01: usage, error, and no `done`. An older svc sends one.
+  it.each([['without', []], ['with', [done]]])('is over %s a `done`, also after a form', async (_name, end) => {
+    const failure = ['error', { messageId: 'm', code: 'assist_failed', message: 'why' }] as const;
+    expect(await answerWith(prompt, usage, failure, ...end)).toMatchObject({ shown: ['form-prompt', 'assist_failed'], streaming: null });
+  });
+
+  it('shows the flow that the person saved meanwhile, and says once what was not saved (svc-947-01)', async () => {
+    vi.mocked(getFlow).mockResolvedValue({ draftVersion: { data: graph('of the person') } } as unknown as Awaited<ReturnType<typeof getFlow>>);
+    const { shown, streaming, latestFlowSnapshot } = await answerWith(changed('first'), ['flow-snapshot', { messageId: 'm', graph: graph('unsaved') }], changed('all'), usage, done);
+    expect(shown).toEqual(['flow_changed_meanwhile']);
+    expect(useAssistantStore.getState().messages.at(-1)!.blocks).toMatchObject([{ message: 'all' }]);
+    expect(streaming).toBeNull();
+    expect(latestFlowSnapshot).toEqual(graph('of the person'));
+  });
+
+  it('a form still waits for its answer when only the flow was not saved', async () => {
+    vi.mocked(getFlow).mockResolvedValue({ draftVersion: { data: graph('of the person') } } as unknown as Awaited<ReturnType<typeof getFlow>>);
+    const { streaming, latestFlowSnapshot } = await answerWith(['flow-snapshot', { messageId: 'm', graph: graph('unsaved') }], prompt, changed('all'), usage, done);
+    expect(streaming).toMatchObject({ pendingFormCallId: 'c' });
+    expect(latestFlowSnapshot).toEqual(graph('of the person'));
+  });
+});
+
 // svc ends an interrupted turn, and saves what it did, after the browser has left it (web-912-01, web-912-02).
 describe('a turn that is interrupted after a step was added', () => {
   const graph = (id: string) => ({ nodes: [{ id }], edges: [] });

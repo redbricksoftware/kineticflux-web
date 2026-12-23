@@ -1,6 +1,7 @@
 import type { TFunction } from 'i18next';
 import type { ValidationError } from '@kineticflux/shared-dto/validators/types';
 import type { FlowGraphWarning } from '@/api/flows/usePublishFlow';
+import { HIDDEN_BY_SVC } from './hiddenBySvc';
 import { shortId } from './stepNames';
 
 /**
@@ -27,6 +28,10 @@ export function formatValidationError(e: ValidationError, t: TFunction, nameOf: 
     const { nodeId, message, zone } = e as unknown as { nodeId: string; message: string; zone?: string };
     if (zone) return t('saveErrors.invalidScheduleZone', { nodeId: nameOf(nodeId), zone });
     return t('saveErrors.invalidSchedule', { nodeId: nameOf(nodeId), message });
+  }
+  if (code === 'HIDDEN_VALUE') {
+    const { nodeId, inputName } = e as unknown as { nodeId: string; inputName: string };
+    return t('saveErrors.hiddenValue', { nodeId: nameOf(nodeId), inputName, mark: HIDDEN_BY_SVC });
   }
   if (code === 'FLOW_INTERFACE_INVALID_FIELD_TYPE') {
     // Current svc payload only sends {code, nodeId, fieldName}; value/allowed are an

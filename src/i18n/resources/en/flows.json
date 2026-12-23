@@ -136,6 +136,7 @@
   "saveAsTemplate.missingFlowId": "Flow ID is missing",
   "saveAsTemplate.successSaved": "Template \"{{name}}\" saved",
   "saveAsTemplate.successUpdated": "Template \"{{name}}\" updated",
+  "saveAsTemplate.leftOut": "Some more fields were left out of the template",
   "saveAsTemplate.stripPanel.summary": "What gets stored in this template",
   "saveAsTemplate.stripPanel.locked": "locked-blank",
   "saveAsTemplate.stripPanel.kept": "kept",

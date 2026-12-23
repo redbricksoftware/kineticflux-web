@@ -28,6 +28,7 @@ import { reportError } from '@/lib/reportError';
 import { ASSIST_MESSAGE_MAX_TEXT_LENGTH } from '@/lib/assistMessageLimits';
 import { afterLostConnection, CONNECTION_LOST, show } from '../lib/connectionLost';
 import { showSaved, untilTurnIsSaved } from '../lib/interruptedTurn';
+import { FLOW_CHANGED_MEANWHILE } from '../lib/unsavedChanges';
 import { isNotTaken, takeBack, TURN_TAKEN_OVER } from '../lib/notTaken';
 import { getFlow } from '@/api/flows';
 import { flowQueryKey } from '@/api/flows/useFlow';
@@ -65,6 +66,9 @@ function devLog(...args: unknown[]): void {
  * single refresh-then-succeed never trips it.
  */
 const MAX_REFRESH_RETRIES = 3;
+
+/** The flow was not saved, but the turn goes on, and a form in it still waits for its answer. */
+const SAID_ON_THE_WAY = new Set([FLOW_CHANGED_MEANWHILE, 'flow_persist_failed']);
 
 /**
  * SSE consumer for /assist/messages. Mirrors the `useRunEvents.ts` pattern:
@@ -146,7 +150,12 @@ export function useAssistStream(orgId: string, flowId: string) {
       // across reconnects because this closure is reused by the library; reset
       // to 0 on any healthy open or stream progress (see onopen / onmessage).
       let consecutiveRefreshRetries = 0;
-      let takenOver = false;
+      /** The canvas shows changes that svc did not save. */
+      let showsUnsaved = false;
+      /** An error ended the turn: no `done` has to follow. */
+      let failed = false;
+      /** The usage of an answer without content comes before the message. */
+      let usageAhead: Extract<AssistStreamEvent, { type: 'usage' }> | null = null;
       /** The last message that svc sent, and whether a tool may have changed the flow. */
       let answerId: string | null = null;
       let toolsRan = false;
@@ -182,14 +191,15 @@ export function useAssistStream(orgId: string, flowId: string) {
           organizationId: '',
           role: AssistMessageRoleENUM.ASSISTANT,
           blocks: [],
-          inputTokens: null,
-          outputTokens: null,
-          cacheCreationTokens: null,
-          cacheReadTokens: null,
-          costUsd: null,
-          modelId: null,
+          inputTokens: usageAhead?.inputTokens ?? null,
+          outputTokens: usageAhead?.outputTokens ?? null,
+          cacheCreationTokens: usageAhead?.cacheCreationTokens ?? null,
+          cacheReadTokens: usageAhead?.cacheReadTokens ?? null,
+          costUsd: usageAhead?.costUsd ?? null,
+          modelId: usageAhead?.modelId ?? null,
           createdAt: new Date().toISOString(),
         };
+        usageAhead = null;
         inflight = msg;
         assistantBlocks = [];
         appendMessage(msg);
@@ -229,7 +239,7 @@ export function useAssistStream(orgId: string, flowId: string) {
       const showSavedFlow = async () => {
         const flow = await queryClient.fetchQuery({ queryKey: flowQueryKey(orgId, flowId), queryFn: () => getFlow(orgId, flowId), staleTime: 0 });
         const graph = resolveFlowGraph(flow);
-        if (graph && isOnScreen() && !useAssistantStore.getState().streaming) setLatestFlowSnapshot(graph);
+        if (graph && isOnScreen() && getStreamController(streamKey) === null) setLatestFlowSnapshot(graph);
       };
       /**
        * After Stop or a lost connection svc saves what the turn did until then, and
@@ -433,16 +443,20 @@ export function useAssistStream(orgId: string, flowId: string) {
                   costUsd: event.costUsd,
                   modelId: event.modelId,
                 });
-                if (event.costUsd) {
-                  const n = Number.parseFloat(event.costUsd);
-                  if (Number.isFinite(n)) addCost(n);
-                }
+              } else {
+                usageAhead = event;
+              }
+              if (event.costUsd) {
+                const n = Number.parseFloat(event.costUsd);
+                if (Number.isFinite(n)) addCost(n);
               }
             } else if (event.type === 'error') {
               // Lazy-allocate so terminal errors (fired before any text-delta)
               // get rendered. Without this the error block was pushed to a
               // local array and silently dropped from the UI.
               const msg = ensureInflight(event.messageId);
+              // Every later save of the turn is refused too. The last one names all that was not saved.
+              if (event.code === FLOW_CHANGED_MEANWHILE) assistantBlocks = assistantBlocks.filter((b) => b.kind !== 'error' || b.code !== FLOW_CHANGED_MEANWHILE);
               assistantBlocks.push({
                 kind: 'error',
                 code: event.code,
@@ -450,7 +464,8 @@ export function useAssistStream(orgId: string, flowId: string) {
               });
               updateMessage(msg.id, { blocks: [...assistantBlocks] });
               if (isNotTaken(event)) refusals.push(new FatalError(event.message, event.code));
-              if (event.code === TURN_TAKEN_OVER) takenOver = true;
+              if (event.code === TURN_TAKEN_OVER || event.code === FLOW_CHANGED_MEANWHILE) showsUnsaved = true;
+              if (!SAID_ON_THE_WAY.has(event.code)) failed = true;
             } else if (event.type === 'warning') {
               // Non-fatal advisory — the turn keeps going, so `streaming` is
               // deliberately untouched. `warning` has no persisted counterpart
@@ -464,7 +479,8 @@ export function useAssistStream(orgId: string, flowId: string) {
               });
               updateMessage(msg.id, { blocks: [...assistantBlocks] });
             } else if (event.type === 'done') {
-              const last = assistantBlocks.at(-1);
+              failed = false;
+              const last = assistantBlocks.findLast((b) => b.kind !== 'error' || !SAID_ON_THE_WAY.has(b.code));
               const pending =
                 last && (last.kind === 'form-prompt' || last.kind === 'confirmation-required')
                   ? last.callId
@@ -520,7 +536,7 @@ export function useAssistStream(orgId: string, flowId: string) {
           if (body.text !== undefined) takeBack(body.text, useAssistantStore);
           throw refusal;
         }
-        if (takenOver) void showSavedFlow().catch((e: unknown) => devLog('could not reload the flow', e));
+        if (showsUnsaved) void showSavedFlow().catch((e: unknown) => devLog('could not reload the flow', e));
       } catch (err) {
         // 1-3: a SELF-ABORT (rapid send / form submit / Stop / unmount) RESOLVES
         // the stream and never reaches here — anything that does is a genuine
@@ -551,7 +567,7 @@ export function useAssistStream(orgId: string, flowId: string) {
         const isCurrent = getStreamController(streamKey) === controller;
         if (isCurrent && isOnScreen()) {
           const cur = useAssistantStore.getState().streaming;
-          if (cur && !cur.pendingFormCallId) setStreaming(null);
+          if (cur && (!cur.pendingFormCallId || failed)) setStreaming(null);
         }
         clearStreamController(streamKey, controller);
       }

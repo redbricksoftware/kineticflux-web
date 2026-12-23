@@ -236,6 +236,12 @@ describe('formatValidationError', () => {
     expect(t).toHaveBeenCalledWith('saveErrors.invalidSchedule', expect.objectContaining({ message: 'fires every 60s' }));
   });
 
+  it('formats HIDDEN_VALUE with the step and the field (svc-941-03)', () => {
+    const t = vi.fn((key: string) => key);
+    formatValidationError(e('HIDDEN_VALUE', { nodeId, inputName: 'url', message: 'raw' }), t as never);
+    expect(t).toHaveBeenCalledWith('saveErrors.hiddenValue', { nodeId: shortNodeId, inputName: 'url', mark: '[REDACTED]' });
+  });
+
   it('formats INVALID_SCHEDULE with the zone when it is that which does not exist (web-910-10)', () => {
     const t = vi.fn((key: string) => key);
     formatValidationError(e('INVALID_SCHEDULE', { nodeId, message: 'raw', zone: 'Mars/Olympus' }), t as never);

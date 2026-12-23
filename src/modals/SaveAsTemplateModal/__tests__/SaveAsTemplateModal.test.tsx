@@ -40,8 +40,7 @@ vi.mock('@/auth/authStore', () => ({
 
 const mockPush = vi.fn();
 vi.mock('@/stores/alertStore', () => ({
-  useAlertStore: (sel: (s: { push: typeof mockPush }) => unknown) =>
-    sel({ push: mockPush }),
+  useAlertStore: Object.assign((sel: (s: { push: typeof mockPush }) => unknown) => sel({ push: mockPush }), { getState: () => ({ push: mockPush }) }),
 }));
 
 // ── API hooks ────────────────────────────────────────────────────────────────
@@ -333,6 +332,17 @@ describe('SaveAsTemplateModal', () => {
     fireEvent.change(nameInput, { target: { value: 'My Template' } });
     const saveBtn = screen.getByRole('button', { name: /save.*template/i });
     expect(saveBtn).toBeDisabled();
+  });
+
+  it('names the fields that svc left out besides those asked for (svc-948-01)', async () => {
+    mockCreateMutate.mockResolvedValueOnce({ templateId: 't1', name: 'x', blankedFields: [{ nodeId: 'n1', fieldName: 'api_key' }, { nodeId: 'n1', fieldName: 'path' }] });
+    renderModal({
+      flow: { flowId: 'flow-abc', organizationId: 'org-1', description: null, data: { nodes: [{ id: 'n1', data: { componentId: 'test.node', label: 'Call', api_key: 'sk-real', path: '/a' } }], edges: [] } },
+      permissions: [{ organizationId: 'org-1', permissions: [PermissionENUM.TEMPLATE_CREATE_ORG] }],
+    });
+    fireEvent.change(screen.getByLabelText('Name *'), { target: { value: 'Slack Flow' } });
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: /save.*template/i })); });
+    expect(mockPush).toHaveBeenCalledWith(expect.objectContaining({ variant: 'warning', description: expect.stringMatching(/^Call: path$/i) as string }));
   });
 
   // ── Test 4: Submit posts correct payload ───────────────────────────────────

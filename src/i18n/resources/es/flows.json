@@ -130,6 +130,7 @@
   "saveAsTemplate.missingFlowId": "Falta el ID del flujo",
   "saveAsTemplate.successSaved": "Plantilla «{{name}}» guardada",
   "saveAsTemplate.successUpdated": "Plantilla «{{name}}» actualizada",
+  "saveAsTemplate.leftOut": "Se dejaron fuera de la plantilla algunos campos más",
   "saveAsTemplate.stripPanel.summary": "Qué se almacena en esta plantilla",
   "saveAsTemplate.stripPanel.locked": "bloqueado-vacío",
   "saveAsTemplate.stripPanel.kept": "conservado",

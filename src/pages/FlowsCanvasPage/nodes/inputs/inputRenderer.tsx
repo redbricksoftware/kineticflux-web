@@ -14,7 +14,7 @@ import { InputTypeENUM } from '@kineticflux/shared-dto/enums/index';
 const WEBHOOK_CURL_EXAMPLE_HMAC =
   "TS=$(date +%s)\nSIG=$(printf %s \"$TS.YOUR_PAYLOAD\" | openssl dgst -sha256 -hmac \"$API_KEY\" -hex | awk '{print $NF}')\ncurl --location -X POST '{{backendUrl}}/webhooks/{{flowId}}/{{triggerId}}' \\\n  --header 'Content-Type: application/json' \\\n  --header \"X-Kf-Timestamp: $TS\" \\\n  --header \"X-Kf-Signature: sha256=$SIG\" \\\n  --data-binary 'YOUR_PAYLOAD'";
 import { holdsHiddenValue } from '@/lib/hiddenBySvc';
-import { HiddenValue } from './HiddenValue';
+import { HiddenValue, HiddenValueToReplace } from './HiddenValue';
 import { StringInput } from './StringInput';
 import { MultilineStringInput } from './MultilineStringInput';
 import { BooleanInput } from './BooleanInput';
@@ -86,7 +86,11 @@ export function renderInput(
   organizationId: string,
   ctx?: RenderContext,
 ): ReactNode {
-  if (!ctx?.readOnly) return renderEditor(input, value, onChange, organizationId, ctx);
+  if (!ctx?.readOnly) {
+    const field = renderEditor(input, value, onChange, organizationId, ctx);
+    // The same wrapper with and without the text, so that the field keeps the focus.
+    return field === null ? null : <>{field}{holdsHiddenValue(value) && <HiddenValueToReplace />}</>;
+  }
   const editor = renderEditor(input, value, ignore, organizationId, { ...ctx, onNormalize: ignore });
   const showsOnly = READABLE_WITHOUT_EDITING.has(input.type) || ('readOnly' in input && input.readOnly) || ctx.webhookSecretPlaceholder !== undefined;
   const shown = showsOnly || editor === null ? editor : <fieldset disabled className="min-w-0">{editor}</fieldset>;

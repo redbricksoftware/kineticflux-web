@@ -130,6 +130,7 @@
   "saveAsTemplate.missingFlowId": "ID du flux manquant",
   "saveAsTemplate.successSaved": "Modèle « {{name}} » enregistré",
   "saveAsTemplate.successUpdated": "Modèle « {{name}} » mis à jour",
+  "saveAsTemplate.leftOut": "D'autres champs ont été exclus du modèle",
   "saveAsTemplate.stripPanel.summary": "Ce qui est stocké dans ce modèle",
   "saveAsTemplate.stripPanel.locked": "verrouillé-vide",
   "saveAsTemplate.stripPanel.kept": "conservé",
