@@ -20,6 +20,9 @@ export function useComponentManifests(orgId: string | null) {
     gcTime: Infinity,
     refetchOnWindowFocus: false,
     refetchOnMount: true,
+    // The same catalog for everybody, with nothing of the organization in it. Without it the steps
+    // of a flow, which svc still gives, would have no fields.
+    meta: { keepWhenRefused: true },
   });
 }
 

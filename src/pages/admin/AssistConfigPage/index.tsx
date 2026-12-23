@@ -17,7 +17,7 @@ import {
   SaveButton,
   SecondaryButton,
   EditsOf,
-  UnsavedWork,
+  UnsavedForm,
   RefreshFailed,
 } from '@/components/ui';
 import { formatPricePerMTok } from '@/i18n/formatters';
@@ -80,7 +80,7 @@ export function AssistConfigPage() {
 
   return (
     <div className="flex flex-col gap-6 p-6">
-      <UnsavedWork active={dirty} />
+      <UnsavedForm active={dirty} />
       <PageHeader
         title={t('assist.title')}
         description={t('assist.subtitle')}

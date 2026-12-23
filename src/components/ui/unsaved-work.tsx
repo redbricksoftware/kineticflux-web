@@ -1,7 +1,7 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { isRefusal } from '@/lib/httpError';
-import { useKeptAfterRefusal, useUnsavedWork } from '@/lib/unsavedWork';
+import { fieldsAreSaved, useKeptAfterRefusal, useUnsavedWork } from '@/lib/unsavedWork';
 import { SavingRefusedContext } from './saving-refused';
 import { RetryBanner } from './query-states';
 
@@ -9,6 +9,17 @@ import { RetryBanner } from './query-states';
 export function UnsavedWork({ active = true }: { active?: boolean }) {
   useUnsavedWork(active);
   return null;
+}
+
+/** In a form that knows whether it has unsaved changes. Once it has none, no field in the element around this has. */
+export function UnsavedForm({ active }: { active: boolean }) {
+  useUnsavedWork(active);
+  const marker = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    const form = marker.current?.parentElement;
+    if (!active && form) fieldsAreSaved(form);
+  }, [active]);
+  return <span ref={marker} hidden />;
 }
 
 /** Around a form with what a query gave: nothing in it can be saved once svc refuses that query. */

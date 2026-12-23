@@ -23,7 +23,7 @@ import {
   ErrorState,
   SecondaryButton,
   EditsOf,
-  UnsavedWork,
+  UnsavedForm,
 } from '@/components/ui';
 
 export interface CreditPolicyFormProps {
@@ -156,7 +156,7 @@ export function CreditPolicyForm({ orgId }: CreditPolicyFormProps) {
 
   return (
     <Section title={t('settings:credits.policy.title')}>
-      <UnsavedWork active={isDirty} />
+      <UnsavedForm active={isDirty} />
       <Text className="mb-3">{t('settings:credits.policy.subtitle')}</Text>
       {!isPlatformAdmin && (
         <Text className="mb-3 text-xs text-zinc-500 dark:text-zinc-400">

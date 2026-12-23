@@ -10,7 +10,9 @@ import { newQueryCache } from '@/api/queryClient';
 import { useAuthStore } from '@/auth/authStore';
 import { ErrorState, Input } from '@/components/ui';
 import { RefusedBanner } from '@/components/ui/unsaved-work';
-import { holdWhileRunning } from '@/lib/unsavedWork';
+import { LanguageSwitcher } from '@/components/ui/LanguageSwitcher';
+import i18n from '@/i18n';
+import { dropAllAfterRefusal, holdWhileRunning } from '@/lib/unsavedWork';
 import { defaultVaultView } from '@/mocks/fixtures/vault';
 import { axiosResponse } from '@/test/axiosResponse';
 import { makeAxiosError } from '@/test/makeAxiosError';
@@ -187,5 +189,86 @@ describe('a page that knows nothing of all this (web-924-05)', () => {
     expect(screen.getByText(KEPT)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Close' }));
     await waitFor(() => expect(screen.queryByText('Payroll')).not.toBeInTheDocument(), { timeout: 4000 });
+  });
+
+  describe('and a change that was saved', () => {
+    function Form({ sent = (text: string) => ({ reason: text }) as unknown }) {
+      const { data } = useQuery({ queryKey: ['any'], queryFn: async () => (await client.get<{ name: string }>('/any')).data });
+      const [text, setText] = useState('');
+      const save = useMutation({ mutationFn: async (body: unknown) => client.post('/x', body) });
+      if (!data) return <ErrorState title={REFUSED} />;
+      return <><p>{data.name}</p><Input aria-label="Reason" value={text} onChange={(e) => setText(e.target.value)} /><button onClick={() => save.mutate(sent(text))}>Save</button></>;
+    }
+    const typeAndSave = async (user: UserEvent, form: ReactElement, text: string) => {
+      show(form);
+      await user.type(await screen.findByLabelText('Reason'), text);
+      await user.click(screen.getByRole('button', { name: 'Save' }));
+    };
+
+    it.each<[string, string, (text: string) => unknown]>([
+      ['as it is', 'new', (text) => ({ reason: text })],
+      ['deep in it, without the spaces', ' new ', (text) => ({ a: [{ reason: text.trim() }] })],
+      ['as a number', '12', (text) => ({ seconds: Number(text) })],
+      ['as JSON', '{{"a": [[1, 2]}', (text) => ({ data: { b: JSON.parse(text) as unknown } })],
+    ])('is not unsaved any more, sent %s', async (_how, text, sent) => {
+      await typeAndSave(userEvent.setup(), <Form sent={sent} />, text);
+      await refuse(403);
+      expect(await screen.findByText(REFUSED, {}, { timeout: 4000 })).toBeInTheDocument();
+    });
+
+    it('counts no text that was typed while it was being saved', async () => {
+      const user = userEvent.setup();
+      let answer!: () => void;
+      sending = new Promise((resolve) => { answer = resolve; });
+      await typeAndSave(user, <Form />, 'new');
+      await user.type(screen.getByLabelText('Reason'), 'er');
+      await act(async () => answer());
+      await refuse(403);
+      await new Promise((resolve) => setTimeout(resolve, 2200));
+      expect(screen.getByLabelText('Reason')).toHaveValue('newer');
+      expect(screen.getByText(KEPT)).toBeInTheDocument();
+    });
+
+    it('counts no text that something else on the page did not send', async () => {
+      await typeAndSave(userEvent.setup(), <Form sent={() => ({ other: 'x' })} />, 'new');
+      await refuse(403);
+      await new Promise((resolve) => setTimeout(resolve, 2200));
+      expect(screen.getByLabelText('Reason')).toHaveValue('new');
+    });
+  });
+
+  it('is not held by the language, which is saved at once', async () => {
+    show(<><LanguageSwitcher compact /><AnyPage /></>);
+    await screen.findByText('Payroll');
+    const language = screen.getByRole('combobox', { name: 'Language' });
+    fireEvent.focusIn(language);
+    await userEvent.selectOptions(language, 'fr');
+    await refuse(403);
+    expect(await screen.findByText(REFUSED)).toBeInTheDocument();
+    await act(() => i18n.changeLanguage('en'));
+  });
+
+  it('leaves nothing that is no longer on the screen, although something else holds', async () => {
+    function Page() {
+      const [open, setOpen] = useState(true);
+      return <><Input aria-label="Note" />{open && <AnyPage />}<button onClick={() => setOpen(false)}>Leave</button></>;
+    }
+    show(<Page />);
+    await screen.findByText('Payroll');
+    await userEvent.type(screen.getByLabelText('Note'), 'x');
+    await refuse(403);
+    expect(queryClient.getQueryData(['any'])).toBeDefined();
+    await userEvent.click(screen.getByRole('button', { name: 'Leave' }));
+    await waitFor(() => expect(queryClient.getQueryData(['any'])).toBeUndefined(), { timeout: 4000 });
+  });
+
+  it('leaves nothing for another organization or another person, whatever holds it', async () => {
+    show(<AnyPage />);
+    await userEvent.type(await screen.findByLabelText('Reason'), 'er');
+    await refuse(403);
+    expect(screen.getByText('Payroll')).toBeInTheDocument();
+    act(dropAllAfterRefusal);
+    expect(await screen.findByText(REFUSED)).toBeInTheDocument();
+    expect(queryClient.getQueryData(['any'])).toBeUndefined();
   });
 });

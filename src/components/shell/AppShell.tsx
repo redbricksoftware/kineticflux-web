@@ -1,4 +1,4 @@
-import { Suspense } from 'react';
+import { Suspense, useEffect } from 'react';
 import { Outlet } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { Topbar } from './Topbar';
@@ -11,12 +11,18 @@ import { ErrorConsoleDock } from './ErrorConsoleDock';
 import { ImpersonationBanner } from './ImpersonationBanner';
 import { ElevationConfirmDialog } from './ElevationConfirmDialog';
 import { AppWideConsentGate } from './AppWideConsentGate';
+import { useAuthStore } from '@/auth/authStore';
+import { useActiveOrgId } from '@/auth/useActiveOrgId';
 import { useTheme } from '@/hooks/useTheme';
+import { dropAllAfterRefusal } from '@/lib/unsavedWork';
 import { LoadingState } from '@/components/ui/page';
 import { RefusedBanner } from '@/components/ui/unsaved-work';
 
 export function AppShell() {
   useTheme();
+  const orgId = useActiveOrgId();
+  const userId = useAuthStore((s) => s.user?.userId);
+  useEffect(() => dropAllAfterRefusal, [orgId, userId]);
   const { t } = useTranslation();
 
   return (

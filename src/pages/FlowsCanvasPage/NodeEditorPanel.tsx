@@ -149,6 +149,7 @@ export function NodeEditorPanel({
       // (~448px) gives room without dominating the canvas.
       className="w-[28rem] lg:w-[34rem] shrink-0 border-l border-border bg-card-bg flex flex-col overflow-hidden shadow-lg select-text"
       data-testid="node-editor-panel"
+      data-step-settings
     >
       {/* Header */}
       <div className="shrink-0 border-b border-border px-3 py-2.5 flex items-center justify-between gap-2">

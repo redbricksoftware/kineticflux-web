@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { client } from '@/api/client';
-import type { ProfileUser } from './useProfile';
+import { showSaved } from '@/api/showSaved';
+import type { ProfileResponse, ProfileUser } from './useProfile';
 
 export interface UpdateProfilePayload {
   name?: string;
@@ -13,6 +14,9 @@ export function useUpdateProfile() {
   return useMutation({
     mutationFn: async (payload: UpdateProfilePayload) =>
       (await client.patch<ProfileUser>('/auth/update-profile', payload)).data,
-    onSuccess: () => void qc.invalidateQueries({ queryKey: ['auth', 'profile'] }),
+    onSuccess: (_saved, sent) => {
+      showSaved<ProfileResponse>(qc, ['auth', 'profile'], (old) => ({ ...old, user: { ...old.user, ...sent } }));
+      void qc.invalidateQueries({ queryKey: ['auth', 'profile'] });
+    },
   });
 }

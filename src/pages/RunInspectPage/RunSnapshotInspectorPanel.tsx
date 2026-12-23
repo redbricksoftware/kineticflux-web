@@ -291,6 +291,7 @@ function IterationJump({
       </IconButton>
       <Input
         type="number"
+        data-acts-at-once
         min={1}
         max={total}
         value={draft}

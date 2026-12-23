@@ -241,8 +241,9 @@ const connectorInstanceManifest = {
 
 // The same list on every render, as from the query cache.
 const allManifests = [advManifest, authManifest, connectorInstanceManifest];
+let manifestsQuery: object = { data: allManifests };
 vi.mock('@/hooks/useComponentManifests', () => ({
-  useComponentManifests: () => ({ data: allManifests }),
+  useComponentManifests: () => manifestsQuery,
   useManifest: (id: string) => id === 'test.comp' ? advManifest : undefined,
 }));
 
@@ -1713,6 +1714,19 @@ describe('FlowsCanvasPage', () => {
       expect(screen.getByTestId('save-button')).toBeInTheDocument();
     });
 
+    it('says why the steps have no fields when the components could not be loaded', async () => {
+      const refetch = vi.fn();
+      manifestsQuery = { data: undefined, isError: true, isFetching: false, error: makeAxiosError(403), refetch };
+      try {
+        await load();
+        expect(screen.getByRole('alert')).toHaveTextContent(/The components could not be loaded, so the steps are shown without their fields/);
+        fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+        expect(refetch).toHaveBeenCalledTimes(1);
+      } finally {
+        manifestsQuery = { data: allManifests };
+      }
+    });
+
     it.each([[403, 'Failed to load flow.'], [404, "This flow isn't available"]])('does not stay after a %i, which is said (web-924-05)', async (status, words) => {
       const { reload } = await load();
       getFlowMock.mockRejectedValue(makeAxiosError(status));
@@ -1764,6 +1778,32 @@ describe('FlowsCanvasPage', () => {
         expect(field()).toHaveValue('12345');
         fireEvent.blur(field());
         expect(field()).toHaveValue('12345');
+
+        getFlowMock.mockResolvedValue(flowWithNode);
+        updateFlowMutateAsync.mockResolvedValue({ draftVersionId: 'v-saved' });
+        fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+        fireEvent.click(await screen.findByTestId('save-button'));
+        await waitFor(() => expect(JSON.stringify(updateFlowMutateAsync.mock.calls)).toContain('12345'));
+      });
+
+      it.each(['after the save', 'while the save runs'])('does not keep what is saved when the refusal comes %s', async (when) => {
+        const { reload } = await load();
+        fireEvent.click(screen.getByTestId('mock-node-n1'));
+        const field = () => [...document.querySelectorAll('textarea')].find((el) => el.className.includes('font-mono'))!;
+        await waitFor(() => expect(field()).toBeDefined());
+        await userEvent.type(field(), '12345');
+        let answer!: (saved: object) => void;
+        updateFlowMutateAsync.mockReturnValue(new Promise((resolve) => { answer = resolve; }));
+        fireEvent.click(await screen.findByTestId('save-button'));
+        await waitFor(() => expect(updateFlowMutateAsync).toHaveBeenCalled());
+        getFlowMock.mockRejectedValue(makeAxiosError(403));
+        if (when === 'after the save') await act(async () => answer({ draftVersionId: 'v-saved' }));
+        await reload();
+        if (when !== 'after the save') {
+          expect(await screen.findByText(REFUSED)).toBeInTheDocument();
+          await act(async () => answer({ draftVersionId: 'v-saved' }));
+        }
+        expect(await screen.findByText('Failed to load flow.', {}, { timeout: 4000 })).toBeInTheDocument();
       });
 
       it('does not take what an older flow is migrated to for a change of somebody who may only read it', async () => {

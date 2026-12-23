@@ -18,7 +18,7 @@ import {
   LoadFailed,
   RefreshFailed,
   EditsOf,
-  UnsavedWork,
+  UnsavedForm,
 } from '@/components/ui';
 import { areOrganizationsUnreadable, organizationsLeftAlone } from '@/api/admin-users/useCloseAdministrator';
 import { useGetUser } from '@/api/admin-users/useGetUser';
@@ -108,7 +108,6 @@ export function UserDetailPage() {
   return (
     <div className="space-y-6 p-6">
       <RefreshFailed query={query} />
-      <UnsavedWork active={formState.isDirty} />
       <nav className="text-xs text-muted-fg">
         <AppLink href="/admin/users">
           {t('users.page.title')}
@@ -135,6 +134,7 @@ export function UserDetailPage() {
         </div>
         <div className="p-6 pt-0">
           <form onSubmit={onSave} className="space-y-4">
+            <UnsavedForm active={formState.isDirty} />
             <Fieldset>
               <FieldGroup>
                 <Field>

@@ -35,6 +35,7 @@ export function LanguageSwitcher({ compact = false }: LanguageSwitcherProps) {
   if (compact) {
     return (
       <select
+        data-acts-at-once
         value={currentCode}
         onChange={(e) => void handleChange(e.target.value as LocaleCode)}
         aria-label={t('label.language')}
@@ -51,6 +52,7 @@ export function LanguageSwitcher({ compact = false }: LanguageSwitcherProps) {
 
   return (
     <select
+      data-acts-at-once
       value={currentCode}
       onChange={(e) => void handleChange(e.target.value as LocaleCode)}
       aria-label={t('label.preferredLanguage')}

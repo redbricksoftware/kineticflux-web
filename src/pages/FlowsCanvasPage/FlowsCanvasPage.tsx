@@ -11,7 +11,7 @@ import {
 } from '@xyflow/react';
 import { X } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { DangerConfirmDialog, EmptyState, IconButton, LoadFailed, RefreshFailed, SecondaryButton } from '@/components/ui';
+import { DangerConfirmDialog, EmptyState, IconButton, LoadFailed, RefreshFailed, RetryBanner, SecondaryButton } from '@/components/ui';
 import { InputTypeENUM } from '@kineticflux/shared-dto/enums/index';
 import { COMPONENT_NODE_TYPE } from '@kineticflux/shared-dto/components/component-node.dto';
 import { PermissionENUM, FlowEdgeKindENUM } from '@kineticflux/shared-dto/enums/index';
@@ -47,8 +47,9 @@ import { countLoopBodyVertices, missingLoopPartners } from './loopHelpers';
 import { applyUpstreamFlipOnConnect } from './data-mapper/applyUpstreamFlipOnConnect';
 import { applyUpstreamFlipOnLoad } from './data-mapper/applyUpstreamFlipOnLoad';
 import { reportError } from '@/lib/reportError';
-import { httpStatusOf, invalidSecretRefIdsOf, isRefusal, refusalReasonOf } from '@/lib/httpError';
+import { httpStatusOf, invalidSecretRefIdsOf, isRefusal, refusalReasonOf, messageFor } from '@/lib/httpError';
 import { useUnsavedWork } from '@/lib/unsavedWork';
+import { stepsAreSaved } from '@/canvas/stepsAreSaved';
 import { normalizeFlowForSave } from './normalizeFlowForSave';
 import { formatValidationError } from '@/lib/saveErrors';
 import { stepNames } from '@/lib/stepNames';
@@ -115,7 +116,8 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
   // instance target derivation. Declared up here (rather than beside the
   // validation helpers) so the flow-load effect can derive the auto-inherit
   // baseline from a freshly-loaded graph in the same pass it commits the nodes.
-  const { data: manifests } = useComponentManifests(organizationId);
+  const manifestsQuery = useComponentManifests(organizationId);
+  const manifests = manifestsQuery.data;
   const manifestsById = useMemo(
     () => new Map((manifests ?? []).map((m) => [m.componentId, m])),
     [manifests],
@@ -463,7 +465,10 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
       setSnapshotAtSave(useAssistantStore.getState().latestFlowSnapshot);
       savedEditsRef.current = edits;
       // An edit made in the meantime is not in what was saved.
-      if (editsRef.current === edits) setDirty(false);
+      if (editsRef.current === edits) {
+        setDirty(false);
+        stepsAreSaved();
+      }
       return true;
     } catch (err) {
       const axErr = err as { response?: { data?: { code?: string; errors?: ValidationError[]; lockedByName?: string | null } } };
@@ -970,9 +975,12 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
             </div>
           )}
 
-          {error && !isRefusedWithEdits && (
-            <div className={cn('absolute left-1/2 z-30 w-max max-w-[90%] -translate-x-1/2 rounded-lg bg-bg shadow', isLockedByOther ? 'top-28' : 'top-16')}>
-              <RefreshFailed query={flowQuery}>{t('canvas.reloadFailed')}</RefreshFailed>
+          {((error && !isRefusedWithEdits) || (manifestsQuery.isError && !manifests)) && (
+            <div className={cn('absolute left-1/2 z-30 w-max max-w-[90%] -translate-x-1/2 space-y-2 rounded-lg bg-bg shadow', isLockedByOther ? 'top-28' : 'top-16')}>
+              {!isRefusedWithEdits && <RefreshFailed query={flowQuery}>{t('canvas.reloadFailed')}</RefreshFailed>}
+              {manifestsQuery.isError && !manifests && (
+                <RetryBanner query={manifestsQuery}>{t('canvas.componentsFailed', { reason: messageFor(manifestsQuery.error, t) })}</RetryBanner>
+              )}
             </div>
           )}
 

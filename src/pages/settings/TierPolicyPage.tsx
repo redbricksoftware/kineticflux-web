@@ -21,7 +21,7 @@ import {
   Banner,
   Text,
   EditsOf,
-  UnsavedWork,
+  UnsavedForm,
   RefreshFailed,
 } from '@/components/ui';
 import { TierBadge } from '@/components/common/TierBadge';
@@ -129,7 +129,7 @@ export function TierPolicyPage() {
 
   return (
     <div className="max-w-3xl space-y-8">
-      <UnsavedWork active={!isUnchanged} />
+      <UnsavedForm active={!isUnchanged} />
       <PageHeader title={t('tierPolicy.title')} description={t('tierPolicy.description')} />
       <RefreshFailed query={cfg} />
 
