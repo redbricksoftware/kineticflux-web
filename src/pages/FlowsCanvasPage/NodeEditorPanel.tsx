@@ -8,6 +8,7 @@ import type { RunErrorSummary, VertexOutputSummary } from '@kineticflux/shared-d
 import { InputTypeENUM } from '@kineticflux/shared-dto/enums/index';
 import { NodeInputForm } from './nodes/NodeInputForm';
 import { AdvancedPanel } from './nodes/AdvancedPanel';
+import { hasAdvancedSettings } from './nodes/advancedInputs';
 import { ConnectorToolsetConfigPanel } from './nodes/ConnectorToolsetConfigPanel';
 import { FlowInputTriggerConfigPanel } from './nodes/FlowInputTriggerConfigPanel';
 import { FlowReturnConfigPanel } from './nodes/FlowReturnConfigPanel';
@@ -125,20 +126,14 @@ export function NodeEditorPanel({
     return map;
   }, [edges, nodes, manifestsById, nodeId, t]);
 
-  const advancedCount = useMemo(
-    () =>
-      manifest.inputs.filter(
-        (i) => i.type !== InputTypeENUM.HANDLE && 'advanced' in i && i.advanced === true,
-      ).length,
-    [manifest],
-  );
+  const hasAdvanced = hasAdvancedSettings(manifest);
 
   const hasOutput = !!flowRunId && (!!outputSummary || !!sseError || status === 'built' || status === 'failed' || status === 'failed-handled');
 
   // If the active tab disappears (no advanced fields, or no run), fall back to config.
   // Note: state is reset on node change via key={nodeId} from the parent.
   const effectiveTab: Tab = (() => {
-    if (tab === 'advanced' && advancedCount === 0) return 'config';
+    if (tab === 'advanced' && !hasAdvanced) return 'config';
     if (tab === 'output' && !hasOutput) return 'config';
     return tab;
   })();
@@ -177,7 +172,7 @@ export function NodeEditorPanel({
           active={effectiveTab === 'config'}
           onClick={() => setTab('config')}
         />
-        {advancedCount > 0 && (
+        {hasAdvanced && (
           <TabButton
             icon={<SlidersHorizontal size={14} />}
             label={t('node.tab.advanced')}
@@ -219,7 +214,7 @@ export function NodeEditorPanel({
           />
         )}
 
-        {effectiveTab === 'advanced' && advancedCount > 0 && (
+        {effectiveTab === 'advanced' && (
           <AdvancedPanel
             manifest={manifest}
             data={nodeData}
@@ -228,6 +223,7 @@ export function NodeEditorPanel({
             onChange={onChange}
             onNormalize={onNormalize}
             placeholders={placeholders}
+            readOnly={readOnly}
           />
         )}
 

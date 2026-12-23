@@ -1,0 +1,191 @@
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter, Route, Routes } from 'react-router';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type * as XyFlow from '@xyflow/react';
+import type { ReactFlowInstance, ReactFlowProps } from '@xyflow/react';
+import { InputTypeENUM } from '@kineticflux/shared-dto/enums/index';
+import { getFlow } from '@/api/flows';
+import { useAlertStore } from '@/stores/alertStore';
+import { useComponentAssistStore } from '@/stores/componentAssistStore';
+import { usePublishFailedContext } from '../publishFailedContext';
+import { FlowsCanvasPage } from '../FlowsCanvasPage';
+
+// The page with the real xyflow, for what depends on the order in which it reports things.
+const rf = vi.hoisted(() => ({ current: null as ReactFlowInstance | null }));
+vi.mock('@xyflow/react', async (importOriginal) => {
+  const actual = await importOriginal<typeof XyFlow>();
+  return {
+    ...actual,
+    ReactFlow: (props: ReactFlowProps) => <actual.ReactFlow {...props} nodeTypes={{ component: PlainNode }} onInit={(i) => { rf.current = i; props.onInit?.(i); }} />,
+  };
+});
+function PlainNode({ id }: { id: string }) {
+  return <div>{`node ${id}${usePublishFailedContext().isFailed(id) ? ' failed' : ''}`}</div>;
+}
+
+vi.mock('@/api/flows', () => ({ getFlow: vi.fn() }));
+const toolbar = vi.hoisted(() => ({ publishFailed: (_ids: string[]) => {} }));
+vi.mock('../toolbar/pill/CanvasToolbarPill', () => ({
+  CanvasToolbarPill: (p: { onPublishFailed: (ids: string[]) => void }) => { toolbar.publishFailed = p.onPublishFailed; return null; },
+}));
+vi.mock('../Palette/Palette', () => ({ Palette: () => null }));
+vi.mock('@/modals/SaveAsTemplateModal', () => ({ SaveAsTemplateModal: () => null }));
+const guard = vi.hoisted(() => ({ active: false }));
+vi.mock('@/hooks/useUnsavedChangesGuard', () => ({ useUnsavedChangesGuard: (active: boolean) => { guard.active = active; } }));
+const save = vi.hoisted(() => ({ mutateAsync: vi.fn(), isPending: false }));
+vi.mock('@/api/flows/useUpdateFlow', () => ({ useUpdateFlow: () => save }));
+const auth = vi.hoisted(() => ({ canEdit: true }));
+vi.mock('@/auth/authStore', () => {
+  const state = { accessToken: 't', user: null, userPermissions: [{ organizationId: 'o', permissions: [] }], hasPermission: (_: string, p: string) => p === 'FLOW_READ' || auth.canEdit };
+  const useAuthStore = <T,>(select: (s: typeof state) => T) => select(state);
+  useAuthStore.getState = () => state;
+  return { useAuthStore };
+});
+const manifests = vi.hoisted(() => ({ data: [] as unknown[] }));
+vi.mock('@/hooks/useComponentManifests', () => ({
+  useComponentManifests: () => manifests,
+  useManifests: () => new Map(),
+  useManifest: () => undefined,
+}));
+manifests.data = [
+  { componentId: 'x.step', vendor: 'x', name: 'step', displayName: 'Step', inputs: [{ type: InputTypeENUM.STRING, name: 'url', displayName: 'URL' }], outputs: [] },
+  { componentId: 'core.loop', vendor: 'core', name: 'loop', displayName: 'Loop', inputs: [], outputs: [] },
+  { componentId: 'core.loop-end', vendor: 'core', name: 'loop-end', displayName: 'Loop End', inputs: [], outputs: [] },
+];
+
+const node = (id: string, data: object, more = {}) => ({ id, type: 'component', position: { x: 0, y: 0 }, data, ...more });
+const nodes = [
+  node('loop', { componentId: 'core.loop', endVertexId: 'end' }),
+  node('body', { componentId: 'x.step' }),
+  node('end', { componentId: 'core.loop-end', loopId: 'loop' }),
+];
+const edges = [
+  { id: 'e1', source: 'loop', sourceHandle: 'item', target: 'body', targetHandle: 'url' },
+  { id: 'e2', source: 'body', sourceHandle: 'out', target: 'end', targetHandle: 'in' },
+];
+
+async function open(graph: { nodes: object[]; edges: object[] } = { nodes, edges }, flow = {}) {
+  vi.mocked(getFlow).mockResolvedValue({
+    flowId: 'f', organizationId: 'o', name: 'F', isActive: true, draftVersionId: 'v1', publishedVersionId: null, isLocked: false, lockedByUserId: null, lockedAt: null,
+    draftVersion: { flowVersionId: 'v1', versionNumber: 1, data: { ...graph, viewport: { x: 0, y: 0, zoom: 1 } } }, ...flow,
+  } as never);
+  render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <MemoryRouter initialEntries={['/flows/f']}>
+        <Routes><Route path="/flows/:id" element={<FlowsCanvasPage />} /></Routes>
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+  await screen.findByText(new RegExp(`node ${(graph.nodes[0] as { id: string }).id}`));
+  await waitFor(() => expect(rf.current).not.toBeNull());
+}
+const ids = () => ({ nodes: rf.current!.getNodes().map((n) => n.id), edges: rf.current!.getEdges().map((e) => e.id) });
+const typeUrl = (value: string) => fireEvent.change(screen.getByTestId('node-editor-panel').querySelector('[data-input-name="url"] input')!, { target: { value } });
+const pressSave = (init = {}) => fireEvent.keyDown(document, { key: 's', metaKey: true, ...init });
+
+beforeEach(() => {
+  auth.canEdit = true;
+  rf.current = null;
+  save.mutateAsync.mockReset().mockResolvedValue({ draftVersionId: 'v2' });
+  useAlertStore.setState({ alerts: [] });
+});
+afterEach(() => useComponentAssistStore.getState().close());
+
+describe('deleting one half of a loop', () => {
+  it.each([['loop'], ['end']])('takes the other half with it, after a question (%s)', async (id) => {
+    await open();
+    act(() => void rf.current!.deleteElements({ nodes: [{ id }] }));
+    fireEvent.click(await screen.findByRole('button', { name: /^Delete/ }));
+    await waitFor(() => expect(ids()).toEqual({ nodes: ['body'], edges: [] }));
+    expect(guard.active).toBe(true);
+  });
+
+  it('changes nothing when the answer is no, the edges neither', async () => {
+    await open();
+    act(() => void rf.current!.deleteElements({ nodes: [{ id: 'loop' }] }));
+    fireEvent.click(await screen.findByRole('button', { name: /Cancel/ }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(ids()).toEqual({ nodes: ['loop', 'body', 'end'], edges: ['e1', 'e2'] });
+    expect(guard.active).toBe(false);
+  });
+
+  it('asks nothing about another step', async () => {
+    await open();
+    act(() => void rf.current!.deleteElements({ nodes: [{ id: 'body' }] }));
+    await waitFor(() => expect(ids()).toEqual({ nodes: ['loop', 'end'], edges: [] }));
+  });
+});
+
+const selected = { nodes: [node('n1', { componentId: 'x.step', url: 'a' }, { selected: true })], edges: [] };
+
+describe('saving', () => {
+  it('keeps an edit made on the way as unsaved', async () => {
+    await open(selected);
+    let done!: (v: unknown) => void;
+    save.mutateAsync.mockImplementationOnce(() => new Promise((r) => { done = r; }));
+    typeUrl('b');
+    pressSave();
+    typeUrl('bc');
+    await act(async () => { done({ draftVersionId: 'v2' }); await Promise.resolve(); });
+    expect(guard.active).toBe(true);
+    pressSave();
+    await waitFor(() => expect(guard.active).toBe(false));
+    expect(save.mutateAsync).toHaveBeenLastCalledWith(expect.objectContaining({ expectedVersionId: 'v2' }));
+  });
+
+  it('sends one save for two presses, and none for a key that is held', async () => {
+    await open(selected);
+    let done!: (v: unknown) => void;
+    save.mutateAsync.mockImplementationOnce(() => new Promise((r) => { done = r; }));
+    typeUrl('b');
+    pressSave();
+    pressSave();
+    pressSave({ repeat: true });
+    await act(async () => { done({ draftVersionId: 'v2' }); await Promise.resolve(); });
+    await waitFor(() => expect(guard.active).toBe(false));
+    expect(save.mutateAsync).toHaveBeenCalledTimes(1);
+  });
+
+  it('lets the second press save what was typed after the first', async () => {
+    await open(selected);
+    let done!: (v: unknown) => void;
+    save.mutateAsync.mockImplementationOnce(() => new Promise((r) => { done = r; }));
+    typeUrl('b');
+    pressSave();
+    typeUrl('bc');
+    pressSave();
+    await act(async () => { done({ draftVersionId: 'v2' }); await Promise.resolve(); });
+    await waitFor(() => expect(save.mutateAsync).toHaveBeenCalledTimes(2));
+    expect(save.mutateAsync.mock.calls[1]![0]).toMatchObject({ expectedVersionId: 'v2', data: { nodes: [{ data: { url: 'bc' } }] } });
+  });
+});
+
+describe('the side panel', () => {
+  it('opens for a step of a flow that one may only read, and takes no change', async () => {
+    auth.canEdit = false;
+    await open({ nodes: [{ ...selected.nodes[0], selected: false }], edges: [] });
+    expect(screen.queryByTestId('node-editor-panel')).toBeNull();
+    fireEvent.click(screen.getByText('node n1'));
+    const panel = await screen.findByTestId('node-editor-panel');
+    expect(panel.querySelector('[data-input-name="url"] input')).toBeDisabled();
+    act(() => void rf.current!.deleteElements({ nodes: [{ id: 'n1' }] }));
+    await act(() => Promise.resolve());
+    expect(ids().nodes).toEqual(['n1']);
+  });
+
+  it('counts as an edit by the user: a proposal of Assist leaves the field alone', async () => {
+    await open(selected);
+    act(() => useComponentAssistStore.getState().open('n1'));
+    typeUrl('mine');
+    expect([...useComponentAssistStore.getState().userEditedFields]).toEqual(['url']);
+  });
+
+  it('takes the mark of a refused publish off the step that is edited', async () => {
+    await open(selected);
+    act(() => toolbar.publishFailed(['n1']));
+    expect(await screen.findByText('node n1 failed')).toBeInTheDocument();
+    typeUrl('mine');
+    expect(await screen.findByText('node n1')).toBeInTheDocument();
+  });
+});

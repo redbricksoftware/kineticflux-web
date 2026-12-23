@@ -29,6 +29,17 @@ describe('DataMapperAdvancedSettings', () => {
     expect(screen.getByText('Fallback payload')).toBeInTheDocument();
   });
 
+  it('takes a fallback that is typed character by character', () => {
+    const onChange = vi.fn();
+    render(<DataMapperAdvancedSettings value={{ ...cfg, errorMode: 'fallback' }} onChange={onChange} onClose={vi.fn()} />);
+    for (const text of ['{', '{"', '{"a', '{"a"', '{"a":', '{"a":1', '{"a":1}']) {
+      fireEvent.change(screen.getByRole('textbox'), { target: { value: text } });
+      expect(screen.getByRole('textbox')).toHaveValue(text);
+    }
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ fallbackPayload: { a: 1 } }));
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
   it('emits a new config when Output mode changes', () => {
     const onChange = vi.fn();
     render(<DataMapperAdvancedSettings value={cfg} onChange={onChange} onClose={vi.fn()} />);

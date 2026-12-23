@@ -44,37 +44,58 @@ function substitutePlaceholders(
     .replace(/\{\{triggerId\}\}/g, placeholders.triggerId ?? '{{triggerId}}');
 }
 
+interface RenderContext {
+  nodeData: Record<string, unknown>;
+  componentName: string;
+  /** Substituted into string/multilineString values at render time when the
+   *  input declares readOnly: true (so the user sees the live URL). */
+  placeholders?: { backendUrl?: string; flowId?: string; triggerId?: string };
+  /** When set, replaces the rendered value of the `apiKey` input on the
+   *  `webhook_trigger` component with the cached plaintext secret.
+   *  When undefined, the field renders empty with a masked placeholder. */
+  webhookSecret?: string;
+  /** Slot rendered adjacent to the apiKey input on the webhook trigger.
+   *  Used by NodeInputForm to inject the RotateApiKeyButton without dragging
+   *  flowId/orgId into the renderer itself. */
+  rotateSlot?: ReactNode;
+  /** Translated placeholder for the masked webhook secret field. Callers
+   *  resolve this via useTranslation so renderInput stays hook-free. */
+  webhookSecretPlaceholder?: string;
+  /**
+   * When provided, DROPDOWN inputs use this callback for auto-corrections
+   * (value not in option list → reset to first option) instead of `onChange`.
+   * Callers that track dirty state should supply this so system-driven
+   * normalizations do not falsely mark the canvas as having unsaved edits.
+   * Falls back to `onChange` when omitted.
+   */
+  onNormalize?: (v: unknown) => void;
+  /** Shows the value and takes no change. */
+  readOnly?: boolean;
+}
+
+/** These show their content without being editable, so that it can be read and copied. */
+const READABLE_WITHOUT_EDITING = new Set<InputTypeENUM>([InputTypeENUM.DATA, InputTypeENUM.JSON_SCHEMA, InputTypeENUM.DATA_MAPPER_CONFIG]);
+const ignore = () => {};
+
 export function renderInput(
   input: InputDefinitionDTO,
   value: unknown,
   onChange: (v: unknown) => void,
   organizationId: string,
-  ctx?: {
-    nodeData: Record<string, unknown>;
-    componentName: string;
-    /** Substituted into string/multilineString values at render time when the
-     *  input declares readOnly: true (so the user sees the live URL). */
-    placeholders?: { backendUrl?: string; flowId?: string; triggerId?: string };
-    /** When set, replaces the rendered value of the `apiKey` input on the
-     *  `webhook_trigger` component with the cached plaintext secret.
-     *  When undefined, the field renders empty with a masked placeholder. */
-    webhookSecret?: string;
-    /** Slot rendered adjacent to the apiKey input on the webhook trigger.
-     *  Used by NodeInputForm to inject the RotateApiKeyButton without dragging
-     *  flowId/orgId into the renderer itself. */
-    rotateSlot?: ReactNode;
-    /** Translated placeholder for the masked webhook secret field. Callers
-     *  resolve this via useTranslation so renderInput stays hook-free. */
-    webhookSecretPlaceholder?: string;
-    /**
-     * When provided, DROPDOWN inputs use this callback for auto-corrections
-     * (value not in option list → reset to first option) instead of `onChange`.
-     * Callers that track dirty state should supply this so system-driven
-     * normalizations do not falsely mark the canvas as having unsaved edits.
-     * Falls back to `onChange` when omitted.
-     */
-    onNormalize?: (v: unknown) => void;
-  },
+  ctx?: RenderContext,
+): ReactNode {
+  if (!ctx?.readOnly) return renderEditor(input, value, onChange, organizationId, ctx);
+  const editor = renderEditor(input, value, ignore, organizationId, { ...ctx, onNormalize: ignore });
+  const showsOnly = READABLE_WITHOUT_EDITING.has(input.type) || ('readOnly' in input && input.readOnly) || ctx.webhookSecretPlaceholder !== undefined;
+  return showsOnly || editor === null ? editor : <fieldset disabled className="min-w-0">{editor}</fieldset>;
+}
+
+function renderEditor(
+  input: InputDefinitionDTO,
+  value: unknown,
+  onChange: (v: unknown) => void,
+  organizationId: string,
+  ctx?: RenderContext,
 ): ReactNode {
   switch (input.type) {
     case InputTypeENUM.STRING: {

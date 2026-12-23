@@ -624,26 +624,7 @@ describe('ComponentNode — publish-failed red ring persistence (QA finding #10)
     expect(screen.getByTestId('node-publish-failed-badge')).toBeInTheDocument();
   });
 
-  it('clears the red ring once the underlying validation error is resolved (the node is edited)', async () => {
-    const user = userEvent.setup();
-    const { container } = render(
-      <PublishFailedHarness initiallyFailed={['agent-1']}>
-        <ComponentNode {...baseProps} id="agent-1" data={{ componentId: 'kineticflux.agent' }} />
-      </PublishFailedHarness>,
-      { wrapper },
-    );
-
-    expect(container.querySelector('[data-status]')?.className).toContain('ring-red-500');
-
-    const input = container.querySelector<HTMLInputElement | HTMLTextAreaElement>(
-      '[data-input-row][data-input-name="system_prompt"] input, [data-input-row][data-input-name="system_prompt"] textarea',
-    );
-    expect(input, 'system_prompt input should be rendered by ComponentNode').not.toBeNull();
-    await user.type(input!, 'x');
-
-    expect(container.querySelector('[data-status]')?.className).not.toContain('ring-red-500');
-    expect(screen.queryByTestId('node-publish-failed-badge')).not.toBeInTheDocument();
-  });
+  // That an edit clears it too is up to the page: ../__tests__/editing.test.tsx.
 
   it('clears the red ring when the dismiss badge is explicitly clicked', async () => {
     const user = userEvent.setup();

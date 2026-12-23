@@ -134,25 +134,17 @@ export function getUpstreamNodeIds(vertexId: string, edges: ReadonlyArray<Pick<E
 }
 
 /**
- * Returns true when the given batch of remove-change IDs contains a Loop or
- * LoopEnd vertex whose paired partner is NOT also in the batch — i.e., a
- * confirmation dialog must be shown before proceeding.
- *
- * This is the canonical interception predicate extracted from
- * FlowsCanvasPage.onNodesChange so both the handler and its test share the
- * same implementation (web-20-F4 fix).
+ * The Loops and LoopEnds that stay behind alone if `removeIds` are deleted: `id` is the
+ * partner of `of`, which is among them.
  */
-export function batchLoopDeleteRequired(
+export function missingLoopPartners(
   removeIds: ReadonlySet<string>,
   nodes: ReadonlyArray<LoopHelperNode>,
-): boolean {
-  for (const id of removeIds) {
-    const pairedId = findPairedLoopVertex(id, nodes);
-    if (pairedId !== null && !removeIds.has(pairedId)) {
-      return true;
-    }
-  }
-  return false;
+): { id: string; of: string }[] {
+  return [...removeIds].flatMap((of) => {
+    const id = findPairedLoopVertex(of, nodes);
+    return id === null || removeIds.has(id) ? [] : [{ id, of }];
+  });
 }
 
 /** The number of vertices in the body of a loop. */

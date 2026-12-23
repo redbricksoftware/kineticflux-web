@@ -3,6 +3,7 @@ import { renderHook, act, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createElement } from 'react';
 import type { ReactNode } from 'react';
+import { flowInterfaceQueryKey } from '../useFlowInterface';
 import { useRevertFlow } from '../useFlowVersions';
 
 vi.mock('@/api/client', () => ({
@@ -84,7 +85,9 @@ describe('useRevertFlow', () => {
       await result.current.revert(VERSION_ID);
     });
 
-    await waitFor(() => expect(invalidateSpy).toHaveBeenCalledTimes(4));
+    await waitFor(() => expect(invalidateSpy).toHaveBeenCalledTimes(5));
+    // What the Run dialog asks for (web-041-08).
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: flowInterfaceQueryKey(ORG_ID, FLOW_ID) });
     // The triggers follow the published version, which the revert moves.
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: flowTriggersQueryKey(ORG_ID, FLOW_ID) });
 

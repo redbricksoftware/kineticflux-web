@@ -157,6 +157,22 @@ describe('renderInput dispatcher', () => {
     });
   });
 
+  describe('read-only', () => {
+    const show = (input: object, value: unknown, onChange = vi.fn()) => {
+      render(<>{renderInput({ name: 'x', displayName: 'X', ...input } as never, value, onChange, 'org-1', { nodeData: {}, componentName: 'c', readOnly: true })}</>, { wrapper });
+      return onChange;
+    };
+    it('corrects no stored choice', () => {
+      const onChange = show({ type: InputTypeENUM.DROPDOWN, options: ['a'], required: true }, 'gone');
+      expect(screen.getByRole('combobox')).toBeDisabled();
+      expect(onChange).not.toHaveBeenCalled();
+    });
+    it('still lets a generated text be copied', () => {
+      show({ type: InputTypeENUM.STRING, readOnly: true, copyButton: true }, 'https://x');
+      expect(screen.getByRole('button')).toBeEnabled();
+    });
+  });
+
   describe('an input that nobody set shows what the run will use (web-043-04)', () => {
     const show = (input: object, value?: unknown) => render(<>{renderInput(input as never, value, vi.fn(), 'org-1')}</>);
     const base = { name: 'x', displayName: 'X' };

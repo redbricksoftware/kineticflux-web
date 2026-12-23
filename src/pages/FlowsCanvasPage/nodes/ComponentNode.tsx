@@ -23,7 +23,6 @@ import { VertexRunButton } from './VertexRunButton';
 import { useRunNodeStatusContext } from '../runs/RunEventsContext';
 import type { VertexStatus } from '@/lib/runStatus';
 import { STATUS_BORDER } from '@/lib/runStatus';
-import { useComponentAssistStore } from '@/stores/componentAssistStore';
 import { useCanvasRunControls } from './CanvasRunControlsContext';
 import { useIncomingByInput } from './IncomingByInputContext';
 import { useIsCanvasReadOnly } from '@/canvas/CanvasModeContext';
@@ -193,15 +192,10 @@ export const ComponentNode = React.memo(function ComponentNode({
     (inputName: string, value: unknown) => {
       // Route through onNodeInputChange from CanvasRunControlsContext so that
       // in-canvas inline edits mark the flow dirty (finding #1). The context
-      // callback calls setNodes + setDirty in the parent FlowsCanvasInner.
+      // callback does all that an edit entails in the parent FlowsCanvasInner.
       onNodeInputChange(id, inputName, value);
-      const assistStore = useComponentAssistStore.getState();
-      if (assistStore.openVertexId === id) {
-        assistStore.noteUserEdit(inputName);
-      }
-      clearFailed(id);
     },
-    [id, onNodeInputChange, clearFailed],
+    [id, onNodeInputChange],
   );
 
   const isOutdated = useIsOutdated(id, organizationId, routeFlowId ?? '');
@@ -331,8 +325,8 @@ export const ComponentNode = React.memo(function ComponentNode({
           {/* QA finding #10: the red publish-error ring used to self-clear the
               moment the user selected the node — before they'd changed
               anything — leaving no way to tell whether the error was still
-              live. It now persists until the node is edited (setInputValue
-              below) or explicitly dismissed here, mirroring the amber
+              live. It now persists until the node is edited (onNodeInputChange
+              of the page) or explicitly dismissed here, mirroring the amber
               missing-inputs badge's info+tooltip shape. */}
           {publishFailed && (
             <Tooltip>

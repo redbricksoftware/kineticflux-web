@@ -12,6 +12,7 @@ import { useWebhookSecret, useWebhookPollingKey } from '@/canvas/WebhookSecretCa
 import { RotateApiKeyButton } from '../RotateApiKeyButton';
 import { RotatePollingKeyButton } from '../RotatePollingKeyButton';
 import { isInputActive, withDefaults } from '../canvasHelpers';
+import { DangerConfirmDialog } from '@/components/ui';
 import { TemplatePickerModal, DecodedPreview } from './inputs/TemplatePickerModal';
 
 interface IncomingEdgeInfo {
@@ -90,6 +91,12 @@ function brokenJsonOf(input: InputDefinitionDTO, value: unknown): string | undef
   return readJsonTemplate(template.segments).error;
 }
 
+/** The text in the field of an input: its default until something is stored. Undefined for a value that is not text. */
+function textShownBy(input: InputDefinitionDTO | undefined, value: unknown): string | undefined {
+  const shown = value ?? (input && 'value' in input ? input.value : undefined) ?? '';
+  return typeof shown === 'string' ? shown : undefined;
+}
+
 /** The name of a time zone that does not exist. svc takes a blank one for UTC. */
 function unknownZoneOf(value: unknown): string | undefined {
   const zone = typeof value === 'string' ? value.trim() : '';
@@ -107,6 +114,8 @@ export function NodeInputForm({ manifest, data, organizationId, errors, incoming
 
   // Template picker state: which input is open + caret position
   const [pickerState, setPickerState] = useState<{ inputName: string; caretOffset: number } | null>(null);
+  /** An expression that would take the place of a value which is not text. */
+  const [replacement, setReplacement] = useState<{ inputName: string; expr: string } | null>(null);
 
   const visible = manifest.inputs.filter(
     (i: InputDefinitionDTO) =>
@@ -165,6 +174,7 @@ export function NodeInputForm({ manifest, data, organizationId, errors, incoming
           TEMPLATE_PICKER_TYPES.has(input.type);
 
         const currentValue = data[input.name];
+        const shownText = textShownBy(input, currentValue);
         const showDecodedPreview =
           showPickerButton &&
           typeof currentValue === 'string' &&
@@ -199,7 +209,7 @@ export function NodeInputForm({ manifest, data, organizationId, errors, incoming
                     type="button"
                     title={tPicker('button_tooltip')}
                     aria-label={tPicker('button_tooltip')}
-                    onClick={() => setPickerState({ inputName: input.name, caretOffset: typeof currentValue === 'string' ? currentValue.length : 0 })}
+                    onClick={() => setPickerState({ inputName: input.name, caretOffset: shownText?.length ?? 0 })}
                     className="pointer-events-auto ml-auto rounded p-0.5 text-muted-fg hover:bg-muted hover:text-fg"
                   >
                     <Braces size={12} />
@@ -223,6 +233,7 @@ export function NodeInputForm({ manifest, data, organizationId, errors, incoming
                 webhookSecretPlaceholder: isApiKey ? t('input.webhookSecret.masked') : undefined,
                 rotateSlot,
                 onNormalize: onNormalize ? (v) => onNormalize(input.name, v) : undefined,
+                readOnly,
               })}
             </InputRow>
           </div>
@@ -295,7 +306,11 @@ export function NodeInputForm({ manifest, data, organizationId, errors, incoming
           manifests={manifests}
           onInsert={(expr) => {
             const inputName = pickerState.inputName;
-            const existing = typeof data[inputName] === 'string' ? data[inputName] as string : '';
+            const existing = textShownBy(manifest.inputs.find((i) => i.name === inputName), data[inputName]);
+            if (existing === undefined) {
+              setReplacement({ inputName, expr });
+              return;
+            }
             const caret = pickerState.caretOffset;
             const next = existing.slice(0, caret) + expr + existing.slice(caret);
             onChange(inputName, next);
@@ -304,6 +319,18 @@ export function NodeInputForm({ manifest, data, organizationId, errors, incoming
           flowId={flowId ?? ''}
         />
       )}
+      <DangerConfirmDialog
+        open={replacement !== null}
+        onClose={() => setReplacement(null)}
+        onConfirm={() => {
+          if (replacement) onChange(replacement.inputName, replacement.expr);
+          setReplacement(null);
+        }}
+        title={t('input.replaceValue.title')}
+        description={t('input.replaceValue.body')}
+        confirmLabel={t('input.replaceValue.confirm')}
+        cancelLabel={t('input.replaceValue.cancel')}
+      />
     </div>
   );
 }

@@ -1,11 +1,12 @@
-import React, { useEffect, useState, useMemo, useCallback, useRef } from 'react';
+import React, { useEffect, useLayoutEffect, useState, useMemo, useCallback, useRef } from 'react';
 import { useNavigate, useParams, useSearchParams, useLocation } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import {
   ReactFlow, ReactFlowProvider,
   Background, Controls, MiniMap,
   addEdge, useNodesState, useEdgesState,
-  type Connection, type Edge, type IsValidConnection, type Node, type OnConnectEnd, type ReactFlowInstance, type Viewport,
+  NodeChangeset,
+  type Connection, type Edge, type IsValidConnection, type Node, type OnBeforeDelete, type OnConnectEnd, type ReactFlowInstance, type Viewport,
   ConnectionLineType,
 } from '@xyflow/react';
 import { X } from 'lucide-react';
@@ -18,6 +19,7 @@ import type { ComponentManifestDTO } from '@kineticflux/shared-dto/components/co
 import type { Flow, FlowGraph } from '@kineticflux/shared-dto/runs/flow.entity';
 import { CanvasModeProvider } from '@/canvas/CanvasModeContext';
 import { SaveAsTemplateModal } from '@/modals/SaveAsTemplateModal';
+import { useComponentAssistStore } from '@/stores/componentAssistStore';
 import { SaveConflictDialog, type FlowVersionConflict } from './SaveConflictDialog';
 import { ProServiceQuoteSubmitModal } from '@/components/proServiceQuote/ProServiceQuoteSubmitModal';
 import { AssistantPanel } from '@/modals/AssistantPanel';
@@ -39,7 +41,7 @@ import type { RunStartedOptions } from './nodes/CanvasRunControlsContext';
 import { Palette } from './Palette/Palette';
 import { useComponentManifests } from '@/hooks/useComponentManifests';
 import { buildIsValidConnection, buildOnDrop, explainRejectedConnection, insertComponentAtPosition, onDragOver, sanitizeGraphEdges } from './canvasHelpers';
-import { batchLoopDeleteRequired, findPairedLoopVertex, countLoopBodyVertices } from './loopHelpers';
+import { countLoopBodyVertices, missingLoopPartners } from './loopHelpers';
 import { applyUpstreamFlipOnConnect } from './data-mapper/applyUpstreamFlipOnConnect';
 import { applyUpstreamFlipOnLoad } from './data-mapper/applyUpstreamFlipOnLoad';
 import { reportError } from '@/lib/reportError';
@@ -128,7 +130,13 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
     const graph = resolveFlowGraph(flow as { draftVersion?: unknown; publishedVersion?: unknown });
     return graph?.viewport ?? null;
   }, [flow]);
-  const [dirty, setDirty] = useState(false);
+  const [dirty, setDirtyState] = useState(false);
+  /** Counts the edits, so that a save knows whether there was one while it was on its way. */
+  const editsRef = useRef(0);
+  const setDirty = useCallback((isEdited: boolean) => {
+    if (isEdited) editsRef.current += 1;
+    setDirtyState(isEdited);
+  }, []);
   const [rightPanel, setRightPanel] = useState<RightPanel>(null);
   const [saveTemplateOpen, setSaveTemplateOpen] = useState(false);
   const [proServiceQuoteOpen, setProServiceQuoteOpen] = useState(false);
@@ -142,11 +150,11 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
   // Paired with flowRunId so navigating to a different run drops the seed.
   const [optimisticSeed, setOptimisticSeed] = useState<{ flowRunId: string; vertexId: string } | null>(null);
   const [loopDeletePending, setLoopDeletePending] = useState<{
-    nodeId: string;
-    pairedId: string;
+    /** Whether the user is deleting the Loop, and its LoopEnd goes with it, or the other way round. */
+    isLoop: boolean;
     bodyCount: number;
-    /** All node IDs requested for deletion in this batch (web-19-F1: carry full batch) */
-    pendingRemoveIds: ReadonlySet<string>;
+    /** Deletes them all, or nothing. */
+    answer: (deletes: boolean) => void;
   } | null>(null);
 
   const clearPublishFailed = useCallback((nodeId: string) => {
@@ -319,31 +327,10 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
   }, [nodes, rightPanel]);
 
   const onNodesChange: typeof onNodesChangeRaw = (changes) => {
-    // Intercept remove changes for Loop/LoopEnd pair vertices — show a
-    // confirmation dialog before deleting both nodes together.
-    // Enforce the invariant over the WHOLE change set: if ANY remove in the
-    // batch targets a Loop or LoopEnd, we intercept (not just single-removal).
-    const removeChanges = changes.getByType('remove');
-    if (removeChanges.length > 0) {
-      const deletedIds = new Set(removeChanges.map((c) => c.id));
-      // Use the shared canonical predicate (same logic the test exercises).
-      if (batchLoopDeleteRequired(deletedIds, nodes)) {
-        // Find the first Loop/LoopEnd whose partner is not in the batch — used
-        // to populate the confirmation dialog payload (loopId, bodyCount).
-        for (const rc of removeChanges) {
-          const nodeId = rc.id;
-          const pairedId = findPairedLoopVertex(nodeId, nodes);
-          if (pairedId !== null && !deletedIds.has(pairedId)) {
-            const loopId =
-              (nodes.find((n) => n.id === nodeId)?.data as Record<string, unknown>)?.componentId === 'core.loop'
-                ? nodeId
-                : pairedId;
-            const bodyCount = countLoopBodyVertices(loopId, nodes, edges);
-            setLoopDeletePending({ nodeId, pairedId, bodyCount, pendingRemoveIds: deletedIds });
-            return; // Don't apply any removes yet — wait for user confirmation.
-          }
-        }
-      }
+    if (isReadOnly) {
+      // Only what looking needs: a selected node opens its panel (web-041-07).
+      onNodesChangeRaw(new NodeChangeset(changes.toArray().filter((c) => c.type === 'select' || c.type === 'dimensions')));
+      return;
     }
     onNodesChangeRaw(changes);
     if (changes.toArray().some(c => c.type !== 'select' && c.type !== 'dimensions')) {
@@ -351,21 +338,25 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
     }
   };
 
-  const confirmLoopDelete = useCallback(() => {
-    if (!loopDeletePending) return;
-    const { nodeId, pairedId, pendingRemoveIds } = loopDeletePending;
-    // Remove ALL nodes from the pending batch (loop pair + any other
-    // nodes multi-selected in the same removal — web-19-F1 fix).
-    // The loop pair's edges must also be removed.
-    setNodes((nds) => nds.filter((n) => !pendingRemoveIds.has(n.id)));
-    setEdges((eds) => eds.filter(
-      (e) => !pendingRemoveIds.has(e.source) && !pendingRemoveIds.has(e.target)
-        && e.source !== nodeId && e.target !== nodeId
-        && e.source !== pairedId && e.target !== pairedId,
-    ));
-    setDirty(true);
+  // A Loop and its LoopEnd are deleted together, after a question. It is asked before anything
+  // is deleted: xyflow removes the edges of a node first, and they would be gone after a "no".
+  const onBeforeDelete: OnBeforeDelete<Node, Edge> = async (deleted) => {
+    if (isReadOnly) return false;
+    const ids = new Set(deleted.nodes.map((n) => n.id));
+    const [first, ...others] = missingLoopPartners(ids, nodes);
+    if (!first) return true;
+    const isLoop = (nodes.find((n) => n.id === first.of)?.data as ComponentNodeData | undefined)?.componentId === 'core.loop';
+    const bodyCount = countLoopBodyVertices(isLoop ? first.of : first.id, nodes, edges);
+    const isConfirmed = await new Promise<boolean>((answer) => setLoopDeletePending({ isLoop, bodyCount, answer }));
     setLoopDeletePending(null);
-  }, [loopDeletePending, setNodes, setEdges]);
+    if (!isConfirmed) return false;
+    for (const { id } of [first, ...others]) ids.add(id);
+    const alsoDeleted = new Set(deleted.edges.map((e) => e.id));
+    return {
+      nodes: nodes.filter((n) => ids.has(n.id)),
+      edges: edges.filter((e) => alsoDeleted.has(e.id) || ids.has(e.source) || ids.has(e.target)),
+    };
+  };
   const onEdgesChange: typeof onEdgesChangeRaw = (changes) => {
     onEdgesChangeRaw(changes);
     if (changes.toArray().some(c => c.type !== 'select')) {
@@ -406,7 +397,7 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
   // validation error, network error). Returning `false` on every failure
   // path (including the pre-flight lock check) lets callers do
   // `if (!(await handleSave())) return;`.
-  const handleSave = useCallback(async (): Promise<boolean> => {
+  const saveNow = useCallback(async (): Promise<boolean> => {
     if (!rfInstance) return false;
     // Block save when locked by another user (server will 409 anyway but UX pre-flight)
     if (isLockedByOther) {
@@ -421,6 +412,7 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
     try {
       const rawData = rfInstance.toObject() as FlowGraph;
       const data = normalizeFlowForSave(rawData);
+      const edits = editsRef.current;
       // The override is a consume-and-clear ref rather than a handleSave
       // parameter on purpose: handleSave is passed straight through as
       // `onSave={handleSave}` and `ensureSaved: handleSave`, so any positional
@@ -440,7 +432,9 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
       // else's change and interrupt an edit made in the meantime.
       const nextVersionId = (saved as { draftVersionId?: string | null } | undefined)?.draftVersionId;
       if (nextVersionId) markSaved(nextVersionId);
-      setDirty(false);
+      savedEditsRef.current = edits;
+      // An edit made in the meantime is not in what was saved.
+      if (editsRef.current === edits) setDirty(false);
       return true;
     } catch (err) {
       const axErr = err as { response?: { data?: { code?: string; errors?: ValidationError[] } } };
@@ -473,7 +467,27 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
       }
       return false;
     }
-  }, [rfInstance, isLockedByOther, lockedByUserId, patch, push, t, markSaved, savedVersionIdRef, manifests]);
+  }, [rfInstance, isLockedByOther, lockedByUserId, patch, push, t, markSaved, savedVersionIdRef, manifests, setDirty]);
+
+  // One save at a time: a second one would name the version that the first replaces, and be
+  // refused as if somebody else had saved. It waits, and saves only what the first did not.
+  const savingRef = useRef<Promise<boolean> | null>(null);
+  const savedEditsRef = useRef(-1);
+  const saveNowRef = useRef(saveNow);
+  useLayoutEffect(() => { saveNowRef.current = saveNow; });
+  const handleSave = useCallback(async (): Promise<boolean> => {
+    while (savingRef.current) {
+      if (!(await savingRef.current)) return false;
+      if (savedEditsRef.current === editsRef.current) return true;
+    }
+    const saving = saveNowRef.current();
+    savingRef.current = saving;
+    try {
+      return await saving;
+    } finally {
+      savingRef.current = null;
+    }
+  }, []);
 
   // Discard: revert canvas to the last saved server state
   const handleDiscard = useCallback(() => {
@@ -484,7 +498,7 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
     setNodes(flippedNodes as Node[]);
     setEdges(graph.edges as Edge[]);
     setDirty(false);
-  }, [flow, setNodes, setEdges]);
+  }, [flow, setNodes, setEdges, setDirty]);
 
   // W9.4 — "Discard mine and load theirs" from the SAVE-conflict dialog. One of
   // only two paths that throw away the user's unsaved graph, and only because
@@ -499,7 +513,7 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
     setSaveConflict(null);
     setDirty(false);
     void qc.invalidateQueries({ queryKey: flowQueryKey(organizationId, flowId) });
-  }, [qc, organizationId, flowId, saveConflict]);
+  }, [qc, organizationId, flowId, saveConflict, setDirty]);
 
   // Cmd+S / Ctrl+S keyboard shortcut to save. Keyed on handleSave so the
   // bound listener always closes over the freshest lock state — handleSave is
@@ -509,7 +523,7 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key === 's') {
         e.preventDefault();
-        void handleSave();
+        if (!e.repeat) void handleSave();
       }
     };
     document.addEventListener('keydown', onKeyDown);
@@ -678,13 +692,12 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
       );
       setDirty(true);
     },
-    [setNodes],
+    [setNodes, setDirty],
   );
 
-  // Route in-canvas inline edits (ComponentNode.setInputValue) through the
-  // same dirty-tracking path as all other canvas mutations (finding #1).
-  const onNodeInputChange = useCallback(
+  const writeNodeInput = useCallback(
     (nodeId: string, inputName: string, value: unknown) => {
+      if (isReadOnly) return;
       setNodes((nds) =>
         nds.map((n) =>
           n.id === nodeId
@@ -692,9 +705,22 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
             : n,
         ),
       );
-      setDirty(true);
     },
-    [setNodes],
+    [isReadOnly, setNodes],
+  );
+
+  // Every edit of a field by the user, on the card and in the side panel: it makes the flow
+  // dirty, is kept when a proposal of Assist is applied, and answers a refused publish.
+  const onNodeInputChange = useCallback(
+    (nodeId: string, inputName: string, value: unknown) => {
+      if (isReadOnly) return;
+      writeNodeInput(nodeId, inputName, value);
+      setDirty(true);
+      const assist = useComponentAssistStore.getState();
+      if (assist.openVertexId === nodeId) assist.noteUserEdit(inputName);
+      clearPublishFailed(nodeId);
+    },
+    [isReadOnly, writeNodeInput, clearPublishFailed, setDirty],
   );
 
   // WEB-PERF-004: onRunStarted was an inline arrow recreated on every render;
@@ -885,7 +911,8 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
                   defaultEdgeOptions={defaultEdgeOptions}
                   connectionLineType={ConnectionLineType.Bezier}
                   forceColorMode={canvasColorMode}
-                  onNodesChange={!isReadOnly ? onNodesChange : undefined}
+                  onNodesChange={onNodesChange}
+                  onBeforeDelete={onBeforeDelete}
                   onEdgesChange={!isReadOnly ? onEdgesChange : undefined}
                   onConnect={!isReadOnly ? onConnect : undefined}
                   onConnectEnd={!isReadOnly ? onConnectEnd : undefined}
@@ -1073,28 +1100,13 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
               );
               setRightPanel(null);
             }}
-            onChange={(inputName, value) => {
-              setNodes((nds) =>
-                nds.map((n) =>
-                  n.id === openPanelNode.id
-                    ? { ...n, data: { ...(n.data as Record<string, unknown>), [inputName]: value } }
-                    : n,
-                ),
-              );
-              setDirty(true);
-            }}
+            onChange={(inputName, value) => onNodeInputChange(openPanelNode.id, inputName, value)}
             onNormalize={(inputName, value) => {
               // Auto-correction from DropdownInput (value not in option list →
               // reset to first option). Update node data silently — do NOT call
               // setDirty so the user isn't shown "unsaved changes" just because
               // they opened the inspector panel.
-              setNodes((nds) =>
-                nds.map((n) =>
-                  n.id === openPanelNode.id
-                    ? { ...n, data: { ...(n.data as Record<string, unknown>), [inputName]: value } }
-                    : n,
-                ),
-              );
+              writeNodeInput(openPanelNode.id, inputName, value);
             }}
             readOnly={isReadOnly}
           />
@@ -1165,17 +1177,14 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
       {/* Loop pair delete confirmation dialog (W9 — shared Dialog, not raw <dialog>) */}
       <DangerConfirmDialog
         open={!!loopDeletePending}
-        onClose={() => setLoopDeletePending(null)}
-        onConfirm={confirmLoopDelete}
+        onClose={() => loopDeletePending?.answer(false)}
+        onConfirm={() => loopDeletePending?.answer(true)}
         title={t('loop.deleteConfirm.title')}
         description={
           loopDeletePending
             ? (loopDeletePending.bodyCount > 0
                 ? t('loop.deleteConfirm.bodyWithVertices', {
-                    pairedType:
-                      (nodes.find((n) => n.id === loopDeletePending.nodeId)?.data as Record<string, unknown>)?.componentId === 'core.loop'
-                        ? t('canvas.loopType.loopEnd')
-                        : t('canvas.loopType.loop'),
+                    pairedType: loopDeletePending.isLoop ? t('canvas.loopType.loopEnd') : t('canvas.loopType.loop'),
                     count: loopDeletePending.bodyCount,
                   })
                 : t('loop.deleteConfirm.bodyEmpty'))

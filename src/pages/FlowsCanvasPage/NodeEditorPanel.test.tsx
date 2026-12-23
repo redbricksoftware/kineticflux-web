@@ -124,6 +124,30 @@ describe('NodeEditorPanel', () => {
     expect(screen.queryByRole('button', { name: /Advanced/i })).toBeNull();
   });
 
+  it('shows the settings of the Data Mapper, whose manifest has no advanced field (web-038-03)', () => {
+    const onChange = vi.fn();
+    const mapper = { ...manifest, componentId: 'core.data-mapper', name: 'data-mapper', inputs: [
+      { type: InputTypeENUM.HANDLE, name: 'source', displayName: 'Source', accepts: 'X' },
+      { type: InputTypeENUM.DATA_MAPPER_CONFIG, name: 'config', displayName: 'Config' },
+      { type: InputTypeENUM.HANDLE, name: 'llm', displayName: 'LLM', accepts: 'X', advanced: true },
+    ] } as typeof manifest;
+    const view = renderPanel({ manifest: mapper, onChange });
+    fireEvent.click(screen.getByRole('button', { name: /Advanced/i }));
+    fireEvent.change(screen.getAllByRole('combobox')[0]!, { target: { value: 'wrapInArray' } });
+    expect(onChange).toHaveBeenCalledWith('config', expect.objectContaining({ outputMode: 'wrapInArray', mappings: [] }));
+    view.unmount();
+    renderPanel({ manifest: mapper, readOnly: true });
+    fireEvent.click(screen.getByRole('button', { name: /Advanced/i }));
+    expect(screen.getAllByRole('combobox')[0]).toBeDisabled();
+  });
+
+  it('takes no change of any field when it is read-only (web-042-05, web-043-07, web-044-07)', () => {
+    renderPanel({ readOnly: true });
+    expect(screen.getByRole('textbox')).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: /Advanced/i }));
+    for (const field of [...screen.queryAllByRole('textbox'), ...screen.queryAllByRole('combobox')]) expect(field).toBeDisabled();
+  });
+
   it('hides the Output tab when there is no active run', () => {
     renderPanel({ flowRunId: null });
     expect(screen.queryByRole('button', { name: /Output/ })).toBeNull();

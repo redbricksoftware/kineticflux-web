@@ -125,7 +125,7 @@ export interface UseCanvasVersionSeedArgs {
   dirty: boolean;
   setNodes: Dispatch<SetStateAction<Node[]>>;
   setEdges: Dispatch<SetStateAction<Edge[]>>;
-  setDirty: Dispatch<SetStateAction<boolean>>;
+  setDirty: (dirty: boolean) => void;
 }
 
 export interface UseCanvasVersionSeedResult {

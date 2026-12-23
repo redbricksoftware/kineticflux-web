@@ -1,10 +1,11 @@
 import { useTranslation } from 'react-i18next';
 import type { ComponentManifestDTO } from '@kineticflux/shared-dto/components/component.dto';
 import type { DataMapperConfigDTO } from '@kineticflux/shared-dto/components/data-mapper/data-mapper-config.dto';
-import { InputTypeENUM } from '@kineticflux/shared-dto/enums/index';
+import { advancedInputs, isDataMapper } from './advancedInputs';
 import { InputRow } from './inputs/InputRow';
 import { renderInput } from './inputs/inputRenderer';
 import { DataMapperAdvancedSettings } from '../data-mapper/advanced/DataMapperAdvancedSettings';
+import { EMPTY_DATA_MAPPER_CONFIG } from '../data-mapper/defaults';
 import { isInputActive, withDefaults } from '../canvasHelpers';
 
 interface Props {
@@ -24,26 +25,24 @@ interface Props {
    *  Advanced cURL example). Without this, the substitution branch in
    *  inputRenderer no-ops and users see the raw braces. */
   placeholders?: { backendUrl?: string; flowId?: string; triggerId?: string };
+  readOnly?: boolean;
 }
 
-export function AdvancedPanel({ manifest, data, organizationId, errors, onClose, onChange, onNormalize, placeholders }: Props) {
+
+export function AdvancedPanel({ manifest, data, organizationId, errors, onClose, onChange, onNormalize, placeholders, readOnly = false }: Props) {
   const { t } = useTranslation('canvas');
-  if (manifest.name === 'data-mapper') {
-    const config = (data['config'] ?? null) as DataMapperConfigDTO | null;
-    if (config) {
-      return (
-        <DataMapperAdvancedSettings
-          value={config}
-          onChange={(v) => onChange('config', v)}
-          onClose={onClose}
-        />
-      );
-    }
+  if (isDataMapper(manifest)) {
+    return (
+      <DataMapperAdvancedSettings
+        value={(data['config'] as DataMapperConfigDTO | undefined) ?? structuredClone(EMPTY_DATA_MAPPER_CONFIG)}
+        onChange={(v) => onChange('config', v)}
+        onClose={onClose}
+        readOnly={readOnly}
+      />
+    );
   }
 
-  const advanced = manifest.inputs.filter(
-    (i) => i.type !== InputTypeENUM.HANDLE && 'advanced' in i && i.advanced === true && isInputActive(i, data, manifest.inputs),
-  );
+  const advanced = advancedInputs(manifest).filter((i) => isInputActive(i, data, manifest.inputs));
 
   return (
     <div className="flex flex-col gap-2">
@@ -63,6 +62,7 @@ export function AdvancedPanel({ manifest, data, organizationId, errors, onClose,
             componentName: manifest.name,
             placeholders,
             onNormalize: onNormalize ? (v) => onNormalize(input.name, v) : undefined,
+            readOnly,
           })}
         </InputRow>
       ))}

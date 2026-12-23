@@ -2,6 +2,7 @@ import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
+import { flowInterfaceQueryKey } from '../useFlowInterface';
 import { usePublishFlow } from '../usePublishFlow';
 import { flowComponentDriftQueryKey } from '../useFlowComponentDrift';
 import { flowQueryKey } from '../useFlow';
@@ -27,6 +28,7 @@ describe('usePublishFlow', () => {
     await waitFor(() => {
       expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: flowQueryKey('org1', 'f1') });
       expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: flowComponentDriftQueryKey('org1', 'f1') });
+      expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: flowInterfaceQueryKey('org1', 'f1') });
     });
   });
 

@@ -24,6 +24,7 @@ import { ScopeBreadcrumb } from './modal/ScopeBreadcrumb';
 import { AiModeCenterPane } from './modal/AiModeCenterPane';
 import { DynamicFieldEditor } from './dynamic/DynamicFieldEditor';
 import { DEFAULT_AI_CONFIG } from './defaults';
+import { useIsCanvasReadOnly } from '@/canvas/CanvasModeContext';
 import { KeyboardMappingProvider } from './canvas/KeyboardMappingContext';
 import { useKeyboardMapping } from './canvas/useKeyboardMapping';
 // R3 finding #20: centralized utilities — no duplicate cryptoRandomId/readPathUi
@@ -78,6 +79,7 @@ export function DataMapperModal(props: Props) {
 function DataMapperModalContent({ open, onOpenChange, initial, onSave, title, wiredUpstream }: Props) {
   const { t } = useTranslation('canvas');
   const kbd = useKeyboardMapping();
+  const readOnly = useIsCanvasReadOnly();
   const resolvedTitle = title ?? t('dataMapper.title');
   const cfg = useMapperConfig(initial);
   // These three are memoized with [] deps inside useMapperConfig, so they are
@@ -290,7 +292,7 @@ function DataMapperModalContent({ open, onOpenChange, initial, onSave, title, wi
             <SaveButton
               type="button"
               onClick={handleSave}
-              disabled={!cfg.isDirty}
+              disabled={!cfg.isDirty || readOnly}
               data-testid="modal-save"
             >
               {cfg.isDirty ? t('dataMapper.save') : t('dataMapper.saved')}

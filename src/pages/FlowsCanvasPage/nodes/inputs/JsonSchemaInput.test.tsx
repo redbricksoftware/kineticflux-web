@@ -126,6 +126,29 @@ describe('JsonSchemaInput — Raw tab (WEB-BUG-010)', () => {
     expect(spy).toHaveBeenLastCalledWith({ x: true });
   });
 
+  it.each([
+    ['enum', { type: 'object', properties: { a: { type: 'string', enum: ['x'] } } }],
+    ['additionalProperties', { type: 'object', properties: {}, additionalProperties: false }],
+    ['a description of the whole', { type: 'object', description: 'd', properties: {} }],
+    ['lists of objects', { type: 'object', properties: { a: { type: 'array', items: { type: 'object', properties: { b: { type: 'string' } } } } } }],
+    ['a field without a type', { type: 'object', properties: { a: {} } }],
+    ['a plain map, as Pub/Sub takes it', { source: 'kineticflux' }],
+  ])('shows a schema with %s as text, since the rows would lose it (web-044-03)', (_what, schema) => {
+    render(<Harness initial={schema} />);
+    expect(screen.getByRole('tab', { name: /visual/i })).toBeDisabled();
+    expect(rawTextbox().value).toBe(JSON.stringify(schema, null, 2));
+  });
+
+  it.each([
+    [{}],
+    [{ type: 'object' }],
+    [{ required: ['b', 'a'], properties: { a: { description: 'd', type: 'array', items: { type: 'number' } }, b: { type: 'object', properties: { c: { type: 'string' } }, required: ['c'] } }, type: 'object' }],
+    [{ type: 'object', properties: { a: { type: 'string', description: '' } }, required: [] }],
+  ])('shows %j as rows', (schema) => {
+    render(<Harness initial={schema} />);
+    expect(screen.getByRole('tab', { name: /visual/i })).toBeEnabled();
+  });
+
   it('resyncs the displayed text when the external value prop changes', () => {
     // Direct render (no in-progress typing) — a real external prop change must
     // still update the field, so the resync must NOT be removed by the fix.
@@ -170,6 +193,20 @@ describe.each([['at once', Harness], ['later', LateHarness]])('JsonSchemaInput �
     expect(names().map((n) => n.value)).toEqual(['', 'b']);
     fireEvent.change(names()[0]!, { target: { value: 'c' } });
     expect(spy).toHaveBeenLastCalledWith({ type: 'object', properties: { c: { type: 'integer' }, b: { type: 'string' } } });
+  });
+
+  it('keeps both fields while one has the name of the other on the way to its own (web-044-04)', () => {
+    const spy = vi.fn();
+    render(<Harness initial={{ type: 'object', properties: { id: { type: 'integer' }, name: { type: 'string' } } }} spy={spy} />);
+    fireEvent.change(names()[1]!, { target: { value: 'id' } });
+    back();
+    expect(spy).toHaveBeenLastCalledWith({ type: 'object', properties: { id: { type: 'integer' }, name: { type: 'string' } } });
+    expect(screen.getByRole('alert')).toBeInTheDocument();
+    expect(names().map((n) => n.value)).toEqual(['id', 'id']);
+    fireEvent.change(names()[1]!, { target: { value: 'id_number' } });
+    back();
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(spy).toHaveBeenLastCalledWith({ type: 'object', properties: { id: { type: 'integer' }, id_number: { type: 'string' } } });
   });
 
   it('keeps what is typed while an earlier value comes back', () => {

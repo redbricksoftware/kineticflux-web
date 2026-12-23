@@ -5,11 +5,11 @@
  * a Loop + another node and pressing Delete sent two remove changes and the
  * guard was skipped, orphaning the LoopEnd.
  *
- * Tests exercise the REAL `batchLoopDeleteRequired` predicate exported from
+ * Tests exercise the REAL `missingLoopPartners` predicate exported from
  * loopHelpers (web-20-F4: test must not reimplement the logic it is guarding).
  */
 import { describe, it, expect } from 'vitest';
-import { batchLoopDeleteRequired } from '../loopHelpers';
+import { missingLoopPartners } from '../loopHelpers';
 import type { LoopHelperNode } from '../loopHelpers';
 
 // ── Fixtures ─────────────────────────────────────────────────────────────────
@@ -40,31 +40,31 @@ const NODES: LoopHelperNode[] = [
 
 describe('loop-pair batch delete invariant (finding #2)', () => {
   it('single-change: intercepts when only the Loop is removed', () => {
-    expect(batchLoopDeleteRequired(new Set([LOOP]), NODES)).toBe(true);
+    expect(missingLoopPartners(new Set([LOOP]), NODES)).toEqual([{ id: LOOP_END, of: LOOP }]);
   });
 
   it('single-change: intercepts when only the LoopEnd is removed', () => {
-    expect(batchLoopDeleteRequired(new Set([LOOP_END]), NODES)).toBe(true);
+    expect(missingLoopPartners(new Set([LOOP_END]), NODES)).toEqual([{ id: LOOP, of: LOOP_END }]);
   });
 
   it('batch: intercepts when Loop + non-loop node are removed together (bug scenario)', () => {
     // Box-select Loop + OTHER → sends two removes.  Old guard checked
     // `changes.length === 1` so this slipped through, orphaning the LoopEnd.
-    expect(batchLoopDeleteRequired(new Set([LOOP, OTHER]), NODES)).toBe(true);
+    expect(missingLoopPartners(new Set([LOOP, OTHER]), NODES)).toEqual([{ id: LOOP_END, of: LOOP }]);
   });
 
   it('batch: does NOT intercept when both Loop AND LoopEnd are removed together', () => {
     // Box-select only the Loop + LoopEnd — both members present, no orphan.
-    expect(batchLoopDeleteRequired(new Set([LOOP, LOOP_END]), NODES)).toBe(false);
+    expect(missingLoopPartners(new Set([LOOP, LOOP_END]), NODES)).toEqual([]);
   });
 
   it('no loop nodes: does not intercept plain non-loop removals', () => {
-    expect(batchLoopDeleteRequired(new Set([OTHER]), NODES)).toBe(false);
+    expect(missingLoopPartners(new Set([OTHER]), NODES)).toEqual([]);
   });
 
   it('batch of non-loop nodes: does not intercept', () => {
     const OTHER2 = 'other-2';
     const nodes = [...NODES, bodyNode(OTHER2)];
-    expect(batchLoopDeleteRequired(new Set([OTHER, OTHER2]), nodes)).toBe(false);
+    expect(missingLoopPartners(new Set([OTHER, OTHER2]), nodes)).toEqual([]);
   });
 });

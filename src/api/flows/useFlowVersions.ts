@@ -1,6 +1,7 @@
 import { queryOptions, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { FlowVersionDetailDTO, FlowVersionRowDTO } from '@kineticflux/shared-dto/runs/flowVersion.entity';
 import { client } from '@/api/client';
+import { flowInterfaceQueryKey } from './useFlowInterface';
 import { flowTriggersQueryKey } from '@/api/triggers';
 import { takeSecrets } from '@/canvas/triggerSecretHandover';
 import { useWebhookSecretCacheOptional } from '@/canvas/WebhookSecretCacheContext';
@@ -89,6 +90,8 @@ export function useRevertFlow(orgId: string, flowId: string) {
       void qc.invalidateQueries({ queryKey: flowQueryKey(orgId, flowId) });
       void qc.invalidateQueries({ queryKey: flowsQueryKey(orgId) });
       void qc.invalidateQueries({ queryKey: ['flowVersions', orgId, flowId] });
+      // The Run dialog asks for the inputs of the published version (web-041-08).
+      void qc.invalidateQueries({ queryKey: flowInterfaceQueryKey(orgId, flowId) });
     },
   });
 

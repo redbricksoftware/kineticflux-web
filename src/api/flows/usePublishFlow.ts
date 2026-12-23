@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { client } from '@/api/client';
 import { shownByCaller } from '@/api/shownByCaller';
+import { flowInterfaceQueryKey } from './useFlowInterface';
 import { flowTriggersQueryKey } from '@/api/triggers';
 import { takeSecrets } from '@/canvas/triggerSecretHandover';
 import { useWebhookSecretCacheOptional } from '@/canvas/WebhookSecretCacheContext';
@@ -58,6 +59,8 @@ export function usePublishFlow(orgId: string, flowId: string) {
       // Refresh the Flows-list drift summary — publishing can change this
       // flow's published drift count/severity.
       void qc.invalidateQueries({ queryKey: orgFlowDriftSummaryQueryKey(orgId) });
+      // The Run dialog asks for the inputs of the published version (web-041-08).
+      void qc.invalidateQueries({ queryKey: flowInterfaceQueryKey(orgId, flowId) });
     },
   });
 }
