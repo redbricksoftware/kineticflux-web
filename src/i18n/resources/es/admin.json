@@ -88,7 +88,7 @@
   "orgSettings.updated": "Organización actualizada",
   "orgSettings.couldNotUpdate": "No se pudo actualizar la organización",
   "orgSettings.failureNotif.title": "Notificaciones de fallo",
-  "orgSettings.failureNotif.description": "Correos notificados cuando falla algún flujo en esta organización. Hasta 20 direcciones. <strong>El envío de correos aún no está implementado</strong> — los destinatarios se guardan, pero hoy no se envía ningún correo.",
+  "orgSettings.failureNotif.description": "Correos notificados cuando falla algún flujo en esta organización. Hasta 20 direcciones. El envío de correos aún no está implementado — los destinatarios se guardan, pero hoy no se envía ningún correo.",
   "orgSettings.failureNotif.noRecipients": "Sin destinatarios — los fallos de flujo no activarán correos hasta que agregues al menos uno.",
   "orgSettings.failureNotif.removeAriaLabel": "Eliminar {{email}}",
   "orgSettings.failureNotif.addPlaceholder": "Agrega correo y presiona Enter",

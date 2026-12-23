@@ -88,7 +88,7 @@
   "orgSettings.updated": "Organization updated",
   "orgSettings.couldNotUpdate": "Could not update organization",
   "orgSettings.failureNotif.title": "Failure notifications",
-  "orgSettings.failureNotif.description": "Emails notified when any flow in this org fails. Up to 20 addresses. <strong>Email delivery is not yet wired</strong> — recipients are stored, but no email is sent today.",
+  "orgSettings.failureNotif.description": "Emails notified when any flow in this org fails. Up to 20 addresses. Email delivery is not yet wired — recipients are stored, but no email is sent today.",
   "orgSettings.failureNotif.noRecipients": "No recipients — flow failures won't trigger emails until you add at least one.",
   "orgSettings.failureNotif.removeAriaLabel": "Remove {{email}}",
   "orgSettings.failureNotif.addPlaceholder": "Add email and press Enter",

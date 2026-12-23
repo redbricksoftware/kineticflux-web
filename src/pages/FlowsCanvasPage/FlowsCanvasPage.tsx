@@ -537,13 +537,23 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
   // indistinguishable from the silent clobber this dialog exists to prevent.
   // The declaration names the version the 409 reported, so it can authorize
   // loading that version and nothing else.
+  // A refetch can have brought that version already, and the canvas declined it:
+  // then no new one arrives, so it is loaded from the cache (web-915-01).
   const handleDiscardMineAndReload = useCallback(() => {
     const theirVersionId = saveConflict?.currentVersionId ?? null;
-    if (theirVersionId) markReseedIntent(flowId, theirVersionId, 'discardMine');
     setSaveConflict(null);
     setDirty(false);
+    const cachedVersionId = draftVersionId ?? publishedVersionId;
+    if (cachedVersionId !== savedVersionIdRef.current) loadTheirs();
+    if (theirVersionId && theirVersionId !== cachedVersionId) markReseedIntent(flowId, theirVersionId, 'discardMine');
     void qc.invalidateQueries({ queryKey: flowQueryKey(organizationId, flowId) });
-  }, [qc, organizationId, flowId, saveConflict, setDirty]);
+  }, [qc, organizationId, flowId, saveConflict, setDirty, draftVersionId, publishedVersionId, savedVersionIdRef, loadTheirs]);
+
+  /** The answer to a refused save is one for the same version arriving, too (web-915-02). */
+  const closeSaveConflict = () => {
+    setSaveConflict(null);
+    dismissIncomingConflict();
+  };
 
   // Cmd+S / Ctrl+S keyboard shortcut to save. Keyed on handleSave so the
   // bound listener always closes over the freshest lock state — handleSave is
@@ -1074,13 +1084,13 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
             conflict={saveConflict}
             byAssistant={isByAssistant(saveConflict)}
             busy={patch.isPending}
-            onKeepEditing={() => setSaveConflict(null)}
+            onKeepEditing={closeSaveConflict}
             onOverwrite={() => {
               // Re-send the same graph against the server's current version.
               // Safe to offer: flow_versions is append-only, so their version
               // survives and stays reachable from Version History.
               overrideVersionIdRef.current = saveConflict?.currentVersionId ?? null;
-              setSaveConflict(null);
+              closeSaveConflict();
               void handleSave();
             }}
             onDiscardMine={handleDiscardMineAndReload}

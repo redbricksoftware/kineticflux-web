@@ -120,7 +120,7 @@ describe('useComponentAssistStream', () => {
       void result.current('v-1', 'tweak this');
     });
     const { onopen } = captured[0]!.init;
-    await expect(onopen!(fakeResponse(503))).rejects.toMatchObject({ code: 'STREAM_ERROR' });
+    await expect(onopen!(fakeResponse(503))).rejects.toMatchObject({ code: 'stream_error' });
     expect(mockRefreshAccessToken).not.toHaveBeenCalled();
   });
 });

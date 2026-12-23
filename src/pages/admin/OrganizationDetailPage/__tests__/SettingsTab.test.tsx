@@ -375,6 +375,13 @@ describe('SettingsTab — danger zone', () => {
     );
   });
 
+  it('shows no markup in the text about notifications (web-915-04)', async () => {
+    server.use(orgGet());
+    await loginPlatformAdmin();
+    renderTab();
+    expect(await screen.findByText(/Email delivery is not yet wired/)).toHaveTextContent(/^Emails notified.*20 addresses\. Email delivery is not yet wired — recipients/);
+  });
+
   it('says before a deletion that it cannot be undone, and what can (web-015-01)', async () => {
     server.use(orgGet());
     await loginPlatformAdmin();

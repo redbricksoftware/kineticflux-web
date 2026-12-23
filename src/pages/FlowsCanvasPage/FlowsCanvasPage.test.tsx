@@ -1234,6 +1234,61 @@ describe('FlowsCanvasPage', () => {
     });
   });
 
+  describe('a save that is refused while the version of the assistant is loaded already', () => {
+    async function openConflict() {
+      setPermissions(['FLOW_EDIT']);
+      vi.mocked(getFlow).mockResolvedValue(flowWithNode as never);
+      const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+      render(
+        <QueryClientProvider client={qc}>
+          <MemoryRouter initialEntries={['/flows/f']}>
+            <Routes>
+              <Route path="/flows/:id" element={<FlowsCanvasPage />} />
+            </Routes>
+          </MemoryRouter>
+        </QueryClientProvider>,
+      );
+      await screen.findByTestId('react-flow');
+      primeNextDrop('test.comp');
+      await act(async () => {
+        fireEvent.drop(screen.getByTestId('flow-canvas-drop'));
+      });
+      await waitFor(() => expect(screen.getAllByTestId(/^mock-node-/)).toHaveLength(2));
+      updateFlowMutateAsync.mockImplementationOnce(async () => {
+        vi.mocked(getFlow).mockResolvedValue({
+          ...flowWithNode,
+          draftVersionId: 'v2',
+          draftVersion: { flowVersionId: 'v2', versionNumber: 2, data: { nodes: [], edges: [], viewport: { x: 0, y: 0, zoom: 1 } } },
+        } as never);
+        await qc.invalidateQueries({ queryKey: ['flow', 'o', 'f'] });
+        throw Object.assign(new Error('409'), { response: { status: 409, data: { code: 'FLOW_VERSION_STALE', currentVersionId: 'v2' } } });
+      });
+      await act(async () => {
+        fireEvent.click(screen.getByTestId('save-button'));
+      });
+      await screen.findByText('Someone else saved this flow');
+    }
+
+    it('loads that version when the edits are discarded (web-915-01)', async () => {
+      await openConflict();
+      fireEvent.click(screen.getByText('Discard mine, load theirs'));
+      await waitFor(() => expect(screen.queryAllByTestId(/^mock-node-/)).toHaveLength(0));
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+      expect(screen.queryByTestId('save-button')).not.toBeInTheDocument();
+    });
+
+    it.each(['Overwrite their version', 'Keep editing'])('asks no second time after "%s" (web-915-02)', async (answer) => {
+      await openConflict();
+      if (answer !== 'Keep editing') updateFlowMutateAsync.mockResolvedValueOnce({ draftVersionId: 'v3' });
+      await act(async () => {
+        fireEvent.click(screen.getByText(answer));
+      });
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+      expect(screen.getAllByTestId(/^mock-node-/)).toHaveLength(2);
+      if (answer !== 'Keep editing') expect(updateFlowMutateAsync).toHaveBeenLastCalledWith(expect.objectContaining({ expectedVersionId: 'v2' }));
+    });
+  });
+
   // ------------------------------------------------------------------
   // WC-1 / WC-14: handleSave 422 validation error path
   // ------------------------------------------------------------------

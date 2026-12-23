@@ -101,6 +101,7 @@
   "pipeline.header.statusSuccess": "Exécution réussie",
   "pipeline.header.statusFailure": "Exécution échouée",
   "error.STREAM_ERROR": "Connexion perdue lors de la communication avec l'assistant.",
+  "error.stream_error": "L'assistant n'a pas pu répondre à cause d'une erreur du modèle ou de notre serveur. Réessayez, ou choisissez un autre modèle dans les paramètres d'Assist.",
   "error.message_too_long": "Votre message est trop long. Les messages Assist doivent comporter 8000 caractères ou moins — raccourcissez-le et réessayez.",
   "error.dispatch_error": "L'assistant a rencontré un problème en cours de conversation.",
   "error.tool_permission_denied": "Vous n'avez pas la permission de faire cela.",

@@ -33,9 +33,10 @@ async function ask() {
   return useComponentAssistStore.getState();
 }
 
-it('says that the connection was lost after a 5xx, and does not run the model again', async () => {
-  fetchMock.mockImplementation(status(502));
-  expect(await ask()).toMatchObject({ streaming: false, error: { code: 'STREAM_ERROR' } });
+it.each([500, 502])('says that the assistant had an error after a %s, and does not run the model again (web-915-03)', async (code) => {
+  fetchMock.mockImplementation(status(code));
+  expect(await ask()).toMatchObject({ streaming: false, error: { code: 'stream_error' } });
+  expect(i18n.exists('assist:error.stream_error')).toBe(true);
   expect(fetchMock).toHaveBeenCalledTimes(1);
 });
 
@@ -50,6 +51,11 @@ it('gives up at once when the session is over', async () => {
   refresh.mockRejectedValue(new Error('no session'));
   expect(await ask()).toMatchObject({ streaming: false, error: { code: 'auth_refresh_failed' } });
   expect(refresh).toHaveBeenCalledTimes(1);
+});
+
+it('says that the connection was lost when no answer came', async () => {
+  fetchMock.mockRejectedValue(new TypeError('Failed to fetch'));
+  expect(await ask()).toMatchObject({ streaming: false, error: { code: 'STREAM_ERROR' } });
 });
 
 it.each([['nothing', ''], ['only a call', 'event: tool-call\ndata: {}\n\n']])('says so when the stream ends early with %s', async (_name, body) => {

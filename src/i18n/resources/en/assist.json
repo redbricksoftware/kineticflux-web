@@ -101,6 +101,7 @@
   "pipeline.header.statusSuccess": "Run succeeded",
   "pipeline.header.statusFailure": "Run failed",
   "error.STREAM_ERROR": "Lost connection while talking to the assistant.",
+  "error.stream_error": "The assistant could not answer because of an error of the model or on our server. Try again, or choose another model in the Assist settings.",
   "error.message_too_long": "Your message is too long. Assist messages are 8000 characters or less — shorten it and try again.",
   "error.dispatch_error": "The assistant encountered a problem mid-conversation.",
   "error.tool_permission_denied": "You don't have permission to do that.",

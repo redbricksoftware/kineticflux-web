@@ -233,6 +233,8 @@ export function useCanvasVersionSeed({
     lastSeededVersionIdRef.current = savedVersionId;
     savedVersionIdRef.current = savedVersionId;
     shownUnsavedRef.current = null;
+    // Saved over the version that it was about.
+    setIncomingConflict(null);
   }, []);
 
   const markShownUnsaved = useCallback((graph: FlowGraph) => {

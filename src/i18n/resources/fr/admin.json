@@ -88,7 +88,7 @@
   "orgSettings.updated": "Organisation mise à jour",
   "orgSettings.couldNotUpdate": "Impossible de mettre à jour l'organisation",
   "orgSettings.failureNotif.title": "Notifications d'échec",
-  "orgSettings.failureNotif.description": "Courriels notifiés lorsqu'un flux de cette organisation échoue. Jusqu'à 20 adresses. <strong>La livraison de courriels n'est pas encore câblée</strong> — les destinataires sont enregistrés, mais aucun courriel n'est envoyé aujourd'hui.",
+  "orgSettings.failureNotif.description": "Courriels notifiés lorsqu'un flux de cette organisation échoue. Jusqu'à 20 adresses. La livraison de courriels n'est pas encore câblée — les destinataires sont enregistrés, mais aucun courriel n'est envoyé aujourd'hui.",
   "orgSettings.failureNotif.noRecipients": "Aucun destinataire — les échecs de flux ne déclencheront pas de courriels tant que vous n'en ajoutez pas au moins un.",
   "orgSettings.failureNotif.removeAriaLabel": "Retirer {{email}}",
   "orgSettings.failureNotif.addPlaceholder": "Ajouter un courriel et appuyer sur Entrée",
