@@ -19,6 +19,12 @@ export function httpStatusOf(err: unknown): number | undefined {
   return isAxiosError(err) ? err.response?.status : undefined;
 }
 
+/** Whether the request may have done its work although it failed: no answer came, or one of a server in trouble. */
+export function isAnswerLost(err: unknown): boolean {
+  const status = httpStatusOf(err);
+  return isAxiosError(err) && (status === undefined || status >= 500);
+}
+
 /**
  * Extract a safe, user-presentable message the server attached to a 4xx body.
  *

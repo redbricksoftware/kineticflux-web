@@ -1,20 +1,29 @@
 import { useState } from 'react';
 import { useTranslation, Trans } from 'react-i18next';
+import { Link, useLocation } from 'react-router';
 import { useLockedOrgsForBanner } from '@/api/orgVault';
 import { VerifyTokenModal } from '@/modals/VerifyTokenModal/VerifyTokenModal';
 import { PrimaryButton } from '@/components/ui';
 
+const vaultPath = (orgId: string) => `/organizations/${orgId}/settings/vault`;
+
 export function VaultLockBanner() {
   const { t } = useTranslation('vault');
-  const { orgs } = useLockedOrgsForBanner();
+  const { orgs, unfinished } = useLockedOrgsForBanner();
+  const { pathname } = useLocation();
   const [activeOrgId, setActiveOrgId] = useState<string | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
 
-  if (orgs.length === 0) return null;
-
   return (
     <>
-      <div
+      {/* Not on the page of the vault: it says so itself, also while the rotation is being prepared there. */}
+      {unfinished.filter((o) => pathname !== vaultPath(o.orgId)).map((o) => (
+        <div key={o.orgId} role="alert" className="flex items-center justify-between border-b border-amber-300 bg-amber-50 px-4 py-2 text-sm text-amber-900">
+          <span>{t('globalBanner.unfinishedRotation', { orgName: o.orgName })}</span>
+          <Link to={vaultPath(o.orgId)} className="font-medium underline">{t('globalBanner.openVault')}</Link>
+        </div>
+      ))}
+      {orgs.length > 0 && <div
         role="alert"
         className="border-b border-amber-300 bg-amber-50 px-4 py-2 text-sm text-amber-900 flex items-center justify-between"
       >
@@ -75,7 +84,7 @@ export function VaultLockBanner() {
             )}
           </div>
         )}
-      </div>
+      </div>}
       {activeOrgId && (
         <VerifyTokenModal open orgId={activeOrgId} onClose={() => setActiveOrgId(null)} />
       )}

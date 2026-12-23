@@ -5,6 +5,7 @@ import { http, HttpResponse } from 'msw';
 import { server } from '@/mocks/server';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryRouter, RouterProvider } from 'react-router';
+import { defaultVaultView, mockVaultOperation, resetMockVaults, setMockVault, setMockVaultOperation } from '@/mocks/fixtures/vault';
 import type { VaultSSEEvent, VaultEventHandler } from '@/api/vaultEvents';
 import { useAlertStore } from '@/stores/alertStore';
 import { RotateVaultWizard } from './RotateVaultWizard';
@@ -191,6 +192,27 @@ describe('RotateVaultWizard', () => {
     expect(await screen.findByText(/rotation didn't finish/i)).toBeInTheDocument();
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['vault', 'org-A'] });
     invalidate.mockRestore();
+  });
+
+  it.each([
+    ['is running', { pendingKekVersion: 2, kekVersion: 1 }, mockVaultOperation(), false],
+    ['has already ended', { pendingKekVersion: null, kekVersion: 2 }, mockVaultOperation({ status: 'succeeded' }), true],
+  ])('goes on with a rotation that %s although the answer of the commit was lost', async (_name, view, operation, done) => {
+    setMockVault('org-A', { ...defaultVaultView(), ...view });
+    setMockVaultOperation('org-A', operation);
+    server.use(
+      http.post('/organizations/:orgId/vault/rotate/preview', () => HttpResponse.json(PREVIEW_OK)),
+      http.post('/organizations/:orgId/vault/rotate/commit', () => HttpResponse.error()),
+    );
+    const onClose = vi.fn();
+    renderWiz(onClose);
+    await walkToRotate();
+    await userEvent.type(await screen.findByLabelText(/type the new token in again/i), PREVIEW_OK.newToken);
+    await userEvent.click(screen.getByRole('checkbox'));
+    await userEvent.click(screen.getByRole('button', { name: /^done$/i }));
+    if (done) await waitFor(() => expect(onClose).toHaveBeenCalled());
+    else expect(await screen.findByText('Rotating vault…')).toBeInTheDocument();
+    resetMockVaults();
   });
 
   it('commit failure lands on the recoverable-incomplete terminal screen (user still holds the saved token)', async () => {

@@ -1,11 +1,11 @@
-import { describe, it, expect, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { server } from '@/mocks/server';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { OrgVaultStatusENUM, PermissionENUM } from '@kineticflux/shared-dto/enums/index';
-import { setMockVault, resetMockVaults, defaultVaultView } from '@/mocks/fixtures/vault';
+import { mockVaultOperation, setMockVault, setMockVaultOperation, resetMockVaults, defaultVaultView } from '@/mocks/fixtures/vault';
 import { useAuthStore } from '@/auth/authStore';
 import { VaultSettingsCard } from './VaultSettingsCard';
 
@@ -35,6 +35,24 @@ describe('VaultSettingsCard', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('The state of the vault could not be loaded.');
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(await screen.findByRole('button', { name: /^initialize$/i })).toBeInTheDocument();
+  });
+
+  // Begun by somebody else, or before the page was loaded again (web-911-06).
+  it.each([['rotation', /A rotation is running/, 'Resume rotation'], ['migration', /A migration is running/, 'Migrate']] as const)('a %s that is running is waited for, and offered again when it has stopped', async (kind, text, cta) => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      setMockVault('org-A', { ...defaultVaultView(), status: OrgVaultStatusENUM.ACTIVE, kekVersion: 1, cacheState: 'cached', pendingKekVersion: kind === 'rotation' ? 2 : null, migrationPending: kind === 'migration', migrationPendingCount: 3 });
+      setMockVaultOperation('org-A', mockVaultOperation({ kind }));
+      renderCard('org-A');
+      expect(await screen.findByText(text)).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: cta })).not.toBeInTheDocument();
+      setMockVaultOperation('org-A', mockVaultOperation({ kind, status: 'given_up' }));
+      await act(() => vi.advanceTimersByTimeAsync(3_500));
+      expect(await screen.findByRole('button', { name: cta })).toBeInTheDocument();
+      expect(screen.queryByText(text)).not.toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('shows Initialize CTA when UNINITIALIZED', async () => {

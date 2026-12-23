@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { server } from '@/mocks/server';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { defaultVaultView, mockVaultOperation, resetMockVaults, setMockVault, setMockVaultOperation } from '@/mocks/fixtures/vault';
 import type { VaultSSEEvent, VaultEventHandler } from '@/api/vaultEvents';
 import { useAlertStore } from '@/stores/alertStore';
 import { MigrateConfirmDialog } from './MigrateConfirmDialog';
@@ -59,6 +60,21 @@ describe('MigrateConfirmDialog', () => {
     await waitFor(() => expect(capturedHandlers.length).toBeGreaterThan(0));
     emitMigrationCompleted(FIXED_OPERATION_ID);
     await waitFor(() => expect(onClose).toHaveBeenCalled());
+  });
+
+  it('goes on with a migration that svc began although its answer was lost', async () => {
+    capturedHandlers.length = 0;
+    setMockVault('org-A', { ...defaultVaultView(), migrationPending: true, migrationPendingCount: 4 });
+    setMockVaultOperation('org-A', mockVaultOperation({ kind: 'migration' }));
+    server.use(http.post('/organizations/:orgId/vault/migrate', () => HttpResponse.error()));
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <MigrateConfirmDialog open orgId="org-A" pendingCount={4} onClose={vi.fn()} />
+      </QueryClientProvider>,
+    );
+    await userEvent.click(screen.getByRole('button', { name: /^migrate$/i }));
+    expect(await screen.findByText('Migrating secrets…')).toBeInTheDocument();
+    resetMockVaults();
   });
 
   it('ignores completion events for a different operationId (wrong-op guard)', async () => {

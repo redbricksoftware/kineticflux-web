@@ -1,12 +1,22 @@
 // web/src/mocks/handlers/vault.ts
 import { http, HttpResponse } from 'msw';
 import { OrgVaultStatusENUM } from '@kineticflux/shared-dto/enums/index';
-import { mockVaultByOrg, defaultVaultView } from '../fixtures/vault';
+import { mockVaultByOrg, mockVaultOperationByOrg, defaultVaultView } from '../fixtures/vault';
 
 export const vaultHandlers = [
   http.get('/organizations/:orgId/vault/status', ({ params }) => {
     const view = mockVaultByOrg[params.orgId as string] ?? defaultVaultView();
     return HttpResponse.json(view);
+  }),
+
+  http.get('/organizations/:orgId/vault/operations/latest', ({ params }) => {
+    const operation = mockVaultOperationByOrg[params.orgId as string];
+    return operation === undefined ? new HttpResponse(null, { status: 404 }) : HttpResponse.json({ operation });
+  }),
+
+  http.get('/organizations/:orgId/vault/operations/:operationId', ({ params }) => {
+    const operation = mockVaultOperationByOrg[params.orgId as string];
+    return operation?.operationId === params.operationId ? HttpResponse.json(operation) : new HttpResponse(null, { status: 404 });
   }),
 
   http.post('/organizations/:orgId/vault/initialize', ({ params }) => {

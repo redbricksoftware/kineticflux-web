@@ -1,21 +1,22 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { MemoryRouter } from 'react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { OrgVaultStatusENUM, PermissionENUM } from '@kineticflux/shared-dto/enums/index';
-import { setMockVault, resetMockVaults, defaultVaultView } from '@/mocks/fixtures/vault';
+import { mockVaultOperation, setMockVault, setMockVaultOperation, resetMockVaults, defaultVaultView } from '@/mocks/fixtures/vault';
 import { server } from '@/mocks/server';
 import { useAuthStore } from '@/auth/authStore';
 import { VaultLockBanner } from '../VaultLockBanner';
 
-function renderBanner() {
+function renderBanner(path = '/') {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return render(
+  const view = render(
     <QueryClientProvider client={qc}>
-      <MemoryRouter><VaultLockBanner /></MemoryRouter>
+      <MemoryRouter initialEntries={[path]}><VaultLockBanner /></MemoryRouter>
     </QueryClientProvider>,
   );
+  return Object.assign(qc, view);
 }
 
 beforeEach(() => resetMockVaults());
@@ -31,6 +32,30 @@ describe('VaultLockBanner', () => {
     // wait one tick
     await new Promise((r) => setTimeout(r, 0));
     expect(container.querySelector('[role="alert"]')).toBeNull();
+  });
+
+  // Somebody closed the tab in the middle of it (web-911-06).
+  it.each([
+    ['nobody works on', null, '/', 1],
+    ['svc works on', mockVaultOperation(), '/', 0],
+    ['nobody works on, on the page of the vault', null, '/organizations/org-A/settings/vault', 0],
+  ])('a rotation that %s', async (_name, operation, path, banners) => {
+    useAuthStore.setState({
+      isAuthenticated: true,
+      userPermissions: [{ organizationId: 'org-A', permissions: [PermissionENUM.MANAGE_ORG_VAULT] }],
+    } as Partial<ReturnType<typeof useAuthStore.getState>> as never);
+    setMockVault('org-A', { ...defaultVaultView(), status: OrgVaultStatusENUM.ACTIVE, kekVersion: 1, cacheState: 'cached', pendingKekVersion: 2 });
+    setMockVaultOperation('org-A', operation);
+    server.use(http.get('/organizations/org-A', () => HttpResponse.json({ organizationId: 'org-A', name: 'Acme Inc' })));
+    const qc = renderBanner(path);
+    await waitFor(() => expect(qc.getQueryState(['vault', 'org-A', 'operation'])?.status).toBe('success'));
+    if (banners) {
+      expect(await screen.findByRole('alert')).toHaveTextContent('The rotation of the vault of Acme Inc did not complete.');
+      expect(screen.getByRole('link', { name: 'Open vault' })).toHaveAttribute('href', '/organizations/org-A/settings/vault');
+    } else {
+      await waitFor(() => expect(qc.isFetching()).toBe(0));
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    }
   });
 
   it('renders single-org banner when one is locked', async () => {

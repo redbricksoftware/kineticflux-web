@@ -5,8 +5,8 @@ import { Banner, SecondaryButton } from '@/components/ui';
 const NO_NEWS_MS = 30_000;
 
 /**
- * The way out of an operation that may have stopped: svc says so once, and nobody
- * can ask for it afterwards (web-059-05, web-060-03). `news` changes with everything heard.
+ * The way out of an operation of which nothing is heard: svc does not answer, or is an
+ * older one that says only once that it failed (web-059-05, web-060-03). `news` changes with everything heard.
  */
 export function NoNewsNotice({ news, text, onLeave }: { news: number; text: string; onLeave: () => void }) {
   const { t } = useTranslation('vault');

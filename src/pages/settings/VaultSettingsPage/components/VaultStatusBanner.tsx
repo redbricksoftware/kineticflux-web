@@ -1,13 +1,16 @@
 import { useTranslation } from 'react-i18next';
 import { OrgVaultStatusENUM } from '@kineticflux/shared-dto/enums/index';
 import { isVaultLocked, type VaultStatusView } from '@/api/orgVault';
+import type { VaultOperation } from '@/api/vaultOperations';
 import { Banner } from '@/components/ui';
 
 interface Props {
   view: VaultStatusView;
+  /** What svc is working on. */
+  running?: VaultOperation['kind'] | null;
 }
 
-export function VaultStatusBanner({ view }: Props) {
+export function VaultStatusBanner({ view, running }: Props) {
   const { t, i18n } = useTranslation('vault');
 
   if (view.status === OrgVaultStatusENUM.UNINITIALIZED) {
@@ -35,6 +38,9 @@ export function VaultStatusBanner({ view }: Props) {
         {t('card.banner.locked')}
       </div>
     );
+  }
+  if (running) {
+    return <Banner intent="info">{t(running === 'rotation' ? 'card.banner.rotationRunning' : 'card.banner.migrationRunning')}</Banner>;
   }
   if (view.pendingKekVersion !== null) {
     return (

@@ -11,7 +11,10 @@ import {
   Field,
   Label,
 } from '@/components/ui';
+import { getLatestVaultOperation } from '@/api/vaultOperations';
+import { isAnswerLost } from '@/lib/httpError';
 import {
+  getVaultStatus,
   useRotateVaultPreview,
   useRotateVaultCommit,
   type RotatePreviewResponse,
@@ -103,6 +106,12 @@ export function RotateVaultWizard({ open, orgId, onClose }: Props) {
     void qc.invalidateQueries({ queryKey: ['vault', orgId] });
   }
 
+  function finishRotation() {
+    refreshStatus();
+    useAlertStore.getState().push({ variant: 'success', title: t('wizard.rotate.toast.success') });
+    onClose();
+  }
+
   async function runCommit() {
     if (!previewResp) return;
     setTopError(null);
@@ -114,7 +123,20 @@ export function RotateVaultWizard({ open, orgId, onClose }: Props) {
       });
       setOperationId(result.operationId);
       // Step 7 now shows RotationProgressView — SSE events drive the next transition
-    } catch {
+    } catch (err) {
+      // Without an answer it may have begun all the same.
+      if (isAnswerLost(err)) {
+        const operation = await getLatestVaultOperation(orgId).catch(() => null);
+        if (operation?.kind === 'rotation' && operation.status === 'running') {
+          setOperationId(operation.operationId);
+          return;
+        }
+        const status = await getVaultStatus(orgId).catch(() => null);
+        if (status && status.pendingKekVersion === null && status.kekVersion === previewResp.pendingKekVersion) {
+          finishRotation();
+          return;
+        }
+      }
       // The user still has the new token from step 6 — they can
       // /resume-rotation later. Surface a terminal screen but do NOT
       // discard previewResp.
@@ -300,9 +322,7 @@ export function RotateVaultWizard({ open, orgId, onClose }: Props) {
               // (svc VaultEventBusService.stripShareData); the user already
               // saved the new token + shares from the preview HTTP body at
               // step 6. No step-8 share display is needed. (web-35-F2)
-              refreshStatus();
-              useAlertStore.getState().push({ variant: 'success', title: t('wizard.rotate.toast.success') });
-              onClose();
+              finishRotation();
             }}
             onFailed={(error) => {
               refreshStatus();

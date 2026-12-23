@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { OrgVaultStatusENUM, PermissionENUM } from '@kineticflux/shared-dto/enums/index';
 import { isVaultLocked, useVaultStatus, useLockVault } from '@/api/orgVault';
+import { useLatestVaultOperation } from '@/api/vaultOperations';
 import { useAuthStore } from '@/auth/authStore';
 import { useAlertStore } from '@/stores/alertStore';
 import { messageFor } from '@/lib/httpError';
@@ -40,6 +41,7 @@ export function VaultSettingsCard({ orgId, initializeBlockedReason }: Props) {
   const lock = useLockVault(orgId);
   const canManage = useAuthStore((s) => s.hasPermission(orgId, PermissionENUM.MANAGE_ORG_VAULT));
   const [active, setActive] = useState<ActiveModal>(null);
+  const operation = useLatestVaultOperation(orgId, canManage && (status.data?.pendingKekVersion != null || status.data?.migrationPending === true));
 
   if (!status.data) {
     if (!status.isError) return <LoadingState label={t('page.loading')} />;
@@ -57,7 +59,9 @@ export function VaultSettingsCard({ orgId, initializeBlockedReason }: Props) {
   const isLocked = isVaultLocked(v);
   // By a person. The key can only be changed after it was opened again.
   const isLockedByPerson = v.status === OrgVaultStatusENUM.LOCKED;
-  const isInterrupted = v.pendingKekVersion !== null;
+  const isPending = v.pendingKekVersion !== null;
+  // Svc works on it, whoever began it. An older svc does not say.
+  const running = operation.data?.status === 'running' ? operation.data.kind : null;
   const isStranded = v.status === OrgVaultStatusENUM.STRANDED;
 
   async function onLock() {
@@ -74,7 +78,10 @@ export function VaultSettingsCard({ orgId, initializeBlockedReason }: Props) {
   if (isStranded) {
     statusLabel = t('status.stranded');
     statusIntent = 'danger';
-  } else if (isInterrupted && !isLockedByPerson) {
+  } else if (isPending && !isLockedByPerson && running === 'rotation') {
+    statusLabel = t('status.rotating');
+    statusIntent = 'info';
+  } else if (isPending && !isLockedByPerson) {
     statusLabel = t('status.rotationInterrupted');
     statusIntent = 'danger';
   } else if (isLocked) {
@@ -98,7 +105,7 @@ export function VaultSettingsCard({ orgId, initializeBlockedReason }: Props) {
         <StatusBadge intent={statusIntent}>{statusLabel}</StatusBadge>
       </header>
 
-      <VaultStatusBanner view={v} />
+      <VaultStatusBanner view={v} running={running} />
 
       <DescriptionList>
         <DescriptionTerm>{t('metadata.kekVersion')}</DescriptionTerm>
@@ -122,22 +129,22 @@ export function VaultSettingsCard({ orgId, initializeBlockedReason }: Props) {
               {t('card.cta.initialize')}
             </PrimaryButton>
           )}
-          {(isLocked || (v.newTokenUnconfirmedSince && !isInterrupted)) && (
+          {(isLocked || (v.newTokenUnconfirmedSince && !isPending)) && (
             <PrimaryButton onClick={() => setActive('verify')}>
               {t('card.cta.verify')}
             </PrimaryButton>
           )}
-          {isInterrupted && !isLockedByPerson && (
+          {isPending && !isLockedByPerson && !running && (
             <PrimaryButton onClick={() => setActive('resume')}>
               {t('card.cta.resume')}
             </PrimaryButton>
           )}
-          {v.migrationPending && !isLocked && !isInterrupted && (
+          {v.migrationPending && !isLocked && !isPending && !running && (
             <PrimaryButton onClick={() => setActive('migrate')}>
               {t('card.cta.migrate')}
             </PrimaryButton>
           )}
-          {isActive && !isLocked && !isInterrupted && (
+          {isActive && !isLocked && !isPending && (
             <>
               <SecondaryButton onClick={() => setActive('rotate')}>
                 {t('card.cta.rotate')}
@@ -153,7 +160,7 @@ export function VaultSettingsCard({ orgId, initializeBlockedReason }: Props) {
         </div>
       )}
 
-      {canManage && isActive && !isLocked && !isInterrupted && !isStranded && (
+      {canManage && isActive && !isLocked && !isPending && !isStranded && (
         <p id="vault-lock-help" className="text-xs text-zinc-600 dark:text-zinc-400">{t('lock.help')}</p>
       )}
 

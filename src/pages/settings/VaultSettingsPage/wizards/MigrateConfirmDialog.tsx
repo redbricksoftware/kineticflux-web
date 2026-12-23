@@ -8,6 +8,8 @@ import {
   Banner,
 } from '@/components/ui';
 import { useMigrateVault } from '@/api/orgVault';
+import { getLatestVaultOperation } from '@/api/vaultOperations';
+import { isAnswerLost } from '@/lib/httpError';
 import { useAlertStore } from '@/stores/alertStore';
 import { MigrationProgressView } from '../components/MigrationProgressView';
 
@@ -34,7 +36,13 @@ export function MigrateConfirmDialog({ open, orgId, pendingCount, onClose }: Pro
       const result = await migrate.mutateAsync();
       setOperationId(result.operationId);
       setStep('progress');
-    } catch {
+    } catch (err) {
+      // Without an answer it may have begun all the same.
+      const operation = isAnswerLost(err) ? await getLatestVaultOperation(orgId).catch(() => null) : null;
+      if (operation?.kind === 'migration' && operation.status === 'running') {
+        setOperationId(operation.operationId);
+        setStep('progress');
+      }
       // The global MutationCache.onError sink says why.
     }
   }

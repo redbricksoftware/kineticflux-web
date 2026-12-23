@@ -2,6 +2,7 @@
 import { useQuery, useMutation, useQueryClient, useQueries } from '@tanstack/react-query';
 import { OrgVaultStatusENUM, PermissionENUM } from '@kineticflux/shared-dto/enums/index';
 import { client } from '@/api/client';
+import { getLatestVaultOperation, VAULT_OPERATION_KEY } from '@/api/vaultOperations';
 import { shownByCaller } from '@/api/shownByCaller';
 import { useAuthStore } from '@/auth/authStore';
 import type { OrganizationSummary } from '@/api/organizations/types';
@@ -331,13 +332,15 @@ export function useMigrateVault(orgId: string) {
   });
 }
 
+export async function getVaultStatus(orgId: string): Promise<VaultStatusView> {
+  const res = await client.get<VaultStatusView>(`/organizations/${orgId}/vault/status`);
+  return res.data;
+}
+
 export function useVaultStatus(orgId: string) {
   return useQuery({
     queryKey: VAULT_KEY(orgId),
-    queryFn: async () => {
-      const res = await client.get<VaultStatusView>(`/organizations/${orgId}/vault/status`);
-      return res.data;
-    },
+    queryFn: () => getVaultStatus(orgId),
     enabled: Boolean(orgId),
     staleTime: 30_000,
     refetchInterval: 60_000,
@@ -354,8 +357,10 @@ export interface BannerOrg { orgId: string; orgName: string; }
  * member-scoped MANAGE_ORG_VAULT permission. Platform-level entries
  * (organizationId === null) are intentionally excluded — PLATFORM_ADMINs
  * manage vault via the admin panel, not the per-org lock banner (spec §8.1).
+ *
+ * `unfinished`: those with a rotation that nobody works on any more (web-911-06).
  */
-export function useLockedOrgsForBanner(): { orgs: BannerOrg[]; isLoading: boolean } {
+export function useLockedOrgsForBanner(): { orgs: BannerOrg[]; unfinished: BannerOrg[]; isLoading: boolean } {
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const userPermissions = useAuthStore((s) => s.userPermissions);
 
@@ -373,10 +378,7 @@ export function useLockedOrgsForBanner(): { orgs: BannerOrg[]; isLoading: boolea
   const statusQueries = useQueries({
     queries: candidateOrgIds.map((orgId) => ({
       queryKey: VAULT_KEY(orgId),
-      queryFn: async () => {
-        const res = await client.get<VaultStatusView>(`/organizations/${orgId}/vault/status`);
-        return res.data;
-      },
+      queryFn: () => getVaultStatus(orgId),
       staleTime: 30_000,
       refetchInterval: 60_000,
       refetchOnWindowFocus: true,
@@ -388,8 +390,22 @@ export function useLockedOrgsForBanner(): { orgs: BannerOrg[]; isLoading: boolea
     return view !== undefined && isVaultLocked(view);
   });
 
+  const pendingOrgIds = candidateOrgIds.filter((orgId, i) => {
+    const view = statusQueries[i]?.data;
+    return view !== undefined && !lockedOrgIds.includes(orgId) && view.pendingKekVersion !== null && view.status !== OrgVaultStatusENUM.STRANDED;
+  });
+  const operationQueries = useQueries({
+    queries: pendingOrgIds.map((orgId) => ({
+      queryKey: VAULT_OPERATION_KEY(orgId),
+      queryFn: () => getLatestVaultOperation(orgId),
+      refetchInterval: 60_000,
+    })),
+  });
+  const unfinishedOrgIds = pendingOrgIds.filter((_, i) => operationQueries[i]?.isSuccess && operationQueries[i].data?.status !== 'running');
+
+  const namedOrgIds = [...lockedOrgIds, ...unfinishedOrgIds];
   const nameQueries = useQueries({
-    queries: lockedOrgIds.map((orgId) => ({
+    queries: namedOrgIds.map((orgId) => ({
       queryKey: ORG_SUMMARY_KEY(orgId),
       queryFn: async () => {
         const res = await client.get<OrganizationSummary>(`/organizations/${orgId}`);
@@ -399,7 +415,7 @@ export function useLockedOrgsForBanner(): { orgs: BannerOrg[]; isLoading: boolea
     })),
   });
 
-  const orgs: BannerOrg[] = lockedOrgIds
+  const named: BannerOrg[] = namedOrgIds
     .map((orgId, i) => {
       const q = nameQueries[i];
       return q?.data ? { orgId, orgName: q.data.name } : null;
@@ -409,7 +425,11 @@ export function useLockedOrgsForBanner(): { orgs: BannerOrg[]; isLoading: boolea
   const isLoading = statusQueries.some((q) => q.isLoading)
     || nameQueries.some((q) => q.isLoading);
 
-  return { orgs, isLoading };
+  return {
+    orgs: named.filter((o) => lockedOrgIds.includes(o.orgId)),
+    unfinished: named.filter((o) => unfinishedOrgIds.includes(o.orgId)),
+    isLoading,
+  };
 }
 
 export function useAddRecoveryShares(orgId: string) {
