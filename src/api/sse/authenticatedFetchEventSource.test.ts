@@ -318,3 +318,30 @@ describe('authenticatedFetchEventSource live-token injection', () => {
     }
   });
 });
+
+describe('reconnectOnClose', () => {
+  it('is asked at each clean close, and the live token goes with the next request (sse-gateway-003-04)', async () => {
+    vi.useFakeTimers();
+    try {
+      const seen: (string | null)[] = [];
+      const fetchImpl = (async (_input: RequestInfo | URL, init?: RequestInit) => {
+        seen.push(new Headers(init?.headers).get('Authorization'));
+        return new Response('data: {}\n\n', { status: 200, headers: { 'content-type': 'text/event-stream' } });
+      }) as typeof fetch;
+      const goesOn = vi.fn(() => seen.length < 2);
+      const stream = authenticatedFetchEventSource('http://x/events', {
+        signal: new AbortController().signal,
+        onmessage: () => {},
+        getAccessToken: () => `T${seen.length}`,
+        reconnectOnClose: goesOn,
+        fetchImpl,
+      });
+      await vi.advanceTimersByTimeAsync(5_000);
+      await stream;
+      expect(seen).toEqual(['Bearer T0', 'Bearer T1']);
+      expect(goesOn).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});

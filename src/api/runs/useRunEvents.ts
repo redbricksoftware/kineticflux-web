@@ -214,6 +214,8 @@ export function useRunEvents(
   const [endStreamed, setEndStreamed] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
   const lastEventIdRef = useRef<string | null>(null);
+  // Whether the run is over, for the stream: it is not opened again then.
+  const endedRef = useRef(false);
   // Latest seed, read by the stream-lifecycle effect at reset time WITHOUT
   // making that effect depend on the seed (a seed change must not abort +
   // reconnect the live stream).
@@ -269,6 +271,7 @@ export function useRunEvents(
     });
 
     setEndStreamed(false);
+    endedRef.current = false;
 
     if (!flowRunId) return;
 
@@ -279,7 +282,10 @@ export function useRunEvents(
 
     const handle = (parsed: RunEvent, evId: string | null) => {
       lastEventIdRef.current = evId ?? lastEventIdRef.current;
-      if (parsed.type === 'run-finished') setEndStreamed(true);
+      if (parsed.type === 'run-finished') {
+        endedRef.current = true;
+        setEndStreamed(true);
+      }
       setState((prev) => {
         // content-category events only accumulate into contentBlocks — no terminal-state
         // changes, no query invalidations. Preserves the existing rekeying behavior.
@@ -427,14 +433,12 @@ export function useRunEvents(
         await authenticatedFetchEventSource(url, {
           signal: ctrl.signal,
           getLastEventId: () => lastEventIdRef.current,
-          // Do NOT reconnect after the server closes the stream (e.g. on run
-          // completion). The default is already false; this is explicit to guard
-          // against a future default change silently restarting terminal streams.
-          // RES-WEB-3b: since this means a clean close is never followed by an
-          // SSE reconnect attempt, `onclose` below arms the REST resync fallback
-          // instead — that's what actually learns the true state if the close
-          // happened mid-run.
-          reconnectOnClose: false,
+          // The gateway also closes the stream of a run that goes on: when the token
+          // of the stream expires, when the run is quiet for long, and when the gateway
+          // restarts. REST has no logs, content blocks or loop progress, so the stream is
+          // opened again unless the run is over (sse-gateway-003-04, -004-05). What was
+          // missed until then is asked for once it is open, see `askAgain`.
+          reconnectOnClose: () => !endedRef.current,
           onmessage(ev) {
             // Per the kineticflux SSE wire-format rule: the event type lives
             // ONLY inside the data payload (data.type). The `ev.event` field
@@ -446,7 +450,8 @@ export function useRunEvents(
               setState((prev) => (prev.connectionStatus === connectionStatus ? prev : { ...prev, connectionStatus }));
               return;
             }
-            if (!ev.data) return;
+            // It goes on until the gateway closes it, and is opened again then (sse-gateway-004-03).
+            if (!ev.data || ev.event === 'gateway-shutdown') return;
             try {
               const parsed = JSON.parse(ev.data) as RunEvent;
               handle(parsed, ev.id || null);
@@ -485,10 +490,8 @@ export function useRunEvents(
             // (WEB-SEC-002), caught by the outer try/catch below.
           },
           onclose() {
-            // reconnectOnClose is false, so this fires on ANY server close —
-            // both the expected end-of-stream (run already terminal, about to
-            // be superseded by the run-finished event's own state) and an
-            // unexpected mid-run drop. Flip to 'reconnecting' either way; the
+            // This fires on ANY server close — both the expected end-of-stream
+            // (run already terminal) and one in the middle of a run. Flip to 'reconnecting' either way; the
             // resync queries below key off this same field and are gated on
             // the run being non-terminal, so the terminal case is a harmless
             // no-op (resyncEnabled stays false once runStatus is terminal).
@@ -541,10 +544,12 @@ export function useRunEvents(
   // RES-WEB-3b: REST resync fallback. Polls while the run is non-terminal AND
   // the SSE stream isn't proven healthy ('connecting' counts — SSE hasn't
   // succeeded yet either), and for CATCH_UP_MS after it opened — see the connectionStatus field's doc comment and
-  // the onclose handler above for the "reconnectOnClose:false clean-close"
-  // case this also covers. After that a healthy stream never pays for it, nor
+  // the onclose handler above. After that a healthy stream never pays for it, nor
   // does a run that has ended.
   const ended = CANVAS_TERMINAL_RUN_STATUSES.has(state.runStatus);
+  useEffect(() => {
+    endedRef.current = ended;
+  }, [ended]);
   const connected = state.connectionStatus === 'connected';
   useEffect(() => {
     if (!connected) return;

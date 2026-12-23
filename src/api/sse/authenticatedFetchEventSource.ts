@@ -148,9 +148,10 @@ export interface AuthenticatedFetchEventSourceOptions {
   /**
    * When true, a clean end-of-stream reconnects instead of resolving. The
    * library resolves on clean close by default; callers that expect a
-   * long-lived stream (health, run events) set this to keep listening.
+   * long-lived stream (health, run events) set this to keep listening. A
+   * function is asked at each close.
    */
-  reconnectOnClose?: boolean;
+  reconnectOnClose?: boolean | (() => boolean);
   /** Called once a stream becomes connected (res.ok event-stream). */
   onConnected?: () => void;
   /** Keep streaming while the tab is hidden (default true). */
@@ -237,7 +238,8 @@ export function authenticatedFetchEventSource(
     },
     onclose() {
       opts.onclose?.();
-      if (opts.reconnectOnClose) {
+      const { reconnectOnClose } = opts;
+      if (typeof reconnectOnClose === 'function' ? reconnectOnClose() : reconnectOnClose) {
         // Throwing routes back into the library's retry path (create()).
         throw new RetriableError('stream closed; reconnect');
       }

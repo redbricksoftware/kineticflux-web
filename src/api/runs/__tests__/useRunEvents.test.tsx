@@ -527,17 +527,34 @@ describe('useRunEvents — connectionStatus (RES-WEB-3a)', () => {
     expect(result.current.connectionStatus).toBe('reconnecting');
   });
 
-  // The reconnectOnClose:false clean-close path — a server close while the
-  // run is non-terminal must arm the resync fallback rather than silently
-  // freezing (see the REST resync describe block below for the fallback
-  // itself converging on the true state).
-  it('flips to reconnecting on a clean server close while non-terminal', () => {
+  // The gateway closes a stream when its token expires, when the run is quiet for long, and when it restarts.
+  // Only REST told of the run after that, which has no logs and no content blocks.
+  it('connects again after a clean close while the run goes on (sse-gateway-003-04, sse-gateway-004-05, sse-gateway-004-03)', () => {
     const { result } = renderRunEventsHook(() => useRunEvents('org-1', 'fr-1'));
     const call = captured[0]!;
-    act(() => {
-      call.init.onclose?.();
-    });
+    act(() => dispatch(call, 'run-started', { type: 'run-started', runId: 'fr-1', ts: '2026-01-01T00:00:00Z' }));
+    // The library connects again when this throws.
+    act(() => expect(() => call.init.onclose?.()).toThrow('reconnect'));
     expect(result.current.connectionStatus).toBe('reconnecting');
+  });
+
+  it('does not connect again after the end of the run, whether the stream or REST told of it', async () => {
+    renderRunEventsHook(() => useRunEvents('org-1', 'fr-1'));
+    const streamed = captured[0]!;
+    act(() => {
+      dispatch(streamed, 'run-finished', { type: 'run-finished', runId: 'fr-1', status: 'SUCCEEDED', ts: '2026-01-01T00:00:00Z' });
+      expect(() => streamed.init.onclose?.()).not.toThrow();
+    });
+
+    vi.mocked(client.get).mockImplementation((async (url: string) => ({ data: url.includes('/vertex-results') ? [] : { flowRunId: 'fr-2', status: 'FAILED' } })) as typeof client.get);
+    const { result, rerender } = renderRunEventsHook(({ id }: { id: string }) => useRunEvents('org-1', id), { initialProps: { id: 'fr-2' } });
+    await waitFor(() => expect(result.current.runStatus).toBe('failed'));
+    act(() => expect(() => captured[1]!.init.onclose?.()).not.toThrow());
+
+    // The next run is not over because the one before is.
+    vi.mocked(client.get).mockImplementation(pendingForever);
+    rerender({ id: 'fr-3' });
+    act(() => expect(() => captured[2]!.init.onclose?.()).toThrow('reconnect'));
   });
 
   it('flips to error when the stream gives up for good with a FatalError', async () => {
