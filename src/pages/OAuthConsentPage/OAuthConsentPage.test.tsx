@@ -297,11 +297,25 @@ describe('OAuthConsentPage', () => {
       const sent = start({});
       const approve = await screen.findByRole('button', { name: /approve/i });
       expect(approve).toBeDisabled(); // svc has not said yet whether a reason is needed
+      expect(screen.getByRole('status')).toHaveTextContent(/checking whether you are acting as another person/i);
       await waitFor(() => expect(approve).toBeEnabled());
+      expect(screen.queryByRole('status')).not.toBeInTheDocument();
       await userEvent.click(approve);
       await giveReason();
       await waitFor(() => expect(assignMock).toHaveBeenCalledWith('https://x.example'));
       expect(sent).toEqual(['1']);
+    });
+
+    it('says that a reason is missing when svc knows of an impersonation and this page does not (web-924-06)', async () => {
+      start({});
+      server.use(
+        http.get('/platform/impersonate/current', () => HttpResponse.json({}, { status: 500 })),
+        http.post(`/oauth/consent-requests/${TICKET}/approve`, () => HttpResponse.json({ code: 'IMPERSONATION_READ_ONLY', message: 'raw' }, { status: 403 })),
+      );
+      const approve = await screen.findByRole('button', { name: /approve/i });
+      await waitFor(() => expect(approve).toBeEnabled());
+      await userEvent.click(approve);
+      expect(await screen.findByRole('alert')).toHaveTextContent(/acting as another person.*reason/i);
     });
 
     it('does so also for a request that approves itself', async () => {

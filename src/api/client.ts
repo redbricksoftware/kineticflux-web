@@ -222,6 +222,13 @@ client.interceptors.response.use(undefined, async (err: AxiosError) => {
     throw err;
   }
 
+  // IMPERSONATION_READ_ONLY: this tab did not know of the impersonation, so nobody was asked for a
+  // reason. Ask who is impersonated now: the next try asks for one. The key is literal as above.
+  if (err.response?.status === 403 && (err.response.data as { code?: string } | undefined)?.code === 'IMPERSONATION_READ_ONLY') {
+    void queryClient.invalidateQueries({ queryKey: ['platform', 'impersonation', 'current'] });
+    throw err;
+  }
+
   // PASSWORD_CHANGE_REQUIRED: belt-and-braces — normal navigation is already
   // gated client-side by RequirePasswordChanged (every route but /change-password
   // wraps in that guard). This only fires if a call slips through some other

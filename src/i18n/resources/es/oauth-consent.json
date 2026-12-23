@@ -37,5 +37,6 @@
     "title": "Error en la aprobación automática",
     "description": "No pudimos completar esto automáticamente. Puede aprobarlo o rechazarlo manualmente a continuación."
   },
-  "redirecting": "Aprobando y redirigiendo…"
+  "redirecting": "Aprobando y redirigiendo…",
+  "checkingImpersonation": "Comprobando si actúas en nombre de otra persona. Los botones funcionarán en cuanto se sepa."
 }

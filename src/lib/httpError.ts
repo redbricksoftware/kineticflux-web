@@ -114,6 +114,7 @@ const LOCALIZED_SERVER_ERROR_KEYS: Readonly<Record<string, string>> = {
   FIRST_OWNER_IS_STAFF: 'firstOwnerIsStaff',
   SECRET_IN_USE: 'secretInUse',
   SECRET_RESERVED: 'secretReserved',
+  IMPERSONATION_READ_ONLY: 'impersonationReadOnly',
   SECRET_MANAGE_REQUIRED: 'secretManageRequired',
   CONNECTOR_INSTANCE_CHANGED: 'connectorInstanceChanged',
 };

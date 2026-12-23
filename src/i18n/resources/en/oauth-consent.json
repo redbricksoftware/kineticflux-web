@@ -37,5 +37,6 @@
     "title": "Automatic approval failed",
     "description": "We couldn't complete this automatically. You can approve or deny it manually below."
   },
-  "redirecting": "Approving and redirecting…"
+  "redirecting": "Approving and redirecting…",
+  "checkingImpersonation": "Checking whether you are acting as another person. The buttons work as soon as that is known."
 }
