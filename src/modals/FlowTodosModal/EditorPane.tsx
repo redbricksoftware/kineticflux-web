@@ -14,7 +14,8 @@ export interface EditorPaneProps {
   item: FlowTodoItemRead;
   canEdit: boolean;
   assistEnabled: boolean;
-  onSave: (patch: EditorPatch) => void;
+  /** Whether it was saved. Says itself what went wrong if not. */
+  onSave: (patch: EditorPatch) => Promise<boolean>;
   onDelete: () => void;
   onAssist: () => void;
   onClose: () => void;
@@ -29,6 +30,14 @@ function diffEditor(item: FlowTodoItemRead, edited: EditorPatch): EditorPatch | 
   return Object.keys(patch).length > 0 ? patch : null;
 }
 
+/** `edited` without the fields that `sent` has with the same value. */
+function without(edited: EditorPatch, sent: EditorPatch): EditorPatch {
+  const rest = { ...edited };
+  if (sent.text !== undefined && rest.text?.trim() === sent.text) delete rest.text;
+  if (sent.kind !== undefined && rest.kind === sent.kind) delete rest.kind;
+  return rest;
+}
+
 export function EditorPane({ item, canEdit, assistEnabled, onSave, onDelete, onAssist, onClose }: EditorPaneProps) {
   const { t, i18n } = useTranslation('canvas');
   // Only what was changed here. The rest shows the item as it is now, so that the change of
@@ -37,15 +46,22 @@ export function EditorPane({ item, canEdit, assistEnabled, onSave, onDelete, onA
   const [edited, setEdited] = useState<EditorPatch>({});
   const text = edited.text ?? item.text;
   const kind = edited.kind ?? item.kind;
-  const setText = (value: string) => setEdited((prev) => ({ ...prev, text: value }));
-  const setKind = (value: FlowTodoKindENUM) => setEdited((prev) => ({ ...prev, kind: value }));
-  // What was sent already: whoever changed the item since then did so later.
-  const savedRef = useRef<EditorPatch>({});
+  // Back to what the item has is no change of this person.
+  const setText = (value: string) => setEdited(({ text: _, ...rest }) => (value === item.text ? rest : { ...rest, text: value }));
+  const setKind = (value: FlowTodoKindENUM) => setEdited(({ kind: _, ...rest }) => (value === item.kind ? rest : { ...rest, kind: value }));
+  /** Without an answer yet. */
+  const sendingRef = useRef<Array<{ patch: EditorPatch; saved: Promise<boolean> }>>([]);
 
   const save = () => {
-    const patch = diffEditor(item, edited);
-    if (patch) onSave(patch);
-    savedRef.current = edited;
+    const patch = diffEditor(item, sendingRef.current.reduce((rest, s) => without(rest, s.patch), edited));
+    if (!patch) return;
+    const sending = { patch, saved: onSave(patch) };
+    sendingRef.current.push(sending);
+    void sending.saved.then((saved) => {
+      sendingRef.current = sendingRef.current.filter((s) => s !== sending);
+      // Only now: what could not be saved stays typed. And from now on whoever changes it did so later (web-924-01, -02).
+      if (saved) setEdited((prev) => without(prev, patch));
+    });
   };
 
   // Implicit save: flush a dirty draft when the pane unmounts (row switch / pane close).
@@ -66,12 +82,18 @@ export function EditorPane({ item, canEdit, assistEnabled, onSave, onDelete, onA
     if (deletingRef.current) return;
     const { item: i, edited: e, canEdit: may, onSave: cb } = ref.current;
     if (!may) return;
-    const saved = savedRef.current;
-    const patch = diffEditor(i, {
-      text: e.text === saved.text ? undefined : e.text,
-      kind: e.kind === saved.kind ? undefined : e.kind,
-    });
-    if (patch) cb(patch);
+    const sending = sendingRef.current;
+    const patch = diffEditor(i, sending.reduce((rest, s) => without(rest, s.patch), e));
+    if (patch) void cb(patch);
+    // Closed before the answer: what then turns out not to be saved is sent as if the pane were closed after it.
+    for (const { patch: sent, saved } of sending) {
+      void saved.then((ok) => {
+        const again: EditorPatch = {};
+        if (sent.text !== undefined && e.text?.trim() === sent.text) again.text = sent.text;
+        if (sent.kind !== undefined && e.kind === sent.kind) again.kind = sent.kind;
+        if (!ok && Object.keys(again).length > 0) void cb(again);
+      });
+    }
   }, []);
 
   const fmtDate = (iso: string) =>

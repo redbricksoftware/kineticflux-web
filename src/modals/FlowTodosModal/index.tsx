@@ -64,8 +64,9 @@ function FlowTodosModalInner({ orgId, flowId, canEdit, onClose }: Omit<FlowTodos
   const remove = useDeleteFlowTodo(orgId, flowId);
 
   const selectedItem = items.find((i) => i.flowTodoItemId === selectedId) ?? null;
-  const saveItem = (id: string, patch: { text?: string; kind?: FlowTodoKindENUM }) =>
-    update.mutate({ flowTodoItemId: id, body: patch });
+  // The hook says what went wrong.
+  const saveItem = (id: string, patch: { text?: string; kind?: FlowTodoKindENUM }): Promise<boolean> =>
+    update.mutateAsync({ flowTodoItemId: id, body: patch }).then(() => true, () => false);
   // Guard against redundant selection churn: re-clicking the already-selected row
   // (e.g. a stray double click, or a click that lands while a window-focus refetch
   // is in flight) must not disturb selectedId — the functional form returns the

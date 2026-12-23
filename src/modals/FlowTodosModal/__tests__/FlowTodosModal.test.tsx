@@ -17,7 +17,7 @@ vi.mock('@/api/flow-todos/useCreateFlowTodo', () => ({
   useCreateFlowTodo: () => ({ mutate: mockCreateMutate, isPending: false }),
 }));
 vi.mock('@/api/flow-todos/useUpdateFlowTodo', () => ({
-  useUpdateFlowTodo: () => ({ mutate: mockUpdateMutate, isPending: false }),
+  useUpdateFlowTodo: () => ({ mutate: mockUpdateMutate, mutateAsync: async (vars: unknown) => { mockUpdateMutate(vars); }, isPending: false }),
 }));
 vi.mock('@/api/flow-todos/useDeleteFlowTodo', () => ({
   useDeleteFlowTodo: () => ({ mutate: mockDeleteMutate, isPending: false }),
