@@ -173,6 +173,18 @@ describe('a field that does not say a value (web-924-05)', () => {
     expect(rf.current!.getNode('n1')!.data).toMatchObject({ limit: 7 });
   });
 
+  it('keeps the number that was saved last when another step is chosen over half a number (web-932-01)', async () => {
+    await open({ nodes: [node('n1', { componentId: 'x.step', limit: 7 }, { selected: true }), node('n2', { componentId: 'x.step' })], edges: [] });
+    await userEvent.clear(fieldOf('limit'));
+    await userEvent.type(fieldOf('limit'), '8');
+    pressSave();
+    await waitFor(() => expect(guard.active).toBe(false));
+    await userEvent.type(fieldOf('limit'), '{Backspace}9-');
+    act(() => rf.current!.setNodes((all) => all.map((n) => ({ ...n, selected: n.id === 'n2' }))));
+    await waitFor(() => expect(fieldOf('limit')).toHaveValue(''));
+    expect(rf.current!.getNode('n1')!.data).toMatchObject({ limit: 8 });
+  });
+
   it('holds nothing after a save because the page writes the saved value in its own way', async () => {
     await open(withQuery);
     fieldOf('query').focus();

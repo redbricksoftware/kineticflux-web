@@ -1,5 +1,6 @@
 import { useContext, useEffect, useId, useRef } from 'react';
 import { readNumber, useNumberText } from '@/components/ui';
+import { BEFORE_SAVE } from '@/canvas/stepsAreSaved';
 import { InputLabelContext } from './inputLabelContext';
 
 interface Props {
@@ -15,7 +16,8 @@ const STEPS: Record<string, number> = { ArrowUp: 1, ArrowDown: -1 };
 /**
  * Stored while it is typed. Text that is no whole number changes nothing, and a save is refused for it.
  * If the field goes away with such text, as when another step is chosen, the value from before stays:
- * not what was read on the way, such as the 4 of "4-" (web-931-01).
+ * not what was read on the way, such as the 4 of "4-" (web-931-01). That is the one that was saved last, if
+ * there was a save since (web-932-01).
  */
 export function IntegerInput({ value, placeholder, onChange }: Props) {
   const store = (v: number | undefined) => { if (!Number.isNaN(v)) onChange(v); };
@@ -30,9 +32,17 @@ export function IntegerInput({ value, placeholder, onChange }: Props) {
   });
   useEffect(() => () => undo.current?.(), []);
 
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const field = box.current!;
+    const keep = () => { before.current = value; };
+    field.addEventListener(BEFORE_SAVE, keep);
+    return () => field.removeEventListener(BEFORE_SAVE, keep);
+  }, [value]);
+
   const read = readNumber(field.value, LIMITS);
   return (
-    <div className="flex flex-col gap-1">
+    <div ref={box} className="flex flex-col gap-1">
       <input
         type="text"
         role="spinbutton"

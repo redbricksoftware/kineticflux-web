@@ -1,5 +1,8 @@
 import { fieldsAreSaved, isUnreadable } from '@/lib/unsavedWork';
 
+/** Told to each field when what stands there is about to be saved. */
+export const BEFORE_SAVE = 'kf-before-save';
+
 const steps = () => [...document.querySelectorAll('.react-flow, [data-step-settings]')];
 
 /**
@@ -7,9 +10,12 @@ const steps = () => [...document.querySelectorAll('.react-flow, [data-step-setti
  * would be stored is another value, the last one that could be. Each such field is told (`onInvalid`) to say so.
  */
 export function canBeSaved(parts: Element[] = steps()): boolean {
-  const unreadable = parts.flatMap((part) => [...part.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('input, textarea')].filter(isUnreadable));
+  const fields = parts.flatMap((part) => [...part.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('input, textarea')]);
+  const unreadable = fields.filter(isUnreadable);
   for (const field of unreadable) field.checkValidity();
-  return unreadable.length === 0;
+  if (unreadable.length > 0) return false;
+  for (const field of fields) field.dispatchEvent(new Event(BEFORE_SAVE, { bubbles: true }));
+  return true;
 }
 
 /** After a save with no edit since: what stands in the steps, and in the panel of one, is saved. */
