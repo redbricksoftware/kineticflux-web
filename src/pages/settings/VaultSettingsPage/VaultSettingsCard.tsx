@@ -113,7 +113,7 @@ export function VaultSettingsCard({ orgId, initializeBlockedReason }: Props) {
               {t('card.cta.initialize')}
             </PrimaryButton>
           )}
-          {isLocked && (
+          {(isLocked || (v.newTokenUnconfirmedSince && !isInterrupted)) && (
             <PrimaryButton onClick={() => setActive('verify')}>
               {t('card.cta.verify')}
             </PrimaryButton>

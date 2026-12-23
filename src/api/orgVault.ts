@@ -23,6 +23,8 @@ export interface VaultStatusView {
    */
   recoveryThreshold?: number | null;
   recoveryTotalShares?: number | null;
+  /** Since when there is a new token that nobody has entered yet, so that perhaps nobody has it. An older svc does not tell. */
+  newTokenUnconfirmedSince?: string | null;
 }
 
 /** Its secrets cannot be read until somebody shows the token: a person has locked it, or svc does not have the key at hand. */
@@ -39,6 +41,21 @@ export interface InitVaultBody {
   orgToken?: string;
   recovery?: RecoveryShareConfigInput;
 }
+/**
+ * The body, and a random key: whoever sends the same again with the same key gets the token
+ * again if the answer was lost (web-910-02). Treat the key like the token.
+ */
+export interface InitVaultRequest {
+  body: InitVaultBody;
+  retryKey: string;
+}
+
+/** 32 random bytes as base64url. */
+export function newRetryKey(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(32));
+  return btoa(String.fromCharCode(...bytes)).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');
+}
+
 export interface InitVaultResponse {
   orgVaultId: string;
   status: OrgVaultStatusENUM;
@@ -148,14 +165,16 @@ export function useInitializeVault(orgId: string) {
   return useMutation({
     gcTime: SECRETS_GC_TIME,
     onError: shownByCaller,
-    mutationFn: async (body: InitVaultBody) => {
+    mutationFn: async ({ body, retryKey }: InitVaultRequest) => {
       const res = await client.post<InitVaultResponse>(
         `/organizations/${orgId}/vault/initialize`,
         body,
+        { headers: { 'Idempotency-Key': retryKey } },
       );
       return res.data;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['vault', orgId] }),
+    // Also after an error: the vault may exist all the same.
+    onSettled: () => qc.invalidateQueries({ queryKey: ['vault', orgId] }),
   });
 }
 
@@ -247,6 +266,19 @@ export function useRotateVaultCommit(orgId: string) {
       );
       return res.data;
     },
+  });
+}
+
+/** Gives up a rotation that was previewed but not committed: the current token and shares stay valid. */
+export function useCancelRotation(orgId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    gcTime: SECRETS_GC_TIME,
+    onError: shownByCaller,
+    mutationFn: async (body: { currentToken: string }) => {
+      await client.post(`/organizations/${orgId}/vault/rotate/cancel`, body);
+    },
+    onSettled: () => qc.invalidateQueries({ queryKey: ['vault', orgId] }),
   });
 }
 

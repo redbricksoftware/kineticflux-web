@@ -11,7 +11,10 @@ import {
   Field,
   Label,
 } from '@/components/ui';
-import { useInitializeVault, type InitVaultBody, type InitVaultResponse } from '@/api/orgVault';
+import { isAxiosError } from 'axios';
+import { newRetryKey, useInitializeVault, useVerifyToken, type InitVaultRequest, type InitVaultResponse } from '@/api/orgVault';
+import { httpStatusOf, messageFor } from '@/lib/httpError';
+import { vaultTokenErrorOf } from '@/lib/vaultTokenError';
 import { useAlertStore } from '@/stores/alertStore';
 import { TokenInputWithStrengthMeter, type TokenValidity } from '../components/TokenInputWithStrengthMeter';
 import { RecoveryShareConfigForm, type RecoveryConfigValue } from '../components/RecoveryShareConfigForm';
@@ -43,11 +46,29 @@ export function InitVaultWizard({ open, orgId, onClose }: Props) {
   const [recoveryConfigValid, setRecoveryConfigValid] = useState(true);
   const [response, setResponse] = useState<InitVaultResponse | null>(null);
   const [topError, setTopError] = useState<string | null>(null);
+  const [tokenError, setTokenError] = useState<string | null>(null);
+  const verify = useVerifyToken(orgId);
+  // svc may have made the vault without our seeing its token. For ten minutes it gives
+  // the same answer again, but only to the very same request.
+  const [unanswered, setUnanswered] = useState<InitVaultRequest | null>(null);
+  const [sentAgain, setSentAgain] = useState(false);
 
-  async function submit() {
-    setTopError(null);
+  async function checkToken(orgToken: string): Promise<boolean> {
+    setTokenError(null);
     try {
-      const body: InitVaultBody = {
+      const { valid } = await verify.mutateAsync({ orgToken });
+      if (!valid) setTokenError(t('wizard.common.errors.canaryMismatch'));
+      return valid;
+    } catch (err) {
+      setTokenError(vaultTokenErrorOf(err, t));
+      return false;
+    }
+  }
+
+  function newRequest(): InitVaultRequest {
+    return {
+      retryKey: newRetryKey(),
+      body: {
         orgToken: tokenSource === 'supplied' ? token : undefined,
         recovery: recoveryEnabled
           ? {
@@ -59,9 +80,18 @@ export function InitVaultWizard({ open, orgId, onClose }: Props) {
                   : undefined,
             }
           : undefined,
-      };
-      const r = await init.mutateAsync(body);
+      },
+    };
+  }
+
+  async function submit() {
+    setTopError(null);
+    setSentAgain(!!unanswered);
+    const request = unanswered ?? newRequest();
+    try {
+      const r = await init.mutateAsync(request);
       setResponse(r);
+      setUnanswered(null);
       const hasOneTime = !!r.generatedToken || (r.recoveryShares && r.recoveryShares.length > 0);
       if (hasOneTime) {
         setStep(5);
@@ -70,16 +100,21 @@ export function InitVaultWizard({ open, orgId, onClose }: Props) {
         onClose();
       }
     } catch (err: unknown) {
-      const e = err as { response?: { status?: number } };
-      const code = e?.response?.status;
-      if (code === 409) setTopError(t('wizard.common.errors.alreadyInitialized'));
-      else setTopError(t('wizard.common.unexpectedError'));
+      if (httpStatusOf(err) === 409) {
+        setTopError(t(unanswered ? 'wizard.init.errors.tooLate' : 'wizard.common.errors.alreadyInitialized'));
+        setUnanswered(null);
+      } else if (isAxiosError(err) && (httpStatusOf(err) ?? 500) >= 500) {
+        setUnanswered(request);
+      } else {
+        setTopError(messageFor(err, t));
+      }
     }
   }
 
   function close() {
     // The token is told once: not before it is here, and not before it is saved.
     if (init.isPending || step === 5) return;
+    if (unanswered && !window.confirm(t('wizard.init.leaveLost'))) return;
     onClose();
   }
 
@@ -120,12 +155,16 @@ export function InitVaultWizard({ open, orgId, onClose }: Props) {
       )}
       {step === 4 && (
         <>
-          <SecondaryButton disabled={init.isPending} onClick={() => setStep(3)}>{backLabel}</SecondaryButton>
+          {unanswered ? (
+            <CancelButton disabled={init.isPending} onClick={close}>{cancelLabel}</CancelButton>
+          ) : (
+            <SecondaryButton disabled={init.isPending} onClick={() => setStep(3)}>{backLabel}</SecondaryButton>
+          )}
           <PrimaryButton
             disabled={init.isPending}
             onClick={() => { void submit(); }}
           >
-            {t('wizard.init.cta.initialize')}
+            {t(unanswered ? 'wizard.init.cta.again' : 'wizard.init.cta.initialize')}
           </PrimaryButton>
         </>
       )}
@@ -145,6 +184,13 @@ export function InitVaultWizard({ open, orgId, onClose }: Props) {
             {topError}
           </Banner>
         )}
+
+        {unanswered && !init.isPending && (
+          <Banner intent="danger" role="alert">
+            {t('wizard.init.errors.answerLost')}
+          </Banner>
+        )}
+        {(init.isPending || unanswered) && step !== 5 && <LeaveGuard question={t('wizard.init.leaveLost')} />}
 
         {/* Step 1 — Intro */}
         {step === 1 && (
@@ -233,7 +279,6 @@ export function InitVaultWizard({ open, orgId, onClose }: Props) {
             </ul>
             {init.isPending && (
               <div className="text-xs text-zinc-500 dark:text-zinc-400">
-                <LeaveGuard question={t('oneTime.beforeUnload')} />
                 {t('wizard.common.dontClose')}
               </div>
             )}
@@ -248,6 +293,9 @@ export function InitVaultWizard({ open, orgId, onClose }: Props) {
             threshold={recoveryEnabled ? recovery.threshold : 0}
             totalShares={recoveryEnabled ? recovery.totalShares : 0}
             holderHints={recoveryEnabled ? recovery.holderHints : []}
+            notice={sentAgain && response.recoveryShares?.length ? t('wizard.init.newestShares') : undefined}
+            // It also tells svc that the answer arrived and need not be kept any longer.
+            retype={{ verify: checkToken, problem: tokenError }}
             onDone={() => {
               useAlertStore.getState().push({ variant: 'success', title: t('wizard.init.toast.success') });
               onClose();

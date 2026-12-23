@@ -34,4 +34,16 @@ describe('VaultStatusBanner', () => {
     // migration-pending text should NOT appear
     expect(screen.queryByText(/migration/i)).not.toBeInTheDocument();
   });
+
+  it('says that nobody has shown the new token yet, whatever made it (web-910-02)', () => {
+    const view = {
+      status: OrgVaultStatusENUM.ACTIVE, kekVersion: 1, cacheState: 'cached' as const,
+      migrationPending: false, migrationPendingCount: 0, pendingKekVersion: null, newTokenUnconfirmedSince: '2026-12-22T10:00:00.000Z',
+    };
+    const { rerender } = render(<VaultStatusBanner view={view} />);
+    expect(screen.getByText(/nobody has entered/i)).toBeInTheDocument();
+    expect(screen.queryByText(/rotation/i)).not.toBeInTheDocument();
+    rerender(<VaultStatusBanner view={{ ...view, newTokenUnconfirmedSince: null }} />);
+    expect(screen.queryByText(/nobody has entered/i)).not.toBeInTheDocument();
+  });
 });

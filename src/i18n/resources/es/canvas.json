@@ -1,7 +1,7 @@
 {
   "input.manualTrigger.info": "Este flujo se activa manualmente. Haz clic en Ejecutar para iniciarlo.",
   "input.brokenJson": "Esto no se puede publicar: el texto alrededor de las variables no es JSON válido ({{message}}).",
-  "input.unknownZone": "Esto no se puede publicar: {{zone}} no es una zona horaria. Use un nombre como America/New_York o UTC.",
+  "input.unknownZone": "Esto no se puede publicar: {{zone}} no es una zona horaria. Usa un nombre como America/New_York o UTC.",
   "secretPicker.pickPrompt": "— elige un secreto —",
   "secretPicker.valuePlaintext": "Valor (texto plano)",
   "secretPicker.uploadFile": "Subir archivo",
@@ -543,7 +543,7 @@
   "saveErrors.invalidEnumValue": "nodo {{nodeId}}: '{{inputName}}'='{{value}}' debe ser uno de [{{allowed}}]",
   "saveErrors.invalidType": "nodo {{nodeId}}: '{{inputName}}' debe ser {{expected}}",
   "saveErrors.invalidSchedule": "nodo {{nodeId}}: esta programación no puede ejecutarse — {{message}}",
-  "saveErrors.invalidScheduleZone": "nodo {{nodeId}}: '{{zone}}' no es una zona horaria. Use un nombre como America/New_York o UTC.",
+  "saveErrors.invalidScheduleZone": "nodo {{nodeId}}: '{{zone}}' no es una zona horaria. Usa un nombre como America/New_York o UTC.",
   "saveErrors.edgeDanglingSource": "arista {{edgeId}}: fuente faltante {{nodeId}}",
   "saveErrors.edgeDanglingTarget": "arista {{edgeId}}: destino faltante {{nodeId}}",
   "saveErrors.duplicateNodeId": "nodo duplicado {{nodeId}}",

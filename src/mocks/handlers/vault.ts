@@ -104,6 +104,13 @@ export const vaultHandlers = [
     });
   }),
 
+  http.post('/organizations/:orgId/vault/rotate/cancel', ({ params }) => {
+    const orgId = params.orgId as string;
+    const cur = mockVaultByOrg[orgId] ?? defaultVaultView();
+    mockVaultByOrg[orgId] = { ...cur, pendingKekVersion: null };
+    return HttpResponse.json({ status: cur.status, kekVersion: cur.kekVersion });
+  }),
+
   http.post('/organizations/:orgId/vault/rotate/commit', ({ params }) => {
     const orgId = params.orgId as string;
     const cur = mockVaultByOrg[orgId] ?? defaultVaultView();

@@ -56,6 +56,12 @@ describe('VaultSettingsCard', () => {
     );
   });
 
+  it('lets a person enter a new token that nobody has entered yet (web-910-02)', async () => {
+    setMockVault('org-A', { ...defaultVaultView(), status: OrgVaultStatusENUM.ACTIVE, kekVersion: 1, cacheState: 'cached', newTokenUnconfirmedSince: '2026-12-22T10:00:00.000Z' });
+    renderCard('org-A');
+    expect(await screen.findByRole('button', { name: 'Verify token' })).toBeInTheDocument();
+  });
+
   it('shows Migrate CTA when migrationPending', async () => {
     setMockVault('org-A', { ...defaultVaultView(), status: OrgVaultStatusENUM.ACTIVE, kekVersion: 1, cacheState: 'cached', migrationPending: true, migrationPendingCount: 4 });
     renderCard('org-A');

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import { useBlocker } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { useBeforeUnloadGuard } from '@/hooks/useUnsavedChangesGuard';
@@ -21,6 +21,8 @@ interface Props {
     /** Why the last `verify` was not a yes. */
     problem?: string | null;
   };
+  /** The page is left although the values are not saved, or not checked. */
+  onLeave?: () => void;
 }
 
 export function OneTimeSecretsDisplay({
@@ -32,6 +34,7 @@ export function OneTimeSecretsDisplay({
   onDone,
   notice,
   retype,
+  onLeave,
 }: Props) {
   const { t } = useTranslation('vault');
   const pushAlert = useAlertStore((s) => s.push);
@@ -52,11 +55,14 @@ export function OneTimeSecretsDisplay({
   // Block in-app navigation while secrets are visible and user has not confirmed.
   const blocker = useBlocker(() => !saved || !!retype);
 
+  const leave = useEffectEvent(() => onLeave?.());
   useEffect(() => {
     if (blocker.state !== 'blocked') return;
     const ok = window.confirm(question);
-    if (ok) blocker.proceed?.();
-    else blocker.reset?.();
+    if (ok) {
+      leave();
+      blocker.proceed?.();
+    } else blocker.reset?.();
   }, [blocker, question]);
 
   if (!hasSecrets && !retype) return null;

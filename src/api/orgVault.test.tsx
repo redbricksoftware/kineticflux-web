@@ -5,6 +5,7 @@ import { OrgVaultStatusENUM } from '@kineticflux/shared-dto/enums/index';
 import { setMockVault, resetMockVaults, defaultVaultView } from '@/mocks/fixtures/vault';
 import {
   useVaultStatus,
+  newRetryKey,
   useInitializeVault,
   useVerifyToken,
   useLockVault,
@@ -61,7 +62,7 @@ describe('vault mutations', () => {
       status: useVaultStatus('org-A'),
     }), { wrapper: wrapper() });
     await waitFor(() => expect(result.current.status.data).toBeDefined());
-    await result.current.init.mutateAsync({});
+    await result.current.init.mutateAsync({ body: {}, retryKey: newRetryKey() });
     await waitFor(() => expect(result.current.status.data?.status).toBe(OrgVaultStatusENUM.ACTIVE));
   });
 

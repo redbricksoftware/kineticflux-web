@@ -8,7 +8,7 @@ interface Props {
 }
 
 export function VaultStatusBanner({ view }: Props) {
-  const { t } = useTranslation('vault');
+  const { t, i18n } = useTranslation('vault');
 
   if (view.status === OrgVaultStatusENUM.UNINITIALIZED) {
     return (
@@ -28,7 +28,7 @@ export function VaultStatusBanner({ view }: Props) {
       </div>
     );
   }
-  // Priority: locked > rotation-interrupted > migration-pending
+  // Priority: locked > rotation-interrupted > new token not entered > migration-pending
   if (isVaultLocked(view)) {
     return (
       <div role="alert" className="rounded-lg border border-amber-400/30 bg-amber-400/5 p-3 text-sm text-amber-700 dark:text-amber-400">
@@ -41,6 +41,13 @@ export function VaultStatusBanner({ view }: Props) {
       <div role="alert" className="rounded-lg border border-red-500/20 bg-red-500/5 p-3 text-sm text-red-700 dark:text-red-400">
         {t('card.banner.rotationInterrupted')}
       </div>
+    );
+  }
+  if (view.newTokenUnconfirmedSince) {
+    return (
+      <Banner intent="warning">
+        {t('card.banner.tokenUnconfirmed', { since: new Date(view.newTokenUnconfirmedSince).toLocaleString(i18n.language) })}
+      </Banner>
     );
   }
   if (view.migrationPending) {

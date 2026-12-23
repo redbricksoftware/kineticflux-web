@@ -18,6 +18,7 @@ import {
 import { useAlertStore } from '@/stores/alertStore';
 import { TokenInputWithStrengthMeter, type TokenValidity } from '../components/TokenInputWithStrengthMeter';
 import { OneTimeSecretsDisplay } from '../components/OneTimeSecretsDisplay';
+import { useGiveUpRotation } from '../hooks/useGiveUpRotation';
 import { RotationProgressView } from '../components/RotationProgressView';
 
 // Step semantics:
@@ -55,6 +56,7 @@ export function RotateVaultWizard({ open, orgId, onClose }: Props) {
   const { t } = useTranslation('vault');
   const preview = useRotateVaultPreview(orgId);
   const commit = useRotateVaultCommit(orgId);
+  const { giveUp, error: giveUpError, isPending: givingUp } = useGiveUpRotation(orgId);
   const [step, setStep] = useState<Step>(1);
   const [currentToken, setCurrentToken] = useState('');
   const [newSource, setNewSource] = useState<'generated' | 'supplied'>('generated');
@@ -245,20 +247,38 @@ export function RotateVaultWizard({ open, orgId, onClose }: Props) {
         )}
 
         {step === 6 && previewResp && (
-          <OneTimeSecretsDisplay
-            token={previewResp.newToken}
-            shares={previewResp.newShares}
-            threshold={previewResp.threshold}
-            totalShares={previewResp.totalShares}
-            holderHints={previewResp.holderHints}
-            notice={[
-              newSource === 'supplied' && previewResp.newToken !== newToken && t('oneTime.notYourToken'),
-              previewResp.warning,
-            ].filter(Boolean).join(' ')}
-            // Commit sends the token, and svc checks it before it encrypts anything.
-            retype={{}}
-            onDone={runCommit}
-          />
+          <>
+            <OneTimeSecretsDisplay
+              token={previewResp.newToken}
+              shares={previewResp.newShares}
+              threshold={previewResp.threshold}
+              totalShares={previewResp.totalShares}
+              holderHints={previewResp.holderHints}
+              notice={[
+                newSource === 'supplied' && previewResp.newToken !== newToken && t('oneTime.notYourToken'),
+                previewResp.warning,
+              ].filter(Boolean).join(' ')}
+              // Commit sends the token, and svc checks it before it encrypts anything.
+              retype={{}}
+              onDone={runCommit}
+              onLeave={() => {
+                  void giveUp(currentToken).then((problem) => {
+                    if (problem) useAlertStore.getState().push({ variant: 'error', title: t('wizard.rotate.terminal.incomplete'), description: problem });
+                  });
+                }}
+            />
+            <div className="space-y-1 border-t border-border pt-3">
+              <p className="text-xs text-muted-fg">{t('wizard.giveUp.help')}</p>
+              {giveUpError && <div role="alert" className="text-xs text-red-600 dark:text-red-400">{giveUpError}</div>}
+              <SecondaryButton
+                type="button"
+                disabled={givingUp}
+                onClick={() => { void giveUp(currentToken).then((problem) => { if (!problem) onClose(); }); }}
+              >
+                {t('wizard.giveUp.cta')}
+              </SecondaryButton>
+            </div>
+          </>
         )}
 
         {step === 7 && operationId && (
