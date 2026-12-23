@@ -4,7 +4,9 @@
 //
 // The manifests are the only source of the English texts. A translation is found by the
 // English text that it was made from (src/hooks/useTranslatedManifests.ts), so it cannot
-// belong to an older one, and a text that many components share is translated once.
+// belong to an older one, and a text that many components share is translated once. Where it
+// means something else for a vendor, component-text-variants.json has the text with the vendor,
+// and the translation for it has the key `<text>_<vendor>`.
 //
 // Writes the list of texts and takes translations that nothing uses any more out of the
 // other languages. Ends with an error if a text has no translation; with --check also if
@@ -26,6 +28,16 @@ export function textsOf(manifests) {
   return [...new Set(texts.filter((text) => typeof text === 'string' && text !== ''))];
 }
 
+/** The keys of the variants. Throws for one that no component has (any more). */
+export function variantKeysOf(variants, manifests) {
+  return Object.entries(variants).flatMap(([text, vendors]) =>
+    vendors.map((vendor) => {
+      if (!textsOf(manifests.filter((m) => m.vendor === vendor)).includes(text)) throw new Error(`component-text-variants.json: "${text}" is no text of ${vendor}`);
+      return `${text}_${vendor}`;
+    }),
+  );
+}
+
 /** The generated file is one JSON text, written as a string literal. */
 export function readManifests(source) {
   const start = source.indexOf(' = "', source.indexOf('MANIFESTS_RAW')) + 3;
@@ -33,14 +45,16 @@ export function readManifests(source) {
 }
 
 function main(path, check) {
-  const texts = textsOf(readManifests(readFileSync(path, 'utf8')));
+  const manifests = readManifests(readFileSync(path, 'utf8'));
+  const texts = textsOf(manifests);
+  const keys = [...texts, ...variantKeysOf(JSON.parse(readFileSync(at('component-text-variants.json'), 'utf8')), manifests)];
   const missing = [];
   const files = { 'component-texts.json': texts };
   for (const language of LANGUAGES) {
     const file = `resources/${language}/components.json`;
     const translations = JSON.parse(readFileSync(at(file), 'utf8'));
-    files[file] = Object.fromEntries(texts.filter((text) => text in translations).map((text) => [text, translations[text]]));
-    missing.push(...texts.filter((text) => !(text in translations)).map((text) => `${language}: ${text}`));
+    files[file] = Object.fromEntries(keys.filter((text) => text in translations).map((text) => [text, translations[text]]));
+    missing.push(...keys.filter((text) => !(text in translations)).map((text) => `${language}: ${text}`));
   }
   const changed = Object.entries(files).filter(([file, content]) => {
     const json = `${JSON.stringify(content, null, 2)}\n`;

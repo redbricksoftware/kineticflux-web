@@ -1,0 +1,50 @@
+{
+  "Job ID": [
+    "bigquery",
+    "treasuredata"
+  ],
+  "List Applications": [
+    "newrelic"
+  ],
+  "Applications": [
+    "newrelic"
+  ],
+  "Order": [
+    "freshdesk"
+  ],
+  "Topic": [
+    "kafka",
+    "shopify",
+    "intercom"
+  ],
+  "Channel ID": [
+    "youtube"
+  ],
+  "Active": [
+    "shopware"
+  ],
+  "Media ID": [
+    "whatsapp"
+  ],
+  "Media Type": [
+    "whatsapp"
+  ],
+  "Media URL": [
+    "whatsapp"
+  ],
+  "Line Items": [
+    "zoho-books",
+    "quickbooks",
+    "xero"
+  ],
+  "Search": [
+    "okta",
+    "onelogin"
+  ],
+  "Sent": [
+    "postmark"
+  ],
+  "Valid": [
+    "zerobounce"
+  ]
+}

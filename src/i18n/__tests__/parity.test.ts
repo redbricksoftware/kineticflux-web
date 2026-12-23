@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import componentTexts from '../component-texts.json';
+import componentTextVariants from '../component-text-variants.json';
 
 /**
  * Locale-parity gate (the standing "W2" check).
@@ -96,8 +97,12 @@ const REFERENCE_LOCALE = 'en';
 // The texts of the components have no English file: they are the keys themselves, and
 // come with the manifests (see src/hooks/useTranslatedManifests.ts). The list of them is
 // written from the runner by `npm run i18n:components`.
-byLocale[REFERENCE_LOCALE]!.components = new Set(componentTexts);
-byLocaleValues[REFERENCE_LOCALE]!.components = new Map(componentTexts.map((text) => [text, text]));
+const componentKeys = new Map([
+  ...componentTexts.map((text) => [text, text] as const),
+  ...Object.entries(componentTextVariants).flatMap(([text, vendors]) => vendors.map((vendor) => [`${text}_${vendor}`, text] as const)),
+]);
+byLocale[REFERENCE_LOCALE]!.components = new Set(componentKeys.keys());
+byLocaleValues[REFERENCE_LOCALE]!.components = componentKeys;
 const OTHER_LOCALES = ['fr', 'es'] as const;
 
 function diffMessage(
@@ -311,7 +316,7 @@ const UNTRANSLATED_BASELINE: Record<string, Record<string, number>> = {
     // global PROPER_NOUN_ALLOWLIST so common words like "Page"/"Date" can't
     // mask real untranslated strings in other namespaces/locales.
     // Each text is there once, however many components have it.
-    components: 82,
+    components: 83,
     admin: 2,            // quotes.detail.estimateRange format — format-only, no text to translate;
                           // quoteSettings.testResult.ok "OK ({{statusCode}})" — "OK" is used
                           // unchanged in French tech UI copy (WEB-QUAL-022)

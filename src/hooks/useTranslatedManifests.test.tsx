@@ -2,7 +2,7 @@ import { beforeAll, describe, it, expect } from 'vitest';
 import { createInstance, type TFunction } from 'i18next';
 import type { ComponentManifestDTO } from '@kineticflux/shared-dto/components/component.dto';
 import { ComponentCategoryENUM, ComponentKindENUM, InputTypeENUM } from '@kineticflux/shared-dto/enums/index';
-import { readManifests, textsOf } from '../../scripts/component-texts.mjs';
+import { readManifests, textsOf, variantKeysOf } from '../../scripts/component-texts.mjs';
 import { translateManifest } from './useTranslatedManifests';
 
 const baseManifest: ComponentManifestDTO = {
@@ -42,6 +42,7 @@ const french = {
   Condition: 'Condition (fr)',
   'The predicate expression.': "L'expression du prédicat.",
   Filtered: 'Filtrés',
+  Filtered_shop: 'Filtrées',
   'Use {{key}}: see https://x.example.': 'Utilisez {{key}} : voir https://x.example.',
 };
 
@@ -57,6 +58,10 @@ describe('translateManifest', () => {
     const result = translateManifest(baseManifest, t);
     expect(result.displayName).toBe('Filtrer');
     expect(result.description).toBe('Garder ou exclure des éléments.');
+  });
+
+  it('uses the word that the vendor means, where one English word has two meanings (web-916-04)', () => {
+    expect(translateManifest({ ...baseManifest, vendor: 'shop' }, t)).toMatchObject({ displayName: 'Filtrer', outputs: [{ displayName: 'Filtrées' }] });
   });
 
   it('translates input labels and info', () => {
@@ -117,6 +122,12 @@ describe('translateManifest', () => {
 });
 
 describe('the texts of the generated manifests', () => {
+  it('knows the variants of a text, and refuses one that no component has', () => {
+    const manifests = [{ vendor: 'a', displayName: 'Order' }, { vendor: 'b', displayName: 'Topic' }];
+    expect(variantKeysOf({ Order: ['a'], Topic: ['b'] }, manifests)).toEqual(['Order_a', 'Topic_b']);
+    expect(() => variantKeysOf({ Order: ['b'] }, manifests)).toThrow('"Order" is no text of b');
+  });
+
   it('are read as the runner writes them', () => {
     const manifests = [{ displayName: 'A "quoted" \\ text', outputs: [{ displayName: 'Out' }, { displayName: '' }] }];
     expect(textsOf(readManifests(`// x = "y"\nexport const MANIFESTS_RAW: string = ${JSON.stringify(JSON.stringify(manifests))};\n`))).toEqual(['A "quoted" \\ text', 'Out']);

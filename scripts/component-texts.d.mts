@@ -3,5 +3,7 @@ interface Texts {
   description?: string;
   info?: string;
 }
-export function textsOf(manifests: readonly (Texts & { inputs?: readonly Texts[]; outputs?: readonly Texts[] })[]): string[];
-export function readManifests(source: string): Parameters<typeof textsOf>[0];
+type Manifest = Texts & { vendor?: string; inputs?: readonly Texts[]; outputs?: readonly Texts[] };
+export function textsOf(manifests: readonly Manifest[]): string[];
+export function variantKeysOf(variants: Readonly<Record<string, readonly string[]>>, manifests: readonly Manifest[]): string[];
+export function readManifests(source: string): readonly Manifest[];
