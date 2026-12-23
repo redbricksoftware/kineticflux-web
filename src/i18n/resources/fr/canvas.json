@@ -147,7 +147,7 @@
   "canvas.testRun": "Exécution de test",
   "canvas.run": "Exécuter",
   "canvas.run.tooltip": "Exécute la version publiée de ce flux.",
-  "canvas.run.unsavedBody": "C'est la version publiée qui s'exécute. Vos modifications non enregistrées n'en font pas partie, et les enregistrer n'y change rien : publiez pour les inclure.",
+  "canvas.run.unsavedBody": "Ceci exécute la version publiée. Vos modifications sur le canevas ne font pas partie de cette exécution, même si vous les enregistrez. Pour les inclure, enregistrez, publiez, puis exécutez.",
   "stop.failed": "L'exécution n'a pas pu être arrêtée. Elle continue.",
   "canvas.testRun.unsavedTitle": "Modifications non enregistrées",
   "canvas.testRun.unsavedBody": "Enregistrez et testez la dernière sauvegarde, ou testez le dernier brouillon enregistré sans enregistrer ?",

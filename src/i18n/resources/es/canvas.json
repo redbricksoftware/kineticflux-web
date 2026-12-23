@@ -147,7 +147,7 @@
   "canvas.testRun": "Ejecución de prueba",
   "canvas.run": "Ejecutar",
   "canvas.run.tooltip": "Ejecuta la versión publicada de este flujo.",
-  "canvas.run.unsavedBody": "Se ejecuta la versión publicada. No incluye tus cambios sin guardar, y guardarlos no lo cambia: publica para incluirlos.",
+  "canvas.run.unsavedBody": "Esto ejecuta la versión publicada. Tus cambios en el lienzo no forman parte de esta ejecución, aunque los guardes. Para incluirlos, guarda, publica y luego ejecuta.",
   "stop.failed": "No se pudo detener la ejecución. Sigue en marcha.",
   "canvas.testRun.unsavedTitle": "Cambios sin guardar",
   "canvas.testRun.unsavedBody": "¿Guardar y hacer una prueba con lo último guardado, o probar el último borrador guardado sin guardar?",

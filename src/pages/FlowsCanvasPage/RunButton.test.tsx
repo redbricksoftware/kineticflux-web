@@ -198,7 +198,7 @@ describe('RunButton', () => {
 
     await act(async () => { screen.getByTestId('run-button').click(); });
     const dialog = screen.getByRole('dialog', { name: /unsaved changes/i });
-    expect(dialog).toHaveTextContent(/published version runs.*publish to include them/i);
+    expect(dialog).toHaveTextContent('Your edits on the canvas are not part of this run, even if you save them. To include them, save, then publish, then run.');
     expect(screen.queryByRole('button', { name: /save/i })).not.toBeInTheDocument();
     expect(postMock).not.toHaveBeenCalled();
 
