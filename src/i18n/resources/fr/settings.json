@@ -285,6 +285,7 @@
       "submit": "Créer un agent"
     },
     "ott": {
+      "leave": "Si vous partez maintenant, vous ne pourrez plus voir le jeton d’enregistrement.",
       "copied": "Copié !",
       "done": "Terminé — j'ai enregistré le jeton",
       "expiry": "Le jeton expire dans {{minutes}} minutes. S'il expire avant l'enregistrement, utilisez « Régénérer le jeton » depuis la carte de l'agent.",
@@ -297,6 +298,7 @@
       "copyFailed": "Impossible de copier dans le presse-papiers. Sélectionnez la valeur et copiez-la manuellement."
     },
     "rotate": {
+      "leave": "Si vous partez maintenant, vous ne pourrez plus voir le jeton de session.",
       "done": "Terminé",
       "label": "Jeton de session",
       "title": "Nouveau jeton de session",

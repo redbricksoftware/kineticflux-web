@@ -27,6 +27,7 @@ import type { AgentRegistrationResponseDto } from '@/api/agents';
 import { sortAgents } from './agentUtils';
 import { AgentCard } from './AgentCard';
 import { CreateAgentModal } from './CreateAgentModal';
+import { LeaveGuard } from '@/components/LeaveGuard';
 import { OttRevealModal } from './OttRevealModal';
 import { ConfirmActionModal } from './ConfirmActionModal';
 import { DeliveredSecretsDialog, type DeliveredTo } from './DeliveredSecretsDialog';
@@ -327,6 +328,7 @@ function SessionTokenRevealModal({
         <PrimaryButton onClick={onClose}>{t('agents.rotate.done')}</PrimaryButton>
       }
     >
+      <LeaveGuard question={t('agents.rotate.leave')} />
       <div className="space-y-4">
         <Banner intent="warning">
           {t('agents.warningIcon')} {t('agents.rotate.warning')}

@@ -1,3 +1,6 @@
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+
 interface Props {
   value: unknown;
   /** The value of a run when the field is empty. */
@@ -10,10 +13,14 @@ interface Props {
 }
 
 export function IntegerInput({ value, placeholder, onChange, min, max }: Props) {
+  const { t } = useTranslation('canvas');
+  const [isRefused, setIsRefused] = useState(false);
   const v = typeof value === 'number' ? value : '';
-  return (
+  const input = (
     <input
       type="number"
+      aria-invalid={isRefused ? true : undefined}
+      onInvalid={(e) => setIsRefused(e.currentTarget.validity.badInput)}
       step={1}
       min={min}
       max={max}
@@ -21,6 +28,7 @@ export function IntegerInput({ value, placeholder, onChange, min, max }: Props) 
       placeholder={placeholder}
       onChange={(e) => {
         const raw = e.target.value;
+        setIsRefused(false);
         if (raw === '') return onChange(undefined);
         let parsed = Number.parseInt(raw, 10);
         if (!Number.isInteger(parsed)) return onChange(undefined);
@@ -31,5 +39,11 @@ export function IntegerInput({ value, placeholder, onChange, min, max }: Props) 
       }}
       className="rounded border border-input bg-card-bg text-fg placeholder:text-muted-fg px-2 py-1 text-[11px]"
     />
+  );
+  return (
+    <div className="flex flex-col gap-1">
+      {input}
+      {isRefused && <span role="alert" className="text-[10px] text-red-600 dark:text-red-400">{t('input.notANumber')}</span>}
+    </div>
   );
 }

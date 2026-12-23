@@ -32,7 +32,8 @@ import { useTemplateDetailQuery, type EditedTemplate } from './api/useTemplateDe
 import { TemplateEditorToolbar } from './TemplateEditorToolbar';
 import { SaveTemplateModal } from './SaveTemplateModal';
 import { TestRunPanel } from './TestRunPanel';
-import { stepsAreSaved } from '@/canvas/stepsAreSaved';
+import { useAlertStore } from '@/stores/alertStore';
+import { canBeSaved, stepsAreSaved } from '@/canvas/stepsAreSaved';
 import { useUnloadGuard } from './hooks/useUnloadGuard';
 import { nodeTypes, defaultEdgeOptions } from './canvasConfig';
 
@@ -57,7 +58,8 @@ const EMPTY_METADATA: TemplateMetadata = {
 };
 
 function TemplateEditorInner({ templateId }: { templateId: string }) {
-  const { t } = useTranslation('admin');
+  const { t } = useTranslation(['admin', 'canvas']);
+  const push = useAlertStore((s) => s.push);
   const query = useTemplateDetailQuery(templateId);
   const { data: template, isPending } = query;
 
@@ -175,7 +177,10 @@ function TemplateEditorInner({ templateId }: { templateId: string }) {
         saving={false}
         testRunInFlight={testRunOpen}
         canTestRun={runFlowOrgs.length > 0 && nodes.length > 0}
-        onSaveClick={() => setSaveOpen(true)}
+        onSaveClick={() => {
+          if (canBeSaved()) setSaveOpen(true);
+          else push({ variant: 'error', title: t('canvas:canvas.unreadableField') });
+        }}
         onTestRunClick={() => setTestRunOpen(true)}
       />
       <div className="flex flex-1 overflow-hidden">

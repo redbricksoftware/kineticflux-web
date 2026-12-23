@@ -35,6 +35,8 @@ export function useBeforeUnloadGuard(active: boolean, question: string): void {
 }
 
 let answered = false;
+/** Whether the question was answered already, for a blocker other than that of `useUnsavedChangesGuard`. */
+export const isAnswered = (): boolean => answered;
 
 /**
  * Leaves the page without the question of `useUnsavedChangesGuard`, for a dialog that asked it

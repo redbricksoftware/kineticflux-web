@@ -38,9 +38,14 @@ export function DataInput({ value, onChange }: Props) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [value]);
 
+  const typed = read(raw);
+  const unreadable = 'error' in typed ? typed.error : '';
+
   return (
     <div className="flex flex-col gap-1">
       <textarea
+        ref={(field) => field?.setCustomValidity(unreadable)}
+        onInvalid={() => setError(unreadable)} // on a save, which does not leave the field
         value={raw}
         readOnly={readOnly}
         aria-invalid={error ? true : undefined}
@@ -51,9 +56,8 @@ export function DataInput({ value, onChange }: Props) {
           if ('value' in typed && textOf(typed.value) !== textOf(value)) onChange(typed.value);
         }}
         onBlur={() => {
-          const typed = read(raw);
-          if ('error' in typed) setError(typed.error);
-          else setRaw(textOf(typed.value));
+          if (unreadable) setError(unreadable);
+          else if ('value' in typed) setRaw(textOf(typed.value));
         }}
         rows={4}
         className="rounded border border-input bg-card-bg text-fg placeholder:text-muted-fg px-2 py-1 text-[11px] font-mono"

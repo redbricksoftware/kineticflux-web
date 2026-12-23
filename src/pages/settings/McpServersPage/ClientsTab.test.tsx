@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { McpServerModeENUM } from '@kineticflux/shared-dto/enums/index';
 import type { McpClientResponseDTO, McpServerDetailResponseDTO } from '@/api/mcp-servers';
+import { createMemoryRouter, RouterProvider } from 'react-router';
 import { ClientsTab } from './ClientsTab';
 
 vi.mock('@/api/mcp-servers/useMcpServers', () => ({
@@ -37,7 +38,7 @@ const revokeMutate = vi.fn();
 
 function wrap(ui: ReactElement) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return <QueryClientProvider client={qc}>{ui}</QueryClientProvider>;
+  return <QueryClientProvider client={qc}><RouterProvider router={createMemoryRouter([{ path: '/', element: ui }])} /></QueryClientProvider>;
 }
 
 const makeServer = (overrides: Partial<McpServerDetailResponseDTO> = {}): McpServerDetailResponseDTO => ({

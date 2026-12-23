@@ -251,6 +251,7 @@ export function FlowIoFieldsEditor({ fields: fieldsProp, onChange, readOnly = fa
                   </td>
                   <td className="py-1.5 pr-2">
                     <Input
+                      ref={(field: HTMLInputElement | null) => field?.setCustomValidity(hasDefaultError ? t('field.defaultErrorInvalid') : '')}
                       data-testid={`flow-io-default-${i}`}
                       className="rounded bg-card-bg px-2 py-1 text-xs text-fg pointer-events-auto w-24"
                       placeholder={t('field.defaultPlaceholder', 'Default')}

@@ -49,7 +49,7 @@ import { applyUpstreamFlipOnLoad } from './data-mapper/applyUpstreamFlipOnLoad';
 import { reportError } from '@/lib/reportError';
 import { httpStatusOf, invalidSecretRefIdsOf, isRefusal, refusalReasonOf, messageFor } from '@/lib/httpError';
 import { useUnsavedWork } from '@/lib/unsavedWork';
-import { stepsAreSaved } from '@/canvas/stepsAreSaved';
+import { canBeSaved, stepsAreSaved } from '@/canvas/stepsAreSaved';
 import { normalizeFlowForSave } from './normalizeFlowForSave';
 import { formatValidationError } from '@/lib/saveErrors';
 import { stepNames } from '@/lib/stepNames';
@@ -65,6 +65,7 @@ import { CanvasToolbarPill } from './toolbar/pill/CanvasToolbarPill';
 import { withDeclaredOutputs, withMovedFields, type MovedFields } from './flowInterfaceEdges';
 import { PublishFailedContext } from './publishFailedContext';
 import { ShownVersionContext } from './shownVersionContext';
+import { useWebhookSecretCache } from '@/canvas/WebhookSecretCacheContext';
 import { WebhookSecretCacheProvider } from '@/canvas/WebhookSecretCacheProvider';
 import {
   assignInstances,
@@ -215,7 +216,12 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
   // or if an explicit 'readOnly' mode was passed (e.g., platform-admin support view).
   const isReadOnly = mode === 'readOnly' || isLockedByOther || !canEdit;
 
-  useUnsavedChangesGuard(dirty && (isRefusedWithEdits || (canEdit && !isLockedByOther)));
+  const losesEdits = dirty && (isRefusedWithEdits || (canEdit && !isLockedByOther));
+  const losesSecrets = useWebhookSecretCache().hasAny;
+  useUnsavedChangesGuard(
+    losesEdits || losesSecrets,
+    losesSecrets ? [losesEdits && t('common:unsavedChanges.confirm'), t('canvas.leaveSecrets')].filter(Boolean).join('\n\n') : undefined,
+  );
 
   // Tell the assistant store which flow is active while this page is mounted
   const setActiveFlow = useAssistantStore((s) => s.setActiveFlow);
@@ -429,6 +435,10 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
   // `if (!(await handleSave())) return;`.
   const saveNow = useCallback(async (): Promise<boolean> => {
     if (!rfInstance) return false;
+    if (!canBeSaved()) {
+      push({ variant: 'error', title: t('canvas.unreadableField') });
+      return false;
+    }
     // Block save when locked by another user (server will 409 anyway but UX pre-flight)
     if (isLockedByOther) {
       push({

@@ -5,6 +5,7 @@ import {
   PrimaryButton,
   Banner,
 } from '@/components/ui';
+import { LeaveGuard } from '@/components/LeaveGuard';
 import { useAlertStore } from '@/stores/alertStore';
 import type { AgentRegistrationResponseDto } from '@/api/agents';
 
@@ -88,6 +89,7 @@ export function OttRevealModal({ open, onClose, data }: Props) {
         <PrimaryButton onClick={onClose}>{t('agents.ott.done')}</PrimaryButton>
       }
     >
+      <LeaveGuard question={t('agents.ott.leave')} />
       <div className="space-y-4">
         <Banner intent="warning">
           <strong>{t('agents.ott.warning')}</strong>

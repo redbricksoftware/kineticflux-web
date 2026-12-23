@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router';
 import { Check } from 'lucide-react';
 import { FormDialog } from '@/components/ui';
 import { useMyOrgs } from '@/api/organizations/useMyOrgs';
+import { confirmLeaving, leaveWithoutAsking } from '@/hooks/useUnsavedChangesGuard';
 import { useActiveOrgStore } from '@/stores/activeOrgStore';
 
 interface MemberOrgSwitcherModalProps {
@@ -27,9 +28,11 @@ export function MemberOrgSwitcherModal({
       onClose();
       return;
     }
+    // Asked here: the page loses what it has with the change of organization, before the router asks.
+    if (!confirmLeaving()) return;
     setExplicitOrgId(orgId);
     onClose();
-    void navigate('/home');
+    leaveWithoutAsking(() => void navigate('/home'));
   }
 
   return (

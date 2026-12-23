@@ -125,6 +125,7 @@
         }
       },
       "ott": {
+        "leave": "If you leave now, you cannot see the client secret again.",
         "title": "Client Created — Save the Secret ({{name}})",
         "warning": "Save this now. The client secret is shown only once and cannot be retrieved later. If you lose it, revoke this client and create a new one.",
         "clientIdLabel": "Client ID",
