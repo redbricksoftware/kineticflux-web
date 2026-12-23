@@ -1,4 +1,6 @@
 import type { ReactNode } from 'react'
+import * as Headless from '@headlessui/react'
+import clsx from 'clsx'
 import { useController } from 'react-hook-form'
 import type { Control, FieldValues, Path, RegisterOptions } from 'react-hook-form'
 import { Field, Label, Description, ErrorMessage } from '@/components/catalyst/fieldset'
@@ -238,3 +240,20 @@ export function RadioField<T extends FieldValues>({
 export { ListboxOption, ListboxLabel }
 export { ComboboxOption, ComboboxLabel }
 export { Radio, RadioGroup }
+
+/**
+ * A field in small type, for the canvas and its dialogs. The label and every description are
+ * tied to the control inside it. An `id` or `aria-describedby` on the control would break that:
+ * Headless UI replaces them.
+ */
+export function CompactField({ className, ...props }: { className?: string } & Omit<Headless.FieldProps, 'as' | 'className'>) {
+  return <Headless.Field {...props} className={clsx('flex flex-col gap-1', className)} />
+}
+
+export function CompactLabel(props: Omit<Headless.LabelProps, 'as'>) {
+  return <Headless.Label {...props} />
+}
+
+export function CompactDescription(props: Omit<Headless.DescriptionProps, 'as'>) {
+  return <Headless.Description {...props} />
+}

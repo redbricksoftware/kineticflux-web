@@ -1,10 +1,9 @@
 import { useState } from 'react';
-import { Description, Field, Label } from '@headlessui/react';
 import { useTranslation } from 'react-i18next';
 import { isElevationCanceled } from '@/api/queryClient';
 import { isSigningSecret, useFlowTriggers, useSetTriggerSigningSecret, vendorSecretOf } from '@/api/triggers';
 import { useWebhookSecret } from '@/canvas/WebhookSecretCacheContext';
-import { Input, LoadFailed, SecondaryButton } from '@/components/ui';
+import { CompactDescription, CompactField, CompactLabel, Input, LoadFailed, SecondaryButton } from '@/components/ui';
 import { messageFor } from '@/lib/httpError';
 import { RotateApiKeyButton } from '../RotateApiKeyButton';
 import { InputRow } from './inputs/InputRow';
@@ -96,14 +95,14 @@ function VendorSecretField({ orgId, flowId, triggerId, isStored, componentId, re
   }
 
   return (
-    <Field className="flex flex-col gap-1 text-[11px]">
-      <Label className="font-medium text-fg">
+    <CompactField className="text-[11px]">
+      <CompactLabel className="font-medium text-fg">
         {t('input.signingSecret.label')}
-      </Label>
+      </CompactLabel>
       {/* The input is described by these: one of its own `aria-describedby` Headless UI drops. */}
-      <Description className={isStored ? 'text-muted-fg' : 'text-amber-700 dark:text-amber-400'}>
+      <CompactDescription className={isStored ? 'text-muted-fg' : 'text-amber-700 dark:text-amber-400'}>
         {t(isStored ? 'input.vendorSecret.stored' : 'input.vendorSecret.missing')}
-      </Description>
+      </CompactDescription>
       <div className="flex items-start gap-2">
         <Input
           type="password"
@@ -128,17 +127,17 @@ function VendorSecretField({ orgId, flowId, triggerId, isStored, componentId, re
         </SecondaryButton>
       </div>
       {error && (
-        <Description role="alert" className="text-red-600 dark:text-red-400">
+        <CompactDescription role="alert" className="text-red-600 dark:text-red-400">
           {error}
-        </Description>
+        </CompactDescription>
       )}
       <p role="status" className="text-muted-fg">
         {isSaved && t('input.vendorSecret.saved')}
       </p>
-      <Description className="text-muted-fg">
+      <CompactDescription className="text-muted-fg">
         {t(`input.vendorSecret.where.${VENDORS.includes(vendor) ? vendor : 'other'}`)}
-      </Description>
-    </Field>
+      </CompactDescription>
+    </CompactField>
   );
 }
 

@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Info, Paperclip } from 'lucide-react';
 import { ConnectorEnvironmentENUM, CredentialTestStatusENUM } from '@kineticflux/shared-dto/enums/index';
@@ -23,12 +23,18 @@ import {
   PrimaryButton,
   SecondaryButton,
   CancelButton,
+  Checkbox,
+  CompactDescription,
+  CompactField,
+  CompactLabel,
 } from '@/components/ui';
 import { useAlertStore } from '@/stores/alertStore';
 import { isSafeHelpUrl } from '@/lib/isSafeSignedUrl';
 import { messageFor } from '@/lib/httpError';
 import { useCatalog } from '@/api/connectors/useCatalog';
 import { useCreateConnectorInstance } from '@/api/connectors/useCreateConnectorInstance';
+import { ConnectAgain } from './ConnectAgain';
+import { changedAddressFields, reentryRefusalOf, type ReentryRefusal } from './newAddress';
 import { useCredentialSchema } from './hooks/useCredentialSchema';
 import { useTestCredentials } from './hooks/useTestCredentials';
 import { useUpdateConnectorInstanceForVendor } from './hooks/useUpdateConnectorInstanceForVendor';
@@ -107,6 +113,18 @@ interface FieldInputProps {
   // In edit mode secret fields render empty with a "leave blank" placeholder.
   secretEditPlaceholder?: string;
   editMode: boolean;
+  /** What stands below the field: why its secret is needed again, or whose secrets are. */
+  note?: string;
+  invalid?: boolean;
+}
+
+/** Below a field, and read with it: Headless UI describes the control by it. */
+function Note({ children }: { children: string }) {
+  return (
+    <CompactDescription role="status" className="text-xs text-amber-700 dark:text-amber-400">
+      {children}
+    </CompactDescription>
+  );
 }
 
 function CredentialFieldInput({
@@ -115,6 +133,8 @@ function CredentialFieldInput({
   onChange,
   secretEditPlaceholder,
   editMode,
+  note,
+  invalid,
 }: FieldInputProps) {
   const { t } = useTranslation('canvas');
   const pushAlert = useAlertStore((s) => s.push);
@@ -127,14 +147,13 @@ function CredentialFieldInput({
   if (field.type === 'select') {
     if (!field.options || field.options.length === 0) return null;
     return (
-      <div className="flex flex-col gap-1">
-        <label htmlFor={inputId} className="text-sm font-medium">
+      <CompactField>
+        <CompactLabel className="text-sm font-medium">
           {field.displayName}
           {field.required ? ' *' : ''}
-        </label>
-        {field.info ? <p className="text-xs text-muted-fg">{field.info}</p> : null}
+        </CompactLabel>
+        {field.info ? <CompactDescription className="text-xs text-muted-fg">{field.info}</CompactDescription> : null}
         <Select
-          id={inputId}
           value={value}
           onChange={(e) => onChange(e.target.value)}
         >
@@ -145,7 +164,8 @@ function CredentialFieldInput({
             </option>
           ))}
         </Select>
-      </div>
+        {note && <Note>{note}</Note>}
+      </CompactField>
     );
   }
 
@@ -219,12 +239,18 @@ function CredentialFieldInput({
             </span>
             <SecondaryButton
               type="button"
+              aria-describedby={note ? `${inputId}-note` : undefined}
               onClick={() => fileInputRef.current?.click()}
             >
               <Paperclip size={12} aria-hidden="true" />
               {t('auth.modal.uploadFile')}
             </SecondaryButton>
           </div>
+        )}
+        {note && (
+          <p id={`${inputId}-note`} role="status" className="text-xs text-amber-700 dark:text-amber-400">
+            {note}
+          </p>
         )}
       </div>
     );
@@ -240,15 +266,15 @@ function CredentialFieldInput({
           : 'text';
 
   return (
-    <div className="flex flex-col gap-1">
-      <label htmlFor={inputId} className="text-sm font-medium">
+    <CompactField>
+      <CompactLabel className="text-sm font-medium">
         {field.displayName}
         {field.required ? ' *' : ''}
-      </label>
-      {field.info ? <p className="text-xs text-muted-fg">{field.info}</p> : null}
+      </CompactLabel>
+      {field.info ? <CompactDescription className="text-xs text-muted-fg">{field.info}</CompactDescription> : null}
       <Input
-        id={inputId}
         type={inputType}
+        invalid={invalid}
         // These are vendor connector secrets, never the user's account login.
         // "new-password" stops password managers from autofilling a saved login
         // into the field (which would leak the user's credential to the vendor);
@@ -258,7 +284,8 @@ function CredentialFieldInput({
         placeholder={editMode && isSecretField(field) ? secretEditPlaceholder : undefined}
         onChange={(e) => onChange(e.target.value)}
       />
-    </div>
+      {note && <Note>{note}</Note>}
+    </CompactField>
   );
 }
 
@@ -381,7 +408,23 @@ export function CredentialModal({
   const displayTestStatus =
     sessionTestStatus ?? (fieldsEditedSinceTest ? null : (existingInstance?.lastTestStatus ?? null));
 
+  // svc refused to use the stored secrets with another address, and says which to enter again.
+  const [refusal, setRefusal] = useState<ReentryRefusal | null>(null);
+  /** The optional secrets that the person goes on without. */
+  const [dropped, setDropped] = useState<ReadonlySet<string>>(new Set());
+
+  const fieldsRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const first = [...(fieldsRef.current?.querySelectorAll<HTMLElement>('[data-cred-field]') ?? [])].find((el) => refusal?.requiredFields.includes(el.dataset.credField!));
+    first?.querySelector<HTMLElement>('input:not([type=file]), button')?.focus();
+  }, [refusal]);
+
   const setFieldValue = (key: string, v: string) => {
+    if (changedAddressFields((schema?.fields ?? []).filter((f) => f.key === key), { [key]: fieldValues[key] ?? '' }, { [key]: v }).length > 0) {
+      // What was asked for, and what the person chose to leave out, was for that address.
+      setRefusal(null);
+      setDropped(new Set());
+    }
     setFieldValues((prev) => ({ ...prev, [key]: v }));
     // Note: `name` / `environment` deliberately do NOT invalidate — neither is
     // part of the credential that was tested.
@@ -463,6 +506,35 @@ export function CredentialModal({
       .map((f) => [f.key, '']),
   );
 
+  const isBlankSecret = (f: CredentialFieldDTO) => isSecretField(f) && !fieldValues[f.key];
+  for (const f of schema?.fields ?? []) {
+    if (dropped.has(f.key) && isBlankSecret(f)) clearedFields[f.key] = '';
+  }
+
+  // D70: a stored secret does not go to another address. Another auth type needs all credentials anyway.
+  const visibleSecrets = (schema?.fields ?? []).filter((f) => isSecretField(f) && isFieldVisible(f, fieldValues));
+  const changedAddress =
+    isEdit && existingInstance?.secretRefId && !authTypeChanged
+      ? [...new Set([...changedAddressFields((schema?.fields ?? []).filter((f) => isFieldVisible(f, fieldValues)), initialNonSecretCoerced ?? {}, fieldValues), ...(refusal?.changedFields ?? [])])]
+      : [];
+  const isSignedIn = refusal ? refusal.reconnect : (existingInstance?.metadata?.['oauthAccountId'] ?? null) !== null;
+  /** The secrets that are still to be entered: those svc named, before that those that are always there. */
+  const missingSecrets = refusal
+    ? refusal.requiredFields.filter((key) => !fieldValues[key] && !dropped.has(key))
+    : visibleSecrets.filter((f) => isBlankSecret(f) && (f.required || !!f.requiredWhen)).map((f) => f.key);
+  const nameOf = (key: string) => schema?.fields.find((f) => f.key === key)?.displayName ?? key;
+  const reentryNote = (f: CredentialFieldDTO): string | undefined => {
+    if (changedAddress.length === 0) return undefined;
+    if (isSignedIn) return changedAddress.includes(f.key) ? t('auth.modal.reentry.signIn') : undefined;
+    if (changedAddress.includes(f.key)) {
+      if (missingSecrets.length > 0) return t('auth.modal.reentry.address', { fields: missingSecrets.map(nameOf).join(', ') });
+      return visibleSecrets.length === 0 ? t('auth.modal.reentry.addressAny') : undefined;
+    }
+    if (!visibleSecrets.includes(f) || !isBlankSecret(f) || dropped.has(f.key)) return undefined;
+    if (missingSecrets.includes(f.key)) return t('auth.modal.reentry.secret');
+    return refusal ? undefined : t('auth.modal.reentry.optionalSecret');
+  };
+
   const connectorId = useMemo(() => {
     if (existingInstance?.connectorId) return existingInstance.connectorId;
     const cat = catalogQuery.data?.find((c) => c.vendor === vendor);
@@ -537,7 +609,13 @@ export function CredentialModal({
       setSessionTestedAt(new Date().toISOString());
       // The form now matches what was just tested — re-arm the invalidation.
       setFieldsEditedSinceTest(false);
+      setRefusal(null);
     } catch (err) {
+      const reentry = reentryRefusalOf(err);
+      if (reentry) {
+        setRefusal(reentry); // nothing was tested
+        return;
+      }
       // Surface the server's failure detail via the shared messageFor helper —
       // same helper the Save error pill uses, which handles axios error narrowing.
       setSessionTestStatus(CredentialTestStatusENUM.FAILED);
@@ -618,8 +696,9 @@ export function CredentialModal({
       try {
         const result = await updateMut.mutateAsync(patch);
         onSaved(result);
-      } catch {
-        // Error already surfaces via updateMut.isError chip in the footer; swallow here
+      } catch (err) {
+        setRefusal(reentryRefusalOf(err));
+        // Any other error already surfaces via updateMut.isError chip in the footer; swallow here
         // so we don't trigger an unhandled-rejection log.
       }
       return;
@@ -747,7 +826,7 @@ export function CredentialModal({
   ) : null;
 
   const body = (
-    <div className="flex flex-col gap-4">
+    <div ref={fieldsRef} className="flex flex-col gap-4">
       <div className="flex flex-col gap-1">
         <label htmlFor="cred-modal-name" className="text-sm font-medium">{t('auth.modal.field.name')} *</label>
         <Input
@@ -776,16 +855,34 @@ export function CredentialModal({
 
       {schema?.fields
         .filter((field) => isFieldVisible(field, fieldValues))
-        .map((field) => (
-          <CredentialFieldInput
-            key={field.key}
-            field={field}
-            value={fieldValues[field.key] ?? ''}
-            onChange={(v) => setFieldValue(field.key, v)}
-            editMode={isEdit}
-            secretEditPlaceholder={secretEditPlaceholder}
-          />
-        ))}
+        .map((field) => {
+          const isMissing = refusal !== null && !isSignedIn && missingSecrets.includes(field.key);
+          const isAskedFor = refusal !== null && !isSignedIn && refusal.requiredFields.includes(field.key);
+          const note = reentryNote(field);
+          return (
+            <div key={field.key} data-cred-field={field.key} className="flex flex-col gap-1">
+              <CredentialFieldInput
+                field={field}
+                value={fieldValues[field.key] ?? ''}
+                onChange={(v) => setFieldValue(field.key, v)}
+                editMode={isEdit}
+                secretEditPlaceholder={note && isSecretField(field) ? undefined : secretEditPlaceholder}
+                note={note}
+                invalid={isMissing}
+              />
+              {isAskedFor && !field.required && !field.requiredWhen && isBlankSecret(field) && (
+                <CompactField className="flex-row! items-center gap-2">
+                  <Checkbox
+                    checked={dropped.has(field.key)}
+                    onChange={(on) => setDropped((prev) => new Set(on ? [...prev, field.key] : [...prev].filter((k) => k !== field.key)))}
+                  />
+                  <CompactLabel className="text-xs">{t('auth.modal.reentry.drop', { field: field.displayName })}</CompactLabel>
+                </CompactField>
+              )}
+            </div>
+          );
+        })}
+      {isSignedIn && changedAddress.length > 0 && <ConnectAgain vendor={vendor} orgId={orgId} onConnected={onClose} />}
     </div>
   );
 
@@ -846,7 +943,15 @@ export function CredentialModal({
             {t('auth.modal.connectorUnavailable', { vendor })}
           </span>
         ) : null}
-        {(createMut.isError || updateMut.isError) ? (
+        {refusal && (isSignedIn || missingSecrets.length > 0) ? (
+          <span
+            className="max-w-full whitespace-normal break-words rounded bg-red-50 px-2 py-1 text-xs text-red-700"
+            role="alert"
+          >
+            {isSignedIn ? t('auth.modal.reentry.signIn') : t('auth.modal.reentry.refused', { fields: missingSecrets.map(nameOf).join(', ') })}
+          </span>
+        ) : null}
+        {(createMut.isError || updateMut.isError) && !reentryRefusalOf(updateMut.error) ? (
           <span
             className="max-w-full whitespace-normal break-words rounded bg-red-50 px-2 py-1 text-xs text-red-700"
             role="alert"
