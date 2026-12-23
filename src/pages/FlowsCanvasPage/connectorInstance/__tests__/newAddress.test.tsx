@@ -174,6 +174,38 @@ describe('another address for a connection that has secrets (D70)', () => {
   });
 });
 
+describe('an address that svc does not take (runner-149-03)', () => {
+  it('is refused at its field, until it is changed', async () => {
+    server.use(
+      http.get('*/connectors', () => HttpResponse.json([{ connectorId: 'c1', vendor: 'zuora', authType: 'API_KEY' }])),
+      http.get('*/connectors/zuora/credential-schema', () =>
+        HttpResponse.json({ vendor: 'zuora', testable: false, fields: [{ key: 'baseUrl', displayName: 'Base URL', type: 'url', required: true }, { key: 'clientSecret', displayName: 'Client Secret', type: 'password', required: true }] }),
+      ),
+      http.post('*/organizations/o1/connectors', () => HttpResponse.json({ code: 'ZUORA_BASE_URL_INVALID', message: 'text of svc' }, { status: 400 })),
+    );
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <CredentialModal vendor="zuora" orgId="o1" mode="create" onClose={() => {}} onSaved={() => {}} />
+      </QueryClientProvider>,
+    );
+    const address = await screen.findByLabelText(/^Base URL/, { selector: 'input' });
+    await userEvent.type(screen.getByLabelText(/^Name/), 'Z');
+    await userEvent.type(address, 'http://rest.zuora.com');
+    await userEvent.type(screen.getByLabelText(/^Client Secret/, { selector: 'input' }), 's');
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('must begin with https://');
+    expect(address).toHaveAccessibleDescription(/must begin with https:\/\//);
+    expect(address).toBeInvalid();
+    expect(address).toHaveFocus();
+    expect(screen.queryByText(/text of svc/)).toBeNull();
+
+    await userEvent.type(address, '/');
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(address).not.toBeInvalid();
+  });
+});
+
 describe('changedAddressFields', () => {
   const f = (key: string, type = 'text') => ({ key, displayName: key, type, required: false }) as never;
   it.each([

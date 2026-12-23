@@ -34,6 +34,7 @@
   "tierVersionExists": "Cette version du niveau existe déjà. Modifiez son brouillon dans la liste ou utilisez une autre version.",
   "tierDraftChanged": "Ce brouillon a été modifié entre-temps et rien n'a été publié. Rouvrez-le depuis la liste ou enregistrez pour conserver ce qui est à l'écran.",
   "tierNotADraft": "Ce tarif est déjà publié et ne peut plus être modifié. Enregistrez-le comme une autre version.",
+  "zuoraBaseUrlInvalid": "L'adresse doit commencer par https://, par exemple https://rest.zuora.com. Elle reçoit votre secret client : la connexion doit être chiffrée.",
   "impersonationReadOnly": "Vous agissez au nom d'une autre personne, et une modification demande alors un motif. Réessayez : il vous sera demandé.",
   "vaultLocked": "Le coffre-fort de l'organisation est verrouillé. Un administrateur doit d'abord le déverrouiller.",
   "agentSecretsUnavailable": "Les secrets enregistrés ne peuvent pas encore être envoyés aux agents.",

@@ -30,7 +30,7 @@ import {
 } from '@/components/ui';
 import { useAlertStore } from '@/stores/alertStore';
 import { isSafeHelpUrl } from '@/lib/isSafeSignedUrl';
-import { messageFor } from '@/lib/httpError';
+import { messageFor, structuredServerCodeOf } from '@/lib/httpError';
 import { useCatalog } from '@/api/connectors/useCatalog';
 import { useCreateConnectorInstance } from '@/api/connectors/useCreateConnectorInstance';
 import { ConnectAgain } from './ConnectAgain';
@@ -81,6 +81,9 @@ const FILE_FIELD_TYPES: ReadonlySet<CredentialFieldDTO['type']> = new Set(['pem'
 // here instead of restating it.
 export const MAX_CREDENTIAL_FILE_BYTES = 256 * 1024;
 
+/** The field that a refusal of svc is about, by its code. */
+const REFUSED_FIELD: Readonly<Record<string, string | undefined>> = { ZUORA_BASE_URL_INVALID: 'baseUrl' };
+
 function isSecretField(field: CredentialFieldDTO): boolean {
   return SECRET_FIELD_TYPES.has(field.type);
 }
@@ -116,6 +119,8 @@ interface FieldInputProps {
   /** What stands below the field: why its secret is needed again, or whose secrets are. */
   note?: string;
   invalid?: boolean;
+  /** Why svc refused the value. */
+  error?: string;
 }
 
 /** Below a field, and read with it: Headless UI describes the control by it. */
@@ -135,6 +140,7 @@ function CredentialFieldInput({
   editMode,
   note,
   invalid,
+  error,
 }: FieldInputProps) {
   const { t } = useTranslation('canvas');
   const pushAlert = useAlertStore((s) => s.push);
@@ -274,7 +280,7 @@ function CredentialFieldInput({
       {field.info ? <CompactDescription className="text-xs text-muted-fg">{field.info}</CompactDescription> : null}
       <Input
         type={inputType}
-        invalid={invalid}
+        invalid={invalid || !!error}
         // These are vendor connector secrets, never the user's account login.
         // "new-password" stops password managers from autofilling a saved login
         // into the field (which would leak the user's credential to the vendor);
@@ -284,6 +290,11 @@ function CredentialFieldInput({
         placeholder={editMode && isSecretField(field) ? secretEditPlaceholder : undefined}
         onChange={(e) => onChange(e.target.value)}
       />
+      {error && (
+        <CompactDescription role="alert" className="text-xs text-red-600 dark:text-red-400">
+          {error}
+        </CompactDescription>
+      )}
       {note && <Note>{note}</Note>}
     </CompactField>
   );
@@ -413,17 +424,26 @@ export function CredentialModal({
   /** The optional secrets that the person goes on without. */
   const [dropped, setDropped] = useState<ReadonlySet<string>>(new Set());
 
+  const saveError = createMut.error ?? updateMut.error;
+  const refusedKey = REFUSED_FIELD[structuredServerCodeOf(saveError) ?? ''];
+  // One that the form does not show gets its error in the footer.
+  const refusedField = schema?.fields.some((f) => f.key === refusedKey && isFieldVisible(f, fieldValues)) ? refusedKey : undefined;
+
   const fieldsRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const first = [...(fieldsRef.current?.querySelectorAll<HTMLElement>('[data-cred-field]') ?? [])].find((el) => refusal?.requiredFields.includes(el.dataset.credField!));
+    const first = [...(fieldsRef.current?.querySelectorAll<HTMLElement>('[data-cred-field]') ?? [])].find((el) => el.dataset.credField === refusedField || refusal?.requiredFields.includes(el.dataset.credField!));
     first?.querySelector<HTMLElement>('input:not([type=file]), button')?.focus();
-  }, [refusal]);
+  }, [refusal, refusedField]);
 
   const setFieldValue = (key: string, v: string) => {
     if (changedAddressFields((schema?.fields ?? []).filter((f) => f.key === key), { [key]: fieldValues[key] ?? '' }, { [key]: v }).length > 0) {
       // What was asked for, and what the person chose to leave out, was for that address.
       setRefusal(null);
       setDropped(new Set());
+    }
+    if (key === refusedField) {
+      createMut.reset();
+      updateMut.reset();
     }
     setFieldValues((prev) => ({ ...prev, [key]: v }));
     // Note: `name` / `environment` deliberately do NOT invalidate — neither is
@@ -869,6 +889,7 @@ export function CredentialModal({
                 secretEditPlaceholder={note && isSecretField(field) ? undefined : secretEditPlaceholder}
                 note={note}
                 invalid={isMissing}
+                error={field.key === refusedField ? messageFor(saveError, t) : undefined}
               />
               {isAskedFor && !field.required && !field.requiredWhen && isBlankSecret(field) && (
                 <CompactField className="flex-row! items-center gap-2">
@@ -951,12 +972,12 @@ export function CredentialModal({
             {isSignedIn ? t('auth.modal.reentry.signIn') : t('auth.modal.reentry.refused', { fields: missingSecrets.map(nameOf).join(', ') })}
           </span>
         ) : null}
-        {(createMut.isError || updateMut.isError) && !reentryRefusalOf(updateMut.error) ? (
+        {(createMut.isError || updateMut.isError) && !refusedField && !reentryRefusalOf(updateMut.error) ? (
           <span
             className="max-w-full whitespace-normal break-words rounded bg-red-50 px-2 py-1 text-xs text-red-700"
             role="alert"
           >
-            {messageFor(createMut.error ?? updateMut.error, t)}
+            {messageFor(saveError, t)}
           </span>
         ) : null}
         <CancelButton type="button" onClick={onClose}>

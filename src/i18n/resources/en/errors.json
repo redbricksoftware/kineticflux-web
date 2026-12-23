@@ -34,6 +34,7 @@
   "tierVersionExists": "This version of the tier exists already. Edit its draft in the list, or use another version.",
   "tierDraftChanged": "This draft was changed meanwhile, and nothing was published. Open it again from the list, or save to keep what is on the screen.",
   "tierNotADraft": "This rate is published already and cannot be changed. Save it as another version.",
+  "zuoraBaseUrlInvalid": "The address must begin with https://, such as https://rest.zuora.com. It gets your client secret, so it must be encrypted.",
   "impersonationReadOnly": "You are acting as another person, and a change then needs a reason. Try again: you will be asked for it.",
   "vaultLocked": "The organization vault is locked. An administrator must unlock it first.",
   "agentSecretsUnavailable": "Saved secrets can't be sent to agents yet.",

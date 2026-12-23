@@ -34,6 +34,7 @@
   "tierVersionExists": "Esta versión del nivel ya existe. Edita su borrador en la lista o usa otra versión.",
   "tierDraftChanged": "Este borrador ha cambiado entretanto y no se ha publicado nada. Ábrelo de nuevo desde la lista o guarda para conservar lo que hay en pantalla.",
   "tierNotADraft": "Esta tarifa ya está publicada y no se puede cambiar. Guárdala como otra versión.",
+  "zuoraBaseUrlInvalid": "La dirección debe empezar por https://, por ejemplo https://rest.zuora.com. Recibe tu secreto de cliente, así que debe ir cifrada.",
   "impersonationReadOnly": "Estás actuando en nombre de otra persona, y un cambio necesita entonces un motivo. Inténtalo de nuevo: se te pedirá.",
   "vaultLocked": "La bóveda de la organización está bloqueada. Primero un administrador debe desbloquearla.",
   "agentSecretsUnavailable": "Los secretos guardados aún no se pueden enviar a los agentes.",

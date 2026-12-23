@@ -125,6 +125,7 @@ const LOCALIZED_SERVER_ERROR_KEYS: Readonly<Record<string, string>> = {
   TIER_VERSION_EXISTS: 'tierVersionExists',
   TIER_DRAFT_CHANGED: 'tierDraftChanged',
   TIER_NOT_A_DRAFT: 'tierNotADraft',
+  ZUORA_BASE_URL_INVALID: 'zuoraBaseUrlInvalid',
   // Why a run on an on-prem agent does not start (D16).
   AGENT_SECRETS_UNAVAILABLE: 'agentSecretsUnavailable',
   AGENT_SECRETS_OFF: 'agentSecretsOff',
