@@ -14,6 +14,7 @@ import {
   SecondaryButton,
   Banner,
   Text,
+  NumberInput,
 } from '@/components/ui';
 import {
   useCreateTierRate,
@@ -132,6 +133,8 @@ export function TierRateForm({ creditValueMicroCents }: TierRateFormProps) {
   // A non-integer the admin actually typed (0 is the not-yet-filled default,
   // not an error) → surface a validation message rather than silently disabling.
   const hasNonIntegerRate = rateValues.some((n) => n > 0 && !Number.isInteger(n));
+  // Empty, or text that is no number.
+  const hasUnusableNumber = [...rateValues, marginTargetBps, marginFloorBps].some(Number.isNaN);
   const canPreview =
     hasPrice && ratesValid && creditValueMicroCents !== null && modelPrice !== null;
   const liveCost = canPreview ? costPerCreditMicroCents(rate, modelPrice) : null;
@@ -304,42 +307,34 @@ export function TierRateForm({ creditValueMicroCents }: TierRateFormProps) {
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Field>
           <Label htmlFor="rate-inPerCredit">{t('pricing.form.inPerCredit')}</Label>
-          <Input
+          <NumberInput
             id="rate-inPerCredit"
-            type="number"
-            min={1}
             value={inPerCredit}
-            onChange={(e) => setInPerCredit(Number(e.target.value))}
+            onChange={(value) => setInPerCredit(value ?? NaN)}
           />
         </Field>
         <Field>
           <Label htmlFor="rate-outPerCredit">{t('pricing.form.outPerCredit')}</Label>
-          <Input
+          <NumberInput
             id="rate-outPerCredit"
-            type="number"
-            min={1}
             value={outPerCredit}
-            onChange={(e) => setOutPerCredit(Number(e.target.value))}
+            onChange={(value) => setOutPerCredit(value ?? NaN)}
           />
         </Field>
         <Field>
           <Label htmlFor="rate-cacheReadPerCredit">{t('pricing.form.cacheReadPerCredit')}</Label>
-          <Input
+          <NumberInput
             id="rate-cacheReadPerCredit"
-            type="number"
-            min={1}
             value={cacheReadPerCredit}
-            onChange={(e) => setCacheReadPerCredit(Number(e.target.value))}
+            onChange={(value) => setCacheReadPerCredit(value ?? NaN)}
           />
         </Field>
         <Field>
           <Label htmlFor="rate-cacheWritePerCredit">{t('pricing.form.cacheWritePerCredit')}</Label>
-          <Input
+          <NumberInput
             id="rate-cacheWritePerCredit"
-            type="number"
-            min={1}
             value={cacheWritePerCredit}
-            onChange={(e) => setCacheWritePerCredit(Number(e.target.value))}
+            onChange={(value) => setCacheWritePerCredit(value ?? NaN)}
           />
         </Field>
       </div>
@@ -395,22 +390,22 @@ export function TierRateForm({ creditValueMicroCents }: TierRateFormProps) {
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Field>
           <Label htmlFor="rate-marginTargetBps">{t('pricing.form.marginTargetBps')}</Label>
-          <Input
+          <NumberInput
             id="rate-marginTargetBps"
-            type="number"
+            whole
             min={0}
             value={marginTargetBps}
-            onChange={(e) => setMarginTargetBps(Number(e.target.value))}
+            onChange={(value) => setMarginTargetBps(value ?? NaN)}
           />
         </Field>
         <Field>
           <Label htmlFor="rate-marginFloorBps">{t('pricing.form.marginFloorBps')}</Label>
-          <Input
+          <NumberInput
             id="rate-marginFloorBps"
-            type="number"
+            whole
             min={0}
             value={marginFloorBps}
-            onChange={(e) => setMarginFloorBps(Number(e.target.value))}
+            onChange={(value) => setMarginFloorBps(value ?? NaN)}
           />
         </Field>
       </div>
@@ -456,7 +451,7 @@ export function TierRateForm({ creditValueMicroCents }: TierRateFormProps) {
       )}
 
       <div className="flex items-center gap-2">
-        <SecondaryButton type="button" onClick={handleSaveDraft} disabled={createTierRate.isPending}>
+        <SecondaryButton type="button" onClick={handleSaveDraft} disabled={createTierRate.isPending || hasUnusableNumber}>
           {createTierRate.isPending ? t('pricing.form.saving') : t('pricing.form.saveDraft')}
         </SecondaryButton>
         <PrimaryButton type="button" onClick={handlePublish} disabled={publishDisabled}>

@@ -1,4 +1,5 @@
 import { useCallback, useMemo } from 'react';
+import { canBeSaved } from '@/canvas/stepsAreSaved';
 import { useRun } from '@/api/runs/useRun';
 import { useRunEvents } from '@/api/runs/useRunEvents';
 import { useAssistantStore } from '@/stores/assistantStore';
@@ -36,6 +37,7 @@ export function usePipelineRun(orgId: string, flowId: string): PipelineRunContex
       } catch {
         throw new Error('invalid-json');
       }
+      if (!canBeSaved()) throw new Error('unreadable-field'); // of the canvas: the run would take the value before it
       const result = await runFlow.mutateAsync({ inputs: parsed, mode: 'test' });
       setTestRunId(result.flowRunId);
       return result.flowRunId;

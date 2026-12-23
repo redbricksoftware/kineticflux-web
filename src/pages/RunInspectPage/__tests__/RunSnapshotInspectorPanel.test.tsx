@@ -1230,6 +1230,23 @@ describe('RunSnapshotInspectorPanel — iteration addressing + payload failures 
     expect(box).toHaveValue(5);
   });
 
+  it('jumps to the iteration that was typed, in any spelling', () => {
+    renderWithClient(
+      <RunSnapshotInspectorPanel
+        orgId="o"
+        flowRunId="r"
+        vertexResult={loopRow({ iterationTotal: 100, iterationIndex: 0, loopIterationPath: '0' })}
+        displayName="Logger"
+        onClose={() => {}}
+      />,
+    );
+    const box = screen.getByRole('spinbutton');
+    fireEvent.change(box, { target: { value: '1e1' } });
+    fireEvent.blur(box);
+    expect(box).toHaveValue(10);
+    expect(lastPayloadParams()).toMatchObject({ iterationIndex: 9 });
+  });
+
   it('steps to the next iteration with the next button', () => {
     renderWithClient(
       <RunSnapshotInspectorPanel

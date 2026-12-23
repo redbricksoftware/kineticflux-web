@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { canBeSaved } from '@/canvas/stepsAreSaved';
 import { it, expect, vi, describe } from 'vitest';
 import { setupI18nForTests } from '@/i18n/testUtils';
 import { FlowIoTypeENUM } from '@kineticflux/shared-dto/enums/index';
@@ -167,6 +169,26 @@ describe('FlowIoFieldsEditor — typed letter by letter', () => {
     expect(onChange).not.toHaveBeenCalled();
     fireEvent.change(input, { target: { value: '' } });
     expect(saved()[0]!.default).toBeUndefined();
+  });
+
+  it('does not refuse a save for a default that was stored like this, until somebody changes it', async () => {
+    open([{ name: 'a', type: S.NUMBER, required: false, default: 'abc' }]);
+    const input = screen.getByTestId('flow-io-default-0');
+    expect(screen.getByTestId('flow-io-default-error-0')).toBeInTheDocument();
+    expect(canBeSaved([document.body])).toBe(true);
+    await userEvent.type(input, 'd');
+    expect(canBeSaved([document.body])).toBe(false);
+    await userEvent.type(input, '{backspace}');
+    expect(canBeSaved([document.body])).toBe(true);
+    await userEvent.clear(input);
+    await userEvent.type(input, '12');
+    expect(canBeSaved([document.body])).toBe(true);
+  });
+
+  it('refuses a save when the default does not fit another type that was chosen', () => {
+    open([{ name: 'a', type: S.STRING, required: false, default: 'abc' }]);
+    fireEvent.change(screen.getByTestId('flow-io-type-0'), { target: { value: S.NUMBER } });
+    expect(canBeSaved([document.body])).toBe(false);
   });
 
   it('drops a default that the new type cannot have', () => {

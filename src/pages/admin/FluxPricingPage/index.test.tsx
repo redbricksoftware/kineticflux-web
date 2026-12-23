@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router';
 import { FluxPricingPage } from './index';
@@ -412,5 +413,24 @@ describe('FluxPricingPage', () => {
     render(withProviders(<FluxPricingPage />));
 
     expect(screen.getByText(/could not load the provider list/i)).toBeInTheDocument();
+  });
+
+  it('takes rates and margins as they are typed, key by key, and saves none that is no number', async () => {
+    render(withProviders(<FluxPricingPage />));
+    const typeOver = async (label: string, text: string) => {
+      const field = screen.getByLabelText(label);
+      await userEvent.clear(field);
+      if (text) await userEvent.type(field, text);
+      expect(field).toHaveValue(text);
+    };
+    const save = screen.getByRole('button', { name: 'Save draft' });
+    await typeOver('Input tokens / credit', '1e3');
+    await typeOver('Margin floor (bps)', '-');
+    expect(save).toBeDisabled();
+    await typeOver('Margin floor (bps)', ''); // was 0 before, a floor that nobody chose
+    expect(save).toBeDisabled();
+    await typeOver('Margin floor (bps)', '500');
+    await userEvent.click(save);
+    expect(mockCreateTierRateMutate.mock.lastCall![0]).toMatchObject({ inPerCredit: 1000, marginFloorBps: 500 });
   });
 });

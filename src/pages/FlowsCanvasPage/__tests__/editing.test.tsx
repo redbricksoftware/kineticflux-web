@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -152,12 +153,15 @@ describe('a field that does not say a value (web-924-05)', () => {
 
   it('refuses one for text in a field for a number', async () => {
     await open(withQuery);
-    // jsdom takes no such text; a browser shows it and gives an empty value.
-    Object.defineProperty(fieldOf('limit'), 'validity', { value: { badInput: true } });
-    vi.spyOn(fieldOf('limit'), 'checkValidity').mockImplementation(function (this: HTMLInputElement) { return this.dispatchEvent(new Event('invalid')); });
+    await userEvent.clear(fieldOf('limit'));
+    await userEvent.type(fieldOf('limit'), '-');
     act(() => pressSave());
-    expect(await screen.findByText('This is not a number.')).toBeInTheDocument();
+    expect(await screen.findByText('Enter a whole number.')).toBeInTheDocument();
     expect(save.mutateAsync).not.toHaveBeenCalled();
+    await userEvent.type(fieldOf('limit'), '5');
+    act(() => pressSave());
+    await waitFor(() => expect(save.mutateAsync).toHaveBeenCalledTimes(1));
+    expect(save.mutateAsync.mock.calls[0]![0]).toMatchObject({ data: { nodes: [{ data: { limit: -5 } }] } });
   });
 
   it('holds nothing after a save because the page writes the saved value in its own way', async () => {

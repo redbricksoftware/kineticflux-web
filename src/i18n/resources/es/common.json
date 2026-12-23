@@ -176,5 +176,9 @@
   "iconPicker.iconsLabel": "Iconos",
   "iconPicker.noIconsFound": "No se encontraron iconos",
   "iconPicker.searchAriaLabel": "Buscar iconos",
-  "iconPicker.searchPlaceholder": "Buscar iconos…"
+  "iconPicker.searchPlaceholder": "Buscar iconos…",
+  "number.whole": "Introduce un número entero.",
+  "number.none": "Esto no es un número.",
+  "number.atLeast": "Introduce un número entero no inferior a {{min}}.",
+  "number.between": "Introduce un número entero entre {{min}} y {{max}}."
 }

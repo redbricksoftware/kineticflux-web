@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import type { FlowGraph } from '@kineticflux/shared-dto/runs/flow.entity';
 import { client } from '@/api/client';
 import { axiosResponse } from '@/test/axiosResponse';
@@ -75,7 +76,7 @@ describe('CostEstimateView, step by step', () => {
   it('offers a field for the size that svc asks for, and estimates with it (web-002-05, web-028-02)', async () => {
     await show();
     expect(field('sample-db')).toBeVisible();
-    expect(field('sample-db')).toHaveValue(null);
+    expect(field('sample-db')).toHaveValue('');
     expect(button('Re-estimate')).toBeDisabled();
     type('sample-db', '700');
     await again();
@@ -91,6 +92,19 @@ describe('CostEstimateView, step by step', () => {
     expect([...document.querySelectorAll('input[id^="sample-"]')].map((i) => i.id)).toEqual(['sample-db', 'sample-agent']);
   });
 
+  it('estimates with a number as it is typed key by key, and not with one that is none', async () => {
+    await show();
+    await userEvent.type(field('sample-db'), '1e');
+    expect(field('sample-db')).toHaveValue('1e');
+    const before = bodies.length;
+    fireEvent.click(button('Re-estimate'));
+    expect(await screen.findByText('Enter a whole number of at least 0.')).toBeInTheDocument();
+    expect(bodies).toHaveLength(before);
+    await userEvent.type(field('sample-db'), '3');
+    await again();
+    expect(bodies.at(-1)!.sampleSizesByVertexId.db).toBe(1000);
+  });
+
   it('keeps what was typed for the next estimate, and goes back to the values of svc (web-028-01)', async () => {
     await show();
     type('sample-db', '700');
@@ -104,8 +118,8 @@ describe('CostEstimateView, step by step', () => {
     expect(button('Re-estimate')).toBeDisabled();
 
     fireEvent.click(button('Reset to prefill'));
-    expect(field('loop-loop')).toHaveValue(3);
-    expect(field('agent-agent')).toHaveValue(5);
+    expect(field('loop-loop')).toHaveValue('3');
+    expect(field('agent-agent')).toHaveValue('5');
     expect(button('Re-estimate')).toBeEnabled(); // the estimate shown is still that of before
   });
 
@@ -121,7 +135,7 @@ describe('CostEstimateView, step by step', () => {
     await again();
     expect(screen.getByRole('alert')).toHaveTextContent('Could not compute estimate.');
     expect(screen.queryByLabelText(/per vertex/i)).not.toBeInTheDocument();
-    expect(field('loop-loop')).toHaveValue(999999999);
+    expect(field('loop-loop')).toHaveValue('999999999');
     await again(); // the same again
     expect(screen.getByLabelText(/per vertex/i)).toBeInTheDocument();
   });
