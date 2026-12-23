@@ -18,7 +18,7 @@ import { httpStatusOf } from '@/lib/httpError';
 import type { VertexStatus } from '@/lib/runStatus';
 import { formatUsdMicros } from '@/lib/formatUsdMicros';
 import { deriveLlmTierBadge } from '@/lib/tierBadge';
-import { IconButton, Input } from '@/components/ui';
+import { IconButton, Input, readNumber } from '@/components/ui';
 import { TierBadge } from '@/components/common/TierBadge';
 import { ArtifactsTab } from './ArtifactsTab';
 import { StepsTab } from './StepsTab';
@@ -267,8 +267,8 @@ function IterationJump({
   // (clamped) value; an unparseable/blank draft is discarded back to the
   // current selection.
   const commit = () => {
-    const parsed = Number.parseInt(draft, 10);
-    if (Number.isNaN(parsed)) {
+    const parsed = readNumber(draft, { whole: true });
+    if (parsed === undefined || Number.isNaN(parsed)) {
       setDraft(String(selected + 1));
       return;
     }

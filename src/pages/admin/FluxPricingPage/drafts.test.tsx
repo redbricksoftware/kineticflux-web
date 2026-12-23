@@ -61,7 +61,7 @@ describe('drafts of tier rates (web-032-02)', () => {
   it('a draft is opened, corrected and saved under its version, and only then published', async () => {
     show();
     await click('Edit draft Deep 1.0');
-    expect(input()).toHaveValue(440);
+    expect(input()).toHaveValue('440');
     expect(screen.getByLabelText('Version')).toBeDisabled();
     expect(screen.getByLabelText('Tier')).toBeDisabled();
     expect(screen.getByLabelText(/rate change note/i)).toHaveValue('why');
@@ -93,7 +93,7 @@ describe('drafts of tier rates (web-032-02)', () => {
     await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Delete' }));
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Edit draft Deep 1.0' })).not.toBeInTheDocument());
     expect(sent).toEqual([{ method: 'DELETE', path: 'd-1' }]);
-    expect(input()).toHaveValue(440);
+    expect(input()).toHaveValue('440');
     expect(screen.getByLabelText('Version')).toBeEnabled();
     expect(publish()).toBeDisabled();
     // It is saved nowhere now, so it is not replaced without a question.
@@ -107,9 +107,9 @@ describe('drafts of tier rates (web-032-02)', () => {
     fireEvent.change(input(), { target: { value: '7' } });
     await click('Edit draft Deep 1.0');
     const dialog = await screen.findByRole('dialog');
-    expect(input()).toHaveValue(7);
+    expect(input()).toHaveValue('7');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Open the draft' }));
-    await waitFor(() => expect(input()).toHaveValue(440));
+    await waitFor(() => expect(input()).toHaveValue('440'));
   });
 
   describe('somebody else at the same draft', () => {
@@ -132,7 +132,7 @@ describe('drafts of tier rates (web-032-02)', () => {
       await click('Edit draft Deep 1.0');
       await userEvent.click(publish());
       expect(await screen.findByText(/changed meanwhile, and nothing was published\. Its new values are shown/)).toBeInTheDocument();
-      expect(input()).toHaveValue(999);
+      expect(input()).toHaveValue('999');
       expect(publishBodies).toEqual([{ publishedBy: 'u-1', expectedRevision: 3 }]);
       await userEvent.click(publish());
       await waitFor(() => expect(publishBodies[1]).toEqual({ publishedBy: 'u-1', expectedRevision: 4 }));
@@ -197,7 +197,7 @@ describe('drafts of tier rates (web-032-02)', () => {
         answerSave({ ...row, inPerCredit: 999, revision: 4 });
         await typeAndSave();
         expect(await screen.findByText(/Somebody else has changed this draft meanwhile, so nothing was saved/)).toBeInTheDocument();
-        expect(input()).toHaveValue(451);
+        expect(input()).toHaveValue('451');
         expect(publish()).toBeDisabled();
         await click('Save draft');
         await waitFor(() => expect(publish()).toBeEnabled());
@@ -219,7 +219,7 @@ describe('drafts of tier rates (web-032-02)', () => {
         answerSave(current);
         await typeAndSave();
         expect(await screen.findByText(text)).toBeInTheDocument();
-        expect(input()).toHaveValue(451);
+        expect(input()).toHaveValue('451');
         expect(screen.getByLabelText('Version')).toBeEnabled();
       });
     });
@@ -254,7 +254,7 @@ describe('drafts of tier rates (web-032-02)', () => {
       expect(publish()).toBeDisabled();
       await waitFor(() => expect(screen.getByRole('button', { name: 'Edit draft Deep 1.0' })).toBeEnabled());
       await click('Edit draft Deep 1.0');
-      await waitFor(() => expect(input()).toHaveValue(999));
+      await waitFor(() => expect(input()).toHaveValue('999'));
       expect(publish()).toBeEnabled();
     });
   });
@@ -279,7 +279,7 @@ describe('drafts of tier rates (web-032-02)', () => {
     answer();
     await waitFor(() => expect(publish()).toBeEnabled());
     expect(sent).toHaveLength(1);
-    expect(input()).toHaveValue(450);
+    expect(input()).toHaveValue('450');
   });
 
   it('asks before another draft replaces what is left of one that is gone', async () => {
@@ -301,7 +301,7 @@ describe('drafts of tier rates (web-032-02)', () => {
       fireEvent.change(input(), { target: { value: '451' } });
       await click('Save draft');
       expect(await screen.findByText(text)).toBeInTheDocument();
-      expect(input()).toHaveValue(451);
+      expect(input()).toHaveValue('451');
       expect(screen.getByLabelText('Version')).toBeEnabled();
     });
 

@@ -180,5 +180,9 @@
   "passwordStrength.strength.2": "fair",
   "passwordStrength.strength.3": "good",
   "passwordStrength.strength.4": "strong",
-  "passwordStrength.meterLabel": "Password strength"
+  "passwordStrength.meterLabel": "Password strength",
+  "number.whole": "Enter a whole number.",
+  "number.none": "This is not a number.",
+  "number.atLeast": "Enter a whole number of at least {{min}}.",
+  "number.between": "Enter a whole number from {{min}} to {{max}}."
 }

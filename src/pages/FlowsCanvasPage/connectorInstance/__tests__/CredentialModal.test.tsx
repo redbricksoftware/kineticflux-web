@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import {
@@ -931,7 +932,7 @@ describe('CredentialModal', () => {
     };
   }
 
-  it('renders type:number as <input type="number"> and coerces value to Number on Save', async () => {
+  it('takes the text of a type:number field and coerces it to Number on Save', async () => {
     (fetchCredentialSchema as ReturnType<typeof vi.fn>).mockResolvedValueOnce(
       makeSftpSchemaWithPort(),
     );
@@ -962,7 +963,7 @@ describe('CredentialModal', () => {
     );
 
     const portInput = (await screen.findByLabelText(/Port/i)) as HTMLInputElement;
-    expect(portInput.type).toBe('number');
+    expect(portInput).toHaveAttribute('inputmode', 'decimal');
 
     fireEvent.change(screen.getByLabelText(/Name/), { target: { value: 'My SFTP' } });
     fireEvent.change(screen.getByLabelText(/Host/), { target: { value: 'sftp.example.com' } });
@@ -1984,44 +1985,26 @@ describe('CredentialModal', () => {
       expect((screen.getByLabelText(/Port/) as HTMLInputElement).value).toBe('');
     });
 
-    it('follows the VISIBLE field state when a numeric entry is unusable', async () => {
-      // `coerceFieldValuesForApi` drops non-finite numbers, so one could reach
-      // the removal loop as "absent from the coerced inputs" without the user
-      // having cleared anything. It cannot: a number input sanitises an
-      // out-of-range entry to the empty string, so the field the user is
-      // looking at IS empty and a clear is the honest reading of it. Asserted
-      // rather than assumed — the two halves must not drift apart, because a
-      // patch that disagrees with the visible form is how M2 (1-2) happened.
-      (fetchCredentialSchema as ReturnType<typeof vi.fn>).mockResolvedValueOnce(
-        schemaWithOptionalMetadata(),
-      );
-      (updateConnectorInstanceForVendor as ReturnType<typeof vi.fn>).mockResolvedValueOnce(
-        makeInstance(),
-      );
-
-      render(
-        <CredentialModal
-          vendor="adp"
-          orgId="org-1"
-          mode="edit"
-          existingInstance={prefilledInstance()}
-          onClose={() => {}}
-          onSaved={() => {}}
-        />,
-        { wrapper },
-      );
-
+    it('keeps a number that cannot be used on the screen, and neither saves nor removes anything until it can be', async () => {
+      vi.mocked(fetchCredentialSchema).mockResolvedValueOnce(schemaWithOptionalMetadata());
+      vi.mocked(updateConnectorInstanceForVendor).mockResolvedValueOnce(makeInstance());
+      render(<CredentialModal vendor="adp" orgId="org-1" mode="edit" existingInstance={prefilledInstance()} onClose={() => {}} onSaved={() => {}} />, { wrapper });
       expect(await screen.findByDisplayValue('8443')).toBeInTheDocument();
-      const port = screen.getByLabelText(/Port/) as HTMLInputElement;
-      fireEvent.change(port, { target: { value: '1e999' } });
-      expect(port.value).toBe('');
+      const port = screen.getByLabelText(/Port/);
+      const save = screen.getByRole('button', { name: /^Save$/i });
 
-      fireEvent.click(screen.getByRole('button', { name: /^Save$/i }));
+      await userEvent.type(port, '-');
+      expect(port).toHaveValue('8443-');
+      expect(save).toBeDisabled();
+      expect(screen.getByRole('button', { name: /Test connection/i })).toBeDisabled();
+      await userEvent.tab();
+      expect(screen.getByRole('alert')).toHaveTextContent('This is not a number.');
 
+      await userEvent.clear(port);
+      await userEvent.type(port, '1e3');
+      await userEvent.click(save);
       await waitFor(() => expect(updateConnectorInstanceForVendor).toHaveBeenCalledTimes(1));
-      const [, , , patchArg] = (updateConnectorInstanceForVendor as ReturnType<typeof vi.fn>).mock
-        .calls[0]!;
-      expect(patchArg.credsJsonPatch).toEqual({ port: '' });
+      expect(vi.mocked(updateConnectorInstanceForVendor).mock.calls[0]![3].credsJsonPatch).toEqual({ port: 1000 });
     });
 
     it('leaves a REQUIRED number field unclearable — Save stays disabled', async () => {

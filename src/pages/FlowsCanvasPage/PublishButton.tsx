@@ -5,6 +5,7 @@ import { Upload, AlertTriangle, Check } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { ValidationError } from '@kineticflux/shared-dto/validators/types';
 import { ConfirmDialog } from '@/components/ui';
+import { canBeSaved } from '@/canvas/stepsAreSaved';
 import { usePublishFlow } from '@/api/flows/usePublishFlow';
 import { useAlertStore } from '@/stores/alertStore';
 import { formatNeverRuns, formatValidationError } from '@/lib/saveErrors';
@@ -196,6 +197,10 @@ export function PublishButton({
         aria-label={label}
         title={title}
         onClick={() => {
+          if (!canBeSaved()) {
+            push({ variant: 'error', title: t('canvas.unreadableField.publish') });
+            return;
+          }
           setChosenVersionId(shownVersion?.() ?? draftVersionId);
           setConfirmOpen(true);
         }}

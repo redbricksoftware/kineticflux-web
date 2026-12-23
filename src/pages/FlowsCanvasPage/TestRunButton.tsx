@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Play } from 'lucide-react';
+import { canBeSaved } from '@/canvas/stepsAreSaved';
+import { useAlertStore } from '@/stores/alertStore';
 import { useRunFlow } from '@/api/flows/useRunFlow';
 import { useRunNodeStatusContext } from './runs/RunEventsContext';
 import { RunWithInputsDialog } from './RunWithInputsDialog';
@@ -22,6 +24,7 @@ interface TestRunButtonProps {
 export function TestRunButton({ flow, orgId, canExecute, canEdit, dirty, onSave, onStarted }: TestRunButtonProps) {
   const { t } = useTranslation('canvas');
   const { runStatus } = useRunNodeStatusContext();
+  const push = useAlertStore((s) => s.push);
   const mutation = useRunFlow(orgId, flow.flowId);
   const [inputsDialogOpen, setInputsDialogOpen] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -59,6 +62,10 @@ export function TestRunButton({ flow, orgId, canExecute, canEdit, dirty, onSave,
       setSaving(true);
       const saved = await onSave().finally(() => setSaving(false));
       if (!saved) return;
+    } else if (!canBeSaved()) {
+      // Half of a value is no edit yet, so there is nothing to save; the run would take the value before it.
+      push({ variant: 'error', title: t('canvas.unreadableField.run') });
+      return;
     }
     if (hasTypedInputs) {
       setInputsDialogOpen(true);

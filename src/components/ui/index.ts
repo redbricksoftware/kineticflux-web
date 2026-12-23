@@ -6,6 +6,7 @@ export * from './badges'
 // ComboboxLabel, Radio, RadioGroup — omit those from the Catalyst re-exports
 // below to avoid duplicate export names.
 export * from './fields'
+export * from './number-input'
 export * from './dialogs'
 export * from './page'
 export * from './data-table'

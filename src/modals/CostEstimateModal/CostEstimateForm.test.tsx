@@ -130,7 +130,7 @@ describe('CostEstimateForm', () => {
     fireEvent.click(screen.getByText(/Adjust inputs/i));
 
     // Change the sample size for vertex1
-    const sampleSizeInputs = document.querySelectorAll('input[type="number"]');
+    const sampleSizeInputs = document.querySelectorAll('input[id^="sample-"]');
     expect(sampleSizeInputs.length).toBeGreaterThan(0);
     fireEvent.change(sampleSizeInputs[0]!, { target: { value: '1000' } });
 
@@ -152,7 +152,7 @@ describe('CostEstimateForm', () => {
 
     fireEvent.click(screen.getByText(/Adjust inputs/i));
 
-    const sampleSizeInputs = document.querySelectorAll('input[type="number"]');
+    const sampleSizeInputs = document.querySelectorAll('input[id^="sample-"]');
     fireEvent.change(sampleSizeInputs[0]!, { target: { value: '999' } });
 
     const reestimateBtn = screen.getByRole('button', { name: /Re-estimate/i });
@@ -182,7 +182,7 @@ describe('CostEstimateForm', () => {
     fireEvent.click(screen.getByText(/Adjust inputs/i));
 
     // Dirty a field
-    const sampleSizeInputs = document.querySelectorAll('input[type="number"]');
+    const sampleSizeInputs = document.querySelectorAll('input[id^="sample-"]');
     fireEvent.change(sampleSizeInputs[0]!, { target: { value: '1234' } });
 
     const reestimateBtn = screen.getByRole('button', { name: /Re-estimate/i });

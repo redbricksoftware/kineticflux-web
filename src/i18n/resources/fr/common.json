@@ -180,5 +180,9 @@
   "iconPicker.iconsLabel": "Icônes",
   "iconPicker.noIconsFound": "Aucune icône trouvée",
   "iconPicker.searchAriaLabel": "Rechercher des icônes",
-  "iconPicker.searchPlaceholder": "Rechercher des icônes…"
+  "iconPicker.searchPlaceholder": "Rechercher des icônes…",
+  "number.whole": "Saisissez un nombre entier.",
+  "number.none": "Ce n’est pas un nombre.",
+  "number.atLeast": "Saisissez un nombre entier supérieur ou égal à {{min}}.",
+  "number.between": "Saisissez un nombre entier entre {{min}} et {{max}}."
 }

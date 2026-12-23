@@ -27,6 +27,8 @@ import {
   CompactDescription,
   CompactField,
   CompactLabel,
+  NumberInput,
+  readNumber,
 } from '@/components/ui';
 import { useAlertStore } from '@/stores/alertStore';
 import { isSafeHelpUrl } from '@/lib/isSafeSignedUrl';
@@ -267,9 +269,26 @@ function CredentialFieldInput({
       ? 'password'
       : field.type === 'url'
         ? 'url'
-        : field.type === 'number'
-          ? 'number'
-          : 'text';
+        : 'text';
+
+  if (field.type === 'number') {
+    return (
+      <CompactField>
+        <CompactLabel className="text-sm font-medium">
+          {field.displayName}
+          {field.required ? ' *' : ''}
+        </CompactLabel>
+        {field.info ? <CompactDescription className="text-xs text-muted-fg">{field.info}</CompactDescription> : null}
+        <NumberInput
+          invalid={invalid}
+          autoComplete="off"
+          value={readNumber(value)}
+          onChange={(v) => onChange(v === undefined ? '' : String(v))}
+        />
+        {note && <Note>{note}</Note>}
+      </CompactField>
+    );
+  }
 
   return (
     <CompactField>
@@ -321,8 +340,7 @@ function coerceFieldValuesForApi(
     if (raw === undefined || raw === '') continue;
     if (f.type === 'number') {
       const n = Number(raw);
-      if (Number.isFinite(n)) out[f.key] = n;
-      // Drop NaN/Infinity silently — svc will reject string numbers anyway.
+      if (Number.isFinite(n)) out[f.key] = n; // Save and Test wait for one that can be used
       continue;
     }
     out[f.key] = raw;
@@ -595,7 +613,10 @@ export function CredentialModal({
   const catalogPending = !isEdit && catalogQuery.isLoading;
   const connectorUnavailable = !isEdit && !catalogPending && connectorId === '';
 
+  const hasUnusableNumber = (schema?.fields ?? []).some((f) => f.type === 'number' && isFieldVisible(f, fieldValues) && fieldValues[f.key] === 'NaN'); // as the field tells it
+
   const saveDisabled =
+    hasUnusableNumber ||
     name.trim().length === 0 ||
     !allRequiredFieldsSatisfied ||
     (!isEdit && connectorId === '') ||
@@ -609,6 +630,7 @@ export function CredentialModal({
   //     vault-merge endpoint uses the stored secrets when fields are blank.
   //     (bug #21: user should be able to Test without re-typing any secret.)
   const testDisabled =
+    hasUnusableNumber ||
     !schema?.testable ||
     (!isEdit && Object.values(fieldValues).every((v) => !v)) ||
     testMut.isPending;

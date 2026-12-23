@@ -1,6 +1,6 @@
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Textarea, Checkbox, Field, Input, Label, PrimaryButton } from '@/components/ui';
+import { Textarea, Checkbox, Field, NumberInput, Label, PrimaryButton } from '@/components/ui';
 import type { AiConfigDTO } from '@kineticflux/shared-dto/components/data-mapper/ai-config.dto';
 import { withTemperature } from '../defaults.js';
 import { aiBindingsOf, unfilledOf } from '../dmUtils.js';
@@ -68,14 +68,10 @@ export function AiModeCenterPane({
             <label htmlFor={temperatureId} className="text-xs font-medium text-zinc-600 dark:text-zinc-400">
               {t('dataMapper.aiTemperatureLabel')}
             </label>
-            <Input
+            <NumberInput
               id={temperatureId}
-              type="number"
-              value={ai.temperature ?? ''}
-              onChange={(e) => onChange(withTemperature({ ...ai, model: '' }, e.target.value))}
-              min={0}
-              max={1}
-              step={0.05}
+              value={ai.temperature}
+              onChange={(value) => onChange(withTemperature({ ...ai, model: '' }, value))}
             />
           </div>
         </div>
