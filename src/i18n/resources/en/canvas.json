@@ -258,6 +258,7 @@
   "auth.modal.catalogLoading": "Loading connectors…",
   "auth.modal.connectorUnavailable": "The {{vendor}} connector is unavailable right now. Reload the page and try again.",
   "auth.modal.loading": "Loading credential form…",
+  "auth.modal.schemaFailed": "The form for this connection could not be loaded.",
   "auth.splitPerNode": "Split per node",
   "connectorInstanceInput.notSet": "Not set",
   "connectorInstanceInput.boundVia": "via Authentication panel",

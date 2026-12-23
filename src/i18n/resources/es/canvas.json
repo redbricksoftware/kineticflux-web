@@ -257,6 +257,7 @@
   "auth.modal.catalogLoading": "Cargando conectores…",
   "auth.modal.connectorUnavailable": "El conector {{vendor}} no está disponible en este momento. Recarga la página e inténtalo de nuevo.",
   "auth.modal.loading": "Cargando formulario de credenciales…",
+  "auth.modal.schemaFailed": "No se pudo cargar el formulario de esta conexión.",
   "auth.splitPerNode": "Dividir por nodo",
   "connectorInstanceInput.notSet": "Sin configurar",
   "connectorInstanceInput.boundVia": "vía el panel de Autenticación",

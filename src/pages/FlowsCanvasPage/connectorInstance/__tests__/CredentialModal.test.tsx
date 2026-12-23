@@ -1862,6 +1862,34 @@ describe('CredentialModal', () => {
       expect(patchArg.credsJsonPatch).toEqual({ region: '' });
     });
 
+    describe('together with other things', () => {
+      const open = async () => {
+        vi.mocked(fetchCredentialSchema).mockResolvedValueOnce(schemaWithOptionalMetadata());
+        render(<CredentialModal vendor="adp" orgId="org-1" mode="edit" existingInstance={prefilledInstance()} onClose={() => {}} onSaved={() => {}} />, { wrapper });
+        fireEvent.change(await screen.findByLabelText(/Region/), { target: { value: '' } });
+      };
+
+      it('is removed although a new secret was typed (web-037-07, web-038-01)', async () => {
+        vi.mocked(updateConnectorInstanceForVendor).mockResolvedValueOnce(makeInstance());
+        await open();
+        fireEvent.change(screen.getByLabelText(/Client Secret/), { target: { value: 'new' } });
+        fireEvent.click(screen.getByRole('button', { name: /^Save$/i }));
+        await waitFor(() => expect(updateConnectorInstanceForVendor).toHaveBeenCalledTimes(1));
+        const patch = vi.mocked(updateConnectorInstanceForVendor).mock.calls[0]![3];
+        // svc takes one of the two only.
+        expect(patch).not.toHaveProperty('credsJson');
+        expect(patch.credsJsonPatch).toEqual({ clientId: 'cid', port: 8443, clientSecret: 'new', region: '' });
+      });
+
+      it('is tested without the field, as it will be saved (web-037-08, web-038-02)', async () => {
+        vi.mocked(testCredentialsForInstance).mockResolvedValueOnce({ status: CredentialTestStatusENUM.VERIFIED, durationMs: 1 });
+        await open();
+        fireEvent.click(screen.getByRole('button', { name: /Test connection/i }));
+        await waitFor(() => expect(testCredentialsForInstance).toHaveBeenCalledTimes(1));
+        expect(vi.mocked(testCredentialsForInstance).mock.calls[0]![3]).toEqual({ clientId: 'cid', port: 8443, region: '' });
+      });
+    });
+
     it('leaves untouched prefilled fields out of the patch when another one is cleared', async () => {
       (fetchCredentialSchema as ReturnType<typeof vi.fn>).mockResolvedValueOnce(
         schemaWithOptionalMetadata(),
@@ -2243,6 +2271,19 @@ describe('CredentialModal', () => {
 
   // ── roulette 2026-08-12-credentialmo-1-7 ─────────────────────────────────
   // The Save-error chip announces itself; the Test-result chips did not.
+  it.each([[true], [false]])('says that the form could not be loaded, and loads it again (web-037-09, web-038-06; without a dialog of its own: %s)', async (noDialogShell) => {
+    vi.mocked(fetchCredentialSchema).mockRejectedValueOnce(new Error('x')).mockResolvedValueOnce(makeSchema());
+    const onClose = vi.fn();
+    render(<CredentialModal vendor="adp" orgId="org-1" mode="create" onClose={onClose} onSaved={() => {}} noDialogShell={noDialogShell} hideHeader={noDialogShell} />, { wrapper });
+    expect(await screen.findByRole('alert')).toHaveTextContent('The form for this connection could not be loaded.');
+    expect(screen.queryByRole('status')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(onClose).toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(await screen.findByRole('button', { name: /^Save$/i })).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
   describe('test-result chip a11y roles', () => {
     it('announces a failed Test through role="alert"', async () => {
       (fetchCredentialSchema as ReturnType<typeof vi.fn>).mockResolvedValueOnce(makeSchema());

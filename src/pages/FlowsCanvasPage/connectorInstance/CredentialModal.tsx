@@ -453,6 +453,16 @@ export function CredentialModal({
     !!existingInstance?.authType &&
     fieldValues['authType'] !== existingInstance.authType;
 
+  // The stored non-secret fields that the user emptied, each with the '' that has svc remove it:
+  // a key that is merely absent keeps its stored value. Secret fields render blank in edit mode
+  // to mean "keep", so a blank one is no removal; nor is a hidden field. It goes by what the form
+  // shows and not by the coerced values, which lack a number that cannot be used as well.
+  const clearedFields: Record<string, string> = Object.fromEntries(
+    (schema?.fields ?? [])
+      .filter((f) => !isSecretField(f) && isFieldVisible(f, fieldValues) && f.key in (initialNonSecretCoerced ?? {}) && !fieldValues[f.key])
+      .map((f) => [f.key, '']),
+  );
+
   const connectorId = useMemo(() => {
     if (existingInstance?.connectorId) return existingInstance.connectorId;
     const cat = catalogQuery.data?.find((c) => c.vendor === vendor);
@@ -519,7 +529,8 @@ export function CredentialModal({
       // useTestCredentials hook and the testCredentials API client both accept
       // Record<string, string | number> after the polish-initiative widening.
       const visibleFields = schema.fields.filter((f) => isFieldVisible(f, fieldValues));
-      const fieldsToSend = coerceFieldValuesForApi(visibleFields, fieldValues);
+      // With the removals, as Save sends them: else svc tests the stored value of a cleared field.
+      const fieldsToSend = { ...coerceFieldValuesForApi(visibleFields, fieldValues), ...clearedFields };
       const res = await testMut.mutateAsync(fieldsToSend);
       setSessionTestStatus(res.status);
       setSessionTestReason(res.reason ?? null);
@@ -557,11 +568,14 @@ export function CredentialModal({
         environment,
       };
 
-      if (anySecretFilled || authTypeChanged) {
+      if (authTypeChanged || (anySecretFilled && Object.keys(clearedFields).length === 0)) {
         // At least one secret was typed → full rotation: send the complete credsJson
         // so svc re-encrypts the Vault envelope with the new values. Another auth type is
         // accepted only this way, also when it has no secret (NONE).
         patch.credsJson = credsJson;
+      } else if (anySecretFilled) {
+        // The same rotation, with fields to remove: credsJson cannot say that, svc keeps what it lacks.
+        patch.credsJsonPatch = { ...credsJson, ...clearedFields };
       } else {
         // No secret field was filled → only send non-secret fields the user actually
         // changed relative to the modal's initial state (bug #23 fix). Without this
@@ -587,40 +601,7 @@ export function CredentialModal({
                 ([k, v]) => v !== initialSnapshot[k],
               ),
             );
-        if (initialSnapshot !== null) {
-          // Deletions. coerceFieldValuesForApi drops empty strings, so a field
-          // the user CLEARED simply disappears from nonSecretInputs — and svc
-          // merges the patch with a spread, which leaves an absent key at its
-          // stored value. The save then "succeeds" while silently discarding
-          // the deletion (roulette 2026-08-12-credentialmo-1-2). Express the
-          // removal explicitly instead.
-          //
-          // Empty string, not null: both are accepted removal sentinels since
-          // svc 080b8522, and '' is what this modal has always sent. The merge
-          // DELETES the key rather than storing the empty value — which is what
-          // makes the rule safe for every field type, numbers included: a
-          // stored `port: ''` would fail at RESOLVE time, on every run of every
-          // flow using the credential, not merely at save.
-          //
-          // Type-agnostic on purpose. The removal loop keys on the field being
-          // EMPTY IN THE FORM rather than on its absence from the coerced
-          // inputs, because coercion also drops values it cannot use (a
-          // non-finite number) — "the user emptied this" is the statement we
-          // mean, and the one the patch must agree with.
-          //
-          // Secret fields (password/pem/file) are excluded by
-          // nonSecretVisibleFields: they render blank in edit mode meaning
-          // "keep the stored value", so blank is not a clear. Clearing one is
-          // an API-level operation. Hidden fields are excluded too — a
-          // discriminator flip routes svc down the rotate path, which rebuilds
-          // the full credsJson anyway.
-          for (const f of nonSecretVisibleFields) {
-            if (!(f.key in initialSnapshot)) continue;
-            const raw = fieldValues[f.key];
-            if (raw !== undefined && raw !== '') continue;
-            dirtyInputs[f.key] = '';
-          }
-        }
+        Object.assign(dirtyInputs, clearedFields);
         if (Object.keys(dirtyInputs).length > 0) {
           patch.credsJsonPatch = dirtyInputs;
         }
@@ -682,7 +663,7 @@ export function CredentialModal({
 
   const secretEditPlaceholder = t('auth.modal.secretEditPlaceholder');
 
-  // Render a skeleton until the schema is loaded. This is the fix for a race
+  // Render a skeleton until the schema is loaded, or why it is not. This is the fix for a race
   // identified in the credential-pattern audit (Task 9): edit-mode prefill
   // depends on the schema, but Name/Environment used to render before the
   // schema arrived. If a user typed into any input between mount and
@@ -690,13 +671,25 @@ export function CredentialModal({
   // skip, eating the prefill. Gating the entire body on schema-loaded means
   // there is nothing to type into until prefill has already populated state.
   if (schemaQuery.isLoading || !schema) {
-    const skeleton = <CredentialModalSkeleton label={t('auth.modal.loading')} />;
+    const placeholder = schemaQuery.isError ? (
+      <div className="flex flex-col gap-3">
+        <p role="alert" className="text-sm text-red-700 dark:text-red-400">
+          {t('auth.modal.schemaFailed')} {messageFor(schemaQuery.error, t)}
+        </p>
+        <div className="flex justify-end gap-2">
+          <CancelButton type="button" onClick={onClose}>{t('auth.modal.cancel')}</CancelButton>
+          <PrimaryButton type="button" onClick={() => void schemaQuery.refetch()}>{t('common:actions.retry')}</PrimaryButton>
+        </div>
+      </div>
+    ) : (
+      <CredentialModalSkeleton label={t('auth.modal.loading')} />
+    );
     if (noDialogShell) {
       // Match the main path's shell-less render: title row by default,
       // suppressed when `hideHeader` is true. Including `requiredBy` here so
       // the description doesn't pop in when the schema resolves.
       if (hideHeader) {
-        return skeleton;
+        return placeholder;
       }
       return (
         <div className="flex flex-col gap-4">
@@ -710,7 +703,7 @@ export function CredentialModal({
               </p>
             ) : null}
           </div>
-          {skeleton}
+          {placeholder}
         </div>
       );
     }
@@ -724,7 +717,7 @@ export function CredentialModal({
         ) : (
           <DialogDescription className="sr-only">{title}</DialogDescription>
         )}
-        <DialogBody>{skeleton}</DialogBody>
+        <DialogBody>{placeholder}</DialogBody>
       </Dialog>
     );
   }

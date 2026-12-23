@@ -257,6 +257,7 @@
   "auth.modal.catalogLoading": "Chargement des connecteurs…",
   "auth.modal.connectorUnavailable": "Le connecteur {{vendor}} est indisponible pour le moment. Rechargez la page et réessayez.",
   "auth.modal.loading": "Chargement du formulaire d'identification…",
+  "auth.modal.schemaFailed": "Le formulaire de cette connexion n'a pas pu être chargé.",
   "auth.splitPerNode": "Diviser par nœud",
   "connectorInstanceInput.notSet": "Non défini",
   "connectorInstanceInput.boundVia": "via le panneau d'authentification",
