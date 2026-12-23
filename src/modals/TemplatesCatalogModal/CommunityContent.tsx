@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ConsentFeatureKeyENUM } from '@kineticflux/shared-dto/enums/consent.enum';
 import { TemplateReviewStatusENUM } from '@kineticflux/shared-dto/enums/templateReviewStatus.enum';
-import { PermissionENUM } from '@kineticflux/shared-dto/enums/index';
+import { PermissionENUM, TemplateStatusENUM } from '@kineticflux/shared-dto/enums/index';
 import { useAuthStore } from '@/auth/authStore';
 import { useConsentGate } from '@/hooks/useConsentGate';
 import { ConsentModal } from '@/modals/ConsentModal/ConsentModal';
@@ -56,6 +56,9 @@ const STATUS_LABEL_KEY: Record<TemplateReviewStatusENUM, string> = {
   [TemplateReviewStatusENUM.SUSPENDED]: 'templates.community.status.SUSPENDED',
 };
 
+/** The verdict of the review stays as it was when a template is unpublished. */
+const isUnpublished = (row: MyCommunityTemplateRowDTO) => row.status === TemplateStatusENUM.ARCHIVED;
+
 // ── "My organization's" table ────────────────────────────────────────────────
 
 function MineTable({
@@ -98,7 +101,7 @@ function MineTable({
           {rows.map((row) => (
             <TableRow key={row.templateId}>
               <TableCell>
-                <div className="flex flex-col gap-0.5">
+                <div className="flex max-w-md flex-col gap-0.5 whitespace-normal break-words">
                   <span className="font-medium">{row.name}</span>
                   {row.reviewNote && (
                     <span className="text-xs text-muted-foreground">
@@ -108,19 +111,23 @@ function MineTable({
                 </div>
               </TableCell>
               <TableCell>
-                <Badge color={STATUS_BADGE_COLOR[row.reviewStatus]}>
-                  {t(STATUS_LABEL_KEY[row.reviewStatus])}
-                </Badge>
+                {isUnpublished(row) ? (
+                  <Badge color="zinc">{t('templates.community.status.ARCHIVED')}</Badge>
+                ) : (
+                  <Badge color={STATUS_BADGE_COLOR[row.reviewStatus]}>{t(STATUS_LABEL_KEY[row.reviewStatus])}</Badge>
+                )}
               </TableCell>
               <TableCell>{row.installCount}</TableCell>
               <TableCell>
-                <SecondaryButton
-                  type="button"
-                  onClick={() => onArchive(row)}
-                  disabled={archivePending}
-                >
-                  {t('templates.community.archive')}
-                </SecondaryButton>
+                {!isUnpublished(row) && (
+                  <SecondaryButton
+                    type="button"
+                    onClick={() => onArchive(row)}
+                    disabled={archivePending}
+                  >
+                    {t('templates.community.archive')}
+                  </SecondaryButton>
+                )}
               </TableCell>
             </TableRow>
           ))}

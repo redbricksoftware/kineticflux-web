@@ -73,6 +73,7 @@
   "templates.community.status.PENDING_REVIEW": "Pending review",
   "templates.community.status.REJECTED": "Rejected",
   "templates.community.status.SUSPENDED": "Suspended",
+  "templates.community.status.ARCHIVED": "Unpublished",
   "templates.community.reviewNote": "Reviewer note: {{note}}",
   "templates.community.archive": "Unpublish",
   "templates.community.archiveTitle": "Unpublish {{name}}?",

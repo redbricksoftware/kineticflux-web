@@ -67,6 +67,7 @@
   "templates.community.status.PENDING_REVIEW": "Pendiente de revisión",
   "templates.community.status.REJECTED": "Rechazada",
   "templates.community.status.SUSPENDED": "Suspendida",
+  "templates.community.status.ARCHIVED": "Retirada",
   "templates.community.reviewNote": "Nota del revisor: {{note}}",
   "templates.community.archive": "Retirar",
   "templates.community.archiveTitle": "¿Retirar {{name}}?",

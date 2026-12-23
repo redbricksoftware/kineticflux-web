@@ -6,7 +6,7 @@ import type {
   MyCommunityTemplateRowDTO,
 } from '@kineticflux/shared-dto/templates/communityTemplate.dto';
 import { TemplateReviewStatusENUM } from '@kineticflux/shared-dto/enums/templateReviewStatus.enum';
-import { PermissionENUM } from '@kineticflux/shared-dto/enums/index';
+import { PermissionENUM, TemplateStatusENUM } from '@kineticflux/shared-dto/enums/index';
 import { useAuthStore } from '@/auth/authStore';
 import { renderWithProviders } from '@/test/renderWithProviders';
 
@@ -270,6 +270,32 @@ describe('CommunityContent', () => {
     expect(dialog).toHaveTextContent(/My Digest.*cannot be undone/);
     fireEvent.click(within(dialog).getByRole('button', { name: 'Unpublish' }));
     expect(mockArchiveMutate).toHaveBeenCalledWith({ orgId: 'org-1', templateId: 'm1' }, expect.anything());
+  });
+
+  it('shows an unpublished template as such, and does not offer to unpublish it again (web-923-01)', () => {
+    mockGate.mockReturnValue(acknowledgedGate());
+    mockMine.mockReturnValue({
+      data: [makeMineRow({ status: TemplateStatusENUM.ARCHIVED, reviewStatus: TemplateReviewStatusENUM.LIVE })],
+      isPending: false,
+      isError: false,
+    });
+    renderWithProviders(<CommunityContent {...defaultProps} />);
+    fireEvent.click(screen.getByRole('button', { name: /my organization/i }));
+    const row = within(screen.getByRole('row', { name: /My Digest/ }));
+    expect(row.getByText('Unpublished')).toBeInTheDocument();
+    expect(row.queryByText('Live')).not.toBeInTheDocument();
+    expect(row.queryByRole('button', { name: 'Unpublish' })).not.toBeInTheDocument();
+  });
+
+  it('breaks a long name, so that the other columns stay in view (web-923-02)', () => {
+    const name = 'x'.repeat(200);
+    mockGate.mockReturnValue(acknowledgedGate());
+    mockMine.mockReturnValue({ data: [makeMineRow({ name, reviewNote: 'y'.repeat(200) })], isPending: false, isError: false });
+    renderWithProviders(<CommunityContent {...defaultProps} />);
+    fireEvent.click(screen.getByRole('button', { name: /my organization/i }));
+    // The table does not wrap by itself.
+    expect(screen.getByText(name).parentElement).toHaveClass('max-w-md', 'whitespace-normal', 'break-words');
+    expect(screen.getByText(/y{200}/).parentElement).toHaveClass('whitespace-normal', 'break-words');
   });
 
   // ── Task 14: thumb + report card controls ────────────────────────────────
