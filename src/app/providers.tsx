@@ -2,7 +2,7 @@ import type { ReactNode} from 'react';
 import { useMemo } from 'react';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { TokenSvcProvider } from '@kineticflux/token-svc-ui';
-import { EvalSvcProvider } from '@kineticflux/eval-svc-ui';
+import { EvalSvcProvider } from '@kineticflux/eval-svc-ui/provider';
 import { queryClient } from '@/api/queryClient';
 import { useAuthStore } from '@/auth/authStore';
 import { buildTokenSvcConfig } from '@/api/tokenSvc';
