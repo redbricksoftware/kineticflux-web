@@ -22,6 +22,8 @@
   "firstOwnerHasStaffPassword": "Esta cuenta aún tiene una contraseña elegida por el personal de la plataforma. Abre el usuario, envíale un enlace para establecer la suya e inténtalo de nuevo cuando lo haya hecho.",
   "firstOwnerIsStaff": "El personal de la plataforma no puede ser propietario de una organización, porque el propietario controla las claves de la bóveda. Nombra a alguien de la organización.",
   "secretInUse": "Una conexión, un disparador o un flujo todavía usa este secreto. Quítalo de ahí primero.",
+  "secretReserved": "Este secreto pertenece a una conexión, a Assist o a la facturación y no se puede usar aquí. Usa una conexión o un secreto propio en su lugar.",
+  "secretsNotForFlow": "El flujo usa un secreto que ya no existe o que los flujos no pueden usar. Sustitúyelo por una conexión o un secreto propio.",
   "generic": "Algo salió mal. Inténtalo de nuevo.",
   "route.title": "Esta página encontró un error",
   "route.body": "Algo salió mal al renderizar esta página. El resto de la aplicación sigue funcionando — puedes recargar esta página o navegar a otro lugar.",

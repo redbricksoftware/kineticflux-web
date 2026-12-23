@@ -105,10 +105,21 @@ const LOCALIZED_SERVER_ERROR_KEYS: Readonly<Record<string, string>> = {
   FIRST_OWNER_HAS_STAFF_PASSWORD: 'firstOwnerHasStaffPassword',
   FIRST_OWNER_IS_STAFF: 'firstOwnerIsStaff',
   SECRET_IN_USE: 'secretInUse',
+  SECRET_RESERVED: 'secretReserved',
 };
+
+/**
+ * The secrets for which svc refused to save a flow (a 422 without a code): a flow must
+ * not use them, or they are gone. Empty for every other error.
+ */
+export function invalidSecretRefIdsOf(err: unknown): string[] {
+  const ids = isAxiosError(err) ? (err.response?.data as { invalidSecretRefIds?: unknown } | null | undefined)?.invalidSecretRefIds : undefined;
+  return Array.isArray(ids) ? ids.filter((id): id is string => typeof id === 'string') : [];
+}
 
 /** The translated copy for a code we have words for; undefined for every other error. */
 function translatedCodeOf(err: unknown, t: TFunction): string | undefined {
+  if (invalidSecretRefIdsOf(err).length > 0) return t('secretsNotForFlow', { ns: 'errors' });
   const code = structuredServerCodeOf(err);
   // hasOwn: an off-contract code such as 'constructor' must not match an inherited key.
   return code !== undefined && Object.hasOwn(LOCALIZED_SERVER_ERROR_KEYS, code)

@@ -677,6 +677,18 @@ describe('RunInspectPage', () => {
 // steps only existed in an unpublished draft) — see runner/src/worker/handler.ts
 // for the `{ type: 'ValidationError', details: ValidationError[] }` terminal
 // error shape written in that case.
+it('says that a run needed a secret that flows may not use (svc-944-05)', async () => {
+  mockGetByUrl([
+    { match: (u) => u.includes('/vertex-results'), response: [] },
+    {
+      match: (u) => u.includes('/runs/'),
+      response: { ...mockRun, status: RunStatusENUM.FAILED, error: { type: 'Error', message: 'svc resolve-secrets 403: {"code":"SECRET_RESERVED"}' } },
+    },
+  ]);
+  renderPage();
+  expect(await screen.findByText(/belongs to a connection, Assist or billing/)).toBeInTheDocument();
+});
+
 describe('empty flowSnapshot (bug 1c)', () => {
   const emptySnapshot = { nodes: [], edges: [], viewport: { x: 0, y: 0, zoom: 1 } };
 

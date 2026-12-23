@@ -17,9 +17,11 @@ const mockHookResult = {
   isError: false,
 };
 
+const mockRefs = [{ secretRefId: 'mine' }, { secretRefId: 'reserved', bindable: false }];
+
 vi.mock('@/api/secret-refs/useSecretRefs', () => ({
   useCreateSecretRef: () => mockHookResult,
-  useSecretRefs: () => ({ data: [], isLoading: false }),
+  useSecretRefs: () => ({ data: mockRefs, isLoading: false }),
 }));
 
 beforeEach(() => {
@@ -38,6 +40,13 @@ beforeEach(() => {
 });
 
 describe('SecretFileInput', () => {
+  it('says that a bound secret can no longer be used by a flow (svc-944-05)', () => {
+    const { rerender } = render(<SecretFileInput organizationId="o" value="mine" onChange={vi.fn()} />);
+    expect(screen.queryByRole('alert')).toBeNull();
+    rerender(<SecretFileInput organizationId="o" value="reserved" onChange={vi.fn()} />);
+    expect(screen.getByRole('alert')).toBeInTheDocument();
+  });
+
   it('renders a drop hint when not bound', () => {
     render(<SecretFileInput organizationId="o" value={undefined} onChange={vi.fn()} />);
     expect(screen.getByText(/drop a file/i)).toBeInTheDocument();

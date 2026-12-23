@@ -33,6 +33,28 @@ describe('SecretPicker', () => {
     expect(onChange).toHaveBeenCalledWith(REF_A.secretRefId);
   });
 
+  it('offers only what a flow may use; an older svc does not say (svc-944-05)', async () => {
+    vi.mocked(listSecretRefs).mockResolvedValue([
+      REF_A,
+      { ...REF_A, secretRefId: 'b', name: 'Own', bindable: true },
+      { ...REF_A, secretRefId: 'c', name: 'connector-instance:slack', bindable: false },
+    ] as never);
+    render(wrap(<SecretPicker organizationId="o" value="b" onChange={vi.fn()} />));
+    await screen.findByTestId('secret-picker-select');
+    expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual([expect.any(String), 'Stripe Prod', 'Own']);
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('says at the field that a saved secret can no longer be used (svc-944-05)', async () => {
+    vi.mocked(listSecretRefs).mockResolvedValue([REF_A, { ...REF_A, secretRefId: 'c', name: 'token-svc/key', bindable: false }] as never);
+    render(wrap(<SecretPicker organizationId="o" value="c" onChange={vi.fn()} />));
+    const select = await screen.findByTestId('secret-picker-select');
+    expect(select).toHaveDisplayValue('token-svc/key');
+    expect(screen.getByRole('option', { name: 'token-svc/key' })).toBeDisabled();
+    expect(select).toBeInvalid();
+    expect(select).toHaveAccessibleDescription(/no longer use this secret|secretPicker\.reserved/);
+  });
+
   it('creates a new ref and emits the new secretRefId', async () => {
     (listSecretRefs as unknown as ReturnType<typeof vi.fn>).mockResolvedValue([]);
     (createSecretRef as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({

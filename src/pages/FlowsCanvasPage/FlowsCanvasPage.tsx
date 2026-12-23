@@ -46,7 +46,7 @@ import { countLoopBodyVertices, missingLoopPartners } from './loopHelpers';
 import { applyUpstreamFlipOnConnect } from './data-mapper/applyUpstreamFlipOnConnect';
 import { applyUpstreamFlipOnLoad } from './data-mapper/applyUpstreamFlipOnLoad';
 import { reportError } from '@/lib/reportError';
-import { httpStatusOf, refusalReasonOf } from '@/lib/httpError';
+import { httpStatusOf, invalidSecretRefIdsOf, refusalReasonOf } from '@/lib/httpError';
 import { normalizeFlowForSave } from './normalizeFlowForSave';
 import { formatValidationError } from '@/lib/saveErrors';
 import { stepNames } from '@/lib/stepNames';
@@ -451,6 +451,12 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
       const axErr = err as { response?: { data?: { code?: string; errors?: ValidationError[]; lockedByName?: string | null } } };
       const code = axErr?.response?.data?.code;
       const validationErrors = axErr?.response?.data?.errors;
+      const steps = rfInstance.toObject().nodes;
+      const refusedSecrets = invalidSecretRefIdsOf(err);
+      const stepsWithRefusedSecret = steps.filter(({ data }) => {
+        const settings = JSON.stringify(data) ?? '';
+        return refusedSecrets.some((id) => settings.includes(id));
+      });
       if (code === 'FLOW_LOCKED') {
         push({
           variant: 'error',
@@ -468,9 +474,14 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
         // dismissing it would take the only recovery affordance with it.
         setSaveConflict((axErr.response?.data ?? null) as FlowVersionConflict | null);
       } else if (Array.isArray(validationErrors) && validationErrors.length > 0) {
-        const nameOf = stepNames(rfInstance.toObject().nodes, manifests);
+        const nameOf = stepNames(steps, manifests);
         for (const e of validationErrors) {
           push({ variant: 'error', title: formatValidationError(e, t, nameOf) });
+        }
+      } else if (stepsWithRefusedSecret.length > 0) {
+        const nameOf = stepNames(steps, manifests);
+        for (const step of stepsWithRefusedSecret) {
+          push({ variant: 'error', title: t('saveErrors.secretNotForFlow', { nodeId: nameOf(step.id) }) });
         }
       } else {
         reportError({ id: 'canvas.save', boundary: 'save', error: err, toast: false });

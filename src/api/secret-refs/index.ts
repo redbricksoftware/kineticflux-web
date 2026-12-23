@@ -8,6 +8,8 @@ export interface SecretRefSummary {
   vaultPath: string;
   isActive: boolean;
   createdAt: string | null;
+  /** False if svc refuses it in a flow: it belongs to a connection, Assist or billing. An older svc does not say. */
+  bindable?: boolean;
 }
 
 export async function listSecretRefs(orgId: string, kind?: SecretKindENUM): Promise<SecretRefSummary[]> {

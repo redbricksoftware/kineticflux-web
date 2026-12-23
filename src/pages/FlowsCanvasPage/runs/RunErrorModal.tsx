@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { runErrorText } from '@/lib/runErrors';
 import { useRunError } from '@/api/runs/useRunError';
 import { Dialog, DialogTitle, DialogBody, PrimaryButton, CancelButton } from '@/components/ui';
 import { useRunNodeStatusContext } from './RunEventsContext';
@@ -21,6 +22,7 @@ export function RunErrorModal({ orgId, flowRunId, onClose, onJumpToVertex }: Pro
     enabled: true,
   });
   const err = data?.error;
+  const text = runErrorText(err, t);
   return (
     <Dialog open onClose={onClose} size="3xl">
       <DialogTitle>{t('run.errorModal.title')}</DialogTitle>
@@ -34,6 +36,7 @@ export function RunErrorModal({ orgId, flowRunId, onClose, onJumpToVertex }: Pro
         )}
         {err && (
           <>
+            {text && <p role="alert" className="mt-3 text-sm text-red-600 dark:text-red-400">{text}</p>}
             <div className="mt-3">
               <JsonTree value={err} rootLabel="FlowRuns.error" />
             </div>

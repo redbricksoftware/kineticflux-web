@@ -22,6 +22,8 @@
   "firstOwnerHasStaffPassword": "Ce compte a encore un mot de passe choisi par le personnel de la plateforme. Ouvrez l'utilisateur, envoyez-lui un lien pour choisir le sien et réessayez une fois que c'est fait.",
   "firstOwnerIsStaff": "Le personnel de la plateforme ne peut pas être propriétaire d'une organisation, car le propriétaire contrôle les clés du coffre. Nommez une personne de l'organisation.",
   "secretInUse": "Une connexion, un déclencheur ou un flux utilise encore ce secret. Retirez-le d'abord de là.",
+  "secretReserved": "Ce secret appartient à une connexion, à Assist ou à la facturation et ne peut pas être utilisé ici. Utilisez plutôt une connexion ou un secret à vous.",
+  "secretsNotForFlow": "Le flux utilise un secret qui n'existe plus ou que les flux ne peuvent pas utiliser. Remplacez-le par une connexion ou un secret à vous.",
   "generic": "Une erreur s'est produite. Veuillez réessayer.",
   "route.title": "Cette page a rencontré une erreur",
   "route.body": "Un problème est survenu lors du rendu de cette page. Le reste de l'application fonctionne toujours — vous pouvez recharger cette page ou naviguer ailleurs.",

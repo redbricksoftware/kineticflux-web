@@ -3,8 +3,9 @@ import { useTranslation } from 'react-i18next';
 import { messageFor } from '@/lib/httpError';
 import { Paperclip } from 'lucide-react';
 import { SecretKindENUM } from '@kineticflux/shared-dto/enums/index';
+import { isForFlows } from '@/lib/secretRefs';
 import { useCreateSecretRef, useSecretRefs } from '@/api/secret-refs/useSecretRefs';
-import { SaveButton, SecondaryButton, CancelButton, Select, Input } from '@/components/ui';
+import { SaveButton, SecondaryButton, CancelButton, Select, Input, Field, ErrorMessage } from '@/components/ui';
 
 interface Props {
   organizationId: string;
@@ -14,6 +15,7 @@ interface Props {
   onChange: (secretRefId: string) => void;
 }
 
+/** Picks a secret for an input of a flow, so only from those that a flow may use. */
 export function SecretPicker({ organizationId, kind, value, disabled = false, onChange }: Props) {
   const { t } = useTranslation(['canvas', 'common', 'settings']);
   const { data: refs, isLoading } = useSecretRefs(organizationId, kind);
@@ -135,31 +137,39 @@ export function SecretPicker({ organizationId, kind, value, disabled = false, on
     );
   }
 
+  // Saved before svc refused it: shown, so that it is clear what has to be replaced.
+  const reserved = refs?.find((r) => r.secretRefId === value && !isForFlows(r));
+
   return (
-    <div className="flex items-center gap-2">
-      <Select
-        value={value ?? ''}
-        onChange={(e) => onChange(e.target.value)}
-        data-testid="secret-picker-select"
-        className="min-w-0 flex-1"
-        disabled={disabled}
-      >
-        <option value="">{t('canvas:secretPicker.pickPrompt')}</option>
-        {(refs ?? []).map((r) => (
-          <option key={r.secretRefId} value={r.secretRefId}>{r.name}</option>
-        ))}
-      </Select>
-      <SecondaryButton
-        type="button"
-        onClick={() => {
-          if (disabled) return;
-          setMode('create');
-        }}
-        data-testid="secret-picker-new"
-        disabled={disabled}
-      >
-        + {t('common:actions.add')}
-      </SecondaryButton>
-    </div>
+    <Field className="flex flex-col gap-1">
+      <div className="flex items-center gap-2">
+        <Select
+          value={value ?? ''}
+          onChange={(e) => onChange(e.target.value)}
+          data-testid="secret-picker-select"
+          className="min-w-0 flex-1"
+          disabled={disabled}
+          invalid={Boolean(reserved)}
+        >
+          <option value="">{t('canvas:secretPicker.pickPrompt')}</option>
+          {reserved && <option value={reserved.secretRefId} disabled>{reserved.name}</option>}
+          {(refs ?? []).filter(isForFlows).map((r) => (
+            <option key={r.secretRefId} value={r.secretRefId}>{r.name}</option>
+          ))}
+        </Select>
+        <SecondaryButton
+          type="button"
+          onClick={() => {
+            if (disabled) return;
+            setMode('create');
+          }}
+          data-testid="secret-picker-new"
+          disabled={disabled}
+        >
+          + {t('common:actions.add')}
+        </SecondaryButton>
+      </div>
+      {reserved && <ErrorMessage role="alert" className="text-xs">{t('canvas:secretPicker.reserved')}</ErrorMessage>}
+    </Field>
   );
 }

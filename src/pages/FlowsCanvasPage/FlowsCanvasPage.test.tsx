@@ -1337,6 +1337,40 @@ describe('FlowsCanvasPage', () => {
         expect(alerts.some((a) => a.title.includes('FLOW_LOCKED'))).toBe(false);
       });
     });
+
+    it('names the step whose secret svc refuses for a flow (svc-944-05)', async () => {
+      setPermissions(['FLOW_EDIT']);
+      (getFlow as ReturnType<typeof vi.fn>).mockResolvedValue({
+        ...flowWithNode,
+        draftVersion: { ...flowWithNode.draftVersion, data: { ...flowWithNode.draftVersion.data, nodes: [{ ...flowWithNode.draftVersion.data.nodes[0]!, data: { componentId: 'test.comp', inputs: { apiKey: 'secret-1' } } }] } },
+      });
+
+      updateFlowMutateAsync.mockRejectedValue(makeAxiosError(422, { message: 'One or more secrets belong to a connection', invalidSecretRefIds: ['secret-1'] }));
+
+      const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+      render(
+        <QueryClientProvider client={qc}>
+          <MemoryRouter initialEntries={['/flows/f']}>
+            <Routes>
+              <Route path="/flows/:id" element={<FlowsCanvasPage />} />
+            </Routes>
+          </MemoryRouter>
+        </QueryClientProvider>,
+      );
+
+      await screen.findByTestId('pill-container');
+
+      await act(async () => {
+        fireEvent.keyDown(document, { key: 's', metaKey: true });
+        await Promise.resolve();
+        await Promise.resolve();
+      });
+
+      await waitFor(() => {
+        const alerts = useAlertStore.getState().alerts;
+        expect(alerts.map((a) => a.title)).toEqual([expect.stringMatching(/secretNotForFlow.*Test Comp|Test Comp.*secret/)]);
+      });
+    });
   });
   // ------------------------------------------------------------------
   // W9.4 / WEB-BUG-004 — optimistic-lock 409 (FLOW_VERSION_STALE)

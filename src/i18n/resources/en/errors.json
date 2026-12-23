@@ -22,6 +22,8 @@
   "firstOwnerHasStaffPassword": "This account still has a password that platform staff chose. Open the user, send them a link to set their own password, and try again once they have.",
   "firstOwnerIsStaff": "Platform staff cannot own an organization, because its owner controls the vault keys. Name somebody from the organization.",
   "secretInUse": "This secret is still in use by a connection, trigger or flow. Remove it there first.",
+  "secretReserved": "This secret belongs to a connection, Assist or billing and can't be used here. Use a connection or a secret of your own instead.",
+  "secretsNotForFlow": "The flow uses a secret that no longer exists or that flows can't use. Replace it with a connection or a secret of your own.",
   "generic": "Something went wrong. Please try again.",
   "route.title": "This page hit an error",
   "route.body": "Something went wrong while rendering this page. The rest of the app is still working — you can reload this page or navigate elsewhere.",

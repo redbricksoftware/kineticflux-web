@@ -1,4 +1,5 @@
 import { useState, useCallback } from 'react';
+import { runErrorText } from '@/lib/runErrors';
 import { useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { X } from 'lucide-react';
@@ -99,7 +100,7 @@ function EmptyGraphState({ run }: EmptyGraphStateProps) {
       <div className="flex h-full flex-col items-center justify-center gap-1 px-6">
         <p className="text-sm text-muted-fg">{t('inspect.failedNoVertices')}</p>
         {error.message ? (
-          <p className="max-w-md text-center text-xs text-destructive">{error.message}</p>
+          <p className="max-w-md text-center text-xs text-destructive">{runErrorText(error, t) ?? error.message}</p>
         ) : null}
       </div>
     );
@@ -253,6 +254,7 @@ export function RunInspectPage() {
     ? (selectedVertexNode?.data as { componentId?: string } | undefined)?.componentId ?? selectedVertexId
     : '';
 
+  const failure = runErrorText(flowRun.error as RunTerminalError | null, t);
   const inspectingLoopDisplayName = inspectingLoop
     ? loopNamesOf(flowSnapshot.nodes, loopIdsOf(vertexResults)).get(inspectingLoop) ?? inspectingLoop
     : '';
@@ -279,6 +281,7 @@ export function RunInspectPage() {
         currentPublishedVersionNumber={currentPublishedVersionNumber}
         flowDeleted={flowDeleted}
       />
+      {failure && <Banner intent="danger" role="alert" className="mx-4 mt-2">{failure}</Banner>}
       <DiagnosisPanel orgId={orgId} flowRunId={flowRun.flowRunId} />
       {/* BUG-QA-5 follow-up: a pendingEventSync stub row means svc hasn't yet
           persisted this vertex's real status — the run may already have

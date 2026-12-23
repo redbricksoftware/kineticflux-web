@@ -49,6 +49,12 @@ function renderModal(ctx: RunEventsState = idleCtx) {
 describe('RunErrorModal', () => {
   beforeEach(() => vi.mocked(client.get).mockReset());
 
+  it('says in words that the run needed a secret that flows may not use (svc-944-05)', async () => {
+    vi.mocked(client.get).mockResolvedValue(axiosResponse({ error: { type: 'Error', message: 'svc resolve-secrets 403: {"code":"SECRET_RESERVED"}' } }));
+    renderModal();
+    expect(await screen.findByRole('alert')).toHaveTextContent(/belongs to a connection|secretReserved/);
+  });
+
   it('shows loading state while the query is in flight', async () => {
     // Respond slowly — resolve on the next tick so React can render the
     // loading state before the data lands.
