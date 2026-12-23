@@ -9,6 +9,9 @@ import { redactRunText } from '@/pages/RunInspectPage/redactRunOutput';
 interface RunError {
   type?: string;
   message?: string;
+  /** The names of `type` and `message` in older runs. */
+  errorType?: string;
+  errorMessage?: string;
   /** For the person, from the component that failed. */
   userMessage?: string;
   /** What is wrong with the flow, or the step that failed. */
@@ -46,7 +49,7 @@ export const RUN_FAILURE_NAMESPACES = ['runs', 'canvas', 'errors'];
 /** Why a run failed, in the language of the user where we have words for it; otherwise what the server says. */
 export function runFailureOf(error: object | null | undefined, t: TFunction, steps: readonly { id: string; data?: unknown }[] = [], manifests: readonly ComponentManifestDTO[] = []): RunFailure | null {
   if (!error) return null;
-  const { type = '', message, userMessage, details } = error as RunError;
+  const { errorType = '', errorMessage, type = errorType, message = errorMessage, userMessage, details } = error as RunError;
   const wrong = Array.isArray(details) ? details : [];
   const vertexId = Array.isArray(details) ? undefined : details?.vertexId;
   const ours = (text: string, lines: string[] = []): RunFailure => ({ text, details: lines, translated: true, vertexId });

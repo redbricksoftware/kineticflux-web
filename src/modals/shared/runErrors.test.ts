@@ -37,6 +37,7 @@ describe('runFailureOf (web-914-01)', () => {
     expect(runFailureOf({ type: 'Error', message: 'key sk_live_abcdefghijklmnop1234' }, t)?.text).not.toContain('sk_live_');
     expect(runFailureOf({ type: 'timeout', message: 'the vendor did not answer', details: { vertexId: 'v' } }, t)?.text).toBe('the vendor did not answer');
     expect(runFailureOf({ type: 'constructor' }, t)?.text).toBe('constructor');
+    expect(runFailureOf({ errorType: 'E', errorMessage: 'from an older run' }, t)?.text).toBe('from an older run');
     for (const none of [null, undefined, {}]) expect(runFailureOf(none, t)).toBeNull();
   });
 });
