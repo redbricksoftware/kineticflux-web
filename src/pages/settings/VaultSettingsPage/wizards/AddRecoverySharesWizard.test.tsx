@@ -125,7 +125,7 @@ describe('AddRecoverySharesWizard', () => {
   });
 
   // F2(c): any other failure → generic error banner on step 3 (retryable).
-  it('shows the generic error banner on step 3 for a non-403/409 failure', async () => {
+  it('says on step 3 that the earlier shares may be void when no answer came (web-911-04)', async () => {
     server.use(
       http.post('/organizations/:orgId/vault/recovery-shares', () =>
         HttpResponse.json({ message: 'boom' }, { status: 500 }),
@@ -135,7 +135,7 @@ describe('AddRecoverySharesWizard', () => {
     await walkToConfirmStep();
     await userEvent.click(screen.getByRole('button', { name: /replace shares/i }));
 
-    await waitFor(() => expect(screen.getByText(/something went wrong/i)).toBeInTheDocument());
+    expect(await screen.findByText(/earlier shares may already be void/i)).toBeInTheDocument();
     // Still on step 3 — Replace shares is visible again so the user can retry.
     expect(screen.getByRole('button', { name: /replace shares/i })).toBeInTheDocument();
   });

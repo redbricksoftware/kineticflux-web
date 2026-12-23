@@ -75,6 +75,8 @@ export interface RotateVaultResponse {
   kekVersion: number;
   rotatedAt: string;
   generatedToken?: string;
+  /** Recovery shares of the new key. The earlier ones are void. */
+  newShares?: string[];
   warning?: string;
 }
 
@@ -113,7 +115,8 @@ export interface RotateCommitResponse {
   rotatedAt: string;
 }
 
-export interface ResumeRotationBody { currentToken: string; newToken: string; }
+/** One of the two is enough. svc gives the new token back when only the current one was sent. */
+export interface ResumeRotationBody { currentToken?: string; newToken?: string; }
 
 export interface RecoverVaultBody { shares: string[]; newToken?: string; }
 export interface RecoverVaultResponse {

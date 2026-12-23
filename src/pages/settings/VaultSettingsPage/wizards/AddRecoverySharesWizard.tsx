@@ -1,3 +1,4 @@
+import { vaultTokenErrorOf } from '@/lib/vaultTokenError';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -81,7 +82,7 @@ export function AddRecoverySharesWizard({ open, orgId, onClose }: Props) {
         setCanaryError(false);
         setStep(1);
       } else {
-        setConfirmError(t('wizard.common.unexpectedError'));
+        setConfirmError(status === undefined || status >= 500 ? t('wizard.recoveryShares.errors.answerLost') : vaultTokenErrorOf(err, t));
         setStep(3);
       }
     }

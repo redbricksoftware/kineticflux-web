@@ -6,7 +6,7 @@ import { httpStatusOf, messageFor, serverMessageOf } from '@/lib/httpError';
 import { vaultTokenErrorOf } from '@/lib/vaultTokenError';
 import { useAlertStore } from '@/stores/alertStore';
 
-const codeOf = (err: unknown) => (isAxiosError(err) ? (err.response?.data as { code?: string } | undefined)?.code : undefined);
+export const codeOf = (err: unknown) => (isAxiosError(err) ? (err.response?.data as { code?: string } | undefined)?.code : undefined);
 
 /** Gives up a rotation that has not begun to encrypt. `error` says why the last attempt did not. */
 export function useGiveUpRotation(orgId: string) {

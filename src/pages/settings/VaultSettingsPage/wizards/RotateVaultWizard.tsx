@@ -16,6 +16,7 @@ import {
   useRotateVaultCommit,
   type RotatePreviewResponse,
 } from '@/api/orgVault';
+import { vaultTokenErrorOf } from '@/lib/vaultTokenError';
 import { useAlertStore } from '@/stores/alertStore';
 import { TokenInputWithStrengthMeter, type TokenValidity } from '../components/TokenInputWithStrengthMeter';
 import { OneTimeSecretsDisplay } from '../components/OneTimeSecretsDisplay';
@@ -90,7 +91,8 @@ export function RotateVaultWizard({ open, orgId, onClose }: Props) {
         setTopError(t('wizard.common.errors.rotationInProgress'));
         setStep(4);
       } else {
-        setTopError(t('wizard.common.unexpectedError'));
+        // Without an answer nothing is lost: svc gives the same new token again.
+        setTopError(status === undefined || status >= 500 ? t('wizard.rotate.errors.previewLost') : vaultTokenErrorOf(err, t));
         setStep(4);
       }
     }

@@ -25,7 +25,6 @@ export function RotationProgressView({ orgId, operationId, onCompleted, onFailed
   const { t } = useTranslation('vault');
   const [rewrapped, setRewrapped] = useState(0);
   const [total, setTotal] = useState(0);
-  const [started, setStarted] = useState(false);
   const [news, setNews] = useState(0);
 
   // Flipping this to false causes the poller's useEffect dep [orgId, enabled]
@@ -43,7 +42,6 @@ export function RotationProgressView({ orgId, operationId, onCompleted, onFailed
 
     switch (event.type) {
       case 'rotation.started':
-        setStarted(true);
         setTotal(event.total as number);
         break;
       case 'rotation.progress':
@@ -96,6 +94,8 @@ export function RotationProgressView({ orgId, operationId, onCompleted, onFailed
     onCompleted: handlePollCompleted,
   });
 
+  // The start is told before anyone can listen: the first news is often the progress.
+  const started = total > 0;
   const pct = total > 0 ? Math.round((rewrapped / total) * 100) : 0;
 
   return (

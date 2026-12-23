@@ -7,9 +7,9 @@ import {
   SecondaryButton,
   CancelButton,
 } from '@/components/ui';
-import { useRecoverVault, useVerifyToken, type RecoverVaultResponse } from '@/api/orgVault';
+import { useRecoverVault, type RecoverVaultResponse } from '@/api/orgVault';
 import { httpStatusOf, messageFor, serverMessageOf } from '@/lib/httpError';
-import { vaultTokenErrorOf } from '@/lib/vaultTokenError';
+import { useCheckNewToken } from '../hooks/useCheckNewToken';
 import { useAlertStore } from '@/stores/alertStore';
 import { TokenInputWithStrengthMeter, type TokenValidity } from '../components/TokenInputWithStrengthMeter';
 import { ShareCollectorList } from '../components/ShareCollectorList';
@@ -29,7 +29,7 @@ interface Props {
 export function RecoverVaultWizard({ open, orgId, minShares, maxShares, onClose }: Props) {
   const { t } = useTranslation('vault');
   const recover = useRecoverVault(orgId);
-  const verify = useVerifyToken(orgId);
+  const newTokenCheck = useCheckNewToken(orgId);
   const [step, setStep] = useState<Step>(1);
   const [shares, setShares] = useState<string[]>(Array.from({ length: minShares }, () => ''));
   const [newSource, setNewSource] = useState<'generated' | 'supplied'>('generated');
@@ -38,7 +38,6 @@ export function RecoverVaultWizard({ open, orgId, minShares, maxShares, onClose 
   const [response, setResponse] = useState<RecoverVaultResponse | null>(null);
   const [sharesError, setSharesError] = useState<string | null>(null);
   const [otherError, setOtherError] = useState<string | null>(null);
-  const [tokenError, setTokenError] = useState<string | null>(null);
   // svc may have changed the token without our seeing the new one. For ten minutes it
   // gives the same answer again, but only to the very same request.
   const [answerLost, setAnswerLost] = useState(false);
@@ -69,18 +68,6 @@ export function RecoverVaultWizard({ open, orgId, minShares, maxShares, onClose 
         setOtherError(rotating ? t('wizard.common.errors.rotationInProgress') : messageFor(err, t));
         setStep(4); // where the same shares can be sent again
       }
-    }
-  }
-
-  async function checkNewToken(orgToken: string): Promise<boolean> {
-    setTokenError(null);
-    try {
-      const { valid } = await verify.mutateAsync({ orgToken });
-      if (!valid) setTokenError(t('wizard.common.errors.canaryMismatch'));
-      return valid;
-    } catch (err) {
-      setTokenError(vaultTokenErrorOf(err, t));
-      return false;
     }
   }
 
@@ -248,7 +235,7 @@ export function RecoverVaultWizard({ open, orgId, minShares, maxShares, onClose 
                 !hasShares && t('wizard.recover.warning.noShares'),
               ].filter(Boolean).join(' ')}
               // It also tells svc that the answer arrived and need not be kept any longer.
-              retype={{ verify: checkNewToken, problem: tokenError }}
+              retype={newTokenCheck}
               onDone={() => {
                 useAlertStore.getState().push({
                   variant: 'success',

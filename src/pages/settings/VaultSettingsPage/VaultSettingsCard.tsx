@@ -172,7 +172,7 @@ export function VaultSettingsCard({ orgId, initializeBlockedReason }: Props) {
       {active === 'init' && <InitVaultWizard open orgId={orgId} onClose={() => setActive(null)} />}
       {active === 'verify' && <VerifyTokenModal open orgId={orgId} onClose={() => setActive(null)} />}
       {active === 'rotate' && <RotateVaultWizard open orgId={orgId} onClose={() => setActive(null)} />}
-      {active === 'resume' && <ResumeRotationWizard open orgId={orgId} onClose={() => setActive(null)} />}
+      {active === 'resume' && <ResumeRotationWizard open orgId={orgId} threshold={v.recoveryThreshold ?? 0} onClose={() => setActive(null)} />}
       {active === 'recover' && (
         // recoveryThreshold / recoveryTotalShares come from GET /vault/status.
         // They are `null` only when the org has no recovery shares configured,

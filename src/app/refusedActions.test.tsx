@@ -81,14 +81,16 @@ describe('a refused action says once why', () => {
     expect(await onlyAlert()).toMatchObject({ variant: 'error', title: expect.stringMatching(/lock/i), description: 'svc says why' });
   });
 
-  it('when a key rotation cannot be resumed for another reason than the token', async () => {
+  it('not in an alert, but in the wizard, when a key rotation cannot be resumed for another reason than the token', async () => {
     server.use(http.post('/organizations/org-A/vault/resume-rotation', refuse));
-    inApp(<ResumeRotationWizard open orgId="org-A" onClose={() => {}} />);
+    inApp(<ResumeRotationWizard open orgId="org-A" threshold={0} onClose={() => {}} />);
     await userEvent.type(screen.getByLabelText(/current organization vault token/i), 'a'.repeat(40));
     await userEvent.type(screen.getByLabelText(/new organization vault token/i), 'b'.repeat(40));
     await click(/continue/i);
     await click(/^resume$/i);
-    expect(await onlyAlert()).toMatchObject({ variant: 'error', title: 'svc says why' });
+    expect(await screen.findByText('svc says why')).toBeInTheDocument();
+    await new Promise((r) => setTimeout(r, 50));
+    expect(useAlertStore.getState().alerts).toEqual([]);
   });
 
   it('not at all in an alert on the page of a package, whose form shows it', async () => {

@@ -19,7 +19,6 @@ export function MigrationProgressView({ orgId, operationId, onCompleted, onFaile
   const { t } = useTranslation('vault');
   const [migrated, setMigrated] = useState(0);
   const [total, setTotal] = useState(0);
-  const [started, setStarted] = useState(false);
   const [news, setNews] = useState(0);
   const pendingRef = useRef<number | null>(null);
 
@@ -45,7 +44,6 @@ export function MigrationProgressView({ orgId, operationId, onCompleted, onFaile
 
     switch (event.type) {
       case 'migration.started':
-        setStarted(true);
         setTotal(event.total as number);
         break;
       case 'migration.progress':
@@ -85,6 +83,8 @@ export function MigrationProgressView({ orgId, operationId, onCompleted, onFaile
     onCompleted: safeOnCompleted,
   });
 
+  // The start is told before anyone can listen: the first news is often the progress.
+  const started = total > 0;
   const pct = total > 0 ? Math.round((migrated / total) * 100) : 0;
 
   return (

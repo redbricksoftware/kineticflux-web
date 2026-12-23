@@ -124,6 +124,16 @@ describe('RotateVaultWizard', () => {
     ).toHaveTextContent(/that token didn't match/i);
   });
 
+  it.each([
+    ['the answer is lost', () => HttpResponse.error(), /no secret has been changed yet/i],
+    ['the token is too short', () => HttpResponse.json({ message: ['currentToken must be longer than or equal to 32 characters'] }, { status: 400 }), /at least 32 characters/i],
+  ])('says in its own words what to do when %s (web-911-04)', async (_when, answer, text) => {
+    server.use(http.post('/organizations/:orgId/vault/rotate/preview', answer));
+    renderWiz();
+    await walkToRotate();
+    expect(await screen.findByRole('alert')).toHaveTextContent(text);
+  });
+
   it('commit fires only after the user ticks the saved-everything checkbox, then closes on success', async () => {
     let commitCalled = false;
     server.use(
