@@ -25,7 +25,7 @@ import {
 import { useCanvasColorMode } from '@/canvas/useCanvasColorMode';
 import { cn } from '@/lib/utils';
 import { loopNamesOf } from './loopNames';
-import { loopItemOf } from './useRunSnapshot';
+import { loopItemsOf, loopStatusOf } from './loopGroup';
 
 // Module-scope: prevents xyflow remount on every render
 const nodeTypes = {
@@ -37,10 +37,11 @@ interface RunInspectCanvasInnerProps {
   flowSnapshot: FlowGraph;
   vertexResults: FlowRunVertexResultDTO[];
   truncated: boolean;
+  capped: boolean;
   onInspect: (vertexId: string) => void;
 }
 
-function RunInspectCanvasInner({ flowSnapshot, vertexResults, truncated, onInspect }: RunInspectCanvasInnerProps) {
+function RunInspectCanvasInner({ flowSnapshot, vertexResults, truncated, capped, onInspect }: RunInspectCanvasInnerProps) {
   const { t } = useTranslation('runs');
   const canvasColorMode = useCanvasColorMode();
   const { fitView } = useReactFlow();
@@ -96,10 +97,10 @@ function RunInspectCanvasInner({ flowSnapshot, vertexResults, truncated, onInspe
     return s;
   }, [loopGroupMap]);
 
-  // Build flat nodes (excluding loop body vertices) + LoopGroupNode entries
+  // Build flat nodes (excluding loop body vertices and the loops themselves) + LoopGroupNode entries
   const nodes = useMemo((): Node[] => {
     const flatNodes: Node[] = (flowSnapshot.nodes ?? [])
-      .filter((n) => !collapsedVertexIds.has(n.id))
+      .filter((n) => !collapsedVertexIds.has(n.id) && !loopGroupMap.has(n.id))
       .map((n) => {
         const errData = vertexErrorMap.get(n.id);
         return {
@@ -128,53 +129,20 @@ function RunInspectCanvasInner({ flowSnapshot, vertexResults, truncated, onInspe
 
       const displayName = loopNames.get(loopVertexId) ?? loopVertexId;
 
-      // Derive aggregate status from body results. Count DISTINCT iterations by
-      // path (R2), not by index: a nested loop's rows all carry the innermost
-      // index, so counting indices undercounts an outer x inner fan-out to just
-      // `inner`. A flat loop's path is the index as a string, so its count is
-      // unchanged; pathless rows still fall back to the index. loopItemOf leaves out the
-      // tag of a step in several loops, which would count its items twice.
-      const uniqueIterations = new Set<string>();
-      let failedCount = 0;
-      let cancelledCount = 0;
-      for (const r of bodyResults) {
-        const iterationKey = loopItemOf(r);
-        if (iterationKey !== null) uniqueIterations.add(iterationKey);
-        if (
-          r.status === VertexResultStatusENUM.FAILED ||
-          r.status === VertexResultStatusENUM.FAILED_HANDLED
-        ) {
-          failedCount++;
-        }
-        if (r.status === VertexResultStatusENUM.CANCELLED) {
-          cancelledCount++;
-        }
-      }
-
-      const iterationCount =
-        bodyResults[0]?.iterationTotal != null
-          ? bodyResults[0].iterationTotal
-          : uniqueIterations.size;
-
-      let aggregateStatus: LoopGroupNodeData['aggregateStatus'] = 'passed';
-      if (failedCount > 0) {
-        aggregateStatus = 'failed';
-      } else if (cancelledCount > 0 && failedCount === 0) {
-        aggregateStatus = 'cancelled';
-      }
-
+      const { status, failedCount } = loopStatusOf(bodyResults, vertexResults.filter((r) => r.vertexId === loopVertexId), capped);
       const loopGroupData: LoopGroupNodeData = {
         loopVertexId,
+        step: loopSnapshotNode.data as ReadOnlyComponentNodeData,
         displayName,
-        iterationCount,
+        iterationCount: loopItemsOf(bodyResults).total,
         failedCount,
-        cancelledCount,
-        aggregateStatus,
+        aggregateStatus: status,
         onInspect,
       };
 
+      // With the id of the step, so that its edges lead to the card (web-064-03).
       loopGroupNodes.push({
-        id: `loop-group-${loopVertexId}`,
+        id: loopVertexId,
         type: LOOP_GROUP_NODE_TYPE,
         position: loopSnapshotNode.position,
         data: loopGroupData as unknown as Record<string, unknown>,
@@ -185,7 +153,7 @@ function RunInspectCanvasInner({ flowSnapshot, vertexResults, truncated, onInspe
     }
 
     return [...flatNodes, ...loopGroupNodes];
-  }, [flowSnapshot.nodes, vertexStatusMap, vertexErrorMap, onInspect, loopGroupMap, collapsedVertexIds]);
+  }, [flowSnapshot.nodes, vertexStatusMap, vertexErrorMap, onInspect, vertexResults, capped, loopGroupMap, collapsedVertexIds]);
 
   const edges = useMemo((): Edge[] => {
     return (flowSnapshot.edges ?? [])
@@ -246,6 +214,7 @@ function RunInspectCanvasInner({ flowSnapshot, vertexResults, truncated, onInspe
               const data = n.data as unknown as LoopGroupNodeData;
               if (data.aggregateStatus === 'passed') return '#10b981';
               if (data.aggregateStatus === 'failed') return '#ef4444';
+              if (data.aggregateStatus === 'incomplete') return '#fbbf24';
               return '#71717a';
             }
             const data = n.data as ReadOnlyComponentNodeData;
@@ -272,6 +241,7 @@ interface RunInspectCanvasProps {
   flowSnapshot: FlowGraph;
   vertexResults: FlowRunVertexResultDTO[];
   truncated: boolean;
+  capped: boolean;
   onInspect: (vertexId: string) => void;
 }
 

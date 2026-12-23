@@ -98,9 +98,10 @@ export function redactToolPayload(value: unknown): unknown {
 const SECRET_SUBSTRING_PATTERNS: RegExp[] = [
   /sk_(test|live)_[A-Za-z0-9]{16,}/g,
   /pk_(test|live)_[A-Za-z0-9]{16,}/g,
-  /Bearer\s+\S{8,}/gi,
-  // The lookbehind changes no match; without it a long run without a dot takes quadratic time.
-  /(?<![A-Za-z0-9_-])[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}/g,
+  // A word after it ("Bearer authentication") is not a token: that has a digit, or is long (web-054-02).
+  /Bearer\s+(?=\S*\d|\S{20})\S{8,}/gi,
+  // A JWT begins with `{"` in base64. Without that, names with dots and hosts look the same (web-054-02).
+  /(?<![A-Za-z0-9_-])eyJ[A-Za-z0-9_-]{5,}(?:\.[A-Za-z0-9_-]{8,}){2,}/g,
   /xox[baprs]-[A-Za-z0-9-]{10,}/g,
   /ghp_[A-Za-z0-9]{36,}/g,
   /github_pat_[A-Za-z0-9_]{82}/g,

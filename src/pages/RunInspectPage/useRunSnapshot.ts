@@ -2,8 +2,9 @@ import { useMemo } from 'react';
 import { RunStatusENUM } from '@kineticflux/shared-dto/enums/flowRun.enum';
 import { loopIterationsOf } from '@kineticflux/shared-dto/runs/loopIterationPath';
 import type { FlowRun } from '@kineticflux/shared-dto/runs/flowRun.entity';
+import { httpStatusOf } from '@/lib/httpError';
 import { useRun } from '@/api/runs/useRun';
-import { isTerminalVertexResultStatus, useVertexResults, type FlowRunVertexResultRow } from '@/api/runs/useVertexResults';
+import { isTerminalVertexResultStatus, useAreVertexResultsCapped, useVertexResults, type FlowRunVertexResultRow } from '@/api/runs/useVertexResults';
 
 const TERMINAL_STATUSES: ReadonlySet<RunStatusENUM> = new Set([
   RunStatusENUM.SUCCEEDED,
@@ -195,8 +196,9 @@ export interface RunSnapshotState {
    * row lands.
    */
   pendingSync: boolean;
-  /** Re-fetches the run (used by the in-progress state, where vertex results
-   *  are not yet fetched). Does not re-fetch terminal vertex results. */
+  /** True when the run has more results than svc sends: a step without one may have run. */
+  capped: boolean;
+  /** Asks again for the run, and for its results if these could not be fetched. */
   refetch: () => Promise<void>;
 }
 
@@ -213,8 +215,12 @@ export interface RunSnapshotState {
 export function useRunSnapshot(orgId: string, flowRunId: string): RunSnapshotState {
   const runQuery = useRun(orgId, flowRunId, {
     refetchInterval: (query) => {
-      const status = (query.state.data as FlowRun | undefined)?.status;
-      return isTerminalRunStatus(status) ? false : POLL_MS;
+      const { data, error } = query.state;
+      // Without a run, asking again would show the loading page in place of the error each
+      // time. And who may not see it, or asks for one that is gone, gets no other answer.
+      const status = httpStatusOf(error);
+      if (error && (!data || status === 403 || status === 404)) return false;
+      return isTerminalRunStatus((data as FlowRun | undefined)?.status) ? false : POLL_MS;
     },
   });
 
@@ -223,6 +229,7 @@ export function useRunSnapshot(orgId: string, flowRunId: string): RunSnapshotSta
   const vertexResultsQuery = useVertexResults(orgId, flowRunId, {
     enabled: terminal,
   });
+  const capped = useAreVertexResultsCapped(orgId, flowRunId);
 
   const isLoading =
     runQuery.isLoading || (terminal && vertexResultsQuery.isLoading);
@@ -276,8 +283,10 @@ export function useRunSnapshot(orgId: string, flowRunId: string): RunSnapshotSta
     truncated,
     incomplete,
     pendingSync,
+    capped,
     refetch: async () => {
       await runQuery.refetch();
+      if (vertexResultsQuery.isError) await vertexResultsQuery.refetch();
     },
   };
 }

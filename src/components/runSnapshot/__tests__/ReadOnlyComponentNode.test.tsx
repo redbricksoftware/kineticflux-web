@@ -253,3 +253,19 @@ describe('ReadOnlyComponentNode — opaque tier badge', () => {
     expect(screen.queryByTestId('tier-badge')).toBeNull();
   });
 });
+
+describe('the handles of a step', () => {
+  const handles = (container: HTMLElement, side: string) => [...container.querySelectorAll(`.react-flow__handle.${side}`)].map((h) => h.getAttribute('data-handleid'));
+
+  it('are there for all outputs, so that no edge is left out (web-011-03)', () => {
+    useTranslatedManifestMock.mockReturnValueOnce({ ...useTranslatedManifestMock(), outputs: [{ name: 'then' }, { name: 'else' }] });
+    const { container } = renderNode({ data: { componentId: 'core.if' } });
+    expect(handles(container, 'source')).toEqual(['then', 'else']);
+  });
+
+  it('are there for the fields of a trigger and a return (web-011-03)', () => {
+    const { container } = renderNode({ data: { componentId: 'x', __inputs: [{ name: 'id' }, { name: 'id' }, { name: '' }], __fields: [{ name: 'sum' }] } as never });
+    expect(handles(container, 'source')).toEqual(['result', 'id']);
+    expect(handles(container, 'target')).toEqual(['data', 'sum']);
+  });
+});

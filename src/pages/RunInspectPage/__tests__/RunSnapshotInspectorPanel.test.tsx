@@ -1,9 +1,10 @@
+import type { ComponentProps } from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useAlertStore } from '@/stores/alertStore';
 import { VertexResultStatusENUM } from '@kineticflux/shared-dto/enums/flowRunVertexResult.enum';
-import { RunSnapshotInspectorPanel } from '../RunSnapshotInspectorPanel';
+import { RunSnapshotInspectorPanel as Panel } from '../RunSnapshotInspectorPanel';
 import type { FlowRunVertexResultDTO } from '@kineticflux/shared-dto/runs/flowRunVertexResult.dto';
 import type { DroppedLlmUsageRecordDTO } from '@kineticflux/shared-dto/runs/droppedLlmUsage.dto';
 import type { VertexPayloadResponse } from '@/api/runs/useVertexPayload';
@@ -158,6 +159,11 @@ function renderWithClient(node: React.ReactNode) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(<QueryClientProvider client={qc}>{node}</QueryClientProvider>);
 }
+
+/** The only row of its step, unless a test gives more. */
+const RunSnapshotInspectorPanel = (props: Omit<ComponentProps<typeof Panel>, 'vertexResults'> & { vertexResults?: FlowRunVertexResultDTO[] }) => (
+  <Panel vertexResults={[props.vertexResult]} {...props} />
+);
 
 describe('RunSnapshotInspectorPanel', () => {
   // Reset query overrides before each test so the defaults apply.
@@ -831,6 +837,45 @@ describe('RunSnapshotInspectorPanel — iteration addressing + payload failures 
     expect(lastPayloadParams()).toMatchObject({
       iterationIndex: 2,
       loopIterationPath: '2.0.2',
+    });
+  });
+
+  describe('another iteration', () => {
+    const rows = [
+      loopRow({ iterationIndex: 0, loopIterationPath: '2.0.0' }),
+      loopRow({ durationMs: 77, status: VertexResultStatusENUM.FAILED, error: { errorType: 'TypeError', message: 'no such field', retryable: false } as never }),
+      loopRow({ iterationIndex: 1, loopIterationPath: '1.0.1', durationMs: 5 }), // another pass of the outer loop
+    ];
+    const open = (row: FlowRunVertexResultDTO, vertexResults: FlowRunVertexResultDTO[]) =>
+      renderWithClient(<RunSnapshotInspectorPanel orgId="o" flowRunId="r" vertexResult={row} vertexResults={vertexResults} displayName="Logger" onClose={() => {}} />);
+
+    it('shows its own status, time and error, not those of the one that was opened (web-055-01)', () => {
+      open(rows[0]!, rows);
+      expect(screen.queryByText('no such field')).not.toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: '2' }));
+      expect(screen.getByText(/v1 · FAILED · 77ms/)).toBeInTheDocument();
+      expect(screen.getByText('no such field')).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: '1' }));
+      expect(screen.getByText(/v1 · BUILT · 124ms/)).toBeInTheDocument();
+      expect(screen.queryByText('no such field')).not.toBeInTheDocument();
+    });
+
+    it('can be chosen from one that was skipped, and the other way round (web-055-01)', () => {
+      const skipped = loopRow({ status: VertexResultStatusENUM.SKIPPED, skipReason: 'upstream-failed' });
+      open(skipped, [rows[0]!, skipped]);
+      fireEvent.click(screen.getByRole('button', { name: '1' }));
+      expect(screen.getByRole('region', { name: 'Output' })).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: '2' }));
+      expect(screen.queryByRole('region', { name: 'Output' })).not.toBeInTheDocument();
+      expect(screen.getByRole('region', { name: /skip/i })).toBeInTheDocument();
+    });
+
+    it('that svc sent no row of has no status, but its input and output', () => {
+      open(rows[0]!, rows);
+      fireEvent.click(screen.getByRole('button', { name: '3' }));
+      expect(screen.getByRole('status')).toHaveTextContent('There is no result for this iteration here.');
+      expect(screen.queryByText(/BUILT/)).not.toBeInTheDocument();
+      expect(lastPayloadParams()).toMatchObject({ loopIterationPath: '2.0.2', enabled: true });
     });
   });
 

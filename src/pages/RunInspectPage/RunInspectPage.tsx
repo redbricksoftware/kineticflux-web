@@ -9,7 +9,7 @@ import type { ValidationError } from '@kineticflux/shared-dto/validators/types';
 import { useListFlows } from '@/api/flows/useListFlows';
 import { useFlow } from '@/api/flows/useFlow';
 import { useFlowVersions } from '@/api/flows/useFlowVersions';
-import { LoadingState, ErrorState, AppLink, Banner, IconButton } from '@/components/ui';
+import { LoadingState, ErrorState, AppLink, Banner, IconButton, SecondaryButton } from '@/components/ui';
 import { DiagnosisPanel } from '@/components/runs/DiagnosisPanel';
 import { RunInspectHeader } from './RunInspectHeader';
 import { RunChainStrip } from './RunChainStrip';
@@ -26,9 +26,11 @@ const EMPTY_FLOW_GRAPH: FlowGraph = { nodes: [], edges: [], viewport: { x: 0, y:
 
 interface ErrorStatePageProps {
   statusCode?: number;
+  /** For any other error than 403 and 404: those get the same answer again. */
+  onRetry?: () => void;
 }
 
-function ErrorStatePage({ statusCode }: ErrorStatePageProps) {
+function ErrorStatePage({ statusCode, onRetry }: ErrorStatePageProps) {
   const { t } = useTranslation('runs');
   if (statusCode === 403) {
     return (
@@ -49,7 +51,10 @@ function ErrorStatePage({ statusCode }: ErrorStatePageProps) {
   }
   return (
     <div className="flex h-full items-center justify-center">
-      <ErrorState title={t('inspect.failedToLoadSnapshot')} />
+      <ErrorState
+        title={t('inspect.failedToLoadSnapshot')}
+        action={<SecondaryButton type="button" onClick={onRetry}>{t('inspect.retry')}</SecondaryButton>}
+      />
     </div>
   );
 }
@@ -127,7 +132,7 @@ export function RunInspectPage() {
   const [inspectingLoop, setInspectingLoop] = useState<string | null>(null);
   const [incompleteBannerDismissed, setIncompleteBannerDismissed] = useState(false);
   const [pendingSyncBannerDismissed, setPendingSyncBannerDismissed] = useState(false);
-  const { flowRun, vertexResults, isLoading, error, truncated, incomplete, pendingSync, refetch } =
+  const { flowRun, vertexResults, isLoading, error, truncated, incomplete, pendingSync, capped, refetch } =
     useRunSnapshot(orgId, flowRunId);
   const { data: flows } = useListFlows(orgId);
   const { data: flowDetail } = useFlow(orgId, flowRun?.flowId ?? '');
@@ -164,7 +169,7 @@ export function RunInspectPage() {
 
   if (error) {
     const statusCode = (error as { response?: { status?: number } }).response?.status;
-    return <ErrorStatePage statusCode={statusCode} />;
+    return <ErrorStatePage statusCode={statusCode} onRetry={() => void refetch()} />;
   }
 
   if (!flowRun) return <ErrorStatePage statusCode={404} />;
@@ -316,11 +321,17 @@ export function RunInspectPage() {
           </IconButton>
         </Banner>
       )}
+      {capped && (
+        <Banner intent="warning" role="status" className="mx-4 mt-2">
+          {t('inspect.cappedBanner', { count: vertexResults.length })}
+        </Banner>
+      )}
       <div className="relative min-h-0 flex-1">
         <RunInspectCanvas
           flowSnapshot={flowSnapshot}
           vertexResults={vertexResults}
           truncated={truncated}
+          capped={capped}
           onInspect={handleInspect}
         />
         {selectedVertexResult && (
@@ -333,6 +344,7 @@ export function RunInspectPage() {
             orgId={orgId}
             flowRunId={flowRun.flowRunId}
             vertexResult={selectedVertexResult}
+            vertexResults={vertexResults}
             displayName={selectedDisplayName}
             loopName={loopNameOfStep(flowSnapshot.nodes, vertexResults, selectedVertexResult)}
             vertexNodeData={selectedVertexNode?.data as Record<string, unknown> | undefined}

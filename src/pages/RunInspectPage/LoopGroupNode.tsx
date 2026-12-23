@@ -1,63 +1,59 @@
 import type { NodeProps } from '@xyflow/react';
 import { useTranslation } from 'react-i18next';
 import { Repeat } from 'lucide-react';
+import { ReadOnlyHandles } from '@/components/runSnapshot/ReadOnlyHandles';
+import { useTranslatedManifest } from '@/hooks/useTranslatedManifests';
 import { cn } from '@/lib/utils';
+import type { LoopStatus } from './loopGroup';
 
 export const LOOP_GROUP_NODE_TYPE = 'loopGroupNode';
 
 export interface LoopGroupNodeData {
   loopVertexId: string;
+  /** The loop step as it is in the graph: the card stands in its place, with its edges. */
+  step: { componentId: string };
   displayName: string;
   iterationCount: number;
   failedCount: number;
-  cancelledCount: number;
-  aggregateStatus: 'passed' | 'failed' | 'cancelled';
+  aggregateStatus: LoopStatus;
   onInspect: (loopVertexId: string) => void;
 }
 
-const STATUS_BORDER: Record<LoopGroupNodeData['aggregateStatus'], string> = {
+const STATUS_BORDER: Record<LoopStatus, string> = {
   passed: 'border-emerald-500',
   failed: 'border-red-500',
   cancelled: 'border-zinc-500',
+  incomplete: 'border-amber-400',
 };
 
-const STATUS_HEADER_BG: Record<LoopGroupNodeData['aggregateStatus'], string> = {
+const STATUS_HEADER_BG: Record<LoopStatus, string> = {
   passed: 'from-emerald-50 dark:from-emerald-950/30',
   failed: 'from-red-50 dark:from-red-950/30',
   cancelled: 'from-zinc-100 dark:from-zinc-800/30',
+  incomplete: 'from-amber-50 dark:from-amber-950/30',
 };
 
-const STATUS_ICON_COLOR: Record<LoopGroupNodeData['aggregateStatus'], string> = {
+const STATUS_ICON_COLOR: Record<LoopStatus, string> = {
   passed: 'text-emerald-600 dark:text-emerald-400',
   failed: 'text-red-500 dark:text-red-400',
   cancelled: 'text-zinc-500 dark:text-zinc-400',
+  incomplete: 'text-amber-600 dark:text-amber-400',
 };
 
 function StatusLabel({ data }: { data: LoopGroupNodeData }) {
   const { t } = useTranslation('runs');
-
-  if (data.cancelledCount > 0 && data.aggregateStatus === 'cancelled') {
-    return (
-      <span className="text-zinc-500 dark:text-zinc-400">{t('inspect.loopGroup.cancelled')}</span>
-    );
-  }
-  if (data.failedCount > 0) {
-    return (
-      <span className="text-red-600 dark:text-red-400">
-        {t('inspect.loopGroup.someFailed', { count: data.failedCount })}
-      </span>
-    );
-  }
-  return (
-    <span className="text-emerald-600 dark:text-emerald-400">
-      {t('inspect.loopGroup.allPassed')}
-    </span>
-  );
+  const text = {
+    passed: () => t('inspect.loopGroup.allPassed'),
+    failed: () => (data.failedCount > 0 ? t('inspect.loopGroup.someFailed', { count: data.failedCount }) : t('inspect.loopGroup.failed')),
+    cancelled: () => t('inspect.loopGroup.cancelled'),
+    incomplete: () => t('inspect.loopGroup.incomplete'),
+  }[data.aggregateStatus]();
+  return <span className={STATUS_ICON_COLOR[data.aggregateStatus]}>{text}</span>;
 }
 
 /**
  * A collapsed loop group node for RunInspectCanvas. Represents all body
- * vertices for a loop as a single card. Clicking the card opens the
+ * vertices for a loop as a single card, in place of the loop step. Clicking the card opens the
  * LoopIterationDrawer via `onInspect`.
  *
  * pointer-events-auto is required on interactive children because ReactFlow
@@ -65,13 +61,16 @@ function StatusLabel({ data }: { data: LoopGroupNodeData }) {
  */
 export function LoopGroupNode({ data }: NodeProps & { data: LoopGroupNodeData }) {
   const { t } = useTranslation('runs');
+  const manifest = useTranslatedManifest(data.step.componentId);
 
   const handleClick = () => {
     data.onInspect(data.loopVertexId);
   };
 
   return (
-    // eslint-disable-next-line no-restricted-syntax -- xyflow graph node visual: must stay raw to preserve pointer-events-auto, ring focus, and ReactFlow node-renderer contract
+    <>
+    {manifest && <ReadOnlyHandles manifest={manifest} data={data.step} />}
+    {/* eslint-disable-next-line no-restricted-syntax -- xyflow graph node visual: must stay raw to preserve pointer-events-auto, ring focus, and ReactFlow node-renderer contract */}
     <button
       type="button"
       onClick={handleClick}
@@ -114,5 +113,6 @@ export function LoopGroupNode({ data }: NodeProps & { data: LoopGroupNodeData })
         {t('inspect.loopGroup.clickToInspect')}
       </div>
     </button>
+    </>
   );
 }

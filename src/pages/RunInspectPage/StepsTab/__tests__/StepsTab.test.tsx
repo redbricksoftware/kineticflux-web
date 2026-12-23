@@ -109,6 +109,15 @@ describe('StepsTab', () => {
   // silently re-enables the second, wasteful SSE subscription (see the
   // liveExpected doc comment in useRunStepsTrace.ts) — assert the FULL arg
   // list, not just that the hook was called.
+  it.each([0, 2])('can show the other steps when this one has no blocks (web-055-02), with %i broken lines', (malformedLineCount) => {
+    const toggleShowAll = vi.fn();
+    vi.mocked(useRunStepsTrace).mockReturnValue(mockTrace({ status: 'replay', malformedLineCount, toggleShowAll }));
+    render(<StepsTab orgId="org-1" flowRunId="run-1" selectedVertexId="http-1" />, { wrapper: makeWrapper() });
+    expect(screen.queryByText(/by this run/)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Show all vertices' }));
+    expect(toggleShowAll).toHaveBeenCalled();
+  });
+
   it('forwards orgId, flowRunId, selectedVertexId, and liveExpected to useRunStepsTrace', () => {
     vi.mocked(useRunStepsTrace).mockReturnValue(mockTrace({ blocks: [], status: 'live' }));
 

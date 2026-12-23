@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { RunStatusENUM } from '@kineticflux/shared-dto/enums/flowRun.enum';
@@ -17,6 +17,7 @@ vi.mock('@/api/client', () => ({
 }));
 
 import { client } from '@/api/client';
+import { makeAxiosError } from '@/test/makeAxiosError';
 
 function wrap() {
   const qc = new QueryClient({
@@ -172,6 +173,34 @@ describe('useRunSnapshot polling', () => {
     // No data → isPolling must be false (we don't know the status yet)
     expect(result.current.isPolling).toBe(false);
     expect(result.current.isLoading).toBe(true);
+  });
+
+  it.each([
+    ['a run that is not there', () => Promise.reject(makeAxiosError(404)), 1],
+    ['one that cannot be loaded at all', () => Promise.reject(makeAxiosError(500)), 1],
+    ['one that may not be seen any more', () => (vi.mocked(client.get).mock.calls.length === 1 ? Promise.resolve({ data: { flowRunId: 'r', status: 'RUNNING' } }) : Promise.reject(makeAxiosError(403))), 2],
+  ])('does not ask for %s for ever (web-056-04)', async (_, answer, calls) => {
+    vi.useFakeTimers();
+    vi.mocked(client.get).mockImplementation(answer as never);
+    const { result } = renderHook(() => useRunSnapshot('org-1', 'r'), { wrapper: wrap() });
+    await act(() => vi.advanceTimersByTimeAsync(20_000));
+    vi.useRealTimers();
+    expect(result.current.error).not.toBeNull();
+    expect(result.current.isLoading).toBe(false);
+    expect(client.get).toHaveBeenCalledTimes(calls);
+  });
+
+  it('asks again for the results that could not be fetched', async () => {
+    let up = false;
+    vi.mocked(client.get).mockImplementation(((url: string) =>
+      url.endsWith('/vertex-results')
+        ? up ? Promise.resolve({ data: [], headers: { 'x-results-truncated': 'true' } }) : Promise.reject(makeAxiosError(500))
+        : Promise.resolve({ data: { flowRunId: 'r', status: 'SUCCEEDED' } })) as never);
+    const { result } = renderHook(() => useRunSnapshot('org-1', 'r'), { wrapper: wrap() });
+    await waitFor(() => expect(result.current.error).not.toBeNull());
+    up = true;
+    await act(() => result.current.refetch());
+    await waitFor(() => expect(result.current).toMatchObject({ error: null, capped: true }));
   });
 
   it('vertex results are not fetched while run is non-terminal', async () => {

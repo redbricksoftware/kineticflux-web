@@ -1,5 +1,4 @@
 import type { NodeProps } from '@xyflow/react';
-import { Handle, Position } from '@xyflow/react';
 import { AlertTriangle, Eye, Plug } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { ComponentNodeData } from '@kineticflux/shared-dto/components/component-node.dto';
@@ -8,6 +7,7 @@ import { useTranslatedManifest } from '@/hooks/useTranslatedManifests';
 import { cn } from '@/lib/utils';
 import { deriveLlmTierBadge } from '@/lib/tierBadge';
 import { TierBadge } from '@/components/common/TierBadge';
+import { ReadOnlyHandles } from './ReadOnlyHandles';
 
 /**
  * Status → Tailwind border classes for the snapshot viewer's status overlay.
@@ -123,28 +123,7 @@ export function ReadOnlyComponentNode({
         borderClass,
       )}
     >
-      {/* Input handles — one per wirable input for visual fidelity */}
-      {manifest.inputs
-        .filter((i) => !('advanced' in i && i.advanced) && !('noHandle' in i && (i as { noHandle?: boolean }).noHandle))
-        .map((input) => (
-          <Handle
-            key={input.name}
-            id={input.name}
-            type="target"
-            position={Position.Left}
-            style={{ opacity: 0.6 }}
-          />
-        ))}
-
-      {/* Output handle */}
-      {manifest.outputs.length > 0 && (
-        <Handle
-          id={manifest.outputs[0]!.name}
-          type="source"
-          position={Position.Right}
-          style={{ opacity: 0.6 }}
-        />
-      )}
+      <ReadOnlyHandles manifest={manifest} data={data} />
 
       {/* Output available dot — shown when no error badge (error badge takes the same slot) */}
       {outputAvailable && !errorBadgeVisible && (

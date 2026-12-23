@@ -5,6 +5,7 @@ import type { FlowRunVertexResultDTO } from '@kineticflux/shared-dto/runs/flowRu
 import { VertexResultStatusENUM } from '@kineticflux/shared-dto/enums/flowRunVertexResult.enum';
 import { cn } from '@/lib/utils';
 import { IconButton } from '@/components/ui';
+import { loopItemsOf } from './loopGroup';
 import { loopItemOf, vertexSelectionOf, type VertexSelection } from './useRunSnapshot';
 
 // ── Status dot colors ──────────────────────────────────────────────────────────
@@ -43,10 +44,12 @@ type ViewMode = 'single' | 'all';
 
 interface ResultRowProps {
   result: FlowRunVertexResultDTO;
+  /** Otherwise the name of its component. */
+  label?: string;
   onClick: () => void;
 }
 
-function ResultRow({ result, onClick }: ResultRowProps) {
+function ResultRow({ result, label, onClick }: ResultRowProps) {
   const { t } = useTranslation('runs');
   const dotClass = STATUS_DOT_CLASS[result.status] ?? 'bg-zinc-300';
   return (
@@ -60,7 +63,7 @@ function ResultRow({ result, onClick }: ResultRowProps) {
         className={cn('h-2 w-2 shrink-0 rounded-full', dotClass)}
         aria-hidden="true"
       />
-      <span className="flex-1 truncate font-medium text-fg">{result.componentId}</span>
+      <span className="flex-1 truncate font-medium text-fg">{label ?? result.componentId}</span>
       {result.durationMs != null && (
         <span className="shrink-0 text-[10px] text-muted-fg">
           {t('inspect.iterationDrawer.durationMs', { ms: result.durationMs })}
@@ -158,7 +161,10 @@ export function LoopIterationDrawer({
       }),
     [byIteration],
   );
-  const totalIterations = loopResults[0]?.iterationTotal ?? iterationGroups.length;
+  // What the loop itself gave, e.g. the errors of all its items. In another loop it has
+  // a row for each item of that one, which is where these are listed.
+  const ownResult = vertexResults.find((r) => r.vertexId === loopVertexId && !r.loopVertexId);
+  const totalOf = (rows: readonly FlowRunVertexResultDTO[]) => rows[0]?.iterationTotal ?? iterationGroups.length;
   // A nested loop produces several groups per displayed index, so the index
   // alone is an ambiguous heading — surface the path alongside it in that case.
   const hasAmbiguousDisplayIndex = useMemo(
@@ -193,7 +199,7 @@ export function LoopIterationDrawer({
             {t('inspect.iterationDrawer.title', { name: displayName })}
           </div>
           <div className="text-[11px] text-muted-fg">
-            {t('inspect.iterationDrawer.subtitle', { count: totalIterations })}
+            {t('inspect.iterationDrawer.subtitle', { count: loopItemsOf(loopResults).total })}
           </div>
         </div>
         <IconButton
@@ -204,6 +210,16 @@ export function LoopIterationDrawer({
           <X data-slot="icon" size={16} />
         </IconButton>
       </div>
+
+      {ownResult && (
+        <div className="shrink-0 border-b border-border px-2 py-1">
+          <ResultRow
+            result={ownResult}
+            label={t('inspect.iterationDrawer.own')}
+            onClick={() => onSelectVertex(vertexSelectionOf(ownResult))}
+          />
+        </div>
+      )}
 
       {/* View mode toggle */}
       <div className="flex shrink-0 gap-1 border-b border-border px-3 py-2">
@@ -251,7 +267,7 @@ export function LoopIterationDrawer({
             <span className="text-[11px] font-medium text-fg">
               {t('inspect.iterationDrawer.iterationLabel', {
                 index: currentIterIdx + 1,
-                total: totalIterations,
+                total: totalOf(currentResults),
               })}
               {hasAmbiguousDisplayIndex && currentGroup && (
                 <span className="ml-1 font-normal text-muted-fg">
@@ -300,7 +316,7 @@ export function LoopIterationDrawer({
                 <div key={group.path}>
                   <IterationHeader
                     index={group.displayIndex}
-                    total={totalIterations}
+                    total={totalOf(group.rows)}
                     path={hasAmbiguousDisplayIndex ? group.path : null}
                   />
                   <div className="px-2 py-1">

@@ -192,6 +192,10 @@ describe('redactRunText', () => {
   // token in the allowed charset, so ordinary long identifiers, error codes and
   // paths in an agent's answer (the highest-value content on the Steps tab)
   // came out as "[redacted]".
+  it.each(['?jwt=eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.dozjgNryP4J3jVmNHl0w5N_XgL0n3I9PlFUP0THsR8U&x=1', 'Bearer abcdef12', `Bearer ${'abcdefghij'.repeat(2)}`])('redacts the token in %s', (text) => {
+    expect(redactRunText(text)).toMatch(/^(\?jwt=\[redacted\]&x=1|\[redacted\])$/);
+  });
+
   describe('ordinary long identifiers, error codes and paths survive (#33)', () => {
     it.each([
       ['camelCase identifier', 'ThisIsAVeryLongCamelCaseIdentifierName'],
@@ -202,6 +206,9 @@ describe('redactRunText', () => {
       ['source path', 'src/pages/RunInspectPage/StepsTab/renderers/ErrorRenderer.tsx'],
       ['repo URL', 'https://github.com/redbricksoftware/kineticflux-svc'],
       ['hostname', 'salesforce.sandbox.my.example-company.internal'],
+      ['host of three long parts (web-054-02)', 'analytics.production.example-corp.com'],
+      ['path of fields (web-054-02)', 'response.customer.shippingAddress'],
+      ['word after Bearer (web-054-02)', 'Bearer authentication'],
     ])('leaves a %s untouched', (_label, value) => {
       const text = `Resolved ${value} while running.`;
       expect(redactRunText(text)).toBe(text);

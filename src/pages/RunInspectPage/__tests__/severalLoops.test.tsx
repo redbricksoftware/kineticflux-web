@@ -76,7 +76,7 @@ describe('a step in the bodies of several loops', () => {
         <MemoryRouter>{children}</MemoryRouter>
       </QueryClientProvider>
     );
-    render(<RunInspectCanvas flowSnapshot={flowSnapshot} vertexResults={rows} truncated={false} onInspect={vi.fn()} />, { wrapper });
+    render(<RunInspectCanvas flowSnapshot={flowSnapshot} vertexResults={rows} truncated={false} capped={false} onInspect={vi.fn()} />, { wrapper });
     const card = (name: RegExp) => within(screen.getByRole('button', { name }));
     expect(card(/^core\.loop \(aaaaaaaa\)/).getByText('3 iterations')).toBeInTheDocument();
     expect(card(/^core\.loop \(bbbbbbbb\)/).getByText('1 iterations')).toBeInTheDocument();

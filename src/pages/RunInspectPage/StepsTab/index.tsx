@@ -76,6 +76,23 @@ export const StepsTab: React.FC<Props> = ({
     );
   }
 
+  const showAllToggle = selectedVertexId && (
+    // eslint-disable-next-line no-restricted-syntax -- text-link style toggle (underline/hover:no-underline); CancelButton (plain) does not produce an underlined text link
+    <button
+      type="button"
+      onClick={toggleShowAll}
+      className="text-xs text-primary underline hover:no-underline"
+    >
+      {/* F2: this is an ACTION button, not a status pill — steps.filter.pill
+          is the status-summary string (vertex + real block count) used in
+          the header above; reusing it here previously fabricated `count: 0`.
+          steps.filter.showFiltered is a dedicated action label. */}
+      {showAllVertices
+        ? t('steps.filter.showFiltered', { vertex: selectedVertexId })
+        : t('steps.filter.clear')}
+    </button>
+  );
+
   if (blocks.length === 0) {
     // F1: when EVERY JSONL line in the trace artifact fails to parse, the
     // replay path returns blocks=[] with malformedLineCount>0 — the artifact
@@ -89,13 +106,21 @@ export const StepsTab: React.FC<Props> = ({
           <p role="alert" className="mt-1 text-xs text-amber-600">
             {t('steps.error.malformedLines', { count: malformedLineCount })}
           </p>
+          <div className="mt-2">{showAllToggle}</div>
         </div>
       );
     }
     return (
       <div className="px-3 py-6 text-center">
-        <p className="text-sm font-medium text-fg">{t('steps.empty.heading')}</p>
-        <p className="mt-1 text-xs text-muted-fg">{t('steps.empty.body')}</p>
+        {selectedVertexId && !showAllVertices ? (
+          <p className="text-xs text-muted-fg">{t('steps.empty.vertex')}</p>
+        ) : (
+          <>
+            <p className="text-sm font-medium text-fg">{t('steps.empty.heading')}</p>
+            <p className="mt-1 text-xs text-muted-fg">{t('steps.empty.body')}</p>
+          </>
+        )}
+        <div className="mt-2">{showAllToggle}</div>
       </div>
     );
   }
@@ -133,23 +158,7 @@ export const StepsTab: React.FC<Props> = ({
             : t('steps.filter.allSummary', { count: blocks.length })}
         </div>
         <div className="flex items-center gap-2">
-          {/* Toggle button — only shown when a vertex is selected */}
-          {selectedVertexId && (
-            // eslint-disable-next-line no-restricted-syntax -- text-link style toggle (underline/hover:no-underline); CancelButton (plain) does not produce an underlined text link
-            <button
-              type="button"
-              onClick={toggleShowAll}
-              className="text-xs text-primary underline hover:no-underline"
-            >
-              {/* F2: this is an ACTION button, not a status pill — steps.filter.pill
-                  is the status-summary string (vertex + real block count) used in
-                  the header above; reusing it here previously fabricated `count: 0`.
-                  steps.filter.showFiltered is a dedicated action label. */}
-              {showAllVertices
-                ? t('steps.filter.showFiltered', { vertex: selectedVertexId })
-                : t('steps.filter.clear')}
-            </button>
-          )}
+          {showAllToggle}
           {/* Live streaming indicator */}
           {status === 'live' && (
             <span className="flex items-center gap-1 text-xs text-green-500">

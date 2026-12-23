@@ -34,7 +34,7 @@ export interface UseVertexResultsOptions {
    *  `vertexResultsRefetchInterval`). RES-WEB-3b: the canvas's REST resync
    *  fallback needs its own poll cadence (every few seconds while its SSE
    *  stream is down/unhealthy), independent of write-convergence lag. */
-  refetchInterval?: UseQueryOptions<FlowRunVertexResultRow[], Error>['refetchInterval'];
+  refetchInterval?: UseQueryOptions<VertexResultsAnswer, Error, FlowRunVertexResultRow[]>['refetchInterval'];
 }
 
 /**
@@ -86,6 +86,25 @@ export function vertexResultsRefetchInterval(
   return unfinished && fetches < MAX_UNFINISHED_FETCHES ? PENDING_EVENT_SYNC_POLL_MS : false;
 }
 
+interface VertexResultsAnswer {
+  rows: FlowRunVertexResultRow[];
+  /** svc sends a limited number of rows (5000), the first ones. */
+  capped: boolean;
+}
+const rowsOf = (answer: VertexResultsAnswer) => answer.rows;
+const isCapped = (answer: VertexResultsAnswer) => answer.capped;
+
+const vertexResultsQuery = (orgId: string, flowRunId: string, live = false) => ({
+  queryKey: [...vertexResultsQueryKey(orgId, flowRunId), ...(live ? ['live'] : [])],
+  queryFn: async (): Promise<VertexResultsAnswer> => {
+    const res = await client.get<FlowRunVertexResultRow[]>(
+      `/organizations/${orgId}/runs/${flowRunId}/vertex-results`,
+    );
+    return { rows: res.data, capped: res.headers?.['x-results-truncated'] === 'true' };
+  },
+  staleTime: live ? 0 : Infinity,
+});
+
 /**
  * Fetches the terminal per-vertex results for a completed run.
  * Returns an empty array when the run pre-dates the persistence consumer
@@ -101,17 +120,15 @@ export function useVertexResults(
   flowRunId: string,
   options?: UseVertexResultsOptions,
 ): UseQueryResult<FlowRunVertexResultRow[], Error> {
-  const enabled = options?.enabled !== undefined ? options.enabled : true;
   return useQuery({
-    queryKey: [...vertexResultsQueryKey(orgId, flowRunId), ...(options?.live ? ['live'] : [])],
-    queryFn: async (): Promise<FlowRunVertexResultRow[]> => {
-      const res = await client.get<FlowRunVertexResultRow[]>(
-        `/organizations/${orgId}/runs/${flowRunId}/vertex-results`,
-      );
-      return res.data;
-    },
-    enabled: Boolean(orgId && flowRunId) && enabled,
-    staleTime: options?.live ? 0 : Infinity,
-    refetchInterval: options?.refetchInterval ?? ((query) => vertexResultsRefetchInterval(query.state.data, query.state.dataUpdateCount)),
+    ...vertexResultsQuery(orgId, flowRunId, options?.live),
+    select: rowsOf,
+    enabled: Boolean(orgId && flowRunId) && (options?.enabled ?? true),
+    refetchInterval: options?.refetchInterval ?? ((query) => vertexResultsRefetchInterval(query.state.data?.rows, query.state.dataUpdateCount)),
   });
+}
+
+/** Whether the run has more results than those of `useVertexResults`, which asks for them (web-064-04). */
+export function useAreVertexResultsCapped(orgId: string, flowRunId: string): boolean {
+  return useQuery({ ...vertexResultsQuery(orgId, flowRunId), select: isCapped, enabled: false }).data ?? false;
 }

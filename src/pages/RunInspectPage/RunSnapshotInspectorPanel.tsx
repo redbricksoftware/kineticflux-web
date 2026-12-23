@@ -23,7 +23,7 @@ import { TierBadge } from '@/components/common/TierBadge';
 import { ArtifactsTab } from './ArtifactsTab';
 import { StepsTab } from './StepsTab';
 import { redactRunPayload, redactRunText } from './redactRunOutput';
-import { siblingIterationPath } from './useRunSnapshot';
+import { iterationPathOf, siblingIterationPath } from './useRunSnapshot';
 
 const SHOW_IO: ReadonlySet<VertexResultStatusENUM> = new Set([
   VertexResultStatusENUM.BUILT,
@@ -92,7 +92,10 @@ const TAB_IDS = ['details', 'steps', 'artifacts'] as const;
 interface Props {
   orgId: string;
   flowRunId: string;
+  /** The row that was opened. */
   vertexResult: FlowRunVertexResultRow;
+  /** All rows of the run: the other iterations of a loop are found here. */
+  vertexResults: readonly FlowRunVertexResultRow[];
   displayName: string;
   /** The loop that the row belongs to; only for a step that has rows of several loops. */
   loopName?: string;
@@ -346,21 +349,21 @@ type TabId = (typeof TAB_IDS)[number];
 export function RunSnapshotInspectorPanel({
   orgId,
   flowRunId,
-  vertexResult,
+  vertexResult: opened,
+  vertexResults,
   displayName,
   loopName,
   vertexNodeData,
   onClose,
 }: Props) {
   const { t } = useTranslation('runs');
-  const showIO = SHOW_IO.has(vertexResult.status);
   const [activeTab, setActiveTab] = useState<TabId>('details');
 
   // Opaque tier badge — derived from the vertex's own flow-snapshot config
   // (same source ComponentNode/ReadOnlyComponentNode read from), not from any
   // disclosure-gated data. `manifest` here is the llm component's OWN
   // manifest (looked up by componentId), separate from `displayName` above.
-  const manifest = useTranslatedManifest(vertexResult.componentId);
+  const manifest = useTranslatedManifest(opened.componentId);
   const tierBadge = manifest && vertexNodeData
     ? deriveLlmTierBadge(manifest.name, vertexNodeData)
     : undefined;
@@ -376,20 +379,20 @@ export function RunSnapshotInspectorPanel({
   const canReveal =
     Boolean(tierBadge) && tierOrgConfig.data?.modelDisclosure === true && canDisclosePermission;
   const servedModels = useServedModels(orgId, flowRunId, { enabled: canReveal });
-  const servedEntry = servedModels.data?.find((s) => s.vertexId === vertexResult.vertexId);
+  const servedEntry = servedModels.data?.find((s) => s.vertexId === opened.vertexId);
 
-  // Loop iteration selector: default to vertexResult.iterationIndex when
+  // Loop iteration selector: default to opened.iterationIndex when
   // available; null for non-loop vertices (VERTEXFIX Task 6 — must NOT
   // collapse to 0, which svc's read path now treats as loop-iteration-0 and
   // 404s for a vertex that only has a NULL-keyed row). The pill selector
   // below only ever sets this to a real number, and only renders when
-  // hasMultipleIterations is true (i.e. vertexResult.iterationIndex was
+  // hasMultipleIterations is true (i.e. opened.iterationIndex was
   // already numeric), so selectedIteration stays null exactly when there is
   // no loop.
   const [selectedIteration, setSelectedIteration] = useState<number | null>(
-    vertexResult.iterationIndex ?? null,
+    opened.iterationIndex ?? null,
   );
-  const iterationTotal = vertexResult.iterationTotal ?? null;
+  const iterationTotal = opened.iterationTotal ?? null;
   const hasMultipleIterations = iterationTotal !== null && iterationTotal > 1;
 
   // R2 addressing: the pills below select an iteration of THIS loop, and the
@@ -398,13 +401,26 @@ export function RunSnapshotInspectorPanel({
   // holding its row. Null (non-loop vertex, or a server predating the field)
   // falls back to plain iterationIndex addressing, which is unambiguous there.
   const selectedIterationPath = siblingIterationPath(
-    vertexResult.loopIterationPath ?? null,
+    opened.loopIterationPath ?? null,
     selectedIteration,
   );
 
+  // The row of the selected iteration: all of the panel is about that one, not only its
+  // input and output (web-055-01). svc sends a limited number of rows, so there may be
+  // none; its input and output can be there all the same.
+  const vertexResult = selectedIteration === (opened.iterationIndex ?? null)
+    ? opened
+    : vertexResults.find(
+        (r) =>
+          r.vertexId === opened.vertexId &&
+          r.loopVertexId === opened.loopVertexId &&
+          (selectedIterationPath !== null ? iterationPathOf(r) === selectedIterationPath : r.iterationIndex === selectedIteration),
+      );
+  const showIO = !vertexResult || SHOW_IO.has(vertexResult.status);
+
   // Cache-invalidation re-keying for the legacy input/output hooks — see
   // VERTEX_STATUS_KEY for why this is a table and not `.toLowerCase()`.
-  const statusKey = VERTEX_STATUS_KEY[vertexResult.status];
+  const statusKey = VERTEX_STATUS_KEY[opened.status];
 
   // The legacy `/vertices/:id/input|output` endpoints are iteration-AGNOSTIC:
   // they answer for the vertex as a whole. When the panel is addressing ONE
@@ -414,13 +430,13 @@ export function RunSnapshotInspectorPanel({
   // authoritative loop marker here: legacy DBs also carry an
   // `iterationIndex: 0` stub row for NON-loop vertices, and those must keep
   // the fallback.
-  const isLoopIteration = Boolean(vertexResult.loopVertexId) && selectedIteration !== null;
+  const isLoopIteration = Boolean(opened.loopVertexId) && selectedIteration !== null;
   const canFallBackToLegacy = !isLoopIteration;
 
   const inputQ = useVertexInput({
     orgId,
     flowRunId,
-    vertexId: vertexResult.vertexId,
+    vertexId: opened.vertexId,
     status: statusKey,
     // Not just unused for a loop iteration — never requested, so a loop vertex
     // costs two fewer round-trips per inspect.
@@ -430,7 +446,7 @@ export function RunSnapshotInspectorPanel({
   const outputQ = useVertexOutput({
     orgId,
     flowRunId,
-    vertexId: vertexResult.vertexId,
+    vertexId: opened.vertexId,
     status: statusKey,
     enabled: showIO && canFallBackToLegacy,
   });
@@ -438,7 +454,7 @@ export function RunSnapshotInspectorPanel({
   const payloadQ = useVertexPayload({
     orgId,
     flowRunId,
-    vertexId: vertexResult.vertexId,
+    vertexId: opened.vertexId,
     iterationIndex: selectedIteration,
     loopIterationPath: selectedIterationPath,
     enabled: showIO,
@@ -483,7 +499,7 @@ export function RunSnapshotInspectorPanel({
   // endpoint returns the whole run's dropped records.
   const droppedUsageQ = useDroppedUsage(orgId, flowRunId);
   const vertexDroppedUsage =
-    droppedUsageQ.data?.filter((r) => r.vertexId === vertexResult.vertexId) ?? [];
+    droppedUsageQ.data?.filter((r) => r.vertexId === opened.vertexId) ?? [];
 
   // Stable per-instance ids so each tab can name the panel it controls and the
   // panel can name the tab that labels it (ARIA tabs require both directions).
@@ -507,7 +523,7 @@ export function RunSnapshotInspectorPanel({
   };
 
   const skipReasonKey: string | undefined =
-    vertexResult.skipReason === null ? undefined : SKIP_REASON_KEY[vertexResult.skipReason];
+    vertexResult?.skipReason ? SKIP_REASON_KEY[vertexResult.skipReason] : undefined;
 
   return (
     <aside
@@ -519,8 +535,9 @@ export function RunSnapshotInspectorPanel({
         <div className="min-w-0 flex-1">
           <h2 className="truncate text-sm font-semibold text-fg">{displayName}</h2>
           <p className="font-mono text-[10px] text-muted-fg">
-            {vertexResult.vertexId} · {vertexResult.status}
-            {vertexResult.durationMs !== null && vertexResult.durationMs !== undefined
+            {opened.vertexId}
+            {vertexResult ? ` · ${vertexResult.status}` : ''}
+            {vertexResult?.durationMs !== null && vertexResult?.durationMs !== undefined
               ? ` · ${vertexResult.durationMs}ms`
               : ''}
           </p>
@@ -600,7 +617,7 @@ export function RunSnapshotInspectorPanel({
           <ArtifactsTab
             orgId={orgId}
             flowRunId={flowRunId}
-            initialVertexId={vertexResult.vertexId}
+            initialVertexId={opened.vertexId}
           />
         )}
 
@@ -609,7 +626,7 @@ export function RunSnapshotInspectorPanel({
           <StepsTab
             orgId={orgId}
             flowRunId={flowRunId}
-            selectedVertexId={vertexResult.vertexId}
+            selectedVertexId={opened.vertexId}
             // This panel only renders behind RunInspectPage's terminal-status
             // guard, so the run is always finished — no live SSE is needed.
             liveExpected={false}
@@ -619,16 +636,31 @@ export function RunSnapshotInspectorPanel({
         {/* Details tab content */}
         {activeTab === 'details' && (
         <>
+        {/* Loop iteration selector — visible only when vertex ran multiple iterations,
+            whatever became of the selected one */}
+        {(hasMultipleIterations || (loopName && iterationTotal !== null)) && (
+          <IterationSelector
+            loopName={loopName}
+            total={iterationTotal}
+            selected={selectedIteration ?? 0}
+            onSelect={setSelectedIteration}
+          />
+        )}
+
+        {!vertexResult && (
+          <p role="status" className="px-3 pb-2 text-xs italic text-muted-fg">{t('snapshotInspector.iteration.noResult')}</p>
+        )}
+
         {/* Actual cost row — only rendered when cost data is present on the result */}
         <div className="border-b border-border px-3 py-2">
           <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-fg">
             {t('snapshotInspector.column.actualCost.label')}
           </span>
           <span
-            data-testid={`vertex-cost-${vertexResult.vertexId}`}
+            data-testid={`vertex-cost-${opened.vertexId}`}
             className="ml-2 text-xs text-fg"
           >
-            {vertexResult.costMicros !== undefined &&
+            {vertexResult?.costMicros !== undefined &&
             vertexResult.costMicros !== null &&
             BigInt(vertexResult.costMicros) > 0n ? (
               <span
@@ -642,7 +674,7 @@ export function RunSnapshotInspectorPanel({
                 {formatUsdMicros(vertexResult.costMicros)}
                 {vertexResult.usageEventId === null && (
                   <span
-                    data-testid={`vertex-cost-fallback-${vertexResult.vertexId}`}
+                    data-testid={`vertex-cost-fallback-${opened.vertexId}`}
                     title={t('snapshotInspector.column.actualCost.localFallback')}
                     className="ml-1 text-amber-500"
                     aria-label={t('snapshotInspector.column.actualCost.localFallback')}
@@ -661,7 +693,7 @@ export function RunSnapshotInspectorPanel({
         {vertexDroppedUsage.length > 0 && (
           <Section title={t('droppedUsage.section.title')}>
             <ul
-              data-testid={`vertex-dropped-usage-${vertexResult.vertexId}`}
+              data-testid={`vertex-dropped-usage-${opened.vertexId}`}
               className="space-y-1 text-xs text-amber-500"
             >
               {vertexDroppedUsage.map((record) => (
@@ -678,16 +710,6 @@ export function RunSnapshotInspectorPanel({
 
         {showIO && (
           <>
-            {/* Loop iteration selector — visible only when vertex ran multiple iterations */}
-            {(hasMultipleIterations || (loopName && iterationTotal !== null)) && (
-              <IterationSelector
-                loopName={loopName}
-                total={iterationTotal}
-                selected={selectedIteration ?? 0}
-                onSelect={setSelectedIteration}
-              />
-            )}
-
             {/* Purge banner — shown when payload was deleted per retention policy */}
             {payloadPurgedAt !== null && (
               <div
@@ -738,7 +760,7 @@ export function RunSnapshotInspectorPanel({
           </>
         )}
 
-        {vertexResult.error && (
+        {vertexResult?.error && (
           <Section title={t('snapshotInspector.section.error')} defaultOpen={true}>
             <dl className="space-y-1 text-xs">
               <div>
@@ -768,7 +790,7 @@ export function RunSnapshotInspectorPanel({
           </Section>
         )}
 
-        {vertexResult.skipReason && (
+        {vertexResult?.skipReason && (
           <Section title={t('snapshotInspector.section.skipReason')} defaultOpen={true}>
             {/* Falls back to the raw slug only if a server sends a reason
                 outside the union this build knows about — better than a
@@ -787,7 +809,7 @@ export function RunSnapshotInspectorPanel({
             both — its BUILDING status is fabricated by svc's payload writer,
             not a real observation, so "no output was captured" would be just
             as misleading as "worker interrupted" was. */}
-        {!showIO && !vertexResult.skipReason && !vertexResult.error && (
+        {vertexResult && !showIO && !vertexResult.skipReason && !vertexResult.error && (
           <p className="px-3 py-4 text-xs italic text-muted-fg">
             {vertexResult.pendingEventSync === true
               ? t('snapshotInspector.pendingEventSync')
