@@ -936,6 +936,27 @@ describe('SaveAsTemplateModal', () => {
       expect(screen.queryByText('Attribution')).not.toBeInTheDocument();
     });
 
+    it('selects community only when no notice is left to acknowledge (web-013-04)', () => {
+      const [first, second] = [makeConsentNotice(), makeConsentNotice({ noticeId: 'n2', title: 'Second notice' })];
+      const gateWith = (notice: PendingConsentNoticeDTO) => ({ ...unblockedGate(), blocked: true, notice, markAcknowledged });
+      const markAcknowledged = vi.fn((done: PendingConsentNoticeDTO) => {
+        mockGate.mockReturnValue(done.noticeId === 'n1' ? gateWith(second) : unblockedGate());
+      });
+      mockGate.mockReturnValue(gateWith(first));
+      renderModal();
+      fireEvent.click(screen.getByRole('radio', { name: /Publish to community/i }));
+
+      fireEvent.click(screen.getByRole('button', { name: /acknowledge/i }));
+      // Something the real hook does by itself: the page renders again.
+      fireEvent.change(screen.getByLabelText('Name *', { selector: 'input' }), { target: { value: 'A' } });
+      expect(screen.getByText('Second notice')).toBeInTheDocument();
+      expect(screen.queryByText('Attribution')).not.toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('button', { name: /acknowledge/i }));
+      fireEvent.change(screen.getByLabelText('Name *', { selector: 'input' }), { target: { value: 'B' } });
+      expect(screen.getByText('Attribution')).toBeInTheDocument();
+    });
+
     it('selecting community with an unblocked gate reveals the attribution fieldset (org name default)', () => {
       renderModal();
 

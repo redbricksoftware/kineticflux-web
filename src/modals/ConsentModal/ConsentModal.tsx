@@ -11,7 +11,7 @@ export interface ConsentModalProps {
   notice: PendingConsentNoticeDTO;
   orgId: string;
   open: boolean;
-  onAcknowledged: () => void;
+  onAcknowledged: (notice: PendingConsentNoticeDTO) => void;
   /** Absent = blocking (APP_WIDE); present = feature-gate "go back". */
   onCancel?: () => void;
   /** For the blocking variant: the ways out of it. */
@@ -23,7 +23,7 @@ export function ConsentModal({ notice, orgId, open, onAcknowledged, onCancel, wa
   const ack = useAcknowledgeConsent(orgId);
 
   function handleAcknowledge() {
-    ack.mutate({ noticeId: notice.noticeId, noticeVersion: notice.version }, { onSuccess: onAcknowledged });
+    ack.mutate({ noticeId: notice.noticeId, noticeVersion: notice.version }, { onSuccess: () => onAcknowledged(notice) });
   }
 
   return (

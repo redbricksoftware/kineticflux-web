@@ -73,7 +73,12 @@ export default function IconPickerField({ value, onChange }: Props) {
   useEffect(() => {
     if (!open) return;
     function handleKeyDown(e: KeyboardEvent) {
-      if (e.key === 'Escape') setOpen(false);
+      if (e.key !== 'Escape') return;
+      // A dialog around the picker listens on window: this Escape is not for it.
+      e.preventDefault();
+      e.stopPropagation();
+      setOpen(false);
+      containerRef.current?.querySelector('button')?.focus();
     }
     document.addEventListener('keydown', handleKeyDown);
     return () => document.removeEventListener('keydown', handleKeyDown);

@@ -89,8 +89,10 @@ describe('ConsentModal', () => {
     fireEvent.click(screen.getByRole('button', { name: /acknowledge/i }));
     expect(mockMutate).toHaveBeenCalledWith(
       { noticeId: 'n1', noticeVersion: 3 },
-      { onSuccess: onAcknowledged },
+      { onSuccess: expect.any(Function) },
     );
+    (mockMutate.mock.calls[0]![1] as { onSuccess: () => void }).onSuccess();
+    expect(onAcknowledged).toHaveBeenCalledWith(expect.objectContaining({ noticeId: 'n1', version: 3 }));
   });
 
   it('disables the acknowledge button while the mutation is pending', () => {

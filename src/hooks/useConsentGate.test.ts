@@ -95,7 +95,7 @@ describe('useConsentGate', () => {
     expect(result.current.blocked).toBe(true);
     expect(result.current.notice).toEqual(notice);
 
-    act(() => result.current.markAcknowledged());
+    act(() => result.current.markAcknowledged(notice));
 
     expect(result.current.blocked).toBe(false);
     expect(result.current.notice).toBeNull();
@@ -109,7 +109,7 @@ describe('useConsentGate', () => {
 
     expect(result.current.blocked).toBe(true);
 
-    act(() => result.current.markAcknowledged());
+    act(() => result.current.markAcknowledged(notice));
 
     expect(result.current.blocked).toBe(false);
   });
@@ -119,11 +119,45 @@ describe('useConsentGate', () => {
     mockPending.mockReturnValue({ data: [notice], isLoading: false } as never);
 
     const first = renderHook(() => useConsentGate(ConsentFeatureKeyENUM.COMMUNITY_TEMPLATES));
-    act(() => first.result.current.markAcknowledged());
+    act(() => first.result.current.markAcknowledged(notice));
     expect(first.result.current.blocked).toBe(false);
     first.unmount();
 
     const second = renderHook(() => useConsentGate(ConsentFeatureKeyENUM.COMMUNITY_TEMPLATES));
     expect(second.result.current.blocked).toBe(true);
+  });
+
+  describe('two notices for the same feature (web-013-04)', () => {
+    const gateFor = (...notices: PendingConsentNoticeDTO[]) => {
+      mockPending.mockReturnValue({ data: notices, isLoading: false } as never);
+      return renderHook(() => useConsentGate(ConsentFeatureKeyENUM.COMMUNITY_TEMPLATES)).result;
+    };
+
+    it('stays shut until both are acknowledged, one after the other', () => {
+      const [a, b] = [makeNotice(), makeNotice({ noticeId: 'n2' })];
+      const gate = gateFor(a, b);
+
+      expect(gate.current.notice).toEqual(a);
+      act(() => gate.current.markAcknowledged(a));
+      expect(gate.current).toMatchObject({ blocked: true, notice: b });
+      act(() => gate.current.markAcknowledged(b));
+      expect(gate.current).toMatchObject({ blocked: false, notice: null });
+    });
+
+    it('offers the one that svc still refuses for before one that is only shown again', () => {
+      const again = makeNotice({ frequency: 'EVERY_TIME' as never, satisfied: true });
+      const missing = makeNotice({ noticeId: 'n2' });
+
+      expect(gateFor(again, missing).current.notice).toEqual(missing);
+    });
+
+    it('asks again for a new version', () => {
+      const old = makeNotice();
+      const gate = gateFor(old, makeNotice({ version: 2 }));
+
+      act(() => gate.current.markAcknowledged(old));
+
+      expect(gate.current.notice).toMatchObject({ version: 2 });
+    });
   });
 });

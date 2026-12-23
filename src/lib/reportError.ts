@@ -123,6 +123,7 @@ export function reportError(input: ReportErrorInput): void {
 
   useAlertStore.getState().push({
     variant: 'error',
+    dedupeKey: `error:${id}`,
     title: summary,
     ttl: null,
     action: {

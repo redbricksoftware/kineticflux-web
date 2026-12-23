@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { Dialog } from '@/components/ui';
 import IconPickerField from '@/components/common/IconPickerField';
 
 describe('IconPickerField', () => {
@@ -23,5 +25,24 @@ describe('IconPickerField', () => {
     // Falls back to FileText, so we still render an SVG
     const svg = container.querySelector('svg');
     expect(svg).not.toBeNull();
+  });
+
+  it('closes on Escape without the dialog around it (web-010-07)', async () => {
+    const onClose = vi.fn();
+    render(
+      <Dialog open onClose={onClose}>
+        <IconPickerField value="FileText" onChange={vi.fn()} />
+      </Dialog>,
+    );
+    const button = await screen.findByRole('button', { name: 'Change icon' });
+    await userEvent.click(button);
+    await userEvent.keyboard('{Escape}');
+
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
+    expect(button).toHaveFocus();
+
+    await userEvent.keyboard('{Escape}');
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 });

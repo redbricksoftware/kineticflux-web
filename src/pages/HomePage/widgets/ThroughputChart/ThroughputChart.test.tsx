@@ -11,6 +11,7 @@ import { client } from '@/api/client';
 import { axiosResponse } from '@/test/axiosResponse';
 import { createChartScene } from '@tanstack/charts';
 import { ThroughputChart } from './ThroughputChart';
+import { formatBucketLabel } from './formatBucketLabel';
 import { buildThroughputDefinition } from './throughputDefinition';
 
 beforeEach(() => {
@@ -79,5 +80,15 @@ describe('ThroughputChart', () => {
     expect(scene.points).toHaveLength(4);
     expect(new Set(scene.points.map((p) => p.x)).size).toBe(2);
     expect(scene.points.filter((p) => p.groupLabel === 'Success').map((p) => p.yValue)).toEqual([4, 9]);
+  });
+
+  it('names a day of the last 30 as svc cut it, in UTC (web-049-08)', () => {
+    const midnight = '2026-04-09T00:00:00.000Z';
+    const day = new Date(midnight).toLocaleDateString([], { month: 'short', day: 'numeric', timeZone: 'UTC' });
+    const format = vi.spyOn(Date.prototype, 'toLocaleDateString');
+
+    expect(formatBucketLabel(midnight, TimeRangeENUM.LAST_30D)).toBe(day);
+    expect(format).toHaveBeenCalledWith([], expect.objectContaining({ timeZone: 'UTC' }));
+    format.mockRestore();
   });
 });

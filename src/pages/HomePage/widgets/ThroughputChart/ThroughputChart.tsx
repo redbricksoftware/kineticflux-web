@@ -1,21 +1,15 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Chart } from '@tanstack/charts/react';
-import { TimeRangeENUM } from '@kineticflux/shared-dto/enums/index';
+import type { TimeRangeENUM } from '@kineticflux/shared-dto/enums/index';
 import { useDashboardThroughput } from '@/api/dashboard/useDashboardThroughput';
 import { EmptyMessage, WidgetError, Skeleton, WidgetCard } from '@/pages/HomePage/widgets/WidgetCard';
+import { formatBucketLabel } from './formatBucketLabel';
 import { buildThroughputDefinition } from './throughputDefinition';
 
 interface Props {
   orgId: string;
   range: TimeRangeENUM;
-}
-
-function formatBucketLabel(iso: string, range: TimeRangeENUM): string {
-  const d = new Date(iso);
-  if (range === TimeRangeENUM.LAST_1H) return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-  if (range === TimeRangeENUM.LAST_24H) return d.toLocaleTimeString([], { hour: '2-digit' });
-  return d.toLocaleDateString([], { month: 'short', day: 'numeric' });
 }
 
 export function ThroughputChart({ orgId, range }: Props) {

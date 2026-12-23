@@ -23,6 +23,18 @@ describe('alertStore', () => {
     expect(useAlertStore.getState().alerts).toHaveLength(1);
   });
 
+  it('replaces the alert with the same key, and its time begins anew (web-023-02)', () => {
+    const { push } = useAlertStore.getState();
+    push({ variant: 'info', title: 'one', dedupeKey: 'k' });
+    vi.advanceTimersByTime(3000);
+    push({ variant: 'info', title: 'two', dedupeKey: 'k' });
+    expect(useAlertStore.getState().alerts.map((a) => a.title)).toEqual(['two']);
+    vi.advanceTimersByTime(3000);
+    expect(useAlertStore.getState().alerts.map((a) => a.title)).toEqual(['two']);
+    vi.advanceTimersByTime(1000);
+    expect(useAlertStore.getState().alerts).toHaveLength(0);
+  });
+
   it('stores an optional action', () => {
     const onClick = vi.fn();
     useAlertStore.getState().push({

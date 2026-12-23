@@ -18,6 +18,8 @@ export interface Alert {
   /** ms before auto-dismiss. Pass `null` to keep the alert sticky until manually dismissed. Default 4000. */
   ttl?: number | null;
   action?: AlertAction;
+  /** An alert with the key of one that still shows takes its place. */
+  dedupeKey?: string;
 }
 
 interface AlertStore {
@@ -51,9 +53,12 @@ function clearTimer(id: string): void {
 export const useAlertStore = create<AlertStore>((set, get) => ({
   alerts: [],
   push(alert) {
-    const id = `alert-${nextId++}`;
+    const shown = alert.dedupeKey === undefined ? undefined : get().alerts.find((a) => a.dedupeKey === alert.dedupeKey);
+    const id = shown?.id ?? `alert-${nextId++}`;
+    clearTimer(id);
     const ttl = alert.ttl === undefined ? DEFAULT_TTL : alert.ttl;
-    set({ alerts: [...get().alerts, { ...alert, id }] });
+    const next: Alert = { ...alert, id };
+    set({ alerts: shown ? get().alerts.map((a) => (a.id === id ? next : a)) : [...get().alerts, next] });
     if (ttl !== null) {
       const handle = setTimeout(() => {
         timers.delete(id);

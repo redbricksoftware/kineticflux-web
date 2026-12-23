@@ -138,6 +138,12 @@ export function SaveAsTemplateForm({ flow, onCancel, onSaved }: SaveAsTemplateFo
   const gate = useConsentGate(ConsentFeatureKeyENUM.COMMUNITY_TEMPLATES);
   const [pendingScope, setPendingScope] = useState<TemplateScopeENUM | null>(null);
 
+  // Nothing is left to acknowledge (there can be several notices): the held choice takes effect.
+  if (pendingScope !== null && !gate.blocked) {
+    setScope(pendingScope);
+    setPendingScope(null);
+  }
+
   function handleScopeChange(next: TemplateScopeENUM) {
     if (next === TemplateScopeENUM.COMMUNITY && gate.blocked) {
       setPendingScope(next); // hold — modal decides
@@ -629,11 +635,7 @@ export function SaveAsTemplateForm({ flow, onCancel, onSaved }: SaveAsTemplateFo
           notice={gate.notice}
           orgId={gate.orgId}
           open
-          onAcknowledged={() => {
-            gate.markAcknowledged();
-            setScope(TemplateScopeENUM.COMMUNITY);
-            setPendingScope(null);
-          }}
+          onAcknowledged={gate.markAcknowledged}
           onCancel={() => setPendingScope(null)}
         />
       )}

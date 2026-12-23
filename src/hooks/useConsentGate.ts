@@ -9,8 +9,10 @@ export interface ConsentGateState {
   blocked: boolean;
   notice: PendingConsentNoticeDTO | null;
   orgId: string | null;
-  markAcknowledged: () => void;
+  markAcknowledged: (notice: PendingConsentNoticeDTO) => void;
 }
+
+const ackKey = (n: PendingConsentNoticeDTO) => `${n.noticeId}:${n.version}`;
 
 /**
  * Feature-scoped consent gate: blocks a single surface (e.g. Community
@@ -18,14 +20,15 @@ export interface ConsentGateState {
  * the pending list while unsatisfied, so any match blocks until acked. Server
  * always returns EVERY_TIME notices even when `satisfied: true`, so those
  * would re-block forever without the local sentinel below — `ackedThisEntry`
- * starts false on every mount (do not adjust during render) so an EVERY_TIME
- * gate re-prompts on each fresh entry into the surface.
+ * starts empty on every mount (do not adjust during render) so an EVERY_TIME
+ * gate re-prompts on each fresh entry into the surface. A feature can have
+ * several notices: they are offered one by one, the missing ones first.
  */
 export function useConsentGate(featureKey: ConsentFeatureKeyENUM): ConsentGateState {
   const orgId = useActiveOrgId();
   const { data: pending, isLoading, isError } = usePendingConsents(orgId);
-  const [ackedThisEntry, setAckedThisEntry] = useState(false);
-  const markAcknowledged = () => setAckedThisEntry(true);
+  const [ackedThisEntry, setAckedThisEntry] = useState<readonly string[]>([]);
+  const markAcknowledged = (notice: PendingConsentNoticeDTO) => setAckedThisEntry((acked) => [...acked, ackKey(notice)]);
 
   if (isLoading) {
     // Fail-closed: we don't yet know whether a gate applies.
@@ -40,8 +43,8 @@ export function useConsentGate(featureKey: ConsentFeatureKeyENUM): ConsentGateSt
     return { loading: false, blocked: true, notice: null, orgId, markAcknowledged };
   }
 
-  const matched = pending?.find((n) => n.featureKey === featureKey) ?? null;
-  const blocked = matched != null && !ackedThisEntry;
+  const open = (pending ?? []).filter((n) => n.featureKey === featureKey && !ackedThisEntry.includes(ackKey(n)));
+  const notice = open.find((n) => !n.satisfied) ?? open[0] ?? null;
 
-  return { loading: false, blocked, notice: blocked ? matched : null, orgId, markAcknowledged };
+  return { loading: false, blocked: notice !== null, notice, orgId, markAcknowledged };
 }

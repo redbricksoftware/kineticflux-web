@@ -76,6 +76,14 @@ describe('reportError', () => {
     expect(useAlertStore.getState().alerts[0]!.ttl).toBeNull();
   });
 
+  it('shows one toast per error id, with the latest of it (web-023-02)', () => {
+    reportError({ id: 'token-svc.error', boundary: 'http', error: new Error('first') });
+    reportError({ id: 'save-flow', boundary: 'save', error: new Error('other') });
+    reportError({ id: 'token-svc.error', boundary: 'http', error: new Error('second') });
+
+    expect(useAlertStore.getState().alerts.map((a) => a.title)).toEqual(['second', 'other']);
+  });
+
   it('toast.action opens the details modal with the captured entry', () => {
     reportError({ id: 'canvas.save', boundary: 'save', error: new Error('boom') });
     const alert = useAlertStore.getState().alerts[0]!;
