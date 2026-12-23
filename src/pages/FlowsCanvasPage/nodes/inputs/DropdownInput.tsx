@@ -87,15 +87,27 @@ export function DropdownInput({ def, value, onChange, onNormalize, nodeData, org
   // when it cannot, the value is neither replaced nor hidden.
   const optionsUnknown = def.loadOptions !== undefined && activeWhenMatches && !loadOpts.data;
 
+  // A list from the server is no proof that a stored value is wrong: without a connection, or
+  // when the vendor cannot be reached, svc answers with a list of its own. So opening a flow
+  // never replaces a model of the customer. It is replaced when something that the list depends
+  // on, such as the provider, has changed since, and the value has not.
+  const loads = def.loadOptions !== undefined && activeWhenMatches;
+  const dependsOnNow = JSON.stringify([activeWhenMatches, ...(def.dependsOn ?? []).map((key) => nodeData[key] ?? null)]);
+  const seen = useRef({ dependsOn: dependsOnNow, value, outdated: false });
+
   // If the current value isn't in the options list, reset to the first option.
   // Use `onNormalize` when provided so callers can distinguish auto-corrections
   // from deliberate user edits (e.g. the node inspector panel avoids marking
   // the canvas dirty for this system-driven correction).
   useEffect(() => {
+    const last = seen.current;
+    const outdated = last.value === value && (last.outdated || last.dependsOn !== dependsOnNow);
+    seen.current = { dependsOn: dependsOnNow, value, outdated };
+    if (loads && value !== '' && !outdated) return;
     if (!mayBeEmpty && !optionsUnknown && options.length > 0 && !options.includes(value)) {
       (onNormalizeRef.current ?? onChangeRef.current)(options[0]!);
     }
-  }, [mayBeEmpty, optionsUnknown, options, value]);
+  }, [mayBeEmpty, optionsUnknown, options, value, loads, dependsOnNow]);
 
   return (
     <div className="flex items-center gap-1">
@@ -106,7 +118,7 @@ export function DropdownInput({ def, value, onChange, onNormalize, nodeData, org
         disabled={loadOpts.isLoading}
       >
         {(mayBeEmpty || (optionsUnknown && value === '')) && <option value="">{t('input.notSet')}</option>}
-        {(mayBeEmpty || optionsUnknown) && value !== '' && !options.includes(value) && <option value={value}>{value}</option>}
+        {(mayBeEmpty || loads) && value !== '' && !options.includes(value) && <option value={value}>{value}</option>}
         {options.map((opt) => (
           <option key={opt} value={opt}>{opt}</option>
         ))}
