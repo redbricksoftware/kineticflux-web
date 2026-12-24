@@ -107,6 +107,14 @@ describe('formatValidationError', () => {
     expect(result).toContain('saveErrors.handleTypeMismatch');
   });
 
+  it.each(['SECRET_REF_NOT_FOUND', 'SECRET_REF_WRONG_ORG', 'SECRET_REF_INACTIVE', 'SECRET_VAULT_MISSING'])('%s does not repeat what is no id: it can be the password itself', (code) => {
+    const say = vi.fn();
+    formatValidationError(e(code, { nodeId, secretRefId: 'hunter2' }), say as never);
+    expect(JSON.stringify(say.mock.calls)).not.toMatch(/hunter/);
+    formatValidationError(e(code, { nodeId, secretRefId: '0b5f6f0e-6f0a-4a55-8f0e-2f7a5b1d9c3e' }), say as never);
+    expect(say).toHaveBeenLastCalledWith(expect.anything(), expect.objectContaining({ secretRefId: '0b5f6f0e' }));
+  });
+
   it('SECRET_REF_NOT_FOUND', () => {
     const result = formatValidationError(e('SECRET_REF_NOT_FOUND', { nodeId, secretRefId: 'sr-1' }), t as never);
     expect(result).toBeTruthy();
