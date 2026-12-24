@@ -212,6 +212,15 @@ describe('saving', () => {
     expect(save.mutateAsync).toHaveBeenLastCalledWith(expect.objectContaining({ expectedVersionId: 'v2' }));
   });
 
+  it('leaves a step without a version without one: 1 would be a guess that an update reads as true (runner-161-03)', async () => {
+    await open({ nodes: [node('n1', { componentId: 'x.step', url: 'a' }, { selected: true }), node('n2', { componentId: 'x.step', componentVersion: 3 })], edges: [] });
+    typeUrl('b');
+    pressSave();
+    await waitFor(() => expect(save.mutateAsync).toHaveBeenCalled());
+    const { data } = (save.mutateAsync.mock.calls[0] as [{ data: { nodes: Array<{ data: object }> } }])[0];
+    expect(data.nodes.map((n) => n.data)).toEqual([{ componentId: 'x.step', url: 'b' }, { componentId: 'x.step', componentVersion: 3 }]);
+  });
+
   it('sends one save for two presses, and none for a key that is held', async () => {
     await open(selected);
     let done!: (v: unknown) => void;
