@@ -263,7 +263,8 @@ export function LogsPage() {
 
   const rerunRuns = async (runIds: string[], isRest = false) => {
     const rerunRest = (rest: string[]) => void rerunRuns(rest, true);
-    if (rerunRunning.current) return;
+    // None: a second click in the question while it fades out, after the answer.
+    if (rerunRunning.current || runIds.length === 0) return;
     rerunRunning.current = true;
     setRerunPending(true);
     try {

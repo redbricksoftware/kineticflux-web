@@ -67,9 +67,11 @@ export function rerunAlertFor(
     return {
       variant: 'warning',
       title:
-        rejected.length === 0
-          ? t('runs:rerunAllFailed.success', { accepted: accepted.length })
-          : t('runs:rerunAllFailed.partial', { accepted: accepted.length, rejected: rejected.length }),
+        accepted.length === 0
+          ? t('runs:rerunAllFailed.noneStarted')
+          : rejected.length === 0
+            ? t('runs:rerunAllFailed.success', { accepted: accepted.length })
+            : t('runs:rerunAllFailed.partial', { accepted: accepted.length, rejected: rejected.length }),
       description: [t('runs:rerunAllFailed.deferred', { count: deferred.length }), ...(rejected.length > 0 ? [reasonsOf(rejected, t)] : [])].join(' '),
       ttl: null,
       action: restAction(deferred, t, rerunRest),

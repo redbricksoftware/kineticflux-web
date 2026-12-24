@@ -259,6 +259,7 @@
   "rerunAllFailed.success": "Reinicio en cola: {{accepted}} ejecuciones.",
   "rerunAllFailed.partial": "Reinicio en cola: {{accepted}} aceptados, {{rejected}} rechazados.",
   "rerunAllFailed.noneAccepted": "No se reinició nada: las {{rejected}} ejecuciones fueron rechazadas.",
+  "rerunAllFailed.noneStarted": "No se reinició nada.",
   "rerunAllFailed.none": "No hay ejecuciones fallidas para reiniciar.",
   "rerunAllFailed.allRerun": "Todas las ejecuciones fallidas de la lista ya se volvieron a ejecutar.",
   "rerunAllFailed.refused": "No se inició ninguna ejecución",

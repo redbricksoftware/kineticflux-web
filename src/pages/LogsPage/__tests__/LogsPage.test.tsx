@@ -1049,6 +1049,27 @@ describe('LogsPage', () => {
       expect(sent()).toEqual([['late', 'failed'], ['failed'], ['failed']]);
     });
 
+    it('a second click on "Rerun" after a fast answer sends nothing, and the message about the rest stays', async () => {
+      vi.mocked(client.post).mockResolvedValue({ data: { accepted: ['a'], rejected: [], deferred: ['failed'] } });
+      const user = userEvent.setup();
+      renderPage();
+      await pickFlowFilter(user);
+      await user.click(screen.getByRole('button', { name: /rerun all failed/i }));
+      const confirm = within(await screen.findByRole('dialog')).getByRole('button', { name: 'Rerun' });
+      await user.click(confirm);
+      await waitFor(() => expect(alerts()[0]).toMatchObject({ action: { label: 'Rerun the remaining run' } }));
+      expect(confirm).toBeInTheDocument(); // it fades out
+      await user.click(confirm);
+      expect(client.post).toHaveBeenCalledTimes(1);
+      expect(alerts()).toMatchObject([{ action: { label: 'Rerun the remaining run' } }]);
+    });
+
+    it.each([[[], 0], [[{ flowRunId: 'b', reason: 'raw', code: 'NOT_FOUND' }], 1]])('does not say that something was queued when no run was started (%#)', (rejected) => {
+      const alert = rerunAlertFor({ accepted: [], rejected, deferred: ['c'] }, i18n.t, () => {}, () => {});
+      expect(alert.title).toBe('Nothing was rerun.');
+      expect(alert.description).toMatch(/1 more run was over the limit/);
+    });
+
     it('names the refused runs next to those over the limit', () => {
       const alert = rerunAlertFor({ accepted: ['a'], rejected: [{ flowRunId: 'b', reason: 'raw', code: 'NOT_FOUND' }], deferred: ['c', 'd'] }, i18n.t, () => {}, () => {});
       expect(alert.title).toMatch(/1 accepted, 1 rejected/);

@@ -277,6 +277,7 @@
   "rerunAllFailed.success": "Rerun queued: {{accepted}} runs.",
   "rerunAllFailed.partial": "Rerun queued: {{accepted}} accepted, {{rejected}} rejected.",
   "rerunAllFailed.noneAccepted": "Nothing was rerun — all {{rejected}} runs were rejected.",
+  "rerunAllFailed.noneStarted": "Nothing was rerun.",
   "rerunAllFailed.none": "No failed runs to rerun.",
   "rerunAllFailed.allRerun": "All failed runs in the list were rerun already.",
   "rerunAllFailed.refused": "No run was started",

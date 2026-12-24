@@ -277,6 +277,7 @@
   "rerunAllFailed.success": "Relance en file : {{accepted}} exécutions.",
   "rerunAllFailed.partial": "Relance en file : {{accepted}} acceptés, {{rejected}} rejetés.",
   "rerunAllFailed.noneAccepted": "Aucune relance — les {{rejected}} exécutions ont toutes été rejetées.",
+  "rerunAllFailed.noneStarted": "Aucune exécution n'a été relancée.",
   "rerunAllFailed.none": "Aucune exécution en échec à relancer.",
   "rerunAllFailed.allRerun": "Toutes les exécutions en échec de la liste ont déjà été relancées.",
   "rerunAllFailed.refused": "Aucune exécution n'a été lancée",
