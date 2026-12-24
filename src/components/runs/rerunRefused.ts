@@ -12,15 +12,23 @@ export function tellRerunRefused(id: string, err: unknown, body: RerunRequestBod
     reportError({ id, boundary: 'run', error: err });
     return;
   }
+  const action = {
+    label: t('runs:rerun.runOriginal'),
+    onClick: () => {
+      // Only while this message shows, and it goes at once: a second click would start a second run.
+      const { alerts, dismiss } = useAlertStore.getState();
+      const shown = alerts.find((a) => a.action === action);
+      if (!shown) return;
+      dismiss(shown.id);
+      rerun({ ...body, versionMode: RerunVersionModeENUM.ORIGINAL });
+    },
+  };
   useAlertStore.getState().push({
     variant: 'error',
     title: t('runs:rerun.triggerGone'),
     description: t('runs:rerun.triggerGoneHint'),
     ttl: null,
     dedupeKey: 'rerun-trigger-gone',
-    action: {
-      label: t('runs:rerun.runOriginal'),
-      onClick: () => rerun({ ...body, versionMode: RerunVersionModeENUM.ORIGINAL }),
-    },
+    action,
   });
 }

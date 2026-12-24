@@ -146,9 +146,12 @@ describe('RowRerunButton', () => {
     await user.click(await screen.findByRole('button', { name: /re-run with original input/i }));
     await waitFor(() => expect(useAlertStore.getState().alerts[0]).toMatchObject({ title: 'This run was not run again: its trigger is gone', action: { label: 'Run the version this run used' } }));
 
-    useAlertStore.getState().alerts[0]!.action!.onClick();
+    const { onClick } = useAlertStore.getState().alerts[0]!.action!;
+    onClick();
+    expect(useAlertStore.getState().alerts).toEqual([]);
+    onClick(); // a double click
     await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/organizations/org-1/runs/run-new222/inspect'));
-    expect(vi.mocked(client.post).mock.calls[1]![1]).toEqual({ inputMode: 'ORIGINAL', versionMode: 'ORIGINAL' });
+    expect(vi.mocked(client.post).mock.calls.map(([, body]) => body)).toEqual([{ inputMode: 'ORIGINAL' }, { inputMode: 'ORIGINAL', versionMode: 'ORIGINAL' }]);
   });
 
   it('surfaces a localized error toast and reverts to the icon when the preflight fetch fails', async () => {
