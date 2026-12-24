@@ -137,6 +137,7 @@ const LOCALIZED_SERVER_ERROR_KEYS: Readonly<Record<string, string>> = {
   CONNECTOR_HOST_NOT_ALLOWED: 'hostNotAllowed',
   WEBHOOK_HOST_NOT_FOUND: 'webhookHostNotFound',
   WEBHOOK_SECRET_NOT_USABLE: 'webhookSecretNotUsable',
+  COMPONENT_VERSION_NEWER: 'componentVersionNewer',
   // Why a run on an on-prem agent does not start (D16).
   AGENT_SECRETS_UNAVAILABLE: 'agentSecretsUnavailable',
   AGENT_SECRETS_OFF: 'agentSecretsOff',

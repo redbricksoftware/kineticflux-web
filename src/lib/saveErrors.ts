@@ -1,5 +1,6 @@
 import type { TFunction } from 'i18next';
 import type { ValidationError } from '@kineticflux/shared-dto/validators/types';
+import type { UpgradeStatus } from '@/api/flows/componentUpgrade';
 import type { FlowGraphWarning } from '@/api/flows/usePublishFlow';
 import { HIDDEN_BY_SVC } from './hiddenBySvc';
 import { shortId } from './stepNames';
@@ -34,6 +35,13 @@ export function formatValidationError(e: ValidationError, t: TFunction, nameOf: 
     return t('saveErrors.invalidSchedule', { nodeId: nameOf(nodeId), message });
   }
   if (code === 'MEMORY_ON_PREM_AGENT') return t('saveErrors.memoryOnPremAgent', { nodeId: nameOf((e as unknown as { nodeId: string }).nodeId) });
+  if (code === 'COMPONENT_UPGRADE') {
+    const { nodeId, status, questions = [] } = e as unknown as { nodeId: string; status: UpgradeStatus; questions?: { input: string }[] };
+    if (status === 'newer') return t('saveErrors.componentNewer', { nodeId: nameOf(nodeId) });
+    if (status === 'failed') return t('saveErrors.componentUpgradeFailed', { nodeId: nameOf(nodeId) });
+    const fields = [...new Set(questions.map(({ input }) => input))].join(', ');
+    return fields ? t('saveErrors.componentUpgradeAsks', { nodeId: nameOf(nodeId), fields }) : t('saveErrors.componentUpgradeOpen', { nodeId: nameOf(nodeId) });
+  }
   if (code === 'HIDDEN_VALUE') {
     const { nodeId, inputName } = e as unknown as { nodeId: string; inputName: string };
     return t('saveErrors.hiddenValue', { nodeId: nameOf(nodeId), inputName, mark: HIDDEN_BY_SVC });

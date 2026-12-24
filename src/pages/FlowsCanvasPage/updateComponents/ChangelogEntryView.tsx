@@ -3,7 +3,8 @@ import type { ComponentChangelogEntry } from '@kineticflux/shared-dto/components
 import { AlertTriangle } from 'lucide-react';
 
 interface Props {
-  entry: ComponentChangelogEntry;
+  /** `upgrade`: what happens to a saved step. In shared-dto from the version with the upgrade function on. Absent on a breaking entry: 'text'. */
+  entry: ComponentChangelogEntry & { upgrade?: 'auto' | 'decide' | 'text' };
 }
 
 export function ChangelogEntryView({ entry }: Props) {
@@ -26,6 +27,7 @@ export function ChangelogEntryView({ entry }: Props) {
           {entry.details}
         </p>
       )}
+      {entry.breaking && (entry.upgrade ?? 'text') === 'text' && <p className="text-xs mt-1 font-medium">{t('updateComponents.byHand')}</p>}
     </div>
   );
 }

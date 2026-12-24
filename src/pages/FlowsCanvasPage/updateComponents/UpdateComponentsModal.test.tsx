@@ -1,571 +1,422 @@
-import { afterEach, describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { ReactFlowProvider } from '@xyflow/react';
 import type * as XyflowReact from '@xyflow/react';
-import type * as ReactRouter from 'react-router';
+import type { Edge } from '@xyflow/react';
+import { http, HttpResponse } from 'msw';
+import { MemoryRouter, Route, Routes } from 'react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import type { ReactNode } from 'react';
-import { ComponentCategoryENUM, ComponentKindENUM, InputTypeENUM } from '@kineticflux/shared-dto/enums/index';
-import type { ComponentManifestDTO } from '@kineticflux/shared-dto/components/component.dto';
-import type { FlowComponentDriftDTO, FlowComponentDriftRow } from '@kineticflux/shared-dto/components/component-drift.dto';
-import { client } from '@/api/client';
+import { InputTypeENUM } from '@kineticflux/shared-dto/enums/index';
+import type { FlowComponentDriftReportDTO } from '@kineticflux/shared-dto/components/component-drift.dto';
+import type { StepGraph, StepNode, StepUpgrade, UpgradeAnswers } from '@/api/flows/componentUpgrade';
+import { server } from '@/mocks/server';
 import { UpdateComponentsModal } from './UpdateComponentsModal';
 
-const manifestX: ComponentManifestDTO = {
-  componentId: 'test.x',
-  vendor: 'test',
-  name: 'x',
-  displayName: 'Test X',
-  description: '',
-  icon: '',
-  category: ComponentCategoryENUM.LOGIC,
-  kind: ComponentKindENUM.ACTION,
-  version: 2,
-  changelog: [],
-  inputs: [],
-  outputs: [],
-};
-
-const manifestY: ComponentManifestDTO = {
-  componentId: 'test.y',
-  vendor: 'test',
-  name: 'y',
-  displayName: 'Test Y',
-  description: '',
-  icon: '',
-  category: ComponentCategoryENUM.LOGIC,
-  kind: ComponentKindENUM.ACTION,
-  version: 2,
-  changelog: [],
-  inputs: [],
-  outputs: [],
-};
-
-vi.mock('@/api/client', () => ({ client: { get: vi.fn(() => Promise.resolve({ data: [] })) } }));
-vi.mock('@/hooks/useTranslatedManifests', () => ({
-  useTranslatedManifests: () => new Map([['test.x', manifestX], ['test.y', manifestY]]),
+const canvas = vi.hoisted(() => ({ nodes: [] as unknown[], edges: [] as unknown[] }));
+vi.mock('@xyflow/react', async (importOriginal) => ({
+  ...(await importOriginal<typeof XyflowReact>()),
+  useReactFlow: () => ({
+    getNodes: () => canvas.nodes, getEdges: () => canvas.edges,
+    setNodes: (nodes: unknown[]) => { canvas.nodes = nodes; }, setEdges: (edges: unknown[]) => { canvas.edges = edges; },
+  }),
 }));
-
-const setNodesMock = vi.fn();
-
-vi.mock('@xyflow/react', async () => {
-  const actual = await vi.importActual<typeof XyflowReact>('@xyflow/react');
-  return {
-    ...actual,
-    useReactFlow: () => ({
-      getEdges: () => [],
-      getNodes: () => [
-        {
-          id: 'v1',
-          type: 'component',
-          position: { x: 0, y: 0 },
-          data: { componentId: 'test.x', componentVersion: 1 },
-        },
-        {
-          id: 'v2',
-          type: 'component',
-          position: { x: 100, y: 0 },
-          data: { componentId: 'test.y', componentVersion: 1 },
-        },
-      ],
-      setNodes: setNodesMock,
-    }),
-  };
-});
-
+const manifests = vi.hoisted(() => new Map<string, object>());
+vi.mock('@/hooks/useTranslatedManifests', () => ({ useTranslatedManifests: () => manifests }));
 vi.mock('@/auth/useActiveOrgId', () => ({ useActiveOrgId: () => 'org1' }));
-vi.mock('@/api/flows/usePublishFlow', () => ({
-  usePublishFlow: () => ({ mutateAsync: vi.fn(), isPending: false }),
-}));
-vi.mock('react-router', async () => {
-  const actual = await vi.importActual<typeof ReactRouter>('react-router');
-  return { ...actual, useParams: () => ({ id: 'f1' }) };
-});
-// Stub the shared PublishButton to capture the props the modal wires (its own
-// gating/confirm/toast behavior is covered by PublishButton.test.tsx).
+// Its own gating, question and toast are covered by PublishButton.test.tsx.
 vi.mock('../PublishButton', () => ({
   PublishButton: (p: Record<string, unknown>) => (
-    <div
-      data-testid="modal-publish-stub"
-      data-dirty={String(p.dirty)}
-      data-draft={String(p.draftVersionId)}
-      data-published={String(p.publishedVersionId)}
-      data-canpublish={String(p.canPublish)}
-    />
+    <div data-testid="modal-publish-stub" data-dirty={String(p.dirty)} data-draft={String(p.draftVersionId)} data-published={String(p.publishedVersionId)} data-canpublish={String(p.canPublish)} />
   ),
 }));
-vi.mock('@/auth/authStore', () => ({
-  useAuthStore: (sel: (s: { hasPermission: (o: string, p: string) => boolean }) => unknown) =>
-    sel({ hasPermission: () => true }),
-}));
+vi.mock('@/auth/authStore', () => {
+  const state = { accessToken: 't', user: null, userPermissions: [], hasPermission: () => true };
+  return { useAuthStore: Object.assign((select: (s: typeof state) => unknown) => select(state), { getState: () => state }) };
+});
 
-const drift: FlowComponentDriftDTO = {
-  flowVersionId: 'fv',
-  computedAt: 'now',
-  drift: [
-    {
-      vertexId: 'v1',
-      componentId: 'test.x',
-      stampedVersion: 1,
-      liveVersion: 2,
-      hasBreaking: false,
-      entries: [
-        { version: 2, breaking: false, summary: 'added retries', releasedAt: '2026-05-15' },
-      ],
-    },
-  ],
+const NAMES: Record<string, string> = { 'pipedrive.pipedrive_create_deal': 'Create Deal', 'bigcommerce.create_product': 'Create Product', 'core.delay': 'Delay', 'test.mail': 'Send mail' };
+const INPUTS: Record<string, object[]> = {
+  'pipedrive.pipedrive_create_deal': [{ type: InputTypeENUM.STRING, name: 'value', displayName: 'Value' }],
+  'bigcommerce.create_product': [{ type: InputTypeENUM.STRING, name: 'price', displayName: 'Price', required: true }, { type: InputTypeENUM.STRING, name: 'weight', displayName: 'Weight' }],
 };
+const node = (id: string, componentId: string, componentVersion: number | undefined, data: object = {}) => ({ id, type: 'component', position: { x: 0, y: 0 }, data: { componentId, componentVersion, ...data } }) as unknown as StepNode;
+const report = (drift: object[] = [], published: object[] = []) => ({ draft: { flowVersionId: 'dv', computedAt: 'now', drift }, published: { flowVersionId: 'pv', computedAt: 'now', drift: published } }) as unknown as FlowComponentDriftReportDTO;
 
-// Two-vertex drift for testing next-selection fix (finding #2).
-const driftTwo: FlowComponentDriftDTO = {
-  flowVersionId: 'fv',
-  computedAt: 'now',
-  drift: [
-    {
-      vertexId: 'v1',
-      componentId: 'test.x',
-      stampedVersion: 1,
-      liveVersion: 2,
-      hasBreaking: false,
-      entries: [{ version: 2, breaking: false, summary: 'x update', releasedAt: '2026-05-15' }],
-    },
-    {
-      vertexId: 'v2',
-      componentId: 'test.y',
-      stampedVersion: 1,
-      liveVersion: 2,
-      hasBreaking: false,
-      entries: [{ version: 2, breaking: false, summary: 'y update', releasedAt: '2026-05-15' }],
-    },
-  ],
-};
+type Body = { graph: StepGraph; nodeIds?: string[] } & UpgradeAnswers;
+type Answer = { graph: StepGraph; steps: StepUpgrade[] };
+const step = (over: Partial<StepUpgrade>): StepUpgrade => ({ nodeId: 'v1', componentId: 'test.x', from: 1, to: 2, status: 'upgraded', changes: [], questions: [], outputs: [], paths: [], faults: [], entries: [], ...over });
+/** The graph with the data of some steps replaced. */
+const withData = (graph: StepGraph, data: Record<string, object>): StepGraph => ({ ...graph, nodes: graph.nodes.map((n) => (data[n.id] ? { ...n, data: { ...n.data, ...data[n.id] } } : n)) });
 
-const emptyPublished: FlowComponentDriftDTO = {
-  flowVersionId: 'pv',
-  computedAt: 'now',
-  drift: [],
-};
-
-function wrap() {
-  const qc = new QueryClient();
-  return ({ children }: { children: ReactNode }) => (
-    <QueryClientProvider client={qc}>
-      <ReactFlowProvider>{children}</ReactFlowProvider>
-    </QueryClientProvider>
-  );
+/** The recorded answer of the interface (migrators-api.md, section 3), for whichever steps are asked for. */
+function example({ graph, nodeIds, decisions }: Body): Answer {
+  const old = (id: string, live: number) => graph.nodes.some((n) => n.id === id && n.data.componentVersion !== live) && (nodeIds?.includes(id) ?? true);
+  const steps: StepUpgrade[] = [];
+  let next = graph;
+  if (old('deal', 4)) {
+    steps.push({
+      nodeId: 'deal', componentId: 'pipedrive.pipedrive_create_deal', from: 3, to: 4, status: 'upgraded',
+      changes: [{ kind: 'changed', input: 'value', old: 1000, new: '1000' }], questions: [], outputs: [], paths: [], faults: [],
+      entries: [{ version: 4, breaking: true, upgrade: 'auto', summary: 'Value takes decimals.', details: '…', releasedAt: '2026-12-23' }] as never,
+    });
+    next = withData(next, { deal: { value: '1000', componentVersion: 4 } });
+  }
+  if (old('product', 3)) {
+    const price = decisions['product']?.['price'];
+    const value = price && 'value' in price ? price.value : undefined;
+    const weight = { kind: 'changed', input: 'weight', old: 3, new: '3' } as const;
+    steps.push({
+      nodeId: 'product', componentId: 'bigcommerce.create_product', from: 1, to: 3, status: price ? 'upgraded' : 'decide',
+      changes: price ? [weight, { kind: 'changed', input: 'price', old: 1999, new: value }] : [weight],
+      questions: price ? [] : [{ input: 'price', about: 'value', old: 1999, proposed: '19.99', reason: 'The old field asked for cents, but the shop took the number as whole units of its currency.' }],
+      outputs: [], paths: [], faults: [], entries: [{ version: 2, breaking: true, upgrade: 'decide', summary: 'Prices are decimals.', releasedAt: '2026-08-02' }] as never,
+    });
+    if (price) next = withData(next, { product: { price: value, weight: '3', componentVersion: 3 } });
+  }
+  if (old('wait', 4)) {
+    steps.push({
+      nodeId: 'wait', componentId: 'core.delay', from: 1, to: 4, status: 'upgraded', changes: [], questions: [],
+      outputs: [{ from: 'data', to: 'passthrough', wires: 1, references: [{ nodeId: 'mail', input: 'body' }] }], paths: [], faults: [],
+      entries: [{ version: 2, breaking: true, upgrade: 'auto', summary: 'The output has another name.', releasedAt: '2026-06-04' }] as never,
+    });
+    next = withData(next, { wait: { componentVersion: 4 }, mail: { body: '{{wait.passthrough}}' } });
+    next = { ...next, edges: next.edges.map((e) => (e.source === 'wait' ? { ...e, sourceHandle: 'passthrough' } : e)) };
+  }
+  return { graph: next, steps };
 }
 
+const asked: Body[] = [];
+const onUpgraded = vi.fn();
+const onClose = vi.fn();
+let svc: (body: Body) => Answer | Response;
+
+function open({ report: r = report() }: { report?: FlowComponentDriftReportDTO } = {}) {
+  return render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <MemoryRouter initialEntries={['/flows/f1']}>
+        <Routes><Route path="/flows/:id" element={<UpdateComponentsModal report={r} dirty={false} onClose={onClose} onUpgraded={onUpgraded} />} /></Routes>
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+}
+const dataOf = (id: string) => (canvas.nodes as StepNode[]).find((n) => n.id === id)!.data;
+const button = (name: string | RegExp) => screen.getByRole('button', { name });
+const rows = () => within(screen.getByRole('listbox')).getAllByRole('button');
+const idle = () => waitFor(() => expect(screen.getByRole('listbox').parentElement).toHaveAttribute('aria-busy', 'false'));
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  asked.length = 0;
+  svc = example;
+  manifests.clear();
+  for (const [componentId, displayName] of Object.entries(NAMES)) manifests.set(componentId, { componentId, displayName, name: componentId, inputs: INPUTS[componentId] ?? [], outputs: [], changelog: [] });
+  canvas.nodes = [
+    node('deal', 'pipedrive.pipedrive_create_deal', 3, { value: 1000 }), node('product', 'bigcommerce.create_product', 1, { price: 1999, weight: 3 }),
+    node('wait', 'core.delay', 1), node('mail', 'test.mail', 1, { body: '{{wait.data}}' }),
+  ];
+  canvas.edges = [{ id: 'e1', source: 'wait', sourceHandle: 'data', target: 'mail', targetHandle: 'to' }] satisfies Edge[];
+  server.use(
+    http.post('*/organizations/org1/flows/f1/component-upgrade', async ({ request }) => {
+      const body = (await request.json()) as Body;
+      asked.push(body);
+      const answer = svc(body);
+      return answer instanceof Response ? answer : HttpResponse.json(answer);
+    }),
+    http.get('*/organizations/org1/secret-refs*', () => HttpResponse.json([])),
+  );
+});
+
 describe('UpdateComponentsModal', () => {
-  // Regression test for the modal-cutoff bug: the toolbar that opens this
-  // modal sits inside a `-translate-x-1/2` wrapper (FlowsCanvasPage.tsx). A
-  // CSS transform on an ancestor makes it the containing block for
-  // `position: fixed`, which previously re-anchored the hand-rolled overlay
-  // against the tiny toolbar pill instead of the viewport. Catalyst's Dialog
-  // portals to document.body, escaping any such ancestor.
-  it('renders via portal to document.body (escapes a transformed toolbar ancestor)', () => {
-    const { container } = render(
-      <div style={{ transform: 'translateX(-50%)' }} data-testid="toolbar-wrapper">
-        <UpdateComponentsModal
-          report={{ draft: drift, published: emptyPublished }}
-          onClose={() => {}}
-        />
-      </div>,
-      { wrapper: wrap() },
-    );
-    const modal = screen.getByRole('dialog', { name: /update components/i });
-    expect(modal).toBeInTheDocument();
-    expect(container.querySelector('[role="dialog"]')).toBeNull();
-    expect(document.body.contains(modal)).toBe(true);
-  });
-
-  it('renders the drift row and the changelog detail', () => {
-    render(
-      <UpdateComponentsModal
-        report={{ draft: drift, published: emptyPublished }}
-        onClose={() => {}}
-      />,
-      { wrapper: wrap() },
-    );
+  // The toolbar that opens it is inside a transformed element, which would otherwise hold a fixed one.
+  it('is drawn in document.body, not inside the element that opens it', () => {
+    const { container } = open();
     expect(screen.getByRole('dialog', { name: /update components/i })).toBeInTheDocument();
-    expect(screen.getAllByText(/v1 → v2/).length).toBeGreaterThan(0);
-    expect(screen.getByText(/added retries/)).toBeInTheDocument();
+    expect(container.querySelector('[role="dialog"]')).toBeNull();
   });
 
-  it('calls onClose on Cancel', () => {
-    const onClose = vi.fn();
-    render(
-      <UpdateComponentsModal
-        report={{ draft: drift, published: emptyPublished }}
-        onClose={onClose}
-      />,
-      { wrapper: wrap() },
-    );
-    fireEvent.click(screen.getByRole('button', { name: /cancel/i }));
+  it.each(['Cancel', 'Close'])('%s closes it', (name) => {
+    open();
+    fireEvent.click(button(name));
     expect(onClose).toHaveBeenCalled();
   });
 
-  it('calls onClose on the close (X) button', () => {
-    const onClose = vi.fn();
-    render(
-      <UpdateComponentsModal
-        report={{ draft: drift, published: emptyPublished }}
-        onClose={onClose}
-      />,
-      { wrapper: wrap() },
-    );
-    fireEvent.click(screen.getByRole('button', { name: /close/i }));
-    expect(onClose).toHaveBeenCalled();
-  });
-
-  it('shows "all up to date" when drift is empty', () => {
-    render(
-      <UpdateComponentsModal
-        report={{ draft: { ...drift, drift: [] }, published: emptyPublished }}
-        onClose={() => {}}
-      />,
-      { wrapper: wrap() },
-    );
-    expect(screen.getByText(/all components up to date/i)).toBeInTheDocument();
-  });
-
-  it('shows an enabled Done button (not Upgrade all) when up to date, and Done closes', () => {
-    const onClose = vi.fn();
-    render(
-      <UpdateComponentsModal
-        report={{ draft: { ...drift, drift: [] }, published: emptyPublished }}
-        onClose={onClose}
-      />,
-      { wrapper: wrap() },
-    );
+  it('says when everything is up to date, and offers only Done', async () => {
+    svc = ({ graph }) => ({ graph, steps: [] });
+    open();
+    expect(await screen.findByText(/all components up to date/i)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /upgrade all/i })).toBeNull();
-    const done = screen.getByRole('button', { name: /^done$/i });
-    expect(done).toBeEnabled();
-    fireEvent.click(done);
+    fireEvent.click(button(/done/i));
     expect(onClose).toHaveBeenCalled();
   });
 
-  it('calls onUpgraded when upgrading a vertex', () => {
-    const onUpgraded = vi.fn();
-    render(
-      <UpdateComponentsModal
-        report={{ draft: drift, published: emptyPublished }}
-        onClose={() => {}}
-        onUpgraded={onUpgraded}
-      />,
-      { wrapper: wrap() },
-    );
-    fireEvent.click(screen.getByRole('button', { name: /upgrade this vertex/i }));
-    expect(onUpgraded).toHaveBeenCalled();
+  it('says that svc could not be asked, and asks again', async () => {
+    svc = () => HttpResponse.json({}, { status: 500 });
+    open();
+    expect(await screen.findByText('Could not check what the update would change.')).toBeInTheDocument();
+    expect(button('Upgrade all')).toBeDisabled();
+    svc = example;
+    fireEvent.click(button('Retry'));
+    expect(await screen.findByRole('listbox')).toBeInTheDocument();
   });
 
-  // Finding #2: next-selection is computed from the freshly-filtered list, not
-  // the stale `remaining` closure, so the detail pane switches to the correct
-  // next item.
-  it('auto-selects the next item (Test Y) after upgrading Test X', async () => {
-    render(
-      <UpdateComponentsModal
-        report={{ draft: driftTwo, published: emptyPublished }}
-        onClose={() => {}}
-      />,
-      { wrapper: wrap() },
-    );
-    // v1 (Test X) is selected initially — verify the heading shows it.
-    expect(screen.getByRole('heading', { level: 3, name: /Test X/i })).toBeInTheDocument();
-
-    // Upgrade v1.
-    fireEvent.click(screen.getByRole('button', { name: /upgrade this vertex/i }));
-
-    // After upgrading v1, the detail pane should switch to v2 (Test Y).
-    await waitFor(() =>
-      expect(screen.getByRole('heading', { level: 3, name: /Test Y/i })).toBeInTheDocument(),
-    );
+  it('shows the old and the new value and every entry of the changelog, and changes nothing yet', async () => {
+    const entries = [{ version: 4, breaking: false, summary: 'Faster.', releasedAt: '2026-12-23' }];
+    open({ report: report([{ vertexId: 'deal', componentId: 'pipedrive.pipedrive_create_deal', stampedVersion: 3, liveVersion: 4, hasBreaking: true, entries }]) });
+    const changes = await screen.findByRole('region', { name: 'What changes' });
+    expect(changes).toHaveTextContent(/Value\s*Before\s*1000\s*After\s*1000/);
+    expect(screen.getByText('Faster.')).toBeInTheDocument();
+    expect(rows().map((r) => r.textContent)).toEqual(['Create Dealv3 → v4', 'Create Productv1 → v3needs input', 'Delayv1 → v4']);
+    expect(dataOf('deal')).toMatchObject({ value: 1000, componentVersion: 3 });
+    expect(onUpgraded).not.toHaveBeenCalled();
   });
 
-  // web-048-02: Retry On Fail and the error branch were lost without a word.
+  it('"Upgrade all" takes the steps that are ready, with the wires and fields that read them, and undo takes all of it back', async () => {
+    const [nodes, edges] = [canvas.nodes, canvas.edges];
+    open();
+    await screen.findByRole('listbox');
+    expect(screen.getByText(/leaves out 1 step/)).toBeInTheDocument();
+    fireEvent.click(rows()[2]!);
+    expect(screen.getByRole('region', { name: 'Outputs with a new name' })).toHaveTextContent('data is now passthrough. 1 wire follows. Also changed in: Send mail: body.');
+
+    fireEvent.click(button('Upgrade all'));
+    await waitFor(() => expect(rows()).toHaveLength(1));
+    expect(asked.at(-2)!.nodeIds).toEqual(['deal', 'wait']);
+    expect(dataOf('deal')).toMatchObject({ value: '1000', componentVersion: 4 });
+    expect(dataOf('mail')).toMatchObject({ body: '{{wait.passthrough}}', componentVersion: 1 });
+    expect(dataOf('product')).toMatchObject({ price: 1999, componentVersion: 1 });
+    expect(canvas.edges).toEqual([expect.objectContaining({ sourceHandle: 'passthrough' })]);
+    expect(onUpgraded).toHaveBeenCalledTimes(1);
+
+    await idle();
+    fireEvent.click(button('Undo last update'));
+    await waitFor(() => expect(rows()).toHaveLength(3));
+    expect(canvas).toEqual({ nodes, edges });
+    expect(screen.queryByRole('button', { name: 'Undo last update' })).toBeNull();
+  });
+
+  it('asks what svc cannot know, with its proposal, and updates the step with the answer', async () => {
+    open();
+    await screen.findByRole('listbox');
+    fireEvent.click(rows()[1]!);
+    const question = screen.getByRole('region', { name: 'Price' });
+    expect(question).toHaveTextContent(/asked for cents/);
+    expect(within(question).getByText('1999')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Upgrade this vertex' })).toBeNull();
+    const field = within(question).getByRole('textbox');
+    expect(field).toHaveValue('19.99');
+    fireEvent.change(field, { target: { value: '20.50' } });
+    fireEvent.click(within(question).getByRole('button', { name: 'Use this value' }));
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Upgrade this vertex' }));
+    await waitFor(() => expect(dataOf('product')).toMatchObject({ price: '20.50', weight: '3', componentVersion: 3 }));
+    expect(asked.at(-1)!.decisions).toEqual({ product: { price: { value: '20.50' } } });
+    expect(dataOf('deal')).toMatchObject({ componentVersion: 3 });
+  });
+
+  it('lets the person keep the old value, and change the answer', async () => {
+    open();
+    await screen.findByRole('listbox');
+    fireEvent.click(rows()[1]!);
+    fireEvent.click(button('Keep the old value'));
+    await screen.findByRole('button', { name: 'Upgrade this vertex' });
+    expect(asked.at(-1)!.decisions).toEqual({ product: { price: { value: 1999 } } });
+    await idle();
+    fireEvent.click(button('Change my answers'));
+    expect(await screen.findByRole('button', { name: 'Use this value' })).toBeInTheDocument();
+  });
+
   it.each([
-    ['one step', /upgrade this vertex/i, ['v1']],
-    ['all steps', /upgrade all/i, ['v1', 'v2']],
-  ])('keeps the error policy when updating %s', async (_what, button, upgraded) => {
-    const errorPolicy = { retryOnFail: true, maxTries: 5, onError: 'continue' };
-    const step = (id: string, componentId: string) => ({
-      id,
-      type: 'component',
-      position: { x: 0, y: 0 },
-      data: { componentId, componentVersion: 1, errorPolicy },
-    });
-    let nodes = [step('v1', 'test.x'), step('v2', 'test.y')];
-    const xyflowModule = await import('@xyflow/react');
-    const spy = vi.spyOn(xyflowModule, 'useReactFlow').mockReturnValue({
-      getNodes: () => nodes, getEdges: () => [],
-      setNodes: (change: (n: typeof nodes) => typeof nodes) => {
-        nodes = change(nodes);
-      },
-    } as unknown as ReturnType<typeof xyflowModule.useReactFlow>);
-    try {
-      render(<UpdateComponentsModal report={{ draft: driftTwo, published: emptyPublished }} onClose={() => {}} />, {
-        wrapper: wrap(),
-      });
-      fireEvent.click(screen.getByRole('button', { name: button }));
-      expect(nodes.filter((n) => n.data.componentVersion === 2).map((n) => n.id)).toEqual(upgraded);
-      for (const n of nodes) expect(n.data.errorPolicy).toEqual(errorPolicy);
-      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
-    } finally {
-      spy.mockRestore();
+    ['missing', 'price', 'Leave it empty for now', true],
+    ['wire', 'price', 'Keep the wire as it is', true],
+    ['wire', 'gone', /move the wire on the canvas/, false],
+    ['output', 'gone', /move the wire on the canvas/, false],
+  ] as const)('about a %s (%s) says: %s', async (about, input, offered, isButton) => {
+    svc = ({ graph }) => ({ graph, steps: [step({ nodeId: 'product', componentId: 'bigcommerce.create_product', status: 'review', questions: [{ input, about, reason: 'Why.' }] })] });
+    open();
+    await screen.findByText('Why.');
+    if (!isButton) {
+      expect(screen.getByText(offered)).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /^(Keep|Leave|Use)/ })).toBeNull();
+      return;
     }
+    fireEvent.click(button(offered));
+    await waitFor(() => expect(asked.at(-1)!.decisions).toEqual({ product: { [input]: { keep: true } } }));
   });
 
-  // web-048-02: a step whose manifest the browser does not have cannot be
-  // upgraded, and must not be reported as up to date.
+  it('asks whether the fields that read all of an output may get its new content', async () => {
+    svc = ({ graph, decisions }) => ({ graph, steps: [step({ nodeId: 'wait', componentId: 'core.delay', ...(decisions['wait'] ? {} : { status: 'decide', questions: [{ input: 'raw', about: 'shape', reason: 'It is one level up.', readers: [{ nodeId: 'mail', input: 'body' }] }] }) })] });
+    // A field of the step may have the name of the output: it is not the one that is asked about.
+    manifests.set('core.delay', { componentId: 'core.delay', displayName: 'Delay', inputs: [{ type: InputTypeENUM.STRING, name: 'raw', displayName: 'Raw field' }], outputs: [{ name: 'raw', displayName: 'Raw event' }], changelog: [] });
+    open();
+    const question = await screen.findByRole('region', { name: 'Raw event' });
+    expect(question).toHaveTextContent(/It is one level up\..*Send mail: body read all of this output/);
+    fireEvent.click(within(question).getByRole('button', { name: 'Give them the new content' }));
+    expect(await screen.findByRole('button', { name: 'Upgrade this vertex' })).toBeInTheDocument();
+    expect(asked.at(-1)!.decisions).toEqual({ wait: { raw: { keep: true } } });
+  });
+
+  it('asks whether the value of a field that is gone may go, without showing it', async () => {
+    canvas.nodes = [node('v1', 'test.x', 1, { login: 'kX9' })];
+    const change = { kind: 'removed', input: 'login', secret: true } as const;
+    svc = ({ graph, decisions }) => ({ graph, steps: [step({ changes: [change], ...(decisions['v1'] ? {} : { status: 'review', questions: [{ input: 'login', about: 'gone', reason: 'No field any more.', secret: true }] }) })] });
+    open();
+    const question = await screen.findByRole('region', { name: 'login' });
+    expect(question).not.toHaveTextContent('kX9');
+    // Once, not among the lost values as well.
+    expect(screen.queryByRole('note', { name: /removes these values/i })).toBeNull();
+    fireEvent.click(within(question).getByRole('button', { name: /^Show: / }));
+    expect(question).toHaveTextContent('kX9');
+    fireEvent.click(within(question).getByRole('button', { name: 'Let this value go' }));
+    expect(await screen.findByRole('button', { name: 'Upgrade without these values' })).toBeInTheDocument();
+    expect(asked.at(-1)!.decisions).toEqual({ v1: { login: { keep: true } } });
+  });
+
+  it('names the fields that read an output which is gone, beside a question about a field of the same name', async () => {
+    svc = ({ graph }) => ({ graph, steps: [step({ status: 'review', questions: [{ input: 'page', about: 'missing', reason: 'Required.' }, { input: 'page', about: 'output', reason: 'No output.', readers: [{ nodeId: 'mail', input: 'body' }] }] })] });
+    open();
+    const [, output] = await screen.findAllByRole('region', { name: 'page' });
+    expect(output).toHaveTextContent('These fields still read it: Send mail: body.');
+    expect(within(output!).queryByRole('button')).toBeNull();
+  });
+
+  it('does not offer to keep a secret that was typed into the step', async () => {
+    canvas.nodes = [node('product', 'bigcommerce.create_product', 1, { price: 'typed' })];
+    svc = ({ graph }) => ({ graph, steps: [step({ nodeId: 'product', componentId: 'bigcommerce.create_product', status: 'decide', questions: [{ input: 'price', about: 'value', reason: 'A stored secret now.', secret: true }] })] });
+    open();
+    const question = await screen.findByRole('region', { name: 'Price' });
+    expect(within(question).queryByRole('button', { name: 'Keep the old value' })).toBeNull();
+    expect(within(question).getByRole('button', { name: 'Use this value' })).toBeDisabled();
+  });
+
+  it('says that a step cannot be updated also when svc does not say at which version', async () => {
+    svc = ({ graph }) => ({ graph, steps: [step({ status: 'failed' })] });
+    open();
+    expect(await screen.findByText(/nested too deep/)).toBeInTheDocument();
+  });
+
+  it('says so when svc asks something that this page does not know', async () => {
+    svc = ({ graph }) => ({ graph, steps: [step({ status: 'decide', questions: [{ input: 'a', about: 'later' as never, reason: 'Why.' }] })] });
+    open();
+    expect(await screen.findByText(/does not know this question yet/)).toBeInTheDocument();
+  });
+
+  it('names the fields whose references move below an output, and what did not fit before either', async () => {
+    const references = [{ nodeId: 'mail', input: 'body' }];
+    svc = ({ graph }) => ({ graph, steps: [step({ paths: [{ from: ['raw', 'raw', null, 'id'], to: ['raw', null, 'id'], references }, { from: ['raw', 'x'], to: ['raw', 'y'], references: [] }], faults: [{ input: 'zz', about: 'output', reason: 'No output zz.', readers: references }, { input: 'zz', about: 'missing', reason: 'Zz is required.' }] })] });
+    open();
+    const moved = await screen.findByRole('region', { name: 'Values with a new place in the outputs' });
+    expect(within(moved).getAllByRole('listitem').map((item) => item.textContent)).toEqual(['raw.raw.*.id is now raw.*.id. Also changed in: Send mail: body.']);
+    const faults = screen.getByRole('note', { name: 'What did not fit before either' });
+    expect(within(faults).getAllByRole('listitem').map((item) => item.textContent)).toEqual(['No output zz. Read by: Send mail: body.', 'Zz is required.']);
+    expect(button('Upgrade this vertex')).toBeEnabled();
+  });
+
+  it('asks how old a step without a version is', async () => {
+    canvas.nodes = [node('deal', 'pipedrive.pipedrive_create_deal', undefined, { value: 1 })];
+    svc = ({ graph, unstamped }) => ({ graph, steps: [step({ nodeId: 'deal', componentId: 'pipedrive.pipedrive_create_deal', from: null, to: 4, status: unstamped['deal'] ? 'upgraded' : 'unstamped' })] });
+    open();
+    expect(await screen.findByText('When was it made?')).toBeInTheDocument();
+    expect(button('Upgrade all')).toBeDisabled();
+    fireEvent.click(button('Long ago, with v1'));
+    await screen.findByRole('button', { name: 'Upgrade this vertex' });
+    expect(asked.at(-1)!.unstamped).toEqual({ deal: 'first' });
+  });
+
   it.each([
-    ['one step', /upgrade this vertex/i],
-    ['all steps', /upgrade all/i],
-  ])('says which step was skipped when its component is missing in the browser (%s)', (_what, button) => {
-    const onUpgraded = vi.fn();
-    const [stepX, stepY] = driftTwo.drift as [FlowComponentDriftRow, FlowComponentDriftRow];
-    const report: FlowComponentDriftDTO = { ...driftTwo, drift: [{ ...stepY, componentId: 'test.gone' }] };
-    const both = /all/.test(String(button));
-    if (both) report.drift.push(stepX);
-    render(<UpdateComponentsModal report={{ draft: report, published: emptyPublished }} onClose={() => {}} onUpgraded={onUpgraded} />, {
-      wrapper: wrap(),
-    });
-    fireEvent.click(screen.getByRole('button', { name: button }));
-    expect(screen.queryByText(/all components up to date/i)).not.toBeInTheDocument();
-    expect(screen.getByRole('alert')).toHaveTextContent(/could not be upgraded.*test\.gone/i);
-    expect(screen.getAllByRole('button', { name: /v1 → v2/ })).toHaveLength(1);
-    expect(onUpgraded).toHaveBeenCalledTimes(both ? 1 : 0);
+    ['newer', /open it again in a few minutes/],
+    ['failed', /The change to v2 fails/],
+  ] as const)('a step that is %s is named and stays', async (status, words) => {
+    svc = ({ graph }) => ({ graph, steps: [step({ nodeId: 'deal', status, failedAt: 2 })] });
+    open();
+    expect(await screen.findByText(words)).toBeInTheDocument();
+    expect(button('Upgrade all')).toBeDisabled();
   });
 
-  // web-27-F4: test name claimed "shows upgrade notice when input is dropped" but the
-  // mock node had no extra inputs so applyUpgrade never dropped anything — it only
-  // asserted "all up to date" (opposite of the test name). Fixed: the node carries
-  // an old_field absent from manifestX, so applyUpgrade drops it and the UpgradeNotice
-  // role="alert" must render.
-  it('shows an upgrade notice (role=alert) listing the dropped input after upgrade', async () => {
-    const driftWithDropped: FlowComponentDriftDTO = {
-      flowVersionId: 'fv',
-      computedAt: 'now',
-      drift: [
-        {
-          vertexId: 'v1',
-          componentId: 'test.x',
-          stampedVersion: 1,
-          liveVersion: 2,
-          hasBreaking: true,
-          entries: [{ version: 2, breaking: true, summary: 'removed old_field', releasedAt: '2026-05-15' }],
-        },
-      ],
+  it('updates nothing when a step changed while svc was asked, or when svc fails', async () => {
+    open();
+    await screen.findByRole('listbox');
+    svc = (body) => {
+      if (body.nodeIds) canvas.nodes = (canvas.nodes as StepNode[]).map((n) => (n.id === 'deal' ? node('deal', n.data.componentId, 3, { value: 7 }) : n));
+      return example(body);
     };
+    fireEvent.click(button('Upgrade this vertex'));
+    expect(await screen.findByRole('alert')).toHaveTextContent(/changed in the meantime/);
+    expect(dataOf('deal')).toMatchObject({ value: 7, componentVersion: 3 });
 
-    // Override the xyflow mock so v1's data carries old_field — a key absent from
-    // manifestX.inputs (which is empty). applyUpgrade will drop it and populate
-    // droppedInputs, triggering the UpgradeNotice banner.
-    const { useReactFlow: originalUseReactFlow } = await vi.importActual<typeof XyflowReact>('@xyflow/react');
-    void originalUseReactFlow; // referenced to avoid unused-import lint
-    vi.mocked(setNodesMock).mockClear();
-
-    // We must provide getNodes that returns v1 with the extra field. Reach into the
-    // module-level mock via a module-local override for this test's render.
-    const getNodesWithOldField = () => [
-      {
-        id: 'v1',
-        type: 'component',
-        position: { x: 0, y: 0 },
-        data: { componentId: 'test.x', componentVersion: 1, old_field: 'stale value' },
-      },
-    ];
-
-    // Re-mock useReactFlow for this test only (module-level mock still applies to
-    // other tests because vi.mock is hoisted; we spy on the specific call here).
-    const xyflowModule = await import('@xyflow/react');
-    const useReactFlowSpy = vi.spyOn(xyflowModule, 'useReactFlow').mockReturnValue({
-      getNodes: getNodesWithOldField, getEdges: () => [],
-      setNodes: setNodesMock,
-    } as unknown as ReturnType<typeof xyflowModule.useReactFlow>);
-
-    render(
-      <UpdateComponentsModal
-        report={{ draft: driftWithDropped, published: emptyPublished }}
-        onClose={() => {}}
-      />,
-      { wrapper: wrap() },
-    );
-
-    // Upgrade v1 — applyUpgrade will find old_field absent from manifestX and drop it.
-    fireEvent.click(screen.getByRole('button', { name: /upgrade without these values/i }));
-
-    // The UpgradeNotice role="alert" must appear and list the dropped input.
-    await waitFor(() => expect(screen.getByRole('alert')).toBeInTheDocument());
-    expect(screen.getByText('old_field')).toBeInTheDocument();
-
-    useReactFlowSpy.mockRestore();
+    await idle();
+    svc = () => HttpResponse.json({}, { status: 500 });
+    fireEvent.click(button('Upgrade this vertex'));
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(/Nothing was changed/));
+    expect(onUpgraded).not.toHaveBeenCalled();
   });
 
-  // D122: what is lost was only named afterwards, without its value.
-  it('shows what a step would lose before the update, and "Upgrade all" leaves that step out', async () => {
-    const step = (id: string, componentId: string, extra: object) => ({ id, type: 'component', position: { x: 0, y: 0 }, data: { componentId, componentVersion: 1, ...extra } });
-    let nodes = [step('v1', 'test.x', { amount: 1999, headers: { a: 1 }, apiToken: 'kX9qLmZ2p', note: ' ', long: 'x'.repeat(400) }), step('v2', 'test.y', { old: '' })];
-    const xyflowModule = await import('@xyflow/react');
-    const spy = vi.spyOn(xyflowModule, 'useReactFlow').mockReturnValue({
-      getNodes: () => nodes, getEdges: () => [],
-      setNodes: (change: (n: typeof nodes) => typeof nodes) => {
-        nodes = change(nodes);
-      },
-    } as unknown as ReturnType<typeof xyflowModule.useReactFlow>);
-    try {
-      render(<UpdateComponentsModal report={{ draft: driftTwo, published: emptyPublished }} onClose={() => {}} />, { wrapper: wrap() });
-      const lost = screen.getByRole('note', { name: /removes these values/i });
+  it('says of a breaking entry without a declaration that nothing is changed for it', async () => {
+    svc = ({ graph }) => ({ graph, steps: [step({ nodeId: 'deal', entries: [{ version: 2, breaking: true, summary: 'Reads other quotes.', releasedAt: '2026-01-01' }] })] });
+    open();
+    expect(await screen.findByText(/Nothing in your step is changed for this/)).toBeInTheDocument();
+  });
+
+  describe('what a step loses (D132)', () => {
+    /** As svc says it: values under the name of a credential are left out. */
+    async function losing(data: Record<string, unknown>, secret: string[] = []) {
+      canvas.nodes = [node('v1', 'test.x', 1, data)];
+      svc = ({ graph }) => ({ graph, steps: [step({ changes: Object.keys(data).map((input) => ({ kind: 'removed', input, ...(secret.includes(input) ? { secret: true as const } : { old: data[input] }) })) })] });
+      open();
+      return screen.findByRole('note', { name: /removes these values/i });
+    }
+
+    it('is shown whole before the update, without empty fields, and "Upgrade all" says so', async () => {
+      const lost = await losing({ amount: 1999, headers: { a: 1 }, note: ' ', long: 'x'.repeat(400) });
+      // A field that is gone may have been one for a secret, whatever its name: the page no longer knows.
+      expect(lost).not.toHaveTextContent(/1999|"a"|xxx/);
+      for (const show of within(lost).getAllByRole('button', { name: /^Show: / })) fireEvent.click(show);
       expect(lost).toHaveTextContent(/amount\s*1999/);
       expect(lost).toHaveTextContent(/headers\s*\{ "a": 1 \}/);
-      expect(lost).toHaveTextContent('x'.repeat(400)); // whole: when it is gone, it can be read nowhere else
-      expect(lost).toHaveTextContent(/apiToken\s*•+/);
-      expect(lost).not.toHaveTextContent(/kX9qLmZ2p|note/);
-      expect(nodes[0]!.data.componentVersion).toBe(1);
-      expect(screen.getByText(/1 step would lose values/)).toBeInTheDocument();
-
-      fireEvent.click(screen.getByRole('button', { name: /upgrade all/i }));
-      expect(nodes.map((n) => n.data.componentVersion)).toEqual([1, 2]);
-      expect(nodes[0]!.data).toMatchObject({ amount: 1999 });
-      expect(screen.getByRole('button', { name: /upgrade all/i })).toBeDisabled();
-
-      fireEvent.click(screen.getByRole('button', { name: /upgrade without these values/i }));
-      expect(nodes[0]!.data).toEqual({ componentId: 'test.x', componentVersion: 2 });
-    } finally {
-      spy.mockRestore();
-    }
-  });
-
-  describe('with a step of one\'s own', () => {
-    async function openWith(inputs: object[], data: object, edges: object[] = []) {
-      const xyflowModule = await import('@xyflow/react');
-      vi.spyOn(xyflowModule, 'useReactFlow').mockReturnValue({
-        getNodes: () => [{ id: 'v1', type: 'component', position: { x: 0, y: 0 }, data: { componentId: 'test.x', componentVersion: 1, ...data } }],
-        getEdges: () => edges,
-        setNodes: setNodesMock,
-      } as unknown as ReturnType<typeof xyflowModule.useReactFlow>);
-      manifestX.inputs = inputs as never;
-      return render(<UpdateComponentsModal report={{ draft: drift, published: emptyPublished }} onClose={() => {}} />, { wrapper: wrap() });
-    }
-    afterEach(() => {
-      vi.restoreAllMocks();
-      manifestX.inputs = [];
+      expect(lost).toHaveTextContent('x'.repeat(400));
+      expect(lost).not.toHaveTextContent('note');
+      expect(rows()[0]).toHaveTextContent('loses values');
+      expect(screen.getByText(/removes values from 1 step/)).toBeInTheDocument();
+      expect(button('Upgrade without these values')).toBeEnabled();
     });
 
-    const lostNote = () => screen.getByRole('note', { name: /removes these values/i });
-
-    it('a value that may be a secret is hidden until somebody wants to see it, and is copied whole either way', async () => {
+    it('may be a secret: dots until somebody wants to see it, and copied whole either way, also when svc left it out', async () => {
       const user = userEvent.setup();
+      manifests.set('test.x', { componentId: 'test.x', displayName: 'X', inputs: INPUTS['pipedrive.pipedrive_create_deal'], outputs: [], changelog: [] });
       const headers = { Authorization: 'Bearer zq1', Accept: 'x'.repeat(900) };
-      await openWith([], { headers, subject: 'Your order' });
-      expect(lostNote()).toHaveTextContent('Your order');
-      expect(lostNote()).toHaveTextContent('••••••••');
-      expect(lostNote()).toHaveTextContent('This may hold a secret. Copy takes the whole value, as it is.');
-      expect(lostNote()).not.toHaveTextContent('zq1');
-
-      await user.click(within(lostNote()).getByRole('button', { name: 'Copy to clipboard: headers' }));
+      const lost = await losing({ headers, plain: 'kX9', value: 'Your order' }, ['plain']);
+      expect(lost).toHaveTextContent('Your order');
+      expect(lost).not.toHaveTextContent(/zq1|kX9/);
+      await user.click(within(lost).getByRole('button', { name: 'Copy to clipboard: headers' }));
       expect(JSON.parse(await navigator.clipboard.readText())).toEqual(headers);
-      expect(lostNote()).not.toHaveTextContent('zq1');
-      // "Copied" is said of this value only.
-      expect(within(lostNote()).getByRole('button', { name: 'Copied: headers' })).toBeInTheDocument();
-      expect(within(lostNote()).getByRole('button', { name: 'Copy to clipboard: subject' })).toBeInTheDocument();
-
-      const show = within(lostNote()).getByRole('button', { name: 'Show: headers' });
-      expect(show).toHaveAttribute('aria-pressed', 'false');
+      expect(within(lost).getByRole('button', { name: 'Copied: headers' })).toBeInTheDocument();
+      expect(within(lost).getByRole('button', { name: 'Copy to clipboard: Value' })).toBeInTheDocument();
+      const show = within(lost).getByRole('button', { name: 'Show: plain' });
       await user.click(show);
-      expect(show).toHaveAttribute('aria-pressed', 'true');
-      expect(lostNote()).toHaveTextContent('Bearer zq1');
+      expect(lost).toHaveTextContent('kX9');
       await user.click(show);
-      expect(lostNote()).not.toHaveTextContent('zq1');
-      expect(within(lostNote()).queryByRole('button', { name: 'Show: subject' })).not.toBeInTheDocument();
-    });
-
-    it('hides a text that the new version keeps as a secret, whatever its name', async () => {
-      await openWith([{ name: 'note', type: InputTypeENUM.SECRET, displayName: 'Note', required: true }], { note: 'hunter' });
-      expect(lostNote()).toHaveTextContent('••••••••');
-      expect(lostNote()).not.toHaveTextContent('hunter');
-      expect(screen.getByRole('note', { name: /needs these inputs/i })).toHaveTextContent('Note');
+      expect(lost).not.toHaveTextContent('kX9');
+      expect(within(lost).queryByRole('button', { name: 'Show: Value' })).toBeNull();
     });
 
     it('names a saved secret; any other id may have been typed, and can be shown and copied', async () => {
       const [known, unknown, other] = [1, 2, 3].map((n) => `0b5f6f0e-6f0a-4a55-8f0e-2f7a5b1d9c3${n}`);
-      vi.mocked(client.get).mockResolvedValue({ data: [{ secretRefId: known, name: 'Shop key' }] });
-      await openWith([], { login: known, apiToken: unknown, folderId: other });
+      server.use(http.get('*/secret-refs*', () => HttpResponse.json([{ secretRefId: known, name: 'Shop key' }])));
+      const lost = await losing({ login: known, apiToken: unknown, folderId: other });
       expect(await screen.findByText('the saved secret “Shop key”')).toBeInTheDocument();
-      expect(lostNote()).toHaveTextContent(other!);
-      expect(lostNote()).not.toHaveTextContent(new RegExp(`${known}|${unknown}`));
-      expect(within(lostNote()).getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Show: apiToken', 'Copy to clipboard: apiToken', 'Copy to clipboard: folderId']);
-      fireEvent.click(within(lostNote()).getByRole('button', { name: 'Show: apiToken' }));
-      expect(lostNote()).toHaveTextContent(unknown!);
-    });
-
-    it('keeps the id of a secret while the list of secrets is not there yet, and asks for none without an id', async () => {
-      const inputs = [{ name: 'login', type: InputTypeENUM.SECRET, required: true, displayName: 'The login' }];
-      vi.mocked(client.get).mockClear().mockReturnValue(new Promise(() => {}));
-      const { unmount } = await openWith(inputs, { login: 'typed' });
-      expect(client.get).not.toHaveBeenCalled();
-      unmount();
-      await openWith(inputs, { login: '0b5f6f0e-6f0a-4a55-8f0e-2f7a5b1d9c31' });
-      expect(client.get).toHaveBeenCalledTimes(1);
-      expect(screen.getByRole('button', { name: /upgrade all/i })).toBeEnabled();
-      expect(screen.queryByRole('note')).not.toBeInTheDocument();
-    });
-
-    it('does not carry on an id that is no saved secret into an input that wants one', async () => {
-      const typed = '0b5f6f0e-6f0a-4a55-8f0e-2f7a5b1d9c31';
-      vi.mocked(client.get).mockResolvedValue({ data: [] });
-      await openWith([{ name: 'login', type: InputTypeENUM.SECRET, required: true, displayName: 'The login' }], { login: typed });
-      expect(await screen.findByRole('button', { name: 'Show: The login' })).toBeInTheDocument();
-      expect(lostNote()).not.toHaveTextContent(typed);
-      expect(screen.getByRole('button', { name: /upgrade all/i })).toBeDisabled();
-    });
-
-    it('starts anew for another step with an input of the same name: neither copied nor shown', async () => {
-      const user = userEvent.setup();
-      const xyflowModule = await import('@xyflow/react');
-      const step = (id: string, componentId: string, password: string) => ({ id, type: 'component', position: { x: 0, y: 0 }, data: { componentId, componentVersion: 1, password } });
-      vi.spyOn(xyflowModule, 'useReactFlow').mockReturnValue({ getNodes: () => [step('v1', 'test.x', 'zq1'), step('v2', 'test.y', 'zq2')], getEdges: () => [], setNodes: setNodesMock } as unknown as ReturnType<typeof xyflowModule.useReactFlow>);
-      render(<UpdateComponentsModal report={{ draft: driftTwo, published: emptyPublished }} onClose={() => {}} />, { wrapper: wrap() });
-      await user.click(within(lostNote()).getByRole('button', { name: 'Show: password' }));
-      await user.click(within(lostNote()).getByRole('button', { name: 'Copy to clipboard: password' }));
-      await user.click(within(screen.getByRole('listbox')).getAllByRole('button')[1]!);
-      expect(within(lostNote()).getByRole('button', { name: 'Show: password' })).toHaveAttribute('aria-pressed', 'false');
-      expect(within(lostNote()).getByRole('button', { name: 'Copy to clipboard: password' })).toBeInTheDocument();
-      expect(lostNote()).not.toHaveTextContent('zq2');
-    });
-
-    it('does not ask, after the update either, for what a wire supplies', async () => {
-      const inputs = [{ name: 'body', type: InputTypeENUM.STRING, required: true, displayName: 'The body' }];
-      await openWith(inputs, {}, [{ id: 'e', source: 's', target: 'v1', targetHandle: 'body' }]);
-      fireEvent.click(screen.getByRole('button', { name: /upgrade this vertex/i }));
-      expect(screen.getByText(/all components up to date/i)).toBeInTheDocument();
-      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
-    });
-
-    it('a choice that is no longer offered is named, and "Upgrade all" leaves the step out', async () => {
-      await openWith([{ name: 'mode', type: InputTypeENUM.DROPDOWN, displayName: 'Mode', options: ['a'] }], { mode: 'gone' });
-      expect(screen.getByRole('note', { name: /removes these values/i })).toHaveTextContent(/Mode\s*gone/);
-      expect(screen.getByRole('button', { name: /upgrade all/i })).toBeDisabled();
-    });
-
-    it('names before the update what the new version needs, unless a wire supplies it', async () => {
-      const inputs = ['subject', 'body'].map((name) => ({ name, type: InputTypeENUM.STRING, required: true, displayName: `The ${name}` }));
-      await openWith(inputs, {}, [{ id: 'e', source: 's', target: 'v1', targetHandle: 'body' }]);
-      const needed = screen.getByRole('note', { name: /needs these inputs/i });
-      expect(within(needed).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['The subject']);
-      expect(within(screen.getByRole('listbox')).getByRole('button')).toHaveTextContent(/needs input/);
-      expect(screen.getByRole('button', { name: /upgrade all/i })).toBeEnabled();
+      expect(lost).not.toHaveTextContent(new RegExp(`${known}|${unknown}|${other}`));
+      expect(within(lost).getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Show: apiToken', 'Copy to clipboard: apiToken', 'Show: folderId', 'Copy to clipboard: folderId']);
     });
   });
 
   it('shows the running (published) breaking callout + Publish only when published has a breaking row', () => {
     const report = {
-      draft: { flowVersionId: 'dv', computedAt: 'now', drift: [] as FlowComponentDriftDTO['drift'] },
+      draft: { flowVersionId: 'dv', computedAt: 'now', drift: [] },
       published: { flowVersionId: 'pv', computedAt: 'now', drift: [
         { vertexId: 'v1', componentId: 'test.x', stampedVersion: 1, liveVersion: 2, hasBreaking: true,
           entries: [{ version: 2, breaking: true, summary: 'x breaking', releasedAt: '2026-05-15' }] },
       ] },
     };
-    render(<UpdateComponentsModal report={report} dirty={false} onClose={() => {}} />, { wrapper: wrap() });
+    open({ report });
     expect(screen.getByText(/running.*missing a breaking/i)).toBeInTheDocument();
     // The Publish action is the gated shared PublishButton, wired with the
     // report's version ids + FLOW_PUBLISH permission (not a raw mutateAsync).
@@ -584,7 +435,7 @@ describe('UpdateComponentsModal', () => {
       draft: { flowVersionId: 'dv', computedAt: 'now', drift: [breakingRow] },
       published: { flowVersionId: 'pv', computedAt: 'now', drift: [breakingRow] },
     };
-    render(<UpdateComponentsModal report={report} dirty={false} onClose={() => {}} />, { wrapper: wrap() });
+    open({ report });
     expect(screen.getByText(/upgrade the components above/i)).toBeInTheDocument();
     expect(screen.queryByTestId('modal-publish-stub')).toBeNull();
   });

@@ -46,6 +46,18 @@ it('names the steps whose schedule cannot run (svc-924-05)', async () => {
   expect(alert!.description).toMatch(/schedule of these steps cannot run: Send to Slack\./);
 });
 
+const upgrade = (nodeId: string, status: string) => ({ code: 'COMPONENT_UPGRADE', nodeId, from: 1, to: 2, status, questions: [{ input: 'a', about: 'value', reason: 'raw' }], message: 'raw' });
+it('names the steps whose update asks something (D122)', async () => {
+  const asks = await revertAnswers(422, { message: 'Flow graph invalid', errors: [upgrade('n1', 'decide')] });
+  expect(asks!.description).toMatch(/only a person can decide what their update should do: Send to Slack\./);
+  expect(asks!.description).not.toMatch(/Open “Update Components”|raw/);
+});
+
+it('names the steps that are newer than the server (D122)', async () => {
+  const newer = await revertAnswers(409, { code: 'COMPONENT_VERSION_NEWER', message: 'raw', errors: [upgrade('n1', 'newer')] });
+  expect(newer!.description).toMatch(/Send to Slack.*newer than the server knows/);
+});
+
 it('names both when both are wrong', async () => {
   const alert = await revertAnswers(422, { errors: [missing('n2'), { code: 'INVALID_SCHEDULE', nodeId: 'n1', message: 'raw' }] });
   expect(alert!.description).toMatch(/connection .*: Post Message\..*schedule .*: Send to Slack\./);
