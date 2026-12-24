@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { usePublicCatalogLlms } from '@kineticflux/token-svc-ui';
+import { usePublicCatalogLlms } from '@redbricksoftware/token-svc-ui';
 import {
   useTierOrgConfig,
   useUpdateTierOrgConfig,

@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { PermissionENUM } from '@kineticflux/shared-dto/enums/index';
-import type { UpdateCreditPolicyDTO } from '@kineticflux/shared-dto/token-svc/creditPolicy.dto';
+import type { UpdateCreditPolicyDTO } from '@redbricksoftware/token-svc-sdk/types';
 import { useAuthStore } from '@/auth/authStore';
 import { useCreditPolicy, useUpdateCreditPolicy } from '@/api/credits/useCreditPolicy';
 import { messageFor } from '@/lib/httpError';

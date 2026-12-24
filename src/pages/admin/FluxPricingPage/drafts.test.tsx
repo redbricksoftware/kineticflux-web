@@ -12,7 +12,7 @@ const model = {
   id: 'm-1', slug: 'opus', displayName: 'Opus',
   currentPrice: { inputMicroCentsPerToken: '1500', outputMicroCentsPerToken: '7500', cacheWriteMicroCentsPerToken: '1875', cacheReadMicroCentsPerToken: '150' },
 };
-vi.mock('@kineticflux/token-svc-ui', () => ({
+vi.mock('@redbricksoftware/token-svc-ui', () => ({
   useCatalogLlms: () => ({ data: { items: [llm] } }),
   useCatalogModels: () => ({ data: { items: [model] } }),
 }));

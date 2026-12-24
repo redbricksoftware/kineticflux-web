@@ -5,7 +5,7 @@ import { MemoryRouter } from 'react-router';
 import { CostEstimateView } from './CostEstimateModal';
 import * as useEstimateFlowCostModule from '@/api/cost/useEstimateFlowCost';
 import type { FlowGraph } from '@kineticflux/shared-dto/runs/flow.entity';
-import type * as TokenSvcUi from '@kineticflux/token-svc-ui';
+import type * as TokenSvcUi from '@redbricksoftware/token-svc-ui';
 
 type EstimateHookResult = ReturnType<typeof useEstimateFlowCostModule.useEstimateFlowCost>;
 
@@ -40,7 +40,7 @@ vi.mock('@/api/cost/useEstimateFlowCost', () => {
   };
 });
 
-vi.mock('@kineticflux/token-svc-ui', async (importOriginal) => {
+vi.mock('@redbricksoftware/token-svc-ui', async (importOriginal) => {
   const actual = await importOriginal<typeof TokenSvcUi>();
   return {
     ...actual,

@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { client } from '@/api/client';
 import { shownByCaller } from '@/api/shownByCaller';
-import type { CreditPolicyDTO, UpdateCreditPolicyDTO } from '@kineticflux/shared-dto/token-svc/creditPolicy.dto';
+import type { CreditPolicyDTO, UpdateCreditPolicyDTO } from '@redbricksoftware/token-svc-sdk/types';
 import { creditPolicyQueryKey } from './useCreditPolicy';
 import { creditBalanceQueryKey } from './useCreditBalance';
 import { billingSubscriptionQueryKey } from '@/api/billing/useBilling';

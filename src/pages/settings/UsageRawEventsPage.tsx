@@ -1,7 +1,7 @@
 import { QueryClientProvider } from '@tanstack/react-query';
 import { packagePagesQueryClient } from '@/api/queryClient';
 import { useParams } from 'react-router';
-import { OrgUsageHistory } from '@kineticflux/token-svc-ui';
+import { OrgUsageHistory } from '@redbricksoftware/token-svc-ui';
 import { RequireAuthReady } from '@/auth/guards/RequireAuthReady';
 
 /**

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useCatalogLlms, useCatalogModels } from '@kineticflux/token-svc-ui';
+import { useCatalogLlms, useCatalogModels } from '@redbricksoftware/token-svc-ui';
 import { TierKeyENUM } from '@kineticflux/shared-dto/enums/tierKey.enum';
 import type { MarginReadoutDTO } from '@kineticflux/shared-dto/credit/marginReadout.dto';
 import {

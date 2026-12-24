@@ -1,4 +1,4 @@
-import type { TokenSvcConfig } from '@kineticflux/token-svc-ui';
+import type { TokenSvcConfig } from '@redbricksoftware/token-svc-ui';
 import { getFreshAccessToken } from '@/auth/getFreshAccessToken';
 
 // baseUrl is the prefix the lib prepends to every request — '/admin/token-svc'
@@ -19,6 +19,7 @@ export function buildTokenSvcConfig(opts: {
   const baseUrl = (import.meta.env.VITE_API_BASE_URL as string | undefined) ?? '';
   return {
     baseUrl,
+    apiStyle: 'bff',
     auth: {
       mode: 'header',
       getHeaders: async () => {

@@ -4,9 +4,9 @@ import { MemoryRouter } from 'react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useAuthStore } from '@/auth/authStore';
 import { TokenSvcAdminPage } from './index';
-import type * as TokenSvcUi from '@kineticflux/token-svc-ui';
+import type * as TokenSvcUi from '@redbricksoftware/token-svc-ui';
 
-vi.mock('@kineticflux/token-svc-ui', async (importOriginal) => {
+vi.mock('@redbricksoftware/token-svc-ui', async (importOriginal) => {
   const actual = await importOriginal<typeof TokenSvcUi>();
   return {
     ...actual,

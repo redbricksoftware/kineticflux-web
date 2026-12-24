@@ -4,7 +4,7 @@ import type {
   CostEstimateSampleSizesDTO,
 } from '@kineticflux/shared-dto/cost/cost-estimate.dto';
 import { formatCostCeil2 } from '@kineticflux/shared-dto/utils/formatCost';
-import { CostEstimator } from '@kineticflux/token-svc-ui';
+import { CostEstimator } from '@redbricksoftware/token-svc-ui';
 
 export interface CostEstimateResultsProps {
   orgId: string;

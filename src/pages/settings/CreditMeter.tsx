@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
-import type { CreditVerdictDTO } from '@kineticflux/shared-dto/token-svc/creditCheck.dto';
-import { BillingModeENUM } from '@kineticflux/shared-dto/enums/billingMode.enum';
-import { CreditBillingPeriodENUM } from '@kineticflux/shared-dto/enums/creditBillingPeriod.enum';
+import type { CreditVerdictDTO } from '@redbricksoftware/token-svc-sdk/types';
+import { BillingModeENUM } from '@redbricksoftware/token-svc-sdk/types';
+import { CreditBillingPeriodENUM } from '@redbricksoftware/token-svc-sdk/types';
 import { useCreditBalance } from '@/api/credits/useCreditBalance';
 import { useCreditPolicy } from '@/api/credits/useCreditPolicy';
 import { computeSpendProjection, formatShortDate } from '@/lib/spendProjection';

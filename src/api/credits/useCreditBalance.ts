@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { client } from '@/api/client';
-import type { CreditVerdictDTO } from '@kineticflux/shared-dto/token-svc/creditCheck.dto';
+import type { CreditVerdictDTO } from '@redbricksoftware/token-svc-sdk/types';
 
 /**
  * Period-scoped credit verdict for an org (Flux D Task 9's svc proxy over

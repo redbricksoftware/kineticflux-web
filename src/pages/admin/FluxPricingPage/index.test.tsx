@@ -82,7 +82,7 @@ const ZERO_PRICE_MODEL = {
   },
 };
 
-vi.mock('@kineticflux/token-svc-ui', () => ({
+vi.mock('@redbricksoftware/token-svc-ui', () => ({
   useCatalogLlms: () => state.llms,
   useCatalogModels: () => state.models,
 }));

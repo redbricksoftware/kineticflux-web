@@ -3,7 +3,7 @@ import { render, screen } from '@testing-library/react';
 import { CostEstimateResults } from './CostEstimateResults';
 import type { CostEstimateResponseDTO } from '@kineticflux/shared-dto/cost/cost-estimate.dto';
 
-vi.mock('@kineticflux/token-svc-ui', () => ({
+vi.mock('@redbricksoftware/token-svc-ui', () => ({
   CostEstimator: () => null,
 }));
 

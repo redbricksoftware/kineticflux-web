@@ -25,7 +25,7 @@ import { ProfilePage } from './settings/ProfilePage/ProfilePage';
 import { TierPolicyPage } from './settings/TierPolicyPage';
 
 vi.mock('@/auth/useActiveOrgId', () => ({ useActiveOrgId: () => 'o-1', useNavOrgId: () => 'o-1' }));
-vi.mock('@kineticflux/token-svc-ui', async (original) => ({ ...(await original<object>()), usePublicCatalogLlms: () => ({ data: { items: [] }, isLoading: false }) }));
+vi.mock('@redbricksoftware/token-svc-ui', async (original) => ({ ...(await original<object>()), usePublicCatalogLlms: () => ({ data: { items: [] }, isLoading: false }) }));
 
 const at = '2026-12-22T10:00:00.000Z';
 const TYPED = 'typed-by-me';

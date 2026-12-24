@@ -12,7 +12,7 @@ vi.mock('@/api/tiers/useTierRegistry', () => ({
   usePublishedTiers: vi.fn(),
 }));
 
-vi.mock('@kineticflux/token-svc-ui', () => ({
+vi.mock('@redbricksoftware/token-svc-ui', () => ({
   usePublicCatalogLlms: vi.fn(),
 }));
 
@@ -21,7 +21,7 @@ vi.mock('@/stores/alertStore', () => ({
 }));
 
 const tierApi = await import('@/api/tiers/useTierRegistry');
-const tokenSvcUi = await import('@kineticflux/token-svc-ui');
+const tokenSvcUi = await import('@redbricksoftware/token-svc-ui');
 const alertMod = await import('@/stores/alertStore');
 
 const mocks = {

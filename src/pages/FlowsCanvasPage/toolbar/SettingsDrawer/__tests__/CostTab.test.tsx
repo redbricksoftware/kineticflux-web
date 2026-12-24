@@ -15,7 +15,7 @@ vi.mock('@/api/cost/useEstimateFlowCost', () => ({
     error: null,
   }),
 }));
-vi.mock('@kineticflux/token-svc-ui', () => ({
+vi.mock('@redbricksoftware/token-svc-ui', () => ({
   CostEstimator: () => <div>cost-estimator</div>,
 }));
 

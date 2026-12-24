@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { client } from '@/api/client';
 import { shownByCaller } from '@/api/shownByCaller';
-import type { CreditPolicyDTO, UpdateCreditPolicyDTO } from '@kineticflux/shared-dto/token-svc/creditPolicy.dto';
+import type { CreditPolicyDTO, UpdateCreditPolicyDTO } from '@redbricksoftware/token-svc-sdk/types';
 
 /**
  * token-svc also says when the terms start to hold, while a switch of the

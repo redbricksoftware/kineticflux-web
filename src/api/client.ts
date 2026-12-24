@@ -8,7 +8,7 @@ import { useAlertStore } from '@/stores/alertStore';
 import { queryClient } from '@/api/queryClient';
 import i18n from '@/i18n';
 import type { BudgetExceededErrorDTO } from '@kineticflux/shared-dto/budget/budgetExceededError.dto';
-import { TokenBudgetBlockerENUM } from '@kineticflux/shared-dto/enums/tokenBudgetBlocker.enum';
+import { TokenBudgetBlockerENUM } from '@redbricksoftware/token-svc-sdk/types';
 
 // Period blockers only — CREDITS and BILLING are not time periods and are
 // handled by their own branches below (buildCreditsDescription / the BILLING

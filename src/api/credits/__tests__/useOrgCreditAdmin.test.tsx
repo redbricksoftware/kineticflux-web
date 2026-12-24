@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, waitFor, act } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
-import { BillingModeENUM } from '@kineticflux/shared-dto/enums/billingMode.enum';
+import { BillingModeENUM } from '@redbricksoftware/token-svc-sdk/types';
 import { useAdminUpdateCreditPolicy, useIssueCreditGrant } from '../useOrgCreditAdmin';
 import { creditPolicyQueryKey } from '../useCreditPolicy';
 import { creditBalanceQueryKey } from '../useCreditBalance';
