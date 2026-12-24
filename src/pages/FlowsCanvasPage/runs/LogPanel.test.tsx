@@ -50,6 +50,18 @@ describe('LogPanel', () => {
     expect(screen.getByText('first message')).toBeInTheDocument();
   });
 
+  it('says of a line that was shortened for the live view how long it was (runner-255-01)', () => {
+    render(<LogPanel logs={[
+      makeLog({ message: 'the start of it', shortenedFromBytes: 400_000 }),
+      makeLog({ message: '[391 KB, too long for the live view]', shortenedFromBytes: 400_100, seq: 2 }),
+      makeLog({ message: '[391 KB, too long for the live view]', seq: 3 }),
+    ]} />);
+    fireEvent.click(screen.getByRole('button', { name: /logs/i }));
+    expect(screen.getByText('the start of it (shortened, was 391 KB)')).toBeInTheDocument();
+    expect(screen.getByText('This entry is too long to be shown while the run is live (391 KB).')).toBeInTheDocument();
+    expect(screen.getByText('[391 KB, too long for the live view]')).toBeInTheDocument();
+  });
+
   it('filters by selectedVertexId', () => {
     const logs = [
       makeLog({ vertexId: 'v1', message: 'from v1', seq: 1 }),

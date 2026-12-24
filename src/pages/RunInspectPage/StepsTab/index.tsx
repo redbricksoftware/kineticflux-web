@@ -226,18 +226,23 @@ interface BlockListProps {
   offset: number;
 }
 
-const BlockList: React.FC<BlockListProps> = ({ blocks, offset }) => (
-  <div className="space-y-1.5">
-    {blocks.map((b, i) => {
-      const Renderer = resolveRenderer(b.block);
-      return (
-        <Renderer
-          key={`${b.vertexId}-${b.ts}-${offset + i}`}
-          block={b.block}
-          vertexId={b.vertexId}
-          ts={b.ts}
-        />
-      );
-    })}
-  </div>
-);
+const BlockList: React.FC<BlockListProps> = ({ blocks, offset }) => {
+  const { t } = useTranslation('runs');
+  return (
+    <div className="space-y-1.5">
+      {blocks.map((b, i) => {
+        const Renderer = resolveRenderer(b.block);
+        return (
+          <div key={`${b.vertexId}-${b.ts}-${offset + i}`}>
+            <Renderer block={b.block} vertexId={b.vertexId} ts={b.ts} />
+            {b.block.shortened && (
+              <p className="pl-3 text-xs text-muted-fg">
+                {t('steps.shortened', { size: Math.ceil(b.block.shortened.originalBytes / 1024) })}
+              </p>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+};

@@ -407,4 +407,12 @@ describe('StepsTab', () => {
 
     expect(screen.getByRole('alert')).toHaveTextContent(/3 blocks could not be parsed/i);
   });
+
+  it('marks a block that was shortened for the live view and says where the whole one will be (runner-255-01)', () => {
+    const large = makeTextBlock('[391 KB, too long for the live view]');
+    vi.mocked(useRunStepsTrace).mockReturnValue(mockTrace({ blocks: [makeTextBlock(), { ...large, block: { ...large.block, shortened: { originalBytes: 400_000 } } }] }));
+    render(<StepsTab orgId="org-1" flowRunId="run-1" />, { wrapper: makeWrapper() });
+    expect(screen.getAllByText(/Shortened/)).toHaveLength(1);
+    expect(screen.getByText('Shortened for the live view, was 391 KB. The whole of it is in the Steps tab after the run.')).toBeInTheDocument();
+  });
 });

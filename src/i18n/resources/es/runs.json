@@ -241,6 +241,7 @@
   "steps.error.tooMany": "Se están cargando demasiados rastros de pasos de su organización a la vez, o ha abierto este en otra ventana.",
   "steps.error.serverBusy": "El servidor está enviando demasiados rastros de pasos a la vez.",
   "steps.error.malformedLines": "⚠ No se pudieron analizar {{count}} bloques",
+  "steps.shortened": "Acortado para la vista en directo, eran {{size}} KB. El contenido completo está en la pestaña Pasos después de la ejecución.",
   "steps.truncated": "Mostrando los últimos {{shown}} de {{total}} bloques.",
   "steps.showEarlier": "Mostrar bloques anteriores",
   "inspect.meta.flowVersion": "Versión",

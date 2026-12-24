@@ -597,6 +597,8 @@
   "versions.thisRun": "← cette exécution",
   "run.logs.title": "Journaux",
   "run.logs.empty": "Aucune entrée de journal.",
+  "run.logs.tooLong": "Cette entrée est trop longue pour être affichée pendant l'exécution ({{size}} Ko).",
+  "run.logs.shortened": "(raccourci, {{size}} Ko à l'origine)",
   "run.logs.truncated": "[{{count}} entrées de journal tronquées]",
   "settings.tab.runHistory": "Exécutions",
   "settings.tab.runHistory.statusFilter": "Statut",

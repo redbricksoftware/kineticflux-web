@@ -17,6 +17,10 @@ const LEVEL_COLORS: Record<string, string> = {
   error: 'text-red-400',
 };
 
+/** What svc writes in place of a text that is too long (partOf in its runEventForLiveView.ts). */
+const TOO_LONG = /^\[\d+ KB, too long for the live view\]$/;
+const kilobytes = (bytes: number) => Math.ceil(bytes / 1024);
+
 // The scroll viewport is capped at max-h-48 (192px); each row is a single
 // line of monospace text. Used both as the row-height estimate for the
 // virtualizer and as its initialRect fallback (WEB-PERF-007).
@@ -84,7 +88,11 @@ export function LogPanel({ logs = [], selectedVertexId }: LogPanelProps) {
                 const key = `${log.ts}-${log.vertexId}-${log.seq}`;
                 const displayText = log.kind === 'truncation'
                   ? t('run.logs.truncated', { count: log.dropped ?? 0 })
-                  : log.message;
+                  : log.shortenedFromBytes === undefined
+                    ? log.message
+                    : TOO_LONG.test(log.message)
+                      ? t('run.logs.tooLong', { size: kilobytes(log.shortenedFromBytes) })
+                      : `${log.message} ${t('run.logs.shortened', { size: kilobytes(log.shortenedFromBytes) })}`;
                 return (
                   <div
                     key={key}

@@ -598,6 +598,8 @@
   "versions.thisRun": "← this run",
   "run.logs.title": "Logs",
   "run.logs.empty": "No log entries.",
+  "run.logs.tooLong": "This entry is too long to be shown while the run is live ({{size}} KB).",
+  "run.logs.shortened": "(shortened, was {{size}} KB)",
   "run.logs.truncated": "[{{count}} log entries truncated]",
   "settings.tab.runHistory": "Runs",
   "settings.tab.runHistory.statusFilter": "Status",

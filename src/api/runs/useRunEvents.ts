@@ -31,6 +31,8 @@ export interface LogEntry {
   dropped?: number;
   message: string;
   meta?: Record<string, unknown>;
+  /** The size of the whole entry, when svc sent only a part of it to the live view. Nothing keeps the rest. */
+  shortenedFromBytes?: number;
   ts: number;
   /** Monotonic sequence counter assigned by appendLogCapped — ensures React
    *  list keys are unique even for entries with identical ts + vertexId. */
@@ -310,6 +312,7 @@ export function useRunEvents(
             level: parsed.level,
             message: parsed.message,
             meta: parsed.meta,
+            ...(parsed.shortened && { shortenedFromBytes: parsed.shortened.originalBytes }),
             ts: parsed.ts,
             seq: 0, // appendLogCapped stamps the real seq
           };

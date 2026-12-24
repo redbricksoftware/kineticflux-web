@@ -591,6 +591,8 @@
   "versions.thisRun": "← esta ejecución",
   "run.logs.title": "Registros",
   "run.logs.empty": "Sin entradas de registro.",
+  "run.logs.tooLong": "Esta entrada es demasiado larga para mostrarse durante la ejecución ({{size}} KB).",
+  "run.logs.shortened": "(acortado, eran {{size}} KB)",
   "run.logs.truncated": "[{{count}} entradas de registro truncadas]",
   "dataMapper.dynamicField.tabTemplate": "Plantilla",
   "dataMapper.dynamicField.tabJavaScript": "JavaScript",

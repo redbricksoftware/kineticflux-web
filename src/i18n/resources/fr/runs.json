@@ -241,6 +241,7 @@
   "steps.error.tooMany": "Trop de suivis d'étapes de votre organisation sont chargés en même temps, ou vous avez ouvert celui-ci dans une autre fenêtre.",
   "steps.error.serverBusy": "Le serveur envoie trop de suivis d'étapes en même temps.",
   "steps.error.malformedLines": "⚠ {{count}} blocs n'ont pas pu être analysés",
+  "steps.shortened": "Raccourci pour l'affichage en direct, {{size}} Ko à l'origine. Le contenu entier est dans l'onglet Étapes après l'exécution.",
   "steps.truncated": "Affichage des {{shown}} derniers blocs sur {{total}}.",
   "steps.showEarlier": "Afficher les blocs précédents",
   "inspect.loopGroup.iterations": "{{count}} itérations",

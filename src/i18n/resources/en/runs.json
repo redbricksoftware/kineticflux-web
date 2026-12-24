@@ -241,6 +241,7 @@
   "steps.error.tooMany": "Too many step traces of your organization are being loaded at once, or you have opened this one in another window.",
   "steps.error.serverBusy": "The server is sending too many step traces at once.",
   "steps.error.malformedLines": "⚠ {{count}} blocks could not be parsed",
+  "steps.shortened": "Shortened for the live view, was {{size}} KB. The whole of it is in the Steps tab after the run.",
   "steps.truncated": "Showing the last {{shown}} of {{total}} blocks.",
   "steps.showEarlier": "Show earlier blocks",
   "inspect.loopGroup.iterations": "{{count}} iterations",
