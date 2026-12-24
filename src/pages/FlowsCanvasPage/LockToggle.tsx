@@ -41,7 +41,7 @@ export function LockToggle({
   const { t } = useTranslation('canvas');
   const lock = useLockFlow(orgId, flowId);
   const unlock = useUnlockFlow(orgId, flowId);
-  const { push } = useAlertStore();
+  const push = useAlertStore((s) => s.push);
   const [forceConfirmOpen, setForceConfirmOpen] = useState(false);
 
   const isLockedByMe = isLocked && lockedByUserId === currentUserId;

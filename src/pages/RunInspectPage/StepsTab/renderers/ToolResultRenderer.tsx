@@ -1,8 +1,9 @@
+import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ContentBlockRendererProps } from './types';
 import { redactToolPayload } from '@/lib/redactRunOutput';
 
-export const ToolResultRenderer: React.FC<ContentBlockRendererProps> = ({ block }) => {
+export const ToolResultRenderer: React.FC<ContentBlockRendererProps> = memo(function ToolResultRenderer({ block }) {
   const { t } = useTranslation('runs');
   if (block.type !== 'tool-result') return null;
   const isError = block.isError === true;
@@ -23,4 +24,4 @@ export const ToolResultRenderer: React.FC<ContentBlockRendererProps> = ({ block 
       )}
     </div>
   );
-};
+});

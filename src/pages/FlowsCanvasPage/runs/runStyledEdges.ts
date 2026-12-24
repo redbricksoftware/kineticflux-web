@@ -77,6 +77,16 @@ export function applyRunStyledEdges(edges: ReadonlyArray<Edge>, vertexStatus: Re
     }
 
     // Spread base style first, then run-state overlay wins.
-    return { ...e, style: { ...(e.style ?? {}), ...base, ...runOverlay } };
+    const prevStyle = e.style ?? {};
+    const nextStyle: CSSProperties = { ...prevStyle, ...base, ...runOverlay };
+    const prevKeys = Object.keys(prevStyle) as (keyof CSSProperties)[];
+    const nextKeys = Object.keys(nextStyle) as (keyof CSSProperties)[];
+    if (
+      prevKeys.length === nextKeys.length &&
+      nextKeys.every((k) => prevStyle[k] === nextStyle[k])
+    ) {
+      return e;
+    }
+    return { ...e, style: nextStyle };
   });
 }

@@ -213,7 +213,7 @@ export function VersionHistoryView({
 }: ViewProps) {
   const { data, isLoading, error, fetchNextPage, hasNextPage, isFetchingNextPage } =
     useFlowVersions(orgId, flowId);
-  const { push } = useAlertStore();
+  const push = useAlertStore((s) => s.push);
   const qc = useQueryClient();
   const { revert } = useRevertFlow(orgId, flowId);
   const { data: manifests } = useComponentManifests(orgId);

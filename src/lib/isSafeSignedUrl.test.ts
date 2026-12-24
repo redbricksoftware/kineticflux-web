@@ -3,6 +3,8 @@ import {
   isSafeSignedUrl,
   isSafeHelpUrl,
   isSafePathRedirect,
+  isSafeOAuthRedirectUri,
+  isSafeHostedUrl,
 } from './isSafeSignedUrl';
 
 describe('isSafeSignedUrl', () => {
@@ -109,5 +111,51 @@ describe('isSafePathRedirect (WEB-SEC-006)', () => {
     ['CR-stripped bypass', '/\r/evil.com'],
   ])('rejects %s', (_label, url) => {
     expect(isSafePathRedirect(url)).toBe(false);
+  });
+});
+
+describe('isSafeOAuthRedirectUri', () => {
+  it.each([
+    'https://app.example.com/callback',
+    'http://localhost:3000/callback',
+    'http://127.0.0.1:53999/cb',
+    'http://[::1]:8080/cb',
+    'cursor://anysphere.cursor-retrieval/callback',
+    'myapp:oauth-callback',
+  ])('accepts %s', (url) => {
+    expect(isSafeOAuthRedirectUri(url)).toBe(true);
+  });
+
+  it.each([
+    'javascript:alert(1)',
+    'data:text/html,<script>alert(1)</script>',
+    'vbscript:msgbox(1)',
+    'blob:https://example.com/uuid',
+    'file:///etc/passwd',
+    'about:blank',
+    'http://evil.example.com/callback',
+    'https://user:pass@app.example.com/callback',
+    '',
+    'not a url',
+  ])('rejects %s', (url) => {
+    expect(isSafeOAuthRedirectUri(url)).toBe(false);
+  });
+});
+
+describe('isSafeHostedUrl', () => {
+  it('accepts matching host and subdomain over https', () => {
+    expect(isSafeHostedUrl('https://stripe.com/pay', ['stripe.com'])).toBe(true);
+    expect(isSafeHostedUrl('https://checkout.stripe.com/c/pay/cs_123', ['stripe.com'])).toBe(true);
+  });
+
+  it.each([
+    'https://evil-stripe.com/pay',
+    'https://stripe.com.evil.com/pay',
+    'http://checkout.stripe.com/pay',
+    'https://user@checkout.stripe.com/pay',
+    'javascript:alert(1)',
+    '',
+  ])('rejects %s', (url) => {
+    expect(isSafeHostedUrl(url, ['stripe.com'])).toBe(false);
   });
 });

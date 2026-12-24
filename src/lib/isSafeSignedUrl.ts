@@ -80,3 +80,38 @@ export function isSafeHelpUrl(url: string): boolean {
     return false;
   }
 }
+
+const DANGEROUS_REDIRECT_SCHEMES = new Set(['javascript:', 'data:', 'vbscript:', 'blob:', 'file:', 'about:']);
+const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
+
+/**
+ * Guard for server-returned OAuth redirect URIs (e.g. MCP / native clients).
+ * Explicitly blocks executable/dangerous schemes and only permits https:,
+ * loopback http:, or well-formed custom native app schemes (never bare http).
+ */
+export function isSafeOAuthRedirectUri(url: string): boolean {
+  if (typeof url !== 'string' || url.length === 0) return false;
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return false;
+  }
+  const proto = parsed.protocol.toLowerCase();
+  if (DANGEROUS_REDIRECT_SCHEMES.has(proto)) return false;
+  if (proto === 'https:') return parsed.username === '' && parsed.password === '';
+  if (proto === 'http:') return LOOPBACK_HOSTS.has(parsed.hostname.toLowerCase()) && parsed.username === '' && parsed.password === '';
+  return /^[a-z][a-z0-9+.-]*:$/.test(proto);
+}
+
+/**
+ * Host-allowlisted signed/hosted URL check (e.g. Stripe Checkout/Portal/Invoices).
+ */
+export function isSafeHostedUrl(url: string, allowedHostSuffixes: ReadonlyArray<string>): boolean {
+  if (!isSafeSignedUrl(url)) return false;
+  const host = new URL(url).hostname.toLowerCase();
+  return allowedHostSuffixes.some((suffix) => {
+    const s = suffix.toLowerCase();
+    return host === s || host.endsWith(`.${s}`);
+  });
+}

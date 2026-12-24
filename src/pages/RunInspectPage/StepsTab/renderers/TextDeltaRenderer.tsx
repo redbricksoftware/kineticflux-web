@@ -1,8 +1,9 @@
+import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ContentBlockRendererProps } from './types';
 import { redactRunText } from '@/lib/redactRunOutput';
 
-export const TextDeltaRenderer: React.FC<ContentBlockRendererProps> = ({ block }) => {
+export const TextDeltaRenderer: React.FC<ContentBlockRendererProps> = memo(function TextDeltaRenderer({ block }) {
   const { t } = useTranslation('runs');
   if (block.type !== 'text-delta') return null;
   return (
@@ -18,4 +19,4 @@ export const TextDeltaRenderer: React.FC<ContentBlockRendererProps> = ({ block }
       <div className="text-sm whitespace-pre-wrap">{redactRunText(block.text)}</div>
     </div>
   );
-};
+});

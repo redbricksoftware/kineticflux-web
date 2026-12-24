@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { memo, useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { X, Copy, Check, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
 import { VertexResultStatusENUM } from '@kineticflux/shared-dto/enums/flowRunVertexResult.enum';
@@ -110,7 +110,7 @@ interface Props {
   onClose: () => void;
 }
 
-function JsonView({ value }: { value: unknown }) {
+const JsonView = memo(function JsonView({ value }: { value: unknown }) {
   const { t } = useTranslation('runs');
   const pushAlert = useAlertStore((s) => s.push);
   const [copied, setCopied] = useState(false);
@@ -179,7 +179,7 @@ function JsonView({ value }: { value: unknown }) {
       </div>
     </div>
   );
-}
+});
 
 /**
  * Loop-iteration selector. Pills for a small loop (the common case — one

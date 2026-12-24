@@ -64,7 +64,8 @@ describe('applyRunStyledEdges', () => {
     const out = applyRunStyledEdges(edges, status);
     expect(out[0]!.style).toMatchObject({ stroke: '#10b981' });
     expect(out[1]!.style).toMatchObject({ stroke: '#ef4444' });
-    expect(out[2]!.style).toEqual({});
+    expect(out[2]).toBe(edges[2]);
+    expect(out[2]!.style).toBeUndefined();
   });
 
   it('preserves and overlays existing edge style — run-state wins over static color', () => {

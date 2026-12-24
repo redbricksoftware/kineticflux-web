@@ -84,7 +84,15 @@ export const MAX_CONTENT_BLOCKS = 5000;
 
 /** Append to a drop-oldest ring buffer: shed the oldest entry once at `max`. */
 function appendCapped<T>(arr: readonly T[], entry: T, max: number): T[] {
-  return arr.length >= max ? [...arr.slice(1), entry] : [...arr, entry];
+  const len = arr.length;
+  if (len < max) {
+    const next = arr.slice();
+    next.push(entry);
+    return next;
+  }
+  const next = arr.slice(len - max + 1);
+  next.push(entry);
+  return next;
 }
 
 /** Module-level monotonic counter for collision-free LogEntry list keys.
@@ -108,14 +116,23 @@ let logSeqCounter = 0;
  */
 function appendLogCapped(arr: readonly LogEntry[], entry: LogEntry, max: number): LogEntry[] {
   const stamped: LogEntry = { ...entry, seq: logSeqCounter++ };
-  if (arr.length < max) return [...arr, stamped];
+  if (arr.length < max) {
+    const next = arr.slice();
+    next.push(stamped);
+    return next;
+  }
   // Find the oldest non-truncation entry to evict — structural check, no strings.
   const evictIdx = arr.findIndex((e) => e.kind !== 'truncation');
   if (evictIdx === -1) {
     // All entries are truncation markers — fall back to normal ring eviction.
-    return [...arr.slice(1), stamped];
+    const next = arr.slice(1);
+    next.push(stamped);
+    return next;
   }
-  return [...arr.slice(0, evictIdx), ...arr.slice(evictIdx + 1), stamped];
+  const next = arr.slice();
+  next.splice(evictIdx, 1);
+  next.push(stamped);
+  return next;
 }
 
 const RUN_STATUS_BY_FINISH: Record<'SUCCEEDED' | 'FAILED' | 'TIMED_OUT' | 'CANCELLED', RunStatus> = {
@@ -345,19 +362,19 @@ export function useRunEvents(
           };
         }
 
-        const nextVertexStatus = new Map(prev.vertexStatus);
-        const nextVertexErrors = new Map(prev.vertexErrors);
-        const nextVertexOutputSummaries = new Map(prev.vertexOutputSummaries);
-        const nextLoopProgress = new Map(prev.loopProgress);
-        const startedAtMs = new Map(prev.startedAtMs);
-        const vertexDurationMs = new Map(prev.vertexDurationMs);
+        let nextVertexStatus = prev.vertexStatus;
+        let nextVertexErrors = prev.vertexErrors;
+        let nextVertexOutputSummaries = prev.vertexOutputSummaries;
+        let nextLoopProgress = prev.loopProgress;
+        let startedAtMs = prev.startedAtMs;
+        let vertexDurationMs = prev.vertexDurationMs;
         let nextRunStatus = prev.runStatus;
         if (parsed.type === 'run-started') {
           nextRunStatus = 'running';
         } else if (parsed.type === 'run-finished') {
           nextRunStatus = RUN_STATUS_BY_FINISH[parsed.status];
         } else if (parsed.type === 'loop-iteration-started') {
-          const existing = nextLoopProgress.get(parsed.loopVertexId) as
+          const existing = prev.loopProgress.get(parsed.loopVertexId) as
             | (LoopIterationProgress & { _finishedCount?: number })
             | undefined;
           // Preserve the running finished tally — a new iteration starting must
@@ -370,9 +387,11 @@ export function useRunEvents(
             finished: finishedCount >= parsed.iterationTotal,
             _finishedCount: finishedCount,
           };
-          nextLoopProgress.set(parsed.loopVertexId, entry);
+          const m = new Map(prev.loopProgress);
+          m.set(parsed.loopVertexId, entry);
+          nextLoopProgress = m;
         } else if (parsed.type === 'loop-iteration-finished') {
-          const existing = nextLoopProgress.get(parsed.loopVertexId);
+          const existing = prev.loopProgress.get(parsed.loopVertexId);
           const current = existing?.current ?? 0;
           const total = parsed.iterationTotal;
           const finishedCount = (existing as (LoopIterationProgress & { _finishedCount?: number }) | undefined)?._finishedCount ?? 0;
@@ -383,7 +402,9 @@ export function useRunEvents(
             finished: nextFinished >= total,
             _finishedCount: nextFinished,
           };
-          nextLoopProgress.set(parsed.loopVertexId, entry);
+          const m = new Map(prev.loopProgress);
+          m.set(parsed.loopVertexId, entry);
+          nextLoopProgress = m;
         } else if ('vertexId' in parsed) {
           // WEB-ARCH-002: a skip whose reason is 'reused-from-prior-run' is
           // a CACHE HIT, not a real skip — on a partial rerun the operator
@@ -395,19 +416,33 @@ export function useRunEvents(
           const vs = parsed.type === 'vertex-skipped' && parsed.reason === 'reused-from-prior-run'
             ? 'cached'
             : VERTEX_STATUS_BY_EVENT[parsed.type];
-          if (vs) nextVertexStatus.set(parsed.vertexId, vs);
+          if (vs) {
+            const m = new Map(prev.vertexStatus);
+            m.set(parsed.vertexId, vs);
+            nextVertexStatus = m;
+          }
           const at = Date.parse(parsed.ts);
           if (parsed.type === 'vertex-started') {
-            startedAtMs.set(parsed.vertexId, at);
+            const m = new Map(prev.startedAtMs);
+            m.set(parsed.vertexId, at);
+            startedAtMs = m;
           } else if (vs && CLIENT_VERTEX_TERMINAL_STATUSES.has(vs)) {
-            const tookMs = at - (startedAtMs.get(parsed.vertexId) ?? NaN);
-            if (Number.isFinite(tookMs)) vertexDurationMs.set(parsed.vertexId, tookMs);
+            const tookMs = at - (prev.startedAtMs.get(parsed.vertexId) ?? NaN);
+            if (Number.isFinite(tookMs)) {
+              const m = new Map(prev.vertexDurationMs);
+              m.set(parsed.vertexId, tookMs);
+              vertexDurationMs = m;
+            }
           }
           if (parsed.type === 'vertex-failed' || parsed.type === 'vertex-failed-handled') {
-            nextVertexErrors.set(parsed.vertexId, parsed.error);
+            const m = new Map(prev.vertexErrors);
+            m.set(parsed.vertexId, parsed.error);
+            nextVertexErrors = m;
           }
           if (parsed.type === 'vertex-built' && parsed.outputSummary) {
-            nextVertexOutputSummaries.set(parsed.vertexId, parsed.outputSummary);
+            const m = new Map(prev.vertexOutputSummaries);
+            m.set(parsed.vertexId, parsed.outputSummary);
+            nextVertexOutputSummaries = m;
           }
         }
         return {

@@ -126,9 +126,21 @@ export function loopDepth(
 
 /** The IDs of all vertices that lead to `vertexId`. */
 export function getUpstreamNodeIds(vertexId: string, edges: ReadonlyArray<Pick<Edge, 'source' | 'target'>>): string[] {
+  const incoming = new Map<string, string[]>();
+  for (const e of edges) {
+    let list = incoming.get(e.target);
+    if (!list) {
+      list = [];
+      incoming.set(e.target, list);
+    }
+    list.push(e.source);
+  }
   const seen = new Set([vertexId]);
   // The loop also visits the IDs it adds.
-  for (const id of seen) for (const e of edges) if (e.target === id) seen.add(e.source);
+  for (const id of seen) {
+    const sources = incoming.get(id);
+    if (sources) for (const src of sources) seen.add(src);
+  }
   seen.delete(vertexId);
   return [...seen];
 }

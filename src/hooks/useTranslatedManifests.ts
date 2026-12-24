@@ -49,25 +49,46 @@ export function translateManifest(manifest: ComponentManifestDTO, t: TFunction):
   };
 }
 
+const TRANSLATED_CATALOG_CACHE = new WeakMap<
+  ComponentManifestDTO[],
+  Map<string, Map<string, ComponentManifestDTO>>
+>();
+
+function getTranslatedCatalog(
+  data: ComponentManifestDTO[],
+  language: string,
+  t: TFunction,
+): Map<string, ComponentManifestDTO> {
+  let byLang = TRANSLATED_CATALOG_CACHE.get(data);
+  if (!byLang) {
+    byLang = new Map();
+    TRANSLATED_CATALOG_CACHE.set(data, byLang);
+  }
+  let cached = byLang.get(language);
+  if (!cached) {
+    cached = new Map();
+    for (const m of data) cached.set(m.componentId, translateManifest(m, t));
+    byLang.set(language, cached);
+  }
+  return cached;
+}
+
 export function useTranslatedManifest(componentId: string): ComponentManifestDTO | undefined {
-  const { t } = useTranslation('components');
+  const { t, i18n } = useTranslation('components');
   const orgId = useActiveOrgId() ?? '';
   const { data } = useComponentManifests(orgId);
   return useMemo(() => {
-    const raw = data?.find((m) => m.componentId === componentId);
-    return raw ? translateManifest(raw, t) : undefined;
-  }, [data, componentId, t]);
+    if (!data) return undefined;
+    return getTranslatedCatalog(data, i18n.language, t).get(componentId);
+  }, [data, componentId, i18n.language, t]);
 }
 
 export function useTranslatedManifests(): Map<string, ComponentManifestDTO> {
-  const { t } = useTranslation('components');
+  const { t, i18n } = useTranslation('components');
   const orgId = useActiveOrgId() ?? '';
   const { data } = useComponentManifests(orgId);
   return useMemo(() => {
-    const map = new Map<string, ComponentManifestDTO>();
-    if (data) {
-      for (const m of data) map.set(m.componentId, translateManifest(m, t));
-    }
-    return map;
-  }, [data, t]);
+    if (!data) return new Map<string, ComponentManifestDTO>();
+    return getTranslatedCatalog(data, i18n.language, t);
+  }, [data, i18n.language, t]);
 }

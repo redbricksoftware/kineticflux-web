@@ -110,7 +110,7 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
   const flowQuery = useFlow(organizationId, flowId);
   const { data: flow, isLoading, error } = flowQuery;
   const patch = useUpdateFlow(organizationId, flowId);
-  const { push } = useAlertStore();
+  const push = useAlertStore((s) => s.push);
 
   // Component manifests power validation, the drop handler, and connector-
   // instance target derivation. Declared up here (rather than beside the

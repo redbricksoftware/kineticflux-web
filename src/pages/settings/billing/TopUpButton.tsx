@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { useTopUpSession } from '@/api/billing/useBilling';
 import { messageFor } from '@/lib/httpError';
+import { isSafeHostedUrl } from '@/lib/isSafeSignedUrl';
 import { PrimaryButton, useToast } from '@/components/ui';
 
 export interface TopUpButtonProps {
@@ -29,6 +30,7 @@ export function TopUpButton({ orgId, disabled = false }: TopUpButtonProps) {
         successUrl: `${returnPath}?billing=success`,
         cancelUrl: `${returnPath}?billing=canceled`,
       });
+      if (!isSafeHostedUrl(url, ['stripe.com'])) throw new Error('Untrusted billing redirect URL');
       window.location.assign(url);
     } catch (err) {
       toast.error(t('billing.topUp.errorTitle'), messageFor(err, t));

@@ -1,6 +1,24 @@
-import { decodeJwt } from 'jose';
 import { z } from 'zod';
 import { PermissionENUM } from '@kineticflux/shared-dto/enums/index';
+
+const utf8Decoder = new TextDecoder('utf-8', { fatal: true });
+
+function decodeJwtPayload(token: string): Record<string, unknown> {
+  const parts = token.split('.');
+  if (parts.length !== 3 || !parts[1]) {
+    throw new Error('Invalid JWT');
+  }
+  const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+  const padded = base64 + '='.repeat((4 - (base64.length % 4)) % 4);
+  const binary = atob(padded);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
+  const decoded: unknown = JSON.parse(utf8Decoder.decode(bytes));
+  if (decoded === null || typeof decoded !== 'object' || Array.isArray(decoded)) {
+    throw new Error('Invalid JWT payload');
+  }
+  return decoded as Record<string, unknown>;
+}
 
 // SECURITY: decodeJwt() does not verify the signature. The decoded payload is
 // used ONLY to render UI affordances (show/hide nav items, enable/disable
@@ -61,7 +79,7 @@ export function decodeAccessToken(token: string): DecodedAccessToken {
   // Every caller already treats a throw as "bad token" (authStore rehydrate /
   // login + useTokenRefresh both wrap this in try/catch and keep the session
   // safe), so we preserve the throwing contract rather than returning null.
-  const raw = decodeJwt(token);
+  const raw = decodeJwtPayload(token);
   const parsed = decodedAccessTokenSchema.parse(raw);
 
   // Reject expired tokens at decode time so stale claims never drive UI

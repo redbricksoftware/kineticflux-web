@@ -197,7 +197,7 @@ export function LogsPage() {
   const triggerLabels = useTriggerLabels();
   const hasPermission = useAuthStore((s) => s.hasPermission);
   const canExecute = hasPermission(orgId, PermissionENUM.FLOW_EXECUTE);
-  const { push } = useAlertStore();
+  const push = useAlertStore((s) => s.push);
   const queryClient = useQueryClient();
   const [rerunPending, setRerunPending] = useState(false);
   /** The button in the message about the rest does not know of `rerunPending`. */

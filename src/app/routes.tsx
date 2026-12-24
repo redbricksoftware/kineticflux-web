@@ -15,10 +15,7 @@ import { ForgotPasswordPage } from '@/pages/ForgotPasswordPage/ForgotPasswordPag
 import { OAuthConsentPage } from '@/pages/OAuthConsentPage/OAuthConsentPage';
 import { NotAuthorizedPage } from '@/pages/NotAuthorizedPage/NotAuthorizedPage';
 import { NotFoundPage } from '@/pages/NotFoundPage/NotFoundPage';
-import { FlowsCanvasPage } from '@/pages/FlowsCanvasPage/FlowsCanvasPage';
 import { FlowsListPage } from '@/pages/FlowsListPage/FlowsListPage';
-import { OrgAssistPage } from '@/pages/OrgAssist/OrgAssistPage';
-import { LogsPage } from '@/pages/LogsPage/LogsPage';
 import { ConnectorsPage } from '@/pages/ConnectorsPage/ConnectorsPage';
 import { SecretsPage } from '@/pages/SecretsPage/SecretsPage';
 import { AppShell } from '@/components/shell/AppShell';
@@ -48,6 +45,15 @@ import { RequirePermission } from '@/auth/guards/RequirePermission';
 
 const HomePage = lazy(() =>
   import('@/pages/HomePage/HomePage').then((m) => ({ default: m.HomePage })),
+);
+const FlowsCanvasPage = lazy(() =>
+  import('@/pages/FlowsCanvasPage/FlowsCanvasPage').then((m) => ({ default: m.FlowsCanvasPage })),
+);
+const OrgAssistPage = lazy(() =>
+  import('@/pages/OrgAssist/OrgAssistPage').then((m) => ({ default: m.OrgAssistPage })),
+);
+const LogsPage = lazy(() =>
+  import('@/pages/LogsPage/LogsPage').then((m) => ({ default: m.LogsPage })),
 );
 
 // Settings tree
@@ -369,19 +375,19 @@ export const router = createBrowserRouter(
             remains the source of truth — these only hide the page shell. */}
         <Route
           path="/assist"
-          element={
+          element={suspended(
             <RequirePermission permissions={[PermissionENUM.FLOW_READ]}>
               <OrgAssistPage />
-            </RequirePermission>
-          }
+            </RequirePermission>,
+          )}
         />
         <Route
           path="/assist/:conversationId"
-          element={
+          element={suspended(
             <RequirePermission permissions={[PermissionENUM.FLOW_READ]}>
               <OrgAssistPage />
-            </RequirePermission>
-          }
+            </RequirePermission>,
+          )}
         />
         <Route
           path="/flows"
@@ -393,19 +399,19 @@ export const router = createBrowserRouter(
         />
         <Route
           path="/flows/:id"
-          element={
+          element={suspended(
             <RequirePermission permissions={[PermissionENUM.FLOW_READ]}>
               <FlowsCanvasPage />
-            </RequirePermission>
-          }
+            </RequirePermission>,
+          )}
         />
         <Route
           path="/logs"
-          element={
+          element={suspended(
             <RequirePermission permissions={[PermissionENUM.FLOW_READ]}>
               <LogsPage />
-            </RequirePermission>
-          }
+            </RequirePermission>,
+          )}
         />
         <Route
           path="/quotes"

@@ -70,7 +70,7 @@ export function PublishButton({
   // svc publishes what is saved, so the names are those of the saved flow.
   const { data: flow } = useFlow(orgId, flowId);
   const { data: manifests } = useComponentManifests(orgId);
-  const { push } = useAlertStore();
+  const push = useAlertStore((s) => s.push);
   const qc = useQueryClient();
   const currentUserId = useAuthStore((s) => s.user?.userId);
   const shownVersion = useContext(ShownVersionContext);

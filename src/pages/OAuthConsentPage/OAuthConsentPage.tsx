@@ -24,7 +24,14 @@ import {
 } from '@/api/oauth/useConsentRequest';
 import { useImpersonationCurrent } from '@/api/platform/useImpersonationCurrent';
 import { isElevationCanceled } from '@/api/queryClient';
+import { isSafeOAuthRedirectUri } from '@/lib/isSafeSignedUrl';
 import { destinationOf } from './destination';
+
+function safeRedirect(url: string): void {
+  if (isSafeOAuthRedirectUri(url)) {
+    window.location.assign(url);
+  }
+}
 
 /**
  * Small icon+label loading indicator, reused for both the initial fetch and
@@ -72,19 +79,19 @@ export function OAuthConsentPage() {
     if (autoFired.current) return;
     autoFired.current = true;
     approveMutation.mutate(undefined, {
-      onSuccess: (result) => window.location.assign(result.redirectTo),
+      onSuccess: (result) => safeRedirect(result.redirectTo),
     });
   }, [data?.autoApprovable, isRefused, isImpersonationUnknown, approveMutation]);
 
   const handleApprove = () => {
     denyMutation.reset();
     approveMutation.mutate(undefined, {
-      onSuccess: (result) => window.location.assign(result.redirectTo),
+      onSuccess: (result) => safeRedirect(result.redirectTo),
     });
   };
   const handleDeny = () => {
     denyMutation.mutate(undefined, {
-      onSuccess: (result) => window.location.assign(result.redirectTo),
+      onSuccess: (result) => safeRedirect(result.redirectTo),
     });
   };
 

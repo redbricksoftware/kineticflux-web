@@ -61,19 +61,28 @@ function keepOutOfFirstLoadPlugin(names: string[]): Plugin {
     name: 'kf-first-load',
     apply: 'build',
     generateBundle(_options, bundle) {
-      const seen = new Set<string>();
-      const visit = (file: string) => {
+      const parent = new Map<string, string | null>();
+      const visit = (file: string, from: string | null) => {
         const chunk = bundle[file];
-        if (chunk?.type !== 'chunk' || seen.has(file)) return;
-        seen.add(file);
-        chunk.imports.forEach(visit);
+        if (chunk?.type !== 'chunk' || parent.has(file)) return;
+        parent.set(file, from);
+        chunk.imports.forEach((imp) => visit(imp, file));
       };
-      for (const chunk of Object.values(bundle)) if (chunk.type === 'chunk' && chunk.isEntry) visit(chunk.fileName);
-      const wrong = [...seen].filter((file) => {
+      for (const chunk of Object.values(bundle)) if (chunk.type === 'chunk' && chunk.isEntry) visit(chunk.fileName, null);
+      const chainOf = (file: string): string => {
+        const parts: string[] = [];
+        let cur: string | null | undefined = file;
+        while (cur) {
+          parts.unshift(cur);
+          cur = parent.get(cur);
+        }
+        return parts.join(' -> ');
+      };
+      const wrong = [...parent.keys()].filter((file) => {
         const chunk = bundle[file];
         return chunk?.type === 'chunk' && names.includes(chunk.name);
       });
-      if (wrong.length > 0) this.error(`Every visitor would load ${wrong.join(', ')} before the first page shows`);
+      if (wrong.length > 0) this.error(`Every visitor would load ${wrong.map(chainOf).join('; ')} before the first page shows`);
     },
   };
 }
@@ -111,7 +120,7 @@ export default defineConfig(({ mode }) => {
   const apiOrigin = deriveApiOrigin(env);
 
   return {
-  plugins: [react(), tailwindcss(), dropMockServiceWorkerPlugin(env.VITE_USE_MOCKS === 'true'), serveManualDirIndexPlugin(), keepOutOfFirstLoadPlugin(['vendor-charts', 'vendor-zxcvbn'])],
+  plugins: [react(), tailwindcss(), dropMockServiceWorkerPlugin(env.VITE_USE_MOCKS === 'true'), serveManualDirIndexPlugin(), keepOutOfFirstLoadPlugin(['vendor-charts', 'vendor-zxcvbn', 'vendor-xyflow', 'vendor-d3', 'vendor-yaml'])],
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),
@@ -130,7 +139,7 @@ export default defineConfig(({ mode }) => {
         // single group for the bundler and cannot say this.
         codeSplitting: {
           groups: [
-            { name: 'vendor-react', test: /[\\/]node_modules[\\/](react|react-dom|scheduler|use-sync-external-store)[\\/]/ },
+            { name: 'vendor-react', test: /[\\/]node_modules[\\/](react|react-dom|scheduler|use-sync-external-store|zustand)[\\/]/ },
             // Shared by the charts and the xyflow canvas.
             { name: 'vendor-d3', test: /[\\/]node_modules[\\/]d3-/ },
             // Canvas: xyflow + its dagre auto-layout dep.
@@ -139,8 +148,6 @@ export default defineConfig(({ mode }) => {
             { name: 'vendor-charts', test: /[\\/]node_modules[\\/]@tanstack[\\/]charts[\\/]/ },
             // Password strength with its dictionaries: only pages with a new password.
             { name: 'vendor-zxcvbn', test: /[\\/]node_modules[\\/]@zxcvbn-ts[\\/]/ },
-            // JWT decode: auth bootstrap.
-            { name: 'vendor-jose', test: /[\\/]node_modules[\\/]jose[\\/]/ },
             // YAML import/export: template + flow YAML round-trips.
             { name: 'vendor-yaml', test: /[\\/]node_modules[\\/]js-yaml[\\/]/ },
           ],

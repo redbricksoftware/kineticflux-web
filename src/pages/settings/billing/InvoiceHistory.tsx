@@ -87,7 +87,7 @@ export function InvoiceHistory({ orgId }: InvoiceHistoryProps) {
                     <TableCell>{formatUsdCents(inv.amountDueCents)}</TableCell>
                     <TableCell>{statusKey ? t(statusKey) : inv.status}</TableCell>
                     <TableCell>
-                      {inv.hostedInvoiceUrl ? (
+                      {inv.hostedInvoiceUrl && /^https:\/\/([a-z0-9-]+\.)*stripe\.com(\/|$)/i.test(inv.hostedInvoiceUrl) ? (
                         <TextLink href={inv.hostedInvoiceUrl} target="_blank" rel="noreferrer">
                           {t('billing.invoices.view')}
                         </TextLink>

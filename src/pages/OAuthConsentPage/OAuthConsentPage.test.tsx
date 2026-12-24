@@ -325,4 +325,16 @@ describe('OAuthConsentPage', () => {
       expect(sent).toEqual(['1']);
     });
   });
+
+  it('refuses a javascript: redirectTo returned by the server', async () => {
+    server.use(
+      http.get(`/oauth/consent-requests/${TICKET}`, () => HttpResponse.json(NORMAL_RESPONSE)),
+      http.post(`/oauth/consent-requests/${TICKET}/approve`, () => HttpResponse.json({ redirectTo: 'javascript:alert(1)' })),
+    );
+    renderPage();
+    const approve = await screen.findByRole('button', { name: /approve/i });
+    await userEvent.click(approve);
+    await waitFor(() => expect(approve).toBeEnabled());
+    expect(assignMock).not.toHaveBeenCalled();
+  });
 });

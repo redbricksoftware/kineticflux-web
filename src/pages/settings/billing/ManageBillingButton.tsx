@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { useManageBillingPortal } from '@/api/billing/useBilling';
 import { messageFor } from '@/lib/httpError';
+import { isSafeHostedUrl } from '@/lib/isSafeSignedUrl';
 import { SecondaryButton, useToast } from '@/components/ui';
 
 export interface ManageBillingButtonProps {
@@ -20,6 +21,7 @@ export function ManageBillingButton({ orgId }: ManageBillingButtonProps) {
   async function handleClick() {
     try {
       const { url } = await portal.mutateAsync({ returnUrl: window.location.href });
+      if (!isSafeHostedUrl(url, ['stripe.com'])) throw new Error('Untrusted billing portal URL');
       window.location.assign(url);
     } catch (err) {
       toast.error(t('billing.manage.errorTitle'), messageFor(err, t));
