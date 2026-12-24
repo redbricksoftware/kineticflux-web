@@ -259,17 +259,17 @@ export function LogsPage() {
     setFilterTrigger('');
   };
 
-  const handleRerunFailed = async () => {
-    if (!rerunTargets) return;
+  const rerunRuns = async (runIds: string[], isRest = false) => {
+    const rerunRest = (rest: string[]) => void rerunRuns(rest, true);
     setRerunPending(true);
     try {
       const resp = await client.post<BulkRerunResponse>(
         `/organizations/${orgId}/runs/rerun-bulk`,
-        { flowRunIds: rerunTargets.runIds.slice(0, RERUN_LIMIT) },
+        { flowRunIds: runIds },
       );
-      push(rerunAlertFor(resp.data, t, showNewerRuns));
+      push(rerunAlertFor(resp.data, t, showNewerRuns, rerunRest));
     } catch (err) {
-      push(rerunErrorAlertFor(err, t));
+      push(rerunErrorAlertFor(err, t, isRest ? { runIds, rerun: rerunRest } : undefined));
     } finally {
       setRerunPending(false);
       setRerunTargets(null);
@@ -783,7 +783,7 @@ export function LogsPage() {
         ].join(' ')}
         confirmLabel={t('runs:rerunAllFailed.confirmButton')}
         cancelLabel={t('common:actions.cancel')}
-        onConfirm={() => void handleRerunFailed()}
+        onConfirm={() => void rerunRuns((rerunTargets?.runIds ?? []).slice(0, RERUN_LIMIT))}
         busy={rerunPending}
       />
 

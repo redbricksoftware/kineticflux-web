@@ -3,8 +3,8 @@ import { httpStatusOf, isAnswerLost, messageFor } from '@/lib/httpError';
 import type { Alert } from '@/stores/alertStore';
 
 /**
- * svc refuses more than ORG_RUN_RATE_LIMIT_PER_MIN (60) new runs of an organization in a
- * minute, and then starts none of them.
+ * svc starts ORG_RUN_RATE_LIMIT_PER_MIN (60) new runs of an organization in a minute. It
+ * names those that it left in `deferred`; an older one refuses all of them.
  */
 export const RERUN_LIMIT = 50;
 
@@ -12,6 +12,8 @@ export const RERUN_LIMIT = 50;
 export interface BulkRerunResponse {
   accepted?: string[];
   rejected?: Array<{ flowRunId: string; reason: string; code?: string; rerunFlowRunId?: string }>;
+  /** Not looked at, because they were over the limit of new runs per minute. */
+  deferred?: string[];
 }
 
 const REASON_KEYS: Readonly<Record<string, string>> = {
@@ -48,8 +50,30 @@ function newerRunsOf(rejected: NonNullable<BulkRerunResponse['rejected']>): stri
   return [...new Set(rejected.flatMap((r) => (r.rerunFlowRunId ? [r.rerunFlowRunId] : [])))];
 }
 
+const restAction = (rest: string[], t: TFunction, rerunRest: (runIds: string[]) => void) => ({
+  label: t('runs:rerunAllFailed.rerunRest', { count: rest.length }),
+  onClick: () => rerunRest(rest),
+});
+
 /** The lists are optional: svc answered, so runs were started, and a body of another form costs the counts only. */
-export function rerunAlertFor({ accepted = [], rejected = [] }: BulkRerunResponse, t: TFunction, showRuns: (runIds: string[]) => void): Omit<Alert, 'id'> {
+export function rerunAlertFor(
+  { accepted = [], rejected = [], deferred = [] }: BulkRerunResponse,
+  t: TFunction,
+  showRuns: (runIds: string[]) => void,
+  rerunRest: (runIds: string[]) => void,
+): Omit<Alert, 'id'> {
+  if (deferred.length > 0) {
+    return {
+      variant: 'warning',
+      title:
+        rejected.length === 0
+          ? t('runs:rerunAllFailed.success', { accepted: accepted.length })
+          : t('runs:rerunAllFailed.partial', { accepted: accepted.length, rejected: rejected.length }),
+      description: [t('runs:rerunAllFailed.deferred', { count: deferred.length }), ...(rejected.length > 0 ? [reasonsOf(rejected, t)] : [])].join(' '),
+      ttl: null,
+      action: restAction(deferred, t, rerunRest),
+    };
+  }
   if (rejected.length === 0) {
     return accepted.length === 0
       ? { variant: 'info', title: t('runs:rerunAllFailed.none') }
@@ -69,8 +93,11 @@ export function rerunAlertFor({ accepted = [], rejected = [] }: BulkRerunRespons
   };
 }
 
-/** Without an answer the runs may have been started. svc starts none of them a second time. */
-export function rerunErrorAlertFor(err: unknown, t: TFunction): Omit<Alert, 'id'> {
+/**
+ * Without an answer the runs may have been started. svc starts none of them a second time.
+ * `rest`: the runs that a request before had to leave. Refused for the limit again, they keep their button.
+ */
+export function rerunErrorAlertFor(err: unknown, t: TFunction, rest?: { runIds: string[]; rerun: (runIds: string[]) => void }): Omit<Alert, 'id'> {
   if (isAnswerLost(err)) {
     return { variant: 'warning', title: t('runs:rerunAllFailed.answerLost'), description: t('runs:rerunAllFailed.answerLostDescription'), ttl: null };
   }
@@ -81,5 +108,6 @@ export function rerunErrorAlertFor(err: unknown, t: TFunction): Omit<Alert, 'id'
     title: t('runs:rerunAllFailed.refused'),
     description: status === 429 ? t('runs:rerunAllFailed.tooMany') : messageFor(err, t),
     ttl: null,
+    ...(status === 429 && rest && { action: restAction(rest.runIds, t, rest.rerun) }),
   };
 }

@@ -927,7 +927,7 @@ describe('LogsPage', () => {
 
     it('says that the organization is gone in our words, not in those of svc', () => {
       const rejected = [{ flowRunId: 'b', reason: 'This organization no longer exists, so it cannot start runs.', code: 'ORG_NOT_FOUND' }];
-      const { description } = rerunAlertFor({ accepted: [], rejected }, i18n.t, () => {});
+      const { description } = rerunAlertFor({ accepted: [], rejected }, i18n.t, () => {}, () => {});
       expect(description).toBe('The organization no longer exists. (1)');
     });
 
@@ -937,7 +937,7 @@ describe('LogsPage', () => {
       ['SECRET_NOT_ALLOWED', /not allowed on agents/],
       ['SECRET_UNAVAILABLE', /deleted or turned off/],
     ])('has words for %s (D16)', (code, words) => {
-      expect(rerunAlertFor({ accepted: [], rejected: [{ flowRunId: 'b', reason: 'raw', code }] }, i18n.t, () => {}).description).toMatch(words);
+      expect(rerunAlertFor({ accepted: [], rejected: [{ flowRunId: 'b', reason: 'raw', code }] }, i18n.t, () => {}, () => {}).description).toMatch(words);
     });
 
     it('uses the error variant when every run was rejected', async () => {
@@ -1023,6 +1023,34 @@ describe('LogsPage', () => {
       cleanup();
       useAlertStore.setState({ alerts: [] });
       expect((await failWith(makeAxiosError(400, { message: 'flowRunIds must be UUIDs' }))).description).toBe('flowRunIds must be UUIDs');
+    });
+
+    // D88: svc starts what fits into the minute. "Rerun queued: 1 runs" as a success said nothing of the others.
+    it('says how many runs were over the limit, and reruns them on a click, again after a refusal', async () => {
+      const sent = () => vi.mocked(client.post).mock.calls.map(([, body]) => (body as { flowRunIds: string[] }).flowRunIds);
+      vi.mocked(client.post).mockResolvedValueOnce({ data: { accepted: ['a'], rejected: [], deferred: ['failed'] } });
+      const user = userEvent.setup();
+      renderPage();
+      await pickFlowFilter(user);
+      await confirmRerun(user);
+      await waitFor(() => expect(alerts()[0]).toMatchObject({ variant: 'warning', ttl: null, description: expect.stringContaining('1 more run was over the limit') as string }));
+
+      useAlertStore.setState({ alerts: [alerts()[0]!] });
+      vi.mocked(client.post).mockRejectedValueOnce(makeAxiosError(429));
+      alerts()[0]!.action!.onClick();
+      await waitFor(() => expect(alerts()[1]).toMatchObject({ title: 'No run was started', action: { label: 'Rerun the remaining run' } }));
+
+      vi.mocked(client.post).mockResolvedValueOnce({ data: { accepted: ['b'], rejected: [], deferred: [] } });
+      alerts()[1]!.action!.onClick();
+      await waitFor(() => expect(alerts()[2]).toMatchObject({ variant: 'success' }));
+      expect(sent()).toEqual([['late', 'failed'], ['failed'], ['failed']]);
+    });
+
+    it('names the refused runs next to those over the limit', () => {
+      const alert = rerunAlertFor({ accepted: ['a'], rejected: [{ flowRunId: 'b', reason: 'raw', code: 'NOT_FOUND' }], deferred: ['c', 'd'] }, i18n.t, () => {}, () => {});
+      expect(alert.title).toMatch(/1 accepted, 1 rejected/);
+      expect(alert.description).toMatch(/2 more runs were over the limit.*It no longer exists/);
+      expect(alert.action?.label).toBe('Rerun the remaining 2');
     });
 
     it('gives each reason once (web-916-03)', async () => {
