@@ -83,13 +83,14 @@ export function FieldTree({
   // Merge dynamic top-level keys from last-run output JSON.
   // Such a key is one step, whatever it holds: "user.name" becomes {{node['user.name']}}
   // and not a name of a user (web-25-F2).
-  if (lastRunData?.outputJson && typeof lastRunData.outputJson === 'object' && !Array.isArray(lastRunData.outputJson)) {
-    const runtimeKeys = Object.keys(lastRunData.outputJson as Record<string, unknown>);
-    for (const key of runtimeKeys) {
-      const path = stepsOf([key]);
-      if (!FORBIDDEN_NAMES.has(key) && !fields.some((f) => isSamePath(f.path, path))) {
-        fields.push({ path, displayName: key, type: t('dynamic_type'), dynamic: true });
-      }
+  const output = lastRunData?.outputJson;
+  // The step gave these as well, though their values were too large to keep.
+  const notKept = lastRunData?.notKept?.fields ?? [];
+  const runtimeKeys = [...(output && typeof output === 'object' && !Array.isArray(output) ? Object.keys(output) : []), ...notKept];
+  for (const key of runtimeKeys) {
+    const path = stepsOf([key]);
+    if (!FORBIDDEN_NAMES.has(key) && !fields.some((f) => isSamePath(f.path, path))) {
+      fields.push({ path, displayName: key, type: t('dynamic_type'), dynamic: true });
     }
   }
 
@@ -122,7 +123,13 @@ export function FieldTree({
         </p>
       )}
 
-      {asked && !isFetching && !isError && !lastRunData?.outputJson && (
+      {asked && !isFetching && !isError && lastRunData?.notKept && (
+        <p className="px-3 py-1.5 text-[10px] text-amber-600 dark:text-amber-400">
+          {lastRunData.notKept.everything ? t('output_not_kept') : t('fields_not_kept', { fields: notKept.join(', ') })}
+        </p>
+      )}
+
+      {asked && !isFetching && !isError && !output && !lastRunData?.notKept && (
         <p className="px-3 py-1.5 text-[10px] text-muted-fg italic">
           {t('no_last_run')}
         </p>

@@ -91,6 +91,13 @@ export function structuredServerCodeOf(err: unknown): string | undefined {
   return typeof message === 'string' && message.length > 0 ? code : undefined;
 }
 
+/** The field that svc refused, when it names one (`errors[0].property`). */
+export function refusedPropertyOf(err: unknown): string | undefined {
+  const errors = isAxiosError(err) ? (err.response?.data as { errors?: unknown } | null | undefined)?.errors : undefined;
+  const property = Array.isArray(errors) ? (errors[0] as { property?: unknown } | null | undefined)?.property : undefined;
+  return typeof property === 'string' ? property : undefined;
+}
+
 /**
  * Codes with a translated i18n key that should win over svc's own (English)
  * wording — see `localizedServerMessageOf`. Add an entry here + the matching
@@ -126,6 +133,9 @@ const LOCALIZED_SERVER_ERROR_KEYS: Readonly<Record<string, string>> = {
   TIER_DRAFT_CHANGED: 'tierDraftChanged',
   TIER_NOT_A_DRAFT: 'tierNotADraft',
   ZUORA_BASE_URL_INVALID: 'zuoraBaseUrlInvalid',
+  CONNECTOR_HOST_NOT_ALLOWED: 'hostNotAllowed',
+  WEBHOOK_HOST_NOT_FOUND: 'webhookHostNotFound',
+  WEBHOOK_SECRET_NOT_USABLE: 'webhookSecretNotUsable',
   // Why a run on an on-prem agent does not start (D16).
   AGENT_SECRETS_UNAVAILABLE: 'agentSecretsUnavailable',
   AGENT_SECRETS_OFF: 'agentSecretsOff',

@@ -65,6 +65,9 @@ describe('messageFor', () => {
     [409, 'SUBSCRIPTION_CHANGED', /changed at the same moment/i],
     [409, 'CONNECTOR_INSTANCE_CHANGED', /changed by somebody else.*nothing was saved.*reload/i],
     [403, 'SECRET_MANAGE_REQUIRED', /permission to manage secrets/i],
+    [400, 'CONNECTOR_HOST_NOT_ALLOWED', /must be valid and public/i],
+    [400, 'WEBHOOK_HOST_NOT_FOUND', /does not exist/i],
+    [422, 'WEBHOOK_SECRET_NOT_USABLE', /cannot sign the messages of the webhook/i],
     [409, 'LAST_SUPER_ADMIN', /last active super admin.*another user/i],
   ])('explains a %i %s with its own words, not those of the server', (status, code, words) => {
     expect(messageFor(makeAxiosError(status, { code, message: 'raw server words' }), t)).toMatch(words);

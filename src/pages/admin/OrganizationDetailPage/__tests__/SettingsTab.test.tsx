@@ -446,7 +446,7 @@ describe('SettingsTab — suspended by platform staff', () => {
     server.use(orgGet({ isActive: false }));
     await loginPlatformAdmin();
     renderTab();
-    expect(await screen.findByText(/its flows do not run.*members can still sign in/i)).toBeInTheDocument();
+    expect(await screen.findByText(/starts no new runs.*members can still sign in/i)).toBeInTheDocument();
   });
 
   it('tells an administrator of the organization who can reactivate it', async () => {

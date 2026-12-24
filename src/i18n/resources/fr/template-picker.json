@@ -9,6 +9,8 @@
   "refresh_from_last_run": "Actualiser les champs depuis la dernière exécution",
   "refresh_failed": "Impossible de charger la sortie de la dernière exécution. Schéma déclaré affiché.",
   "no_last_run": "Aucune exécution réussie — exécutez le flux une fois pour voir les champs réels.",
+  "output_not_kept": "La dernière exécution a réussi, mais la sortie de cette étape était trop volumineuse pour être conservée : ses champs ne peuvent pas être affichés.",
+  "fields_not_kept": "Trop volumineux pour être conservés lors de la dernière exécution, leur contenu ne peut pas être affiché : {{fields}}",
   "default_value_label": "Valeur par défaut si absente",
   "default_value_help": "Utilisée si le champ est introuvable à l'exécution",
   "preview_label": "Aperçu",

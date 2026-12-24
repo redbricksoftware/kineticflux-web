@@ -102,7 +102,7 @@
   "orgSettings.externalOrgId.tooLong": "External Org ID must be 128 characters or fewer.",
   "orgSettings.activeLabel": "Active",
   "orgSettings.activeOn": "Members can access flows and resources in this organization.",
-  "orgSettings.activeOff": "This organization is suspended. Its flows do not run: triggers, API runs and manual runs are refused. Members can still sign in and see everything, and runs in progress finish.",
+  "orgSettings.activeOff": "The organization is suspended: it starts no new runs. Members can still sign in, and runs in progress finish.",
   "orgSettings.activeAriaLabel": "Organization active",
   "orgSettings.saveChanges": "Save changes",
   "orgSettings.saving": "Saving…",

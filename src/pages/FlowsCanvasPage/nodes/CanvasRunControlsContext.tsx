@@ -26,6 +26,8 @@ export interface CanvasRunControls {
    * the parent FlowsCanvasInner uses in its `applyConfigPatchToVertex` callback.
    */
   onNodeInputChange: (nodeId: string, inputName: string, value: unknown) => void;
+  /** For a value that the form of a card corrects by itself: written like an edit, but the flow is not unsaved for it. */
+  onNodeInputNormalize: (nodeId: string, inputName: string, value: unknown) => void;
 }
 
 const noopAsync = async (): Promise<boolean> => true;
@@ -39,6 +41,7 @@ export const NO_RUN_CONTROLS: CanvasRunControls = {
   ensureSaved: noopAsync,
   onRunStarted: noop,
   onNodeInputChange: noop,
+  onNodeInputNormalize: noop,
 };
 
 export const CanvasRunControlsContext = createContext<CanvasRunControls>(NO_RUN_CONTROLS);

@@ -9,6 +9,8 @@
   "refresh_from_last_run": "Refresh fields from last run",
   "refresh_failed": "Couldn't load last-run output. Showing declared schema only.",
   "no_last_run": "No successful runs yet — run the flow once to see real fields.",
+  "output_not_kept": "The last run worked, but the output of this step was too large to be kept, so its fields cannot be shown.",
+  "fields_not_kept": "Too large to be kept in the last run, so what is in them cannot be shown: {{fields}}",
   "default_value_label": "Default if missing",
   "default_value_help": "Used when the field is not found at runtime",
   "preview_label": "Preview",

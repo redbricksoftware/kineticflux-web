@@ -12,7 +12,7 @@ interface Props {
   /**
    * Called instead of `onChange` when the component auto-corrects a value
    * that is not in the current options list (e.g. on first render when the
-   * stored value is empty, or when the choice that the list depends on changed). Callers that track "user made an edit" dirty state should
+   * stored value is empty and there is a default, or when the choice that the list depends on changed). Callers that track "user made an edit" dirty state should
    * supply this so the auto-correction does not falsely mark the canvas dirty.
    * Falls back to `onChange` when omitted.
    */
@@ -94,7 +94,7 @@ export function DropdownInput({ def, value, onChange, onNormalize, nodeData, org
 
   // A saved value that is no longer offered stays until somebody chooses another: opening a step
   // changes nothing (web-933-02). If there is none, or the choice that it depends on has changed,
-  // it becomes the first option.
+  // it becomes the default, or the first option; without a default it is empty, for the person to choose (D131).
   // Use `onNormalize` when provided so callers can distinguish auto-corrections
   // from deliberate user edits (e.g. the node inspector panel avoids marking
   // the canvas dirty for this system-driven correction).
@@ -103,11 +103,12 @@ export function DropdownInput({ def, value, onChange, onNormalize, nodeData, org
     const outdated = last.value === value && (last.outdated || last.dependsOn !== dependsOnNow);
     seen.current = { dependsOn: dependsOnNow, value, outdated };
     if (value !== '' && !outdated) return;
-    if (!mayBeEmpty && !optionsUnknown && options.length > 0 && !options.includes(value)) {
-      (onNormalizeRef.current ?? onChangeRef.current)(options[0]!);
-    }
-  }, [mayBeEmpty, optionsUnknown, options, value, dependsOnNow]);
+    if (mayBeEmpty || optionsUnknown || options.length === 0 || options.includes(value)) return;
+    const next = def.value === undefined ? '' : options.includes(def.value) ? def.value : options[0]!;
+    if (next !== value) (onNormalizeRef.current ?? onChangeRef.current)(next);
+  }, [mayBeEmpty, optionsUnknown, options, value, dependsOnNow, def.value]);
 
+  const mustChoose = def.required && def.value === undefined;
   const isListed = value === '' || options.includes(value);
   const isGone = !isListed && !loads;
   const goneId = useId();
@@ -122,7 +123,7 @@ export function DropdownInput({ def, value, onChange, onNormalize, nodeData, org
         aria-invalid={isGone || undefined}
         aria-describedby={isGone ? goneId : undefined}
       >
-        {(mayBeEmpty || (optionsUnknown && value === '')) && <option value="">{t('input.notSet')}</option>}
+        {mustChoose ? value === '' && <option value="">{t('input.choose')}</option> : (mayBeEmpty || (optionsUnknown && value === '')) && <option value="">{t('input.notSet')}</option>}
         {!isListed && <option value={value}>{value}</option>}
         {options.map((opt) => (
           <option key={opt} value={opt}>{opt}</option>

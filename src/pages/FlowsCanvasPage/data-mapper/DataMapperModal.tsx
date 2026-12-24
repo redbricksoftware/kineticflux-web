@@ -331,6 +331,7 @@ function DataMapperModalContent({ open, onOpenChange, initial, onSave, title, wi
               onOpenPasteSample={() => setPasteOpen(true)}
               onOpenSwagger={() => setSwaggerOpen(true)}
               onRefreshUpstream={cfg.draft.source.kind === 'upstream' ? upstream.refresh : undefined}
+              isUpstreamTooLarge={upstream.isTooLarge}
               onResetToUpstream={wiredUpstream ? handleResetToUpstream : undefined}
               scope={scope}
               dynamicFields={cfg.draft.dynamicFields}

@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Check, ChevronDown, Pencil, Plus, X } from 'lucide-react';
 import { CredentialTestStatusENUM } from '@kineticflux/shared-dto/enums/index';
 import type { ConnectorInstanceRowDTO } from '@/api/connectors';
+import { signInStateOf } from '@/lib/signInState';
 
 interface ConnectorInstanceComboboxProps {
   instances: ReadonlyArray<ConnectorInstanceRowDTO>;
@@ -40,7 +41,7 @@ interface ConnectorInstanceComboboxProps {
  * is the connectorInstanceId, never the displayed name string.
  */
 export function ConnectorInstanceCombobox({ instances, value, disabled = false, ariaLabel, onChange, onCreate, onEdit }: ConnectorInstanceComboboxProps) {
-  const { t } = useTranslation(['canvas']);
+  const { t, i18n } = useTranslation(['canvas']);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [highlight, setHighlight] = useState(0);
@@ -259,7 +260,14 @@ export function ConnectorInstanceCombobox({ instances, value, disabled = false, 
                 {(() => {
                   let pillLabel: string;
                   let pillColors: string;
-                  if (inst.lastTestStatus === CredentialTestStatusENUM.VERIFIED) {
+                  const signIn = signInStateOf(inst.metadata);
+                  if (signIn?.kind === 'over') {
+                    pillLabel = t('canvas:auth.instances.pill.signInAgain');
+                    pillColors = 'bg-red-100 text-red-800';
+                  } else if (signIn && inst.lastTestStatus !== CredentialTestStatusENUM.FAILED) {
+                    pillLabel = t('canvas:auth.instances.pill.signInEnds', { date: signIn.at.toLocaleDateString(i18n.language) });
+                    pillColors = 'bg-amber-100 text-amber-800';
+                  } else if (inst.lastTestStatus === CredentialTestStatusENUM.VERIFIED) {
                     pillLabel = t('canvas:auth.instances.pill.verified');
                     pillColors = 'bg-green-100 text-green-800';
                   } else if (inst.lastTestStatus === CredentialTestStatusENUM.FAILED) {

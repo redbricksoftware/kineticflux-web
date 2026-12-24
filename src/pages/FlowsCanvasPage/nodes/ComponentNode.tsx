@@ -78,7 +78,7 @@ export const ComponentNode = React.memo(function ComponentNode({
   const organizationId = useActiveOrgId() ?? '';
   const isReadOnly = useIsCanvasReadOnly();
   const { vertexStatus, vertexOutputSummaries, loopProgress } = useRunNodeStatusContext();
-  const { activeFlowRunId, onNodeInputChange } = useCanvasRunControls();
+  const { activeFlowRunId, onNodeInputChange, onNodeInputNormalize } = useCanvasRunControls();
   const status: VertexStatus = vertexStatus.get(id) ?? 'pending';
   const outputSummary = vertexOutputSummaries.get(id);
   const loopEntry = loopProgress.get(id);
@@ -398,6 +398,7 @@ export const ComponentNode = React.memo(function ComponentNode({
             manifests={manifestsById}
             readOnly={isReadOnly}
             onChange={isReadOnly ? () => { /* no-op: canvas is read-only */ } : setInputValue}
+            onNormalize={(name, value) => onNodeInputNormalize(id, name, value)}
             onUpstreamSelect={(upstreamId) =>
               setNodes((nds) => nds.map((n) => ({ ...n, selected: n.id === upstreamId })))
             }

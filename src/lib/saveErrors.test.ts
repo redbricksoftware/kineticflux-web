@@ -244,6 +244,12 @@ describe('formatValidationError', () => {
     expect(t).toHaveBeenCalledWith('saveErrors.invalidSchedule', expect.objectContaining({ message: 'fires every 60s' }));
   });
 
+  it('formats MEMORY_ON_PREM_AGENT with the name of the step (runner-003-08)', () => {
+    const t = vi.fn((key: string) => key);
+    formatValidationError(e('MEMORY_ON_PREM_AGENT', { nodeId, message: 'raw' }), t as never, () => 'Remember');
+    expect(t).toHaveBeenCalledWith('saveErrors.memoryOnPremAgent', { nodeId: 'Remember' });
+  });
+
   it('formats HIDDEN_VALUE with the step and the field (svc-941-03)', () => {
     const t = vi.fn((key: string) => key);
     formatValidationError(e('HIDDEN_VALUE', { nodeId, inputName: 'url', message: 'raw' }), t as never);

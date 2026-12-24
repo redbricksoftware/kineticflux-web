@@ -32,7 +32,8 @@ import {
 } from '@/components/ui';
 import { useAlertStore } from '@/stores/alertStore';
 import { isSafeHelpUrl } from '@/lib/isSafeSignedUrl';
-import { messageFor, structuredServerCodeOf } from '@/lib/httpError';
+import { messageFor, refusedPropertyOf, structuredServerCodeOf } from '@/lib/httpError';
+import { signInStateOf } from '@/lib/signInState';
 import { useCatalog } from '@/api/connectors/useCatalog';
 import { useCreateConnectorInstance } from '@/api/connectors/useCreateConnectorInstance';
 import { ConnectAgain } from './ConnectAgain';
@@ -359,7 +360,7 @@ export function CredentialModal({
   noDialogShell = false,
   hideHeader = false,
 }: Props) {
-  const { t } = useTranslation('canvas');
+  const { t, i18n } = useTranslation('canvas');
   const isEdit = mode === 'edit';
 
   const schemaQuery = useCredentialSchema(vendor);
@@ -443,7 +444,8 @@ export function CredentialModal({
   const [dropped, setDropped] = useState<ReadonlySet<string>>(new Set());
 
   const saveError = createMut.error ?? updateMut.error;
-  const refusedKey = REFUSED_FIELD[structuredServerCodeOf(saveError) ?? ''];
+  const refusedCode = structuredServerCodeOf(saveError);
+  const refusedKey = refusedCode === 'CONNECTOR_HOST_NOT_ALLOWED' ? refusedPropertyOf(saveError) : REFUSED_FIELD[refusedCode ?? ''];
   // One that the form does not show gets its error in the footer.
   const refusedField = schema?.fields.some((f) => f.key === refusedKey && isFieldVisible(f, fieldValues)) ? refusedKey : undefined;
 
@@ -555,6 +557,7 @@ export function CredentialModal({
     isEdit && existingInstance?.secretRefId && !authTypeChanged
       ? [...new Set([...changedAddressFields((schema?.fields ?? []).filter((f) => isFieldVisible(f, fieldValues)), initialNonSecretCoerced ?? {}, fieldValues), ...(refusal?.changedFields ?? [])])]
       : [];
+  const signIn = signInStateOf(existingInstance?.metadata);
   const isSignedIn = refusal ? refusal.reconnect : (existingInstance?.metadata?.['oauthAccountId'] ?? null) !== null;
   /** The secrets that are still to be entered: those svc named, before that those that are always there. */
   const missingSecrets = refusal
@@ -869,6 +872,12 @@ export function CredentialModal({
 
   const body = (
     <div ref={fieldsRef} className="flex flex-col gap-4">
+      {signIn && (
+        <p role="status" className="text-sm text-amber-700 dark:text-amber-400">
+          {signIn.kind === 'over' ? t('auth.modal.signIn.over') : t('auth.modal.signIn.endsSoon', { date: signIn.at.toLocaleDateString(i18n.language) })}
+        </p>
+      )}
+      {signIn && isSignedIn && changedAddress.length === 0 && <ConnectAgain vendor={vendor} orgId={orgId} onConnected={onClose} />}
       <div className="flex flex-col gap-1">
         <label htmlFor="cred-modal-name" className="text-sm font-medium">{t('auth.modal.field.name')} *</label>
         <Input

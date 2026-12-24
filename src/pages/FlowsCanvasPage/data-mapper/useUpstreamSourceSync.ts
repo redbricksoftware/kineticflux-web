@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import type { SchemaConfigDTO, SchemaConfigUpstreamDTO } from '@kineticflux/shared-dto/components/data-mapper/schema-config.dto';
@@ -34,7 +34,7 @@ interface Args {
  *
  * Inactive when `source` is null (the bound config isn't `kind:'upstream'`).
  */
-export function useUpstreamSourceSync({ open, source, onResolved }: Args): { refresh: () => Promise<void> } {
+export function useUpstreamSourceSync({ open, source, onResolved }: Args): { refresh: () => Promise<void>; isTooLarge: boolean } {
   const { id: flowId = '' } = useParams<{ id: string }>();
   const orgId = useActiveOrgId() ?? '';
   const runEvents = useRunNodeStatusContext();
@@ -57,6 +57,8 @@ export function useUpstreamSourceSync({ open, source, onResolved }: Args): { ref
     return () => { mountedRef.current = false; };
   }, []);
   const lastRequestRef = useRef(0);
+  /** The output that the last run gave and that was too large to be kept. */
+  const [tooLarge, setTooLarge] = useState<SchemaConfigUpstreamDTO | null>(null);
 
   const fetchNow = useCallback(async (): Promise<void> => {
     const s = sourceRef.current;
@@ -66,6 +68,10 @@ export function useUpstreamSourceSync({ open, source, onResolved }: Args): { ref
     try {
       const res = await getLatestVertexOutput(orgId, flowId, s.vertexId);
       if (!isCurrent()) return;
+      // What was captured before stays then, with the time at which it was.
+      const isTooLarge = Boolean(res.notKept?.everything || res.notKept?.fields.includes(s.outputName));
+      setTooLarge(isTooLarge ? s : null);
+      if (isTooLarge) return;
       // The endpoint returns the whole vertex outputs object keyed by handle
       // name. Pick the bound output handle and infer schema from it.
       const handlePayload = res.output ? res.output[s.outputName] : undefined;
@@ -126,5 +132,5 @@ export function useUpstreamSourceSync({ open, source, onResolved }: Args): { ref
     prevRunStatusRef.current = runEvents.runStatus;
   }, [open, source, runEvents.runStatus, fetchNow]);
 
-  return { refresh: fetchNow };
+  return { refresh: fetchNow, isTooLarge: isSameUpstream(tooLarge, source) };
 }

@@ -61,6 +61,22 @@ it('shows the steps with their inputs, and saves an edit together with the texts
   });
 });
 
+it('is not unsaved because an empty choice got its default (D131)', async () => {
+  const choice = { type: InputTypeENUM.DROPDOWN, name: 'format', displayName: 'Format', options: ['HTML', 'TEXT'], value: 'HTML' };
+  server.use(
+    http.get('*/admin/components', () => HttpResponse.json([{ ...manifest, inputs: [...manifest.inputs, choice] }])),
+    http.get('*/templates/t1', () => HttpResponse.json({ ...template, nodes: [{ ...template.nodes[0], data: { componentId: 'test.mail', subject: 'Hi', format: '' } }] })),
+  );
+  renderWithProviders(
+    <Routes><Route path="/admin/templates/:templateId/edit" element={<TemplateEditorPage />} /></Routes>,
+    { initialEntries: ['/admin/templates/t1/edit'] },
+  );
+  const format = await screen.findByDisplayValue('HTML');
+  expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+  fireEvent.change(format, { target: { value: 'TEXT' } });
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled());
+});
+
 it('shows which step an input is fed from (web-908-06)', async () => {
   const [step] = template.nodes;
   server.use(http.get('*/templates/t1', () => HttpResponse.json({

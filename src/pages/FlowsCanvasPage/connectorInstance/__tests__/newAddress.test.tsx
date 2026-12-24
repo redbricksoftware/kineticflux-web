@@ -34,7 +34,7 @@ describe('another address for a connection that has secrets (D70)', () => {
     sent = [];
   });
 
-  async function edit({ answer = () => HttpResponse.json({}), vendor = 'postgres', fields = FIELDS, metadata = { host: 'db.example', username: 'kim' } }: { answer?: () => Response; vendor?: string; fields?: object[]; metadata?: object } = {}) {
+  async function edit({ answer = () => HttpResponse.json({}), vendor = 'postgres', fields = FIELDS, metadata = { host: 'db.example', username: 'kim' }, signInKnown = false }: { answer?: () => Response; vendor?: string; fields?: object[]; metadata?: object; signInKnown?: boolean } = {}) {
     const onSaved = vi.fn();
     const take = async ({ request }: { request: Request }) => {
       sent.push({ method: request.method, body: (await request.json()) as Record<string, unknown> });
@@ -48,8 +48,11 @@ describe('another address for a connection that has secrets (D70)', () => {
       http.post(`*/organizations/o1/connectors/${vendor}/instances/i1/credential-test`, take),
     );
     const row = { connectorInstanceId: 'i1', connectorId: 'c1', name: 'DB', environment: 'PRODUCTION', secretRefId: 's1', authType: null, lastTestStatus: null, metadata } as unknown as ConnectorInstanceRowDTO;
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    // Known already, so that a sign-in button that should not be there is there at once.
+    if (signInKnown) queryClient.setQueryData(['connectors', 'oauth-status', vendor, 'o1'], { configured: true });
     render(
-      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <QueryClientProvider client={queryClient}>
         <CredentialModal vendor={vendor} orgId="o1" mode="edit" existingInstance={row} onClose={() => {}} onSaved={onSaved} />
       </QueryClientProvider>,
     );
@@ -161,6 +164,37 @@ describe('another address for a connection that has secrets (D70)', () => {
     expect(field(/^Subdomain/)).toHaveAccessibleDescription(/made by signing in/);
     expect(field(/^API Token/)).not.toHaveAccessibleDescription(/Needed again/);
     expect(await screen.findByRole('button', { name: 'Connect with Zendesk' })).toBeInTheDocument();
+  });
+
+  it.each([
+    ['is over', { signInRefusedAt: '2026-01-01T00:00:00Z' }, /sign-in of this connection is over/],
+    ['ends soon', { signInEndsAt: new Date(Date.now() + 86_400_000).toISOString() }, /sign-in of this connection ends on/],
+  ])('says that a sign-in %s, and offers it again (svc-1030-02)', async (_what, metadata, words) => {
+    await edit({ ...ZENDESK, metadata: { subdomain: 'acme', oauthAccountId: '7', ...metadata } });
+    expect(screen.getByText(words)).toBeInTheDocument();
+    expect(await screen.findByTestId('connect-with-zendesk-button')).toBeInTheDocument();
+  });
+
+  it('offers the sign-in of LinkedIn, which ends in any case (svc-1030-02)', async () => {
+    const soon = new Date(Date.now() + 86_400_000).toISOString();
+    await edit({ ...ZENDESK, vendor: 'linkedin', metadata: { subdomain: 'acme', oauthAccountId: '7', signInEndsAt: soon }, signInKnown: true });
+    expect(screen.getByText(/sign-in of this connection ends on/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Connect with LinkedIn' })).toBeInTheDocument();
+  });
+
+  it('offers no sign-in for pasted credentials that are over: that would make another connection', async () => {
+    await edit({ ...ZENDESK, metadata: { subdomain: 'acme', signInRefusedAt: '2026-01-01T00:00:00Z' }, signInKnown: true });
+    expect(screen.getByText(/enter new credentials/)).toBeInTheDocument();
+    expect(screen.queryByTestId('connect-with-zendesk-button')).not.toBeInTheDocument();
+  });
+
+  it('shows an address that svc does not allow at its field', async () => {
+    await edit({ answer: () => HttpResponse.json({ code: 'CONNECTOR_HOST_NOT_ALLOWED', message: 'text of svc', errors: [{ property: 'host', constraints: { ssrf: 'x' } }] }, { status: 400 }) });
+    await userEvent.type(field(/^User/), 'x');
+    await press('Save');
+    expect(await screen.findByRole('alert')).toHaveTextContent('must be valid and public');
+    expect(field(/^Host/)).toBeInvalid();
+    expect(field(/^Host/)).toHaveFocus();
   });
 
   it('does so too when only svc knows it', async () => {

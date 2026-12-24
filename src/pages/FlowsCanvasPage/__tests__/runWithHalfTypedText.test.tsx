@@ -25,7 +25,7 @@ const wrapper = ({ children }: { children: ReactNode }) => (
   </MemoryRouter>
 );
 const flow = { flowId: 'flow-1', isActive: true };
-const controls = { flowId: 'flow-1', activeFlowRunId: null, canExecute: true, dirty: false, ensureSaved: async () => true, onRunStarted: () => {}, onNodeInputChange: () => {} };
+const controls = { flowId: 'flow-1', activeFlowRunId: null, canExecute: true, dirty: false, ensureSaved: async () => true, onRunStarted: () => {}, onNodeInputChange: () => {}, onNodeInputNormalize: () => {} };
 
 /** The panel of a step, whose JSON somebody began to change: nothing to save yet, so the flow is not dirty. */
 const Panel = () => <div data-step-settings=""><DataInput value={{ a: 1 }} onChange={() => {}} /></div>;

@@ -52,3 +52,22 @@ it('marks the field that was chosen, and not another of the same letters', async
   expect(ofManifest).not.toHaveClass('font-medium');
   expect(ofRun).toHaveClass('font-medium');
 });
+
+// svc-1028-04: svc leaves out what was too large to keep, and says so.
+it('says that everything was too large to keep, and not that there was no run', async () => {
+  get.mockResolvedValue({ data: { outputJson: null, runId: 'r', notKept: { everything: true, fields: [] } } });
+  show();
+  await refresh();
+  expect(await screen.findByText(/output of this step was too large/)).toBeInTheDocument();
+  expect(screen.queryByText(/No successful runs yet/)).not.toBeInTheDocument();
+});
+
+it('offers a field that was too large to keep, and names it', async () => {
+  get.mockResolvedValue({ data: { outputJson: { total: 1 }, notKept: { everything: false, fields: ['rows'] } } });
+  const onSelectPath = vi.fn();
+  show({ onSelectPath });
+  await refresh();
+  expect(await screen.findByText(/Too large to be kept in the last run.*: rows/)).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: /^rows/ }));
+  expect(onSelectPath).toHaveBeenCalledWith([prop('rows')]);
+});

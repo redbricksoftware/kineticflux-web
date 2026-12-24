@@ -27,12 +27,13 @@ export function formatValidationError(e: ValidationError, t: TFunction, nameOf: 
   // `===` against a widened `string` has no such restriction. Fold into the switch once
   // shared-dto adds the variant.
   const code = (e as { code: string }).code;
-  // Of svc's publish and revert only, so it is not in the union either.
+  // Of svc only, so these are not in the union either.
   if (code === 'INVALID_SCHEDULE') {
     const { nodeId, message, zone } = e as unknown as { nodeId: string; message: string; zone?: string };
     if (zone) return t('saveErrors.invalidScheduleZone', { nodeId: nameOf(nodeId), zone });
     return t('saveErrors.invalidSchedule', { nodeId: nameOf(nodeId), message });
   }
+  if (code === 'MEMORY_ON_PREM_AGENT') return t('saveErrors.memoryOnPremAgent', { nodeId: nameOf((e as unknown as { nodeId: string }).nodeId) });
   if (code === 'HIDDEN_VALUE') {
     const { nodeId, inputName } = e as unknown as { nodeId: string; inputName: string };
     return t('saveErrors.hiddenValue', { nodeId: nameOf(nodeId), inputName, mark: HIDDEN_BY_SVC });
