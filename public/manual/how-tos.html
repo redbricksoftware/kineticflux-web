@@ -39,6 +39,15 @@
       <li>For <code>DATA</code> inputs, a single <code>{{ref}}</code> passes the object/array verbatim (whole-value mode). Multiple refs or mixed text are concatenated and JSON-parsed.</li>
     </ol>
 
+    <h4>When a variable is empty</h4>
+    <p>A step does not guess what an empty variable was meant to be. Without its value the step could work on something else, for example on a whole folder instead of one file.</p>
+    <ul>
+      <li><strong>In a longer text</strong>, such as <code>/customers/{{lookup.id}}</code>, a variable that is <code>null</code> stops the step, and the error names the variable. In text for people (subject, body, message, prompt and the like) it is left empty instead, and in JSON it becomes <code>null</code>.</li>
+      <li><strong>In a path, key or address</strong> an empty text that would make up a whole part of it stops the step too. A step that deletes stops for any empty variable there.</li>
+      <li><strong>In an optional field that says where or which</strong> (bucket, branch, folder, ID, filter, search), a variable that is <code>null</code> stops the step, because leaving the field out would mean another place, or everything.</li>
+      <li><strong>If empty is meant</strong>, write <code>{{lookup.id | default('')}}</code>. With <code>default('…')</code> you give another value for that case.</li>
+    </ul>
+
     <h4>Current date/time — the <code>now</code> token</h4>
     <p><code>{{now}}</code> resolves to the run's start timestamp (ISO-8601 UTC). One value per run: every <code>{{now}}</code> in the same run agrees, and a scheduled re-run advances automatically.</p>
     <p>Format it with the <code>date</code> filter: <code>{{now | date('yyyy-MM-dd')}}</code> → <code>2026-07-05</code>. An optional second argument shifts to an IANA timezone (default UTC): <code>{{now | date('yyyy-MM-dd', 'America/New_York')}}</code>. The filter also formats any upstream date value — ISO strings, epoch milliseconds, or dates: <code>{{trigger.createdAt | date('date')}}</code>.</p>

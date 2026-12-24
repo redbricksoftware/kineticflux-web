@@ -445,7 +445,7 @@
 <h4>When to Use</h4>
 <ul>
   <li>You're sending a transactional notification from your shared Gmail (welcome email, password reset, weekly digest) — set <code>to</code> + <code>subject</code> + <code>body</code> + <code>isHtml: true</code> for templated HTML.</li>
-  <li>You're delivering a generated report — wire the file of the step that made it into <strong>File</strong>.</li>
+  <li>You're delivering a generated report — wire the <code>file</code> output of <strong>Create File</strong> or of a download step into <code>file</code>.</li>
   <li>You need a cc'd team email for audit logs — set <code>cc</code> with the team alias.</li>
   <li>You want to alert someone privately on a public email thread — set <code>bcc</code>; recipients in <code>to</code> won't see them.</li>
 </ul>
@@ -523,14 +523,14 @@
       <td><code>attachments</code></td>
       <td>array of objects</td>
       <td>Yes</td>
-      <td>Optional. A list of files, or of <code>{filename, data, mimeType}</code> with <code>data</code> in base64. For one file of another step, use <strong>File</strong>. Max 5 attachments, combined ≤ 25 MB.</td>
+      <td>Optional. For more than one file: a list of files of other steps, or of <code>{filename, data, mimeType}</code> with <code>data</code> as base64. Max 5 attachments, combined ≤ 25 MB.</td>
     </tr>
     <tr>
       <td>File</td>
       <td><code>file</code></td>
       <td>file handle</td>
       <td>No (wire only)</td>
-      <td>Optional. A file to attach, for example of <strong>Create File</strong> or of a download step. Counts towards the 5 attachments.</td>
+      <td>Optional. A file to attach, for example of <strong>Create File</strong> or of a download step. It counts towards the 5 attachments and 25 MB.</td>
     </tr>
   </tbody>
 </table>

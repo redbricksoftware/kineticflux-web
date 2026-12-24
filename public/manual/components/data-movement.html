@@ -16,7 +16,11 @@
 <p>
   <strong>Retries</strong> depend on the method. GET, HEAD, PUT and DELETE are
   tried again, with growing pauses, after the statuses you choose (408, 429 and
-  5xx by default) and after network errors and timeouts. A <strong>POST or
+  5xx by default) and after network errors and timeouts. A GET counts as a write, and
+  is sent once, when its query has <code>_method</code> or a header
+  <code>X-HTTP-Method-Override</code>, <code>X-HTTP-Method</code>,
+  <code>X-Method-Override</code> or <code>X-Method</code> names a method that writes. This
+  also holds for the address after a redirect. A <strong>POST or
   PATCH</strong> is tried again only after a 429, or when it surely never reached
   the server: after a 5xx, a timeout or a lost connection the server may already
   have done the work, and a second request would do it twice. Turn on
