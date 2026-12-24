@@ -1,7 +1,6 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router';
-import userEvent from '@testing-library/user-event';
 import { expect, it, vi } from 'vitest';
 import type * as XyFlow from '@xyflow/react';
 import type { ReactFlowInstance, ReactFlowProps } from '@xyflow/react';
@@ -19,6 +18,8 @@ vi.mock('@/api/flows', () => ({ getFlow: vi.fn() }));
 vi.mock('../toolbar/pill/CanvasToolbarPill', () => ({ CanvasToolbarPill: () => null }));
 vi.mock('../Palette/Palette', () => ({ Palette: () => null }));
 vi.mock('@/modals/SaveAsTemplateModal', () => ({ SaveAsTemplateModal: () => null }));
+// React Flow reads the zoom from it when a step changes size; jsdom does not have it.
+vi.stubGlobal('DOMMatrixReadOnly', class { m22 = 1; });
 const guard = vi.hoisted(() => ({ active: false }));
 vi.mock('@/hooks/useUnsavedChangesGuard', () => ({ useUnsavedChangesGuard: (active: boolean) => { guard.active = active; } }));
 vi.mock('@/auth/authStore', () => {
@@ -54,6 +55,7 @@ it('opens a flow whose step holds an empty choice with a default without marking
   expect(guard.active).toBe(false);
 
   // A choice of the person does mark it.
-  await userEvent.selectOptions(screen.getByDisplayValue('GET'), 'POST');
+  // No userEvent: its mouse events have no `view`, which the dragging of the canvas reads.
+  fireEvent.change(screen.getByDisplayValue('GET'), { target: { value: 'POST' } });
   await waitFor(() => expect(guard.active).toBe(true));
 });
