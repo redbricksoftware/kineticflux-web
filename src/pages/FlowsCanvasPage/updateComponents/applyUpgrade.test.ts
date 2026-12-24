@@ -220,6 +220,23 @@ describe('applyUpgrade', () => {
     expect(upgrade('').lost).toEqual([]);
   });
 
+  it('an id that is none of the saved secrets was typed: it is lost, once they are known', () => {
+    const id = '0b5f6f0e-6f0a-4a55-8f0e-2f7a5b1d9c3e';
+    const manifest = { ...liveManifest, inputs: [{ name: 'password', type: InputTypeENUM.SECRET, required: true, displayName: 'Password' }] } as ComponentManifestDTO;
+    const old = { ...node, data: { componentId: 'test.x', componentVersion: 1, password: id } };
+    expect(applyUpgrade(old, manifest, new Set(), new Set([id])).lost).toEqual([]);
+    const typed = applyUpgrade(old, manifest, new Set(), new Set());
+    expect(typed.lost).toEqual([{ name: 'password', label: 'Password', value: id, isSecret: true }]);
+    expect(typed.needed).toHaveLength(1);
+  });
+
+  it('a number with decimals in a whole-number input is lost, for svc refuses it', () => {
+    const manifest = { ...liveManifest, inputs: [{ name: 'count', type: InputTypeENUM.INTEGER, displayName: 'Count' }] } as ComponentManifestDTO;
+    const upgrade = (count: unknown) => applyUpgrade({ ...node, data: { componentId: 'test.x', componentVersion: 1, count } }, manifest);
+    expect(upgrade(1.5).lost).toEqual([{ name: 'count', label: 'Count', value: 1.5, isSecret: false }]);
+    expect(upgrade(3).node.data).toMatchObject({ count: 3 });
+  });
+
   it('leaves out a null, which svc refuses, without calling it lost; a DATA input takes any JSON', () => {
     const inputs = [{ name: 'message', type: InputTypeENUM.STRING, displayName: 'M' }, { name: 'body', type: InputTypeENUM.DATA, displayName: 'B' }, { name: 'off', type: InputTypeENUM.STRING, displayName: 'O', activeWhen: { message: 'x' } }];
     const out = applyUpgrade({ ...node, data: { componentId: 'test.x', componentVersion: 1, message: null, body: null, off: null } }, { ...liveManifest, inputs } as ComponentManifestDTO);

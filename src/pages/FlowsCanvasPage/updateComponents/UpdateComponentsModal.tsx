@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { useParams } from 'react-router';
 import type { FlowComponentDriftReportDTO, FlowComponentDriftRow } from '@kineticflux/shared-dto/components/component-drift.dto';
+import type { ComponentManifestDTO } from '@kineticflux/shared-dto/components/component.dto';
 import type { ComponentNodeData } from '@kineticflux/shared-dto/components/component-node.dto';
 import { PermissionENUM } from '@kineticflux/shared-dto/enums/index';
 import { AlertTriangle, Check, Copy, Eye, EyeOff, X } from 'lucide-react';
@@ -64,6 +65,15 @@ export function UpdateComponentsModal({ report, initialVertexId, onClose, onUpgr
 
   const selected = remaining.find((r) => r.vertexId === selectedId);
 
+  const mayHoldSavedSecret = remaining.some((row) => {
+    const node = rf.getNodes().find((n) => n.id === row.vertexId);
+    return node !== undefined && Object.values(node.data).some((value) => typeof value === 'string' && isUuid(value));
+  });
+  const { data: savedSecrets } = useSecretRefs(mayHoldSavedSecret ? orgId : '');
+  const savedSecretNames = savedSecrets && new Map(savedSecrets.map((s) => [s.secretRefId, s.name]));
+  const upgraded = (node: Node<ComponentNodeData>, live: ComponentManifestDTO) =>
+    applyUpgrade(node, live, wiredInputsOf(node.id, rf.getEdges()), savedSecretNames && new Set(savedSecretNames.keys()));
+
   /** What each step would lose, and what it needs, told before the update and not after it. */
   const lostBy = new Map<string, LostValue[]>();
   const neededBy = new Map<string, ApplyUpgradeResult['needed']>();
@@ -71,7 +81,7 @@ export function UpdateComponentsModal({ report, initialVertexId, onClose, onUpgr
     const live = manifestsById.get(row.componentId);
     const node = rf.getNodes().find((n) => n.id === row.vertexId);
     if (!live || !node) continue;
-    const { lost, needed } = applyUpgrade(node, live, wiredInputsOf(node.id, rf.getEdges()));
+    const { lost, needed } = upgraded(node, live);
     lostBy.set(row.vertexId, lost);
     neededBy.set(row.vertexId, needed);
   }
@@ -86,16 +96,16 @@ export function UpdateComponentsModal({ report, initialVertexId, onClose, onUpgr
     // The browser may not have the manifest of a component the server reports.
     // Such a step stays in the list and is named, instead of counting as done.
     const notUpgraded = rows.filter((row) => !manifestsById.has(row.componentId));
-    let upgraded = false;
+    let isAnyUpgraded = false;
     for (const row of rows) {
       const live = manifestsById.get(row.componentId);
       const node = rf.getNodes().find((n) => n.id === row.vertexId);
       if (!live || !node) continue;
-      const result = applyUpgrade(node, live, wiredInputsOf(node.id, rf.getEdges()));
+      const result = upgraded(node, live);
       rf.setNodes((nodes) => nodes.map((n) => (n.id === result.node.id ? result.node : n)));
       requiresReview.push(...result.requiresReview);
       droppedInputs.push(...result.droppedInputs);
-      upgraded = true;
+      isAnyUpgraded = true;
     }
     setSkipped(notUpgraded);
     setLastUpgradeResult(
@@ -104,7 +114,7 @@ export function UpdateComponentsModal({ report, initialVertexId, onClose, onUpgr
     const next = remaining.filter((r) => !rows.includes(r) || notUpgraded.includes(r));
     setRemaining(next);
     if (!next.some((r) => r.vertexId === selectedId)) setSelectedId(next[0]?.vertexId);
-    if (upgraded) onUpgraded?.();
+    if (isAnyUpgraded) onUpgraded?.();
   }
 
   // Catalyst's Dialog (headlessui under the hood) portals to document.body,
@@ -214,7 +224,7 @@ export function UpdateComponentsModal({ report, initialVertexId, onClose, onUpgr
                         </ul>
                       </BeforeUpdateNote>
                     )}
-                    {lostBySelected.length > 0 && <LostValues key={selected.vertexId} lost={lostBySelected} orgId={orgId} t={t} />}
+                    {lostBySelected.length > 0 && <LostValues key={selected.vertexId} lost={lostBySelected} savedSecretNames={savedSecretNames} t={t} />}
                     <PrimaryButton
                       type="button"
                       onClick={() => upgrade([selected])}
@@ -312,16 +322,11 @@ function BeforeUpdateNote({ title, hint, children }: { title: string; hint: stri
 }
 
 /** Shown before the update: the values that it takes away, whole, for afterwards they can be read nowhere. */
-function LostValues({ lost, orgId, t }: { lost: LostValue[]; orgId: string; t: TFunction }) {
-  const mayBeSavedSecret = lost.some(({ value }) => typeof value === 'string' && isUuid(value));
-  const { data: savedSecrets } = useSecretRefs(mayBeSavedSecret ? orgId : '');
-
-  /** What to say of the id of a saved secret, which says nothing to anybody. */
-  function savedSecretOf({ name, value }: LostValue): string | undefined {
-    if (typeof value !== 'string' || !isUuid(value)) return undefined;
-    const saved = savedSecrets?.find((s) => s.secretRefId === value);
-    if (saved) return t('updateComponents.lost.savedSecretNamed', { name: saved.name });
-    return mayHoldSecret(name, value) ? t('updateComponents.lost.savedSecret') : undefined;
+function LostValues({ lost, savedSecretNames, t }: { lost: LostValue[]; savedSecretNames: ReadonlyMap<string, string> | undefined; t: TFunction }) {
+  /** The id of a saved secret says nothing to anybody. Any other id may have been typed, and is read nowhere afterwards. */
+  function savedSecretOf(value: unknown): string | undefined {
+    const name = typeof value === 'string' ? savedSecretNames?.get(value) : undefined;
+    return name === undefined ? undefined : t('updateComponents.lost.savedSecretNamed', { name });
   }
 
   return (
@@ -330,7 +335,7 @@ function LostValues({ lost, orgId, t }: { lost: LostValue[]; orgId: string; t: T
         {lost.map((row) => (
           <div key={row.name}>
             <dt className="font-medium">{row.label ?? row.name}</dt>
-            <dd>{savedSecretOf(row) ?? <LostText label={row.label ?? row.name} text={textOf(row.value)} mayBeSecret={row.isSecret || mayHoldSecret(row.name, row.value)} t={t} />}</dd>
+            <dd>{savedSecretOf(row.value) ?? <LostText label={row.label ?? row.name} text={textOf(row.value)} mayBeSecret={row.isSecret || mayHoldSecret(row.name, row.value)} t={t} />}</dd>
           </div>
         ))}
       </dl>
