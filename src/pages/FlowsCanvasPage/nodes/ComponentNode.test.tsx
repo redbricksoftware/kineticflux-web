@@ -493,6 +493,7 @@ describe('ComponentNode — inline edit dirty-tracking (finding #1)', () => {
       ensureSaved: vi.fn(async () => true),
       onRunStarted: vi.fn(),
       onNodeInputChange,
+      onNodeInputNormalize: vi.fn(),
     };
 
     const qc = new QueryClient();
@@ -699,6 +700,7 @@ function RunContextHarness({
     ensureSaved: vi.fn(async () => true),
     onRunStarted: vi.fn(),
     onNodeInputChange: vi.fn(),
+    onNodeInputNormalize: vi.fn(),
   };
   return (
     <RunNodeStatusContext.Provider value={runState({ vertexStatus: new Map([['n1', status]]) })}>

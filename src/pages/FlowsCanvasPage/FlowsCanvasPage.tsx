@@ -827,8 +827,9 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
       ensureSaved: handleSave,
       onRunStarted,
       onNodeInputChange,
+      onNodeInputNormalize: writeNodeInput,
     }),
-    [flowId, activeFlowRunId, canExecute, dirty, handleSave, onRunStarted, onNodeInputChange],
+    [flowId, activeFlowRunId, canExecute, dirty, handleSave, onRunStarted, onNodeInputChange, writeNodeInput],
   );
 
   const openPanelNode = useMemo(

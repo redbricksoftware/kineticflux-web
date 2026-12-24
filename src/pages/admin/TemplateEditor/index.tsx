@@ -137,8 +137,11 @@ function TemplateEditorInner({ templateId }: { templateId: string }) {
   const manifestsById = useManifests(null);
 
   // What a step does on the canvas of a flow, without a run: it is no flow.
-  const stepControls = useMemo(
-    () => ({
+  const stepControls = useMemo(() => {
+    const writeNodeInput = (nodeId: string, inputName: string, value: unknown) => {
+      setNodes((nds) => nds.map((n) => (n.id === nodeId ? { ...n, data: { ...n.data, [inputName]: value } } : n)));
+    };
+    return {
       flowId: null,
       activeFlowRunId: null,
       canExecute: false,
@@ -146,12 +149,12 @@ function TemplateEditorInner({ templateId }: { templateId: string }) {
       ensureSaved: () => Promise.resolve(false),
       onRunStarted: () => {},
       onNodeInputChange: (nodeId: string, inputName: string, value: unknown) => {
-        setNodes((nds) => nds.map((n) => (n.id === nodeId ? { ...n, data: { ...n.data, [inputName]: value } } : n)));
+        writeNodeInput(nodeId, inputName, value);
         setDirty(true);
       },
-    }),
-    [setNodes],
-  );
+      onNodeInputNormalize: writeNodeInput,
+    };
+  }, [setNodes]);
 
   if (query.isError && !template) return <div className="p-6"><LoadFailed query={query} title={t('templates.failedToLoad')} /></div>;
   if (isPending || !template || lockVersion === null) {
