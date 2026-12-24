@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { RefreshCw } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import type { PathStep } from '@kineticflux/shared-dto/template-expressions/grammar';
+import { formatPathSteps, type PathStep } from '@kineticflux/shared-dto/template-expressions/grammar';
 import { useLastRunOutput } from '@/api/flows/useLastRunOutput';
 
 interface ManifestOutput {
@@ -11,11 +11,18 @@ interface ManifestOutput {
 }
 
 interface FieldEntry {
-  name: string;
+  path: PathStep[];
   displayName: string;
   type: string;
   dynamic: boolean;
 }
+
+/** A template with one of these is refused (shared-dto's parser). */
+const FORBIDDEN_NAMES: ReadonlySet<string> = new Set(['__proto__', 'constructor', 'prototype']);
+
+const stepsOf = (names: string[]): PathStep[] => names.map((name) => ({ kind: 'prop', name }));
+
+const isSamePath = (a: PathStep[], b: PathStep[]): boolean => formatPathSteps(a) === formatPathSteps(b);
 
 interface Props {
   selectedNodeId: string | null;
@@ -67,42 +74,24 @@ export function FieldTree({
 
   // Build combined field list: manifest outputs + dynamic keys from last run
   const fields: FieldEntry[] = manifestOutputs.map((o) => ({
-    name: o.name,
+    path: stepsOf(o.name.split('.')), // "parent.item" is an item of parent
     displayName: o.displayName,
     type: o.type,
     dynamic: false,
   }));
 
   // Merge dynamic top-level keys from last-run output JSON.
-  // web-25-F2: skip keys that contain '.' — the template grammar has no
-  // quoting/bracket form for dotted property names.  fieldNameToPathSteps()
-  // below splits on '.' so a key like "user.name" would emit {{node.user.name}}
-  // which resolves to a nested path, not the literal top-level key.  Omitting
-  // such keys avoids building template expressions that silently resolve to
-  // undefined at run time.
+  // Such a key is one step, whatever it holds: "user.name" becomes {{node['user.name']}}
+  // and not a name of a user (web-25-F2).
   if (lastRunData?.outputJson && typeof lastRunData.outputJson === 'object' && !Array.isArray(lastRunData.outputJson)) {
     const runtimeKeys = Object.keys(lastRunData.outputJson as Record<string, unknown>);
     for (const key of runtimeKeys) {
-      if (key.includes('.')) continue; // not representable in the grammar (web-25-F2)
-      if (!fields.some((f) => f.name === key)) {
-        fields.push({ name: key, displayName: key, type: t('dynamic_type'), dynamic: true });
+      const path = stepsOf([key]);
+      if (!FORBIDDEN_NAMES.has(key) && !fields.some((f) => isSamePath(f.path, path))) {
+        fields.push({ path, displayName: key, type: t('dynamic_type'), dynamic: true });
       }
     }
   }
-
-  /** Build a PathStep array from a field name, supporting dotted paths like "parent.item". */
-  function fieldNameToPathSteps(name: string): PathStep[] {
-    return name.split('.').map((seg) => ({ kind: 'prop' as const, name: seg }));
-  }
-
-  const isSelected = (name: string) => {
-    const steps = fieldNameToPathSteps(name);
-    if (selectedPath.length !== steps.length) return false;
-    return steps.every((step, i) => {
-      const sp = selectedPath[i];
-      return sp?.kind === 'prop' && step.kind === 'prop' && sp.name === step.name;
-    });
-  };
 
   return (
     <div className="flex flex-col h-full">
@@ -146,13 +135,13 @@ export function FieldTree({
           </li>
         )}
         {fields.map((field) => (
-          <li key={field.name}>
+          <li key={formatPathSteps(field.path)}>
             <button
               type="button"
-              onClick={() => onSelectPath(fieldNameToPathSteps(field.name))}
+              onClick={() => onSelectPath(field.path)}
               className={[
                 'w-full flex items-center justify-between rounded px-3 py-1.5 text-left text-[11px] transition-colors',
-                isSelected(field.name)
+                isSamePath(field.path, selectedPath)
                   ? 'bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 font-medium'
                   : 'text-fg hover:bg-muted',
               ].join(' ')}
