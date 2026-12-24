@@ -3,13 +3,14 @@ import { client } from '@/api/client';
 import { shownByCaller } from '@/api/shownByCaller';
 
 /**
- * The vendors whose sign-in needs nothing but a click, with their names. Slack, Google and Zendesk have
- * buttons of their own; Dynamics 365, RingCentral and Shopify need an entry first and have none yet.
+ * The vendors with the common sign-in button, with their names. Slack, Google and Zendesk have buttons of
+ * their own. Some need an entry first: SIGN_IN_ENTRIES.
  */
 export const SIGN_IN_VENDORS = {
   adroll: 'AdRoll',
   airtable: 'Airtable',
   docusign: 'DocuSign',
+  dynamics365: 'Dynamics 365',
   gusto: 'Gusto',
   intercom: 'Intercom',
   jira: 'Jira',
@@ -22,6 +23,8 @@ export const SIGN_IN_VENDORS = {
   pinterest: 'Pinterest',
   'power-bi': 'Power BI',
   quickbooks: 'QuickBooks',
+  ringcentral: 'RingCentral',
+  shopify: 'Shopify',
   square: 'Square',
   xero: 'Xero',
   zoom: 'Zoom',
@@ -43,6 +46,6 @@ export function useVendorOauthStatus(vendor: SignInVendor, orgId: string) {
 export function useStartVendorOauth(vendor: SignInVendor, orgId: string) {
   return useMutation({
     onError: shownByCaller,
-    mutationFn: async () => (await client.post<{ authorizeUrl: string }>(path(vendor, orgId, 'start'))).data,
+    mutationFn: async (entry?: Record<string, string>) => (await client.post<{ authorizeUrl: string }>(path(vendor, orgId, 'start'), entry)).data,
   });
 }
