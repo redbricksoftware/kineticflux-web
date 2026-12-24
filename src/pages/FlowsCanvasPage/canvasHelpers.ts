@@ -23,15 +23,40 @@ export function withDefaults(inputs: readonly InputDefinitionDTO[], data: Record
 /**
  * Whether an input applies to a step as it is set: each condition of its `activeWhen`
  * holds, or it has none. `inputs` are those of the component, for their defaults. `wired`
- * are those that an edge supplies: their default does not count. The canvas leaves it out
- * and hides the other inputs. Keep it in sync with svc's
- * src/flows/services/activeInputs.ts, so that svc checks what the canvas shows.
+ * are those that an edge supplies: their default does not count. Keep it in sync with
+ * svc's activeWhenMatches in src/flows/services/activeInputs.ts. What the canvas shows is
+ * `mayBecomeActive`.
  */
 export function isInputActive(input: InputDefinitionDTO, data: Record<string, unknown>, inputs: readonly InputDefinitionDTO[], wired?: { has(name: string): boolean }): boolean {
   const { activeWhen } = input as { activeWhen?: Record<string, string | number | boolean> };
   if (!activeWhen) return true;
   const set = withDefaults(wired ? inputs.filter((i) => !wired.has(i.name)) : inputs, data);
   return Object.entries(activeWhen).every(([k, v]) => set[k] === v);
+}
+
+/** The inputs of a step that an edge supplies. */
+export const wiredInputsOf = (nodeId: string, edges: ReadonlyArray<{ target: string; targetHandle?: string | null }>): ReadonlySet<string> =>
+  new Set(edges.flatMap((e) => (e.target === nodeId && e.targetHandle ? [e.targetHandle] : [])));
+
+const conditionsOf = (input: InputDefinitionDTO | undefined) => Object.entries((input as { activeWhen?: Record<string, string | number | boolean> } | undefined)?.activeWhen ?? {});
+
+/**
+ * Whether an input can apply in a run: a choice that an edge supplies is only known then, also when the
+ * step has one stored. The canvas hides the other inputs. As svc's function of this name.
+ */
+export function mayBecomeActive(input: InputDefinitionDTO, data: Record<string, unknown>, inputs: readonly InputDefinitionDTO[], wired: { has(name: string): boolean }): boolean {
+  const set = withDefaults(inputs, data);
+  return conditionsOf(input).every(([name, value]) => wired.has(name) || set[name] === value);
+}
+
+/** The choices on which it depends in a run whether an input applies, up the chain of its conditions: `Provider: openai`. */
+export function openConditionsOf(input: InputDefinitionDTO, inputs: readonly InputDefinitionDTO[], wired: { has(name: string): boolean }, seen: readonly string[] = [input.name]): string[] {
+  const found = conditionsOf(input).flatMap(([name, value]) => {
+    const choice = inputs.find((i) => i.name === name);
+    if (wired.has(name)) return [`${choice?.displayName ?? name}: ${value}`];
+    return choice && !seen.includes(name) ? openConditionsOf(choice, inputs, wired, [...seen, name]) : [];
+  });
+  return [...new Set(found)];
 }
 
 /**
@@ -124,9 +149,10 @@ function resolveSourceHandle(
  * Returns null when the handle is unknown or not wirable.
  */
 function resolveTargetHandle(
-  tgt: { data: unknown },
+  tgt: { id: string; data: unknown },
   targetHandle: string | null,
   manifestsById: ReadonlyMap<string, ComponentManifestDTO>,
+  edges: ReadonlyArray<Edge>,
 ): { accepts: string[]; label: string } | null {
   const tgtM = manifestsById.get((tgt.data as ComponentNodeData).componentId);
   const inp = tgtM?.inputs.find((i) => i.name === targetHandle);
@@ -135,7 +161,7 @@ function resolveTargetHandle(
     // (ComponentNode omits it from wirableInputs), so it must not be a valid
     // wire target either — keep connection validity in sync with the rendered
     // handle so a connection can never target an input the user can't see.
-    if (!isInputActive(inp, tgt.data as Record<string, unknown>, tgtM.inputs)) return null;
+    if (!mayBecomeActive(inp, tgt.data as Record<string, unknown>, tgtM.inputs, wiredInputsOf(tgt.id, edges))) return null;
     const accepts = effectiveAcceptsForInputDef(inp);
     return accepts === null ? null : { accepts, label: inp.displayName ?? inp.name };
   }
@@ -164,7 +190,7 @@ export function buildIsValidConnection(
 
     const source = resolveSourceHandle(src, sourceHandle, manifestsById);
     if (source === null) return false;
-    const target = resolveTargetHandle(tgt, targetHandle, manifestsById);
+    const target = resolveTargetHandle(tgt, targetHandle, manifestsById, edges ?? []);
     if (target === null) return false;
     if (!wireTypeSatisfies(source.type, target.accepts)) return false;
 
@@ -235,6 +261,7 @@ export function explainRejectedConnection(
   toHandle: { nodeId: string; id?: string | null; type: 'source' | 'target' },
   nodes: ReadonlyArray<{ id: string; type?: string; data: unknown }>,
   manifestsById: ReadonlyMap<string, ComponentManifestDTO>,
+  edges: ReadonlyArray<Edge> = [],
 ): ConnectionRejection {
   if (fromHandle.type === toHandle.type) return { kind: 'same-side' };
   const [srcH, tgtH] = fromHandle.type === 'source' ? [fromHandle, toHandle] : [toHandle, fromHandle];
@@ -244,7 +271,7 @@ export function explainRejectedConnection(
     return { kind: 'generic' };
   }
   const source = resolveSourceHandle(src, srcH.id ?? null, manifestsById);
-  const target = resolveTargetHandle(tgt, tgtH.id ?? null, manifestsById);
+  const target = resolveTargetHandle(tgt, tgtH.id ?? null, manifestsById, edges);
   if (source && target && !wireTypeSatisfies(source.type, target.accepts)) {
     return {
       kind: 'type-mismatch',

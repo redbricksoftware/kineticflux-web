@@ -11,7 +11,7 @@ import type { ComponentNodeData } from '@kineticflux/shared-dto/components/compo
 import { InputTypeENUM } from '@kineticflux/shared-dto/enums/index';
 import { useTranslatedManifestCtx, useTranslatedManifestsCtx } from './TranslatedManifestsContext';
 import { computeMissingRequiredInputs } from './nodeCompleteness';
-import { isInputActive } from '../canvasHelpers';
+import { mayBecomeActive } from '../canvasHelpers';
 import { useActiveOrgId } from '@/auth/useActiveOrgId';
 import { useFlowComponentDrift } from '@/api/flows/useFlowComponentDrift';
 import { useNodePlaceholders } from '../useNodePlaceholders';
@@ -231,7 +231,7 @@ export const ComponentNode = React.memo(function ComponentNode({
   // (instead of a local type list) guarantees a dot renders iff a wire can
   // actually attach — it returns null for noHandle inputs and for never-wirable
   // types (SECRET, SECRET_FILE, CONNECTOR_INSTANCE, TABLE, TAB,
-  // DATA_MAPPER_CONFIG, JSON_SCHEMA). The isInputActive check keeps handle
+  // DATA_MAPPER_CONFIG, JSON_SCHEMA). The mayBecomeActive check keeps handle
   // rendering in sync with NodeInputForm's row rendering (which also hides
   // inactive inputs): an input hidden by an unmet activeWhen has no measured
   // row, so without this filter its handle collapsed to a dead floating dot
@@ -240,7 +240,7 @@ export const ComponentNode = React.memo(function ComponentNode({
   const wirableInputs = manifest.inputs.filter(
     (i) =>
       !('advanced' in i && i.advanced === true) &&
-      isInputActive(i, data as Record<string, unknown>, manifest.inputs) &&
+      mayBecomeActive(i, data as Record<string, unknown>, manifest.inputs, incomingByInput) &&
       effectiveAcceptsForInputDef(i) !== null,
   );
 

@@ -4,7 +4,7 @@ import type { Edge } from '@xyflow/react';
 import { COMPONENT_NODE_TYPE } from '@kineticflux/shared-dto/components/component-node.dto';
 import { ComponentCategoryENUM, ComponentKindENUM, InputTypeENUM } from '@kineticflux/shared-dto/enums/index';
 import type { ComponentManifestDTO, InputDefinitionDTO } from '@kineticflux/shared-dto/components/component.dto';
-import { buildIsValidConnection, buildOnDrop, explainRejectedConnection, insertComponentAtPosition, isInputActive, findEnclosingLoopId, sanitizeGraphEdges } from './canvasHelpers';
+import { buildIsValidConnection, buildOnDrop, explainRejectedConnection, insertComponentAtPosition, isInputActive, findEnclosingLoopId, mayBecomeActive, openConditionsOf, sanitizeGraphEdges } from './canvasHelpers';
 
 const PRODUCER: ComponentManifestDTO = {
   componentId: 'p', vendor: 'v', name: 'p', displayName: 'P', description: '', icon: '',
@@ -654,5 +654,33 @@ describe('isInputActive', () => {
     expect(isInputActive(gated({ provider: 'openai' }), {}, inputs)).toBe(true);
     expect(isInputActive(gated({ provider: 'cohere' }), {}, inputs)).toBe(false);
     expect(isInputActive(gated({ provider: 'openai' }), { provider: 'cohere' }, inputs)).toBe(false);
+  });
+});
+
+describe('mayBecomeActive: a choice that another step supplies (svc-940-01)', () => {
+  const inputs = [
+    { type: InputTypeENUM.DROPDOWN, name: 'mode', displayName: 'Mode', options: ['a', 'b'], value: 'a', activeWhen: { mode2: 'x' } },
+    { type: InputTypeENUM.DROPDOWN, name: 'mode2', displayName: 'Mode 2', options: ['x'], value: 'x', activeWhen: { mode: 'a' } },
+    { type: InputTypeENUM.HANDLE, name: 'inp', displayName: 'In', accepts: 'X', activeWhen: { mode: 'b' } },
+  ] as unknown as InputDefinitionDTO[];
+  const inp = inputs[2]!;
+
+  it('goes by the stored choice or its default without an edge', () => {
+    expect([{}, { mode: 'a' }, { mode: 'b' }].map((data) => mayBecomeActive(inp, data, inputs, new Set()))).toEqual([false, false, true]);
+    expect(mayBecomeActive(inp, { mode: 'a' }, inputs, new Set(['mode']))).toBe(true);
+  });
+
+  it('ends for conditions that go round in a circle', () => {
+    expect(openConditionsOf(inp, inputs, new Set())).toEqual([]);
+    expect(openConditionsOf(inp, inputs, new Set(['mode2']))).toEqual(['Mode 2: x']);
+  });
+
+  it('lets an edge end where the canvas now draws a handle', () => {
+    const gated = new Map([['p', PRODUCER], ['g', { ...CONSUMER, componentId: 'g', inputs }]]);
+    const steps = [{ id: 'np', type: 'component', data: { componentId: 'p' } }, { id: 'ng', type: 'component', data: { componentId: 'g', mode: 'a' } }].map((n) => ({ ...n, type: nodes[0]!.type }));
+    const edge = { source: 'np', sourceHandle: 'out', target: 'ng', targetHandle: 'inp' };
+    const choice = { id: 'e', ...edge, targetHandle: 'mode' };
+    expect(buildIsValidConnection(steps, gated, [])(edge)).toBe(false);
+    expect(buildIsValidConnection(steps, gated, [choice])(edge)).toBe(true);
   });
 });

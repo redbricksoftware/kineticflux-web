@@ -9,6 +9,7 @@ import type { ComponentNodeData } from '@kineticflux/shared-dto/components/compo
 import { PermissionENUM } from '@kineticflux/shared-dto/enums/index';
 import { AlertTriangle, X } from 'lucide-react';
 import { applyUpgrade, type LostValue } from './applyUpgrade';
+import { wiredInputsOf } from '../canvasHelpers';
 import { ChangelogEntryView } from './ChangelogEntryView';
 import { useTranslatedManifests } from '@/hooks/useTranslatedManifests';
 import { PublishButton } from '../PublishButton';
@@ -65,7 +66,7 @@ export function UpdateComponentsModal({ report, initialVertexId, onClose, onUpgr
   for (const row of remaining) {
     const live = manifestsById.get(row.componentId);
     const node = rf.getNodes().find((n) => n.id === row.vertexId);
-    if (live && node) lostBy.set(row.vertexId, applyUpgrade(node, live).lost);
+    if (live && node) lostBy.set(row.vertexId, applyUpgrade(node, live, wiredInputsOf(node.id, rf.getEdges())).lost);
   }
   const losesNothing = (row: FlowComponentDriftRow) => !lostBy.get(row.vertexId)?.length;
   const withoutLoss = remaining.filter(losesNothing);
@@ -82,7 +83,7 @@ export function UpdateComponentsModal({ report, initialVertexId, onClose, onUpgr
       const live = manifestsById.get(row.componentId);
       const node = rf.getNodes().find((n) => n.id === row.vertexId);
       if (!live || !node) continue;
-      const result = applyUpgrade(node, live);
+      const result = applyUpgrade(node, live, wiredInputsOf(node.id, rf.getEdges()));
       rf.setNodes((nodes) => nodes.map((n) => (n.id === result.node.id ? result.node : n)));
       requiresReview.push(...result.requiresReview);
       droppedInputs.push(...result.droppedInputs);

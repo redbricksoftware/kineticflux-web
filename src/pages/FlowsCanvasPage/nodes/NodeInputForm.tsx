@@ -6,13 +6,14 @@ import { readJsonTemplate } from '@kineticflux/shared-dto/template-expressions/j
 import { parseTemplate } from '@kineticflux/shared-dto/template-expressions/parser';
 import { InputTypeENUM } from '@kineticflux/shared-dto/enums/index';
 import { InputRow } from './inputs/InputRow';
+import { unevenIntervalOf } from './unevenInterval';
 import { renderInput } from './inputs/inputRenderer';
 import { RecentDeliveries } from './RecentDeliveries';
 import { SigningSecretBlock } from './SigningSecretBlock';
 import { useWebhookSecret, useWebhookPollingKey } from '@/canvas/WebhookSecretCacheContext';
 import { RotateApiKeyButton } from '../RotateApiKeyButton';
 import { RotatePollingKeyButton } from '../RotatePollingKeyButton';
-import { isInputActive, withDefaults } from '../canvasHelpers';
+import { mayBecomeActive, openConditionsOf, withDefaults } from '../canvasHelpers';
 import { DangerConfirmDialog } from '@/components/ui';
 import { TemplatePickerModal, DecodedPreview } from './inputs/TemplatePickerModal';
 
@@ -118,9 +119,10 @@ export function NodeInputForm({ manifest, data, organizationId, errors, incoming
   /** An expression that would take the place of a value which is not text. */
   const [replacement, setReplacement] = useState<{ inputName: string; expr: string } | null>(null);
 
+  const wired = incomingByInput ?? new Map<string, IncomingEdgeInfo>();
   const visible = manifest.inputs.filter(
     (i: InputDefinitionDTO) =>
-      !('advanced' in i && i.advanced === true) && !isConnectorAuthInput(i) && isInputActive(i, data, manifest.inputs),
+      !('advanced' in i && i.advanced === true) && !isConnectorAuthInput(i) && mayBecomeActive(i, data, manifest.inputs, wired),
   );
   // Webhook trigger gets two reveal blocks: signing secret (existing apiKey input)
   // and polling API key (new block rendered after the main input list).
@@ -184,6 +186,8 @@ export function NodeInputForm({ manifest, data, organizationId, errors, incoming
         const brokenJson = brokenJsonOf(input, currentValue);
         const unknownZone = isScheduleTrigger && input.name === 'timezone' ? unknownZoneOf(currentValue) : undefined;
 
+        const uneven = isScheduleTrigger && input.name === 'frequency' ? unevenIntervalOf(withDefaults(manifest.inputs, data)) : undefined;
+
         return (
           <div key={input.name} data-input-row data-input-name={input.name}>
             <InputRow
@@ -191,9 +195,11 @@ export function NodeInputForm({ manifest, data, organizationId, errors, incoming
               required={'required' in input ? input.required : false}
               info={[(input as { info?: string }).info, providesSigningSecret && input.name === 'eventTypes' && t('input.deliveries.publishFirst')].filter(Boolean).join(' ') || undefined}
               error={errors?.get(input.name)}
+              onlyFor={openConditionsOf(input, manifest.inputs, wired)}
               warning={
                 (brokenJson && t('input.brokenJson', { message: brokenJson })) ??
-                (unknownZone && t('input.unknownZone', { zone: unknownZone }))
+                (unknownZone && t('input.unknownZone', { zone: unknownZone })) ??
+                (uneven && t(`input.unevenInterval.${uneven.unit}`, uneven))
               }
               connected={
                 incoming

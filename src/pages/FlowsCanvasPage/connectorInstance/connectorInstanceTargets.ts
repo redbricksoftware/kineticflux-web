@@ -1,7 +1,7 @@
 import type { Node } from '@xyflow/react';
 import type { ComponentManifestDTO, InputDefinitionDTO } from '@kineticflux/shared-dto/components/component.dto';
 import { InputTypeENUM } from '@kineticflux/shared-dto/enums/index';
-import { isInputActive } from '../canvasHelpers';
+import { mayBecomeActive, wiredInputsOf } from '../canvasHelpers';
 
 export interface ConnectorInstanceTarget {
   nodeId: string;
@@ -18,10 +18,10 @@ interface NodeDataWithComponentId {
   [key: string]: unknown;
 }
 
-/** The connections that a step uses as it is set. */
-function activeConnectorInstanceInputs(manifest: ComponentManifestDTO, nodeData: Record<string, unknown>): ConnectorInstanceInput[] {
+/** The connections that a step may use in a run. */
+function activeConnectorInstanceInputs(manifest: ComponentManifestDTO, nodeData: Record<string, unknown>, wired: ReadonlySet<string>): ConnectorInstanceInput[] {
   return manifest.inputs.filter(
-    (input): input is ConnectorInstanceInput => input.type === InputTypeENUM.CONNECTOR_INSTANCE && isInputActive(input, nodeData, manifest.inputs),
+    (input): input is ConnectorInstanceInput => input.type === InputTypeENUM.CONNECTOR_INSTANCE && mayBecomeActive(input, nodeData, manifest.inputs, wired),
   );
 }
 
@@ -29,12 +29,13 @@ function activeConnectorInstanceInputs(manifest: ComponentManifestDTO, nodeData:
 export function deriveConnectorInstanceTargets(
   nodes: ReadonlyArray<Node>,
   manifestsById: ReadonlyMap<string, ComponentManifestDTO>,
+  edges: ReadonlyArray<{ target: string; targetHandle?: string | null }> = [],
 ): ConnectorInstanceTarget[] {
   return nodes.flatMap((node) => {
     const data = (node.data ?? {}) as NodeDataWithComponentId;
     const manifest = typeof data.componentId === 'string' ? manifestsById.get(data.componentId) : undefined;
     if (!manifest) return [];
-    return activeConnectorInstanceInputs(manifest, data).flatMap((input) => {
+    return activeConnectorInstanceInputs(manifest, data, wiredInputsOf(node.id, edges)).flatMap((input) => {
       if (!input.vendor) return [];
       const current = data[input.name];
       return {

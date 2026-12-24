@@ -603,8 +603,8 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
   }, [canEdit, isReadOnly, handleSave]);
 
   const instanceTargets = useMemo(
-    () => deriveConnectorInstanceTargets(nodes, manifestsById),
-    [nodes, manifestsById],
+    () => deriveConnectorInstanceTargets(nodes, manifestsById, edges),
+    [nodes, manifestsById, edges],
   );
   const instanceSections = useMemo(
     () => groupConnectorInstanceTargetsByVendor(instanceTargets),
@@ -700,7 +700,7 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
       if (connectionState.isValid !== false) return;
       const { fromHandle, toHandle } = connectionState;
       if (!fromHandle || !toHandle) return;
-      const rejection = explainRejectedConnection(fromHandle, toHandle, nodes, manifestsById);
+      const rejection = explainRejectedConnection(fromHandle, toHandle, nodes, manifestsById, edges);
       push({
         variant: 'info',
         title: t('connect.rejected.title'),
@@ -717,7 +717,7 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
               : t('connect.rejected.generic'),
       });
     },
-    [nodes, manifestsById, push, t],
+    [nodes, manifestsById, edges, push, t],
   );
   const onDrop = useCallback(
     (e: React.DragEvent<HTMLDivElement>) =>

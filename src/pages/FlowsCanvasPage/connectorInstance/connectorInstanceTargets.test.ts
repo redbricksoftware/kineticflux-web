@@ -34,6 +34,12 @@ describe('deriveConnectorInstanceTargets', () => {
     expect(inputsOf(node('r', 'rag'))).toEqual(['openai', 'postgres']);
   });
 
+  it('has one for each connection that a choice from another step may ask for (svc-940-01)', () => {
+    const edge = { source: 'x', target: 'r', targetHandle: 'embeddingProvider' };
+    expect(deriveConnectorInstanceTargets([node('r', 'rag')], manifests, [edge]).map((t) => t.inputName)).toEqual(['openai', 'cohere', 'postgres']);
+    expect(deriveConnectorInstanceTargets([node('r', 'rag')], manifests, [{ ...edge, target: 'other' }]).map((t) => t.inputName)).toEqual(['openai', 'postgres']);
+  });
+
   it('has none for a step that uses no connection as it is set', () => {
     expect(inputsOf(node('l', 'llm'))).toEqual([]);
     expect(inputsOf(node('l', 'llm', { source: 'BYO' }))).toEqual(['anthropic']);

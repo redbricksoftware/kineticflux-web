@@ -51,6 +51,7 @@ vi.mock('@xyflow/react', async () => {
   return {
     ...actual,
     useReactFlow: () => ({
+      getEdges: () => [],
       getNodes: () => [
         {
           id: 'v1',
@@ -293,7 +294,7 @@ describe('UpdateComponentsModal', () => {
     let nodes = [step('v1', 'test.x'), step('v2', 'test.y')];
     const xyflowModule = await import('@xyflow/react');
     const spy = vi.spyOn(xyflowModule, 'useReactFlow').mockReturnValue({
-      getNodes: () => nodes,
+      getNodes: () => nodes, getEdges: () => [],
       setNodes: (change: (n: typeof nodes) => typeof nodes) => {
         nodes = change(nodes);
       },
@@ -375,7 +376,7 @@ describe('UpdateComponentsModal', () => {
     // other tests because vi.mock is hoisted; we spy on the specific call here).
     const xyflowModule = await import('@xyflow/react');
     const useReactFlowSpy = vi.spyOn(xyflowModule, 'useReactFlow').mockReturnValue({
-      getNodes: getNodesWithOldField,
+      getNodes: getNodesWithOldField, getEdges: () => [],
       setNodes: setNodesMock,
     } as unknown as ReturnType<typeof xyflowModule.useReactFlow>);
 
@@ -403,7 +404,7 @@ describe('UpdateComponentsModal', () => {
     let nodes = [step('v1', 'test.x', { amount: 1999, headers: { a: 1 }, apiToken: 'kX9qLmZ2p', note: ' ', long: 'x'.repeat(400) }), step('v2', 'test.y', { old: '' })];
     const xyflowModule = await import('@xyflow/react');
     const spy = vi.spyOn(xyflowModule, 'useReactFlow').mockReturnValue({
-      getNodes: () => nodes,
+      getNodes: () => nodes, getEdges: () => [],
       setNodes: (change: (n: typeof nodes) => typeof nodes) => {
         nodes = change(nodes);
       },

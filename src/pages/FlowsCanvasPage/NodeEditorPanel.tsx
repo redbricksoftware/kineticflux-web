@@ -228,6 +228,7 @@ export function NodeEditorPanel({
             onChange={onChange}
             onNormalize={onNormalize}
             placeholders={placeholders}
+            wired={incomingByInput}
             readOnly={readOnly}
           />
         )}

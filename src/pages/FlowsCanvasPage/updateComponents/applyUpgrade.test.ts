@@ -168,5 +168,9 @@ describe('applyUpgrade', () => {
     expect(hidden.requiresReview).toEqual([]);
     expect(upgrade({ mode: 'a' }).requiresReview).toEqual([]);
     expect(upgrade({ mode: 'b' }).requiresReview).toEqual(['limit']);
+    // The choice comes from another step: the canvas shows the input, a wrong value would fail the run, a missing one is no error of publish.
+    const wired = (data: Record<string, unknown>) => applyUpgrade({ ...node, data: { componentId: 'test.x', componentVersion: 1, ...data } }, manifest, new Set(['mode']));
+    expect(wired({ mode: 'a', limit: 'five' }).lost).toMatchObject([{ name: 'limit', value: 'five' }]);
+    expect(wired({ limit: 5 }).lost).toEqual([]);
   });
 });

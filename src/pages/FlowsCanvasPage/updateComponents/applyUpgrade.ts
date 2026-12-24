@@ -22,7 +22,7 @@ import type { CompatibleJsType } from '@kineticflux/shared-dto/utils/compatibleJ
 import { RESERVED_NODE_DATA_KEYS, VERTEX_SAMPLE_OUTPUTS_KEY } from '@kineticflux/shared-dto/templates/templateFieldClassification';
 import { isCredentialName } from '@kineticflux/shared-dto/templates/writtenCredential';
 import { InputTypeENUM } from '@kineticflux/shared-dto/enums/index';
-import { isInputActive } from '../canvasHelpers';
+import { isInputActive, mayBecomeActive } from '../canvasHelpers';
 
 /** A value that the update takes away: its input is gone, or takes another type now. */
 export interface LostValue {
@@ -70,6 +70,7 @@ const STEP_KEYS: ReadonlySet<string> = new Set([...RESERVED_NODE_DATA_KEYS, 'con
 export function applyUpgrade(
   node: Node<ComponentNodeData>,
   liveManifest: ComponentManifestDTO,
+  wired: ReadonlySet<string> = new Set(),
 ): ApplyUpgradeResult {
   // 1. Start from everything the step holds.
   const inputs: Record<string, unknown> = { ...node.data };
@@ -83,12 +84,12 @@ export function applyUpgrade(
   for (const input of liveManifest.inputs) {
     liveInputNames.add(input.name);
     // The canvas hides it, and save and run skip it, so nobody could review it.
-    if (!isInputActive(input, inputs, liveManifest.inputs)) continue;
+    if (!mayBecomeActive(input, inputs, liveManifest.inputs, wired)) continue;
     const value = inputs[input.name];
     const isMissing = value === undefined || value === null;
     const required = 'required' in input && (input as { required?: boolean }).required === true;
     if (isMissing) {
-      if (required) requiresReview.push(input.name);
+      if (required && isInputActive(input, inputs, liveManifest.inputs, wired)) requiresReview.push(input.name);
       continue;
     }
     if (!isCompatible(input.type, value)) {

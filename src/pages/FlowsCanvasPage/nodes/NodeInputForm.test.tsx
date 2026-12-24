@@ -4,6 +4,7 @@ import { render, screen } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ComponentCategoryENUM, ComponentKindENUM, InputTypeENUM } from '@kineticflux/shared-dto/enums/index';
 import type { ComponentManifestDTO, InputDefinitionDTO } from '@kineticflux/shared-dto/components/component.dto';
+import { AdvancedPanel } from './AdvancedPanel';
 import { NodeInputForm } from './NodeInputForm';
 
 function withQueryClient(ui: ReactElement) {
@@ -243,6 +244,43 @@ describe('NodeInputForm', () => {
     expect(screen.getByText('Only B')).toBeInTheDocument();
     expect(screen.queryByText('Only A')).not.toBeInTheDocument();
     expect(screen.getByRole('option', { name: 'b-1' })).toBeInTheDocument();
+  });
+
+  it('shows what a choice from another step may bring into play, and says when it counts (svc-940-01)', () => {
+    const inputs = [
+      { type: InputTypeENUM.DROPDOWN, name: 'provider', displayName: 'Provider', options: ['a', 'b'], value: 'b' },
+      { type: InputTypeENUM.DROPDOWN, name: 'auth', displayName: 'Auth', options: ['key', 'none'], value: 'key', activeWhen: { provider: 'a' } },
+      { type: InputTypeENUM.STRING, name: 'keyName', displayName: 'Key name', activeWhen: { auth: 'key' } },
+      { type: InputTypeENUM.STRING, name: 'other', displayName: 'Other', activeWhen: { auth: 'none' } },
+    ] as InputDefinitionDTO[];
+    const form = (wired: string[]) => withQueryClient(<NodeInputForm manifest={{ ...manifest, inputs }} data={{ provider: 'b' }} organizationId="o" onChange={vi.fn()} incomingByInput={new Map(wired.map((name) => [name, { upstreamLabel: 'Up', sourceHandle: 'out', upstreamNodeId: 'u' }]))} />);
+    const { rerender } = render(form([]));
+    expect(screen.queryByRole('group', { name: 'Auth' })).not.toBeInTheDocument();
+    expect(screen.queryByText(/Counts only/)).not.toBeInTheDocument();
+    rerender(form(['provider']));
+    expect(screen.getByRole('group', { name: 'Auth' })).toHaveTextContent('Counts only when a run has Provider: a.');
+    expect(screen.getByRole('group', { name: 'Key name' })).toHaveTextContent('Counts only when a run has Provider: a.');
+    expect(screen.queryByText('Other')).not.toBeInTheDocument();
+  });
+
+  it.each([
+    [{ frequency: 'minutes', interval: 45 }, /every 45 minutes evenly\. Use one of 1, 2, 3, 4, 5, 6, 10, 12, 15, 20, 30\./],
+    [{ frequency: 'seconds', interval: 60 }, /every 60 seconds evenly/],
+    [{ frequency: 'hourly', interval: 5 }, /every 5 hours evenly\. Use one of 1, 2, 3, 4, 6, 8, 12\./],
+    [{ frequency: 'minutes', interval: 15 }, null],
+    [{ frequency: 'minutes' }, null],
+    [{ interval: 45 }, null],
+  ])('warns of a schedule that cannot run evenly (shared-dto-019-01): %j', (data, text) => {
+    const schedule = { ...manifest, componentId: 'generic.schedule_trigger', inputs: [
+      { type: InputTypeENUM.DROPDOWN, name: 'frequency', displayName: 'Frequency', options: ['seconds', 'minutes', 'hourly', 'daily'], value: 'daily' },
+      { type: InputTypeENUM.INTEGER, name: 'interval', displayName: 'Every N', value: 1, advanced: true },
+    ] as InputDefinitionDTO[] };
+    render(withQueryClient(<><NodeInputForm manifest={schedule} data={data} organizationId="o" onChange={vi.fn()} /><AdvancedPanel manifest={schedule} data={data} organizationId="o" onClose={vi.fn()} onChange={vi.fn()} /></>));
+    for (const name of ['Frequency', 'Every N']) {
+      const row = screen.getByRole('group', { name });
+      if (text) expect(row).toHaveTextContent(text);
+      else expect(row).not.toHaveTextContent('evenly');
+    }
   });
 
   it('warns of a time zone that does not exist, for a schedule (web-910-10)', () => {

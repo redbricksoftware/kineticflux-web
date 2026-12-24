@@ -11,6 +11,8 @@ interface Props {
   error?: string;
   /** Does not stop the flow from being saved. */
   warning?: string;
+  /** The choices for which alone the input counts, when they come from another step: `Provider: openai`. */
+  onlyFor?: string[];
   /** When supplied, the badge replaces the editor child (the input is wired). */
   connected?: { upstreamLabel: string; sourceHandle: string; onClick?: () => void };
   /** Rendered to the right of the label — used for the template picker `{ }` button. */
@@ -29,7 +31,7 @@ interface Props {
  * option — nesting a `<label>` around them would be invalid HTML and cause
  * wrong-control activation on click).
  */
-export function InputRow({ label, required, info, error, warning, connected, templatePickerButton, decodedPreview, children }: Props) {
+export function InputRow({ label, required, info, error, warning, onlyFor, connected, templatePickerButton, decodedPreview, children }: Props) {
   const labelId = useId();
   const nameId = useId();
   const { t } = useTranslation('canvas');
@@ -51,6 +53,7 @@ export function InputRow({ label, required, info, error, warning, connected, tem
       )}
       {decodedPreview}
       {info && <span className="text-[10px] text-muted-fg">{info}</span>}
+      {onlyFor && onlyFor.length > 0 && <span className="text-[10px] text-muted-fg">{t('input.onlyFor', { choices: onlyFor.join(', ') })}</span>}
       {warning && <span role="status" className="text-[10px] text-amber-700 dark:text-amber-400">{warning}</span>}
       {error && <span role="alert" className="text-[10px] text-red-600 dark:text-red-400">{error}</span>}
     </div>
