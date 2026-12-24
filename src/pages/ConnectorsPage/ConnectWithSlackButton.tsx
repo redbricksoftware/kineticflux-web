@@ -13,9 +13,9 @@ interface ConnectWithSlackButtonProps {
    * Called when the OAuth popup posts back a successful instance creation.
    * Parent should close the modal and refresh the connector instance list
    * (this component invalidates the React Query cache, but the parent owns
-   * the dialog open-state).
+   * the dialog open-state). What it returns is shown as the error.
    */
-  onConnected: (connectorInstanceId: string, workspaceName: string) => void;
+  onConnected: (connectorInstanceId: string, workspaceName: string) => string | void;
   /** The connection that the user signs in again for. svc then renews that one or nothing (svc-1037-01). */
   renews?: string;
 }
@@ -43,8 +43,7 @@ export function ConnectWithSlackButton({ orgId, onConnected, renews }: ConnectWi
       // Invalidate the instances list so the parent's React Query refetch
       // sees the new row. WEB-BUG-005: must match the real list query key.
       void queryClient.invalidateQueries({ queryKey: connectorInstancesQueryKey(orgId) });
-      onConnected(payload.instanceId, payload.workspaceName);
-      setError(null);
+      setError(onConnected(payload.instanceId, payload.workspaceName) ?? null);
     },
     [orgId, onConnected, queryClient],
   );
