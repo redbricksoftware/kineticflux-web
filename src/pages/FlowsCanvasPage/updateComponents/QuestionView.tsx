@@ -17,6 +17,8 @@ interface Props {
   data: ComponentNodeData;
   organizationId: string;
   isBusy: boolean;
+  /** `question.readers`, for people. */
+  readers: string;
   onAnswer: (decision: UpgradeDecision) => void;
   valueOf: (value: unknown) => ReactNode;
 }
@@ -24,13 +26,18 @@ interface Props {
 /** The connection of a step is chosen in a part of the panel of its own. */
 const NOT_HERE: ReadonlySet<InputTypeENUM> = new Set([InputTypeENUM.CONNECTOR_INSTANCE, InputTypeENUM.HANDLE]);
 
+/** svc can be newer than this page. */
+const KNOWN: ReadonlySet<UpgradeQuestion['about']> = new Set(['value', 'wire', 'missing', 'output', 'shape']);
+
 /** This one field, whatever the others say. */
 const alone = (live: ComponentManifestDTO, input: InputDefinitionDTO): ComponentManifestDTO => ({ ...live, webhookSignature: undefined, inputs: [{ ...input, activeWhen: undefined, advanced: false } as InputDefinitionDTO] });
 
-export function QuestionView({ question, mayKeepValue, live, data, organizationId, isBusy, onAnswer, valueOf }: Props) {
+export function QuestionView({ question, mayKeepValue, live, data, organizationId, isBusy, readers, onAnswer, valueOf }: Props) {
   const { t } = useTranslation('canvas');
   const { input: name, about } = question;
-  const input = live?.inputs.find((i) => i.name === name);
+  const isOutput = about === 'output' || about === 'shape';
+  const input = isOutput ? undefined : live?.inputs.find((i) => i.name === name);
+  const label = (isOutput ? live?.outputs.find((o) => o.name === name) : input)?.displayName ?? name;
   const old = data[name] ?? question.old;
   const [draft, setDraft] = useState<unknown>(question.proposed ?? (mayKeepValue ? old : undefined));
   const [isUnreadable, setIsUnreadable] = useState(false);
@@ -45,9 +52,10 @@ export function QuestionView({ question, mayKeepValue, live, data, organizationI
   }
 
   return (
-    <section aria-label={input?.displayName ?? name} className="mt-3 rounded border border-orange-300 p-3 text-sm dark:border-orange-700">
-      <h4 className="font-semibold">{input?.displayName ?? name}</h4>
+    <section aria-label={label} className="mt-3 rounded border border-orange-300 p-3 text-sm dark:border-orange-700">
+      <h4 className="font-semibold">{label}</h4>
       <p className="mt-1 text-xs">{question.reason}</p>
+      {about === 'shape' && <p className="mt-1 text-xs">{t('updateComponents.question.shape', { fields: readers })}</p>}
       {about === 'value' && old !== undefined && (
         <div className="mt-2 flex gap-2 text-xs">
           <span className="w-16 shrink-0 text-muted-fg">{t('updateComponents.change.before')}</span>
@@ -71,9 +79,11 @@ export function QuestionView({ question, mayKeepValue, live, data, organizationI
         {about === 'missing' && <SecondaryButton type="button" disabled={isBusy} onClick={() => onAnswer({ keep: true })}>{t('updateComponents.question.leaveEmpty')}</SecondaryButton>}
         {/* A wire to a field that is gone cannot stay. */}
         {about === 'wire' && input && <SecondaryButton type="button" disabled={isBusy} onClick={() => onAnswer({ keep: true })}>{t('updateComponents.question.keepWire')}</SecondaryButton>}
+        {about === 'shape' && <SecondaryButton type="button" disabled={isBusy} onClick={() => onAnswer({ keep: true })}>{t('updateComponents.question.takeShape')}</SecondaryButton>}
       </div>
       {((about === 'wire' && !input) || about === 'output') && <p className="text-xs text-muted-fg">{t('updateComponents.question.onCanvas')}</p>}
       {about === 'value' && !canAnswer && <p className="text-xs text-muted-fg">{t('updateComponents.question.inStep')}</p>}
+      {!KNOWN.has(about) && <p className="text-xs text-muted-fg">{t('updateComponents.question.unknown')}</p>}
     </section>
   );
 }

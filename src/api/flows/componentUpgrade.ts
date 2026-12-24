@@ -20,14 +20,22 @@ export interface UpgradeChange {
   text?: string;
 }
 
-export interface UpgradeQuestion {
+/** A field of another step. */
+export interface UpgradeReader {
+  nodeId: string;
   input: string;
-  /** `output`: an output with this name is gone, and a wire begins there. */
-  about: 'value' | 'wire' | 'missing' | 'output';
+}
+
+export interface UpgradeQuestion {
+  /** With `output` and `shape` the name of an output. */
+  input: string;
+  /** `output`: an output with this name is gone, and a wire begins there. `shape`: it holds something else now, and `readers` take all of it. */
+  about: 'value' | 'wire' | 'missing' | 'output' | 'shape';
   reason: string;
   old?: unknown;
   proposed?: unknown;
   secret?: true;
+  readers?: UpgradeReader[];
 }
 
 export interface StepUpgrade {
@@ -39,7 +47,11 @@ export interface StepUpgrade {
   status: UpgradeStatus;
   changes: UpgradeChange[];
   questions: UpgradeQuestion[];
-  outputs: { from: string; to: string; wires: number; references: { nodeId: string; input: string }[] }[];
+  outputs: { from: string; to: string; wires: number; references: UpgradeReader[] }[];
+  /** Values that have another place inside of the outputs. The first name is the output. */
+  paths: { from: string[]; to: string[]; exact?: true; references: UpgradeReader[] }[];
+  /** Fields that read an output which the step does not have. It does not hold the update back. */
+  missingOutputs: { output: string; readers: UpgradeReader[] }[];
   /** Only the breaking ones. */
   entries: ComponentChangelogEntry[];
   failedAt?: number;

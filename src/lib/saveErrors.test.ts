@@ -53,6 +53,16 @@ describe('formatValidationError', () => {
     expect(result).toContain('saveErrors.invalidType');
   });
 
+  it.each([
+    ['newer', [], 'saveErrors.componentNewer {"nodeId":"abc12345"}'],
+    ['failed', [], 'saveErrors.componentUpgradeFailed {"nodeId":"abc12345"}'],
+    ['decide', [{ input: 'price' }, { input: 'raw' }, { input: 'raw' }], 'saveErrors.componentUpgradeAsks {"nodeId":"abc12345","fields":"price, raw"}'],
+    ['unstamped', [], 'saveErrors.componentUpgradeOpen {"nodeId":"abc12345"}'],
+  ])('COMPONENT_UPGRADE of a step that is %s', (status, questions, text) => {
+    const said = formatValidationError(e('COMPONENT_UPGRADE', { nodeId, from: null, to: 2, status, questions, message: 'raw' }), ((key: string, params: object) => `${key} ${JSON.stringify(params)}`) as never);
+    expect(said).toBe(text);
+  });
+
   it('EDGE_DANGLING_SOURCE', () => {
     const result = formatValidationError(e('EDGE_DANGLING_SOURCE', { edgeId, nodeId }), t as never);
     expect(result).toBeTruthy();

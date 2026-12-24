@@ -18,6 +18,7 @@ import type { FlowVersionRowDTO } from '@kineticflux/shared-dto/runs/flowVersion
 import type { ValidationError } from '@kineticflux/shared-dto/validators/types';
 import { isAxiosError } from 'axios';
 import { refusalReasonOf } from '@/lib/httpError';
+import type { UpgradeStatus } from '@/api/flows/componentUpgrade';
 import { formatValidationError, lockedByText } from '@/lib/saveErrors';
 import { COMPONENT_NODE_TYPE } from '@kineticflux/shared-dto/components/component-node.dto';
 import { flowVersionQuery, useFlowVersions, useFlowVersion, useRevertFlow } from '@/api/flows/useFlowVersions';
@@ -243,10 +244,16 @@ export function VersionHistoryView({
     const stepsOf = (which: ValidationError[]) => [...new Set(which.map((e) => nameOf((e as { nodeId: string }).nodeId)))].join(', ');
     const noConnection = errors.filter(lostItsConnection);
     const badSchedule = errors.filter((e) => (e as { code: string }).code === 'INVALID_SCHEDULE');
+    // The window that asks shows the draft, not this version.
+    const asks = errors.filter((e) => {
+      const { code, status } = e as unknown as { code: string; status?: UpgradeStatus };
+      return code === 'COMPONENT_UPGRADE' && status !== 'newer' && status !== 'failed';
+    });
     return [
       ...(noConnection.length > 0 ? [t('versions.revertNoConnection', { steps: stepsOf(noConnection) })] : []),
       ...(badSchedule.length > 0 ? [t('versions.revertBadSchedule', { steps: stepsOf(badSchedule) })] : []),
-      ...errors.filter((e) => !noConnection.includes(e) && !badSchedule.includes(e)).map((e) => formatValidationError(e, t, nameOf)),
+      ...(asks.length > 0 ? [t('versions.revertNeedsAnswer', { steps: stepsOf(asks) })] : []),
+      ...errors.filter((e) => ![noConnection, badSchedule, asks].some((of) => of.includes(e))).map((e) => formatValidationError(e, t, nameOf)),
     ];
   }
 

@@ -5,7 +5,7 @@ import type { ComponentChangelogEntry } from '@kineticflux/shared-dto/components
 import type { ComponentManifestDTO } from '@kineticflux/shared-dto/components/component.dto';
 import type { ComponentNodeData } from '@kineticflux/shared-dto/components/component-node.dto';
 import { InputTypeENUM } from '@kineticflux/shared-dto/enums/index';
-import type { StepUpgrade, UpgradeDecision } from '@/api/flows/componentUpgrade';
+import type { StepUpgrade, UpgradeDecision, UpgradeReader } from '@/api/flows/componentUpgrade';
 import { PrimaryButton, SecondaryButton } from '@/components/ui';
 import { ChangelogEntryView } from './ChangelogEntryView';
 import { isEmpty, lostIn } from './lostIn';
@@ -38,6 +38,10 @@ export function StepPreview({ step, live, before, after, entries, organizationId
   const labelOf = (name: string) => inputOf(name)?.displayName ?? name;
   const lost = lostIn(step, before);
   const others = step.changes.filter((change) => change.kind !== 'removed');
+  /** Of a field that is gone nobody can say any more whether it held a secret. */
+  const mayBeSecret = ({ input, secret }: { input: string; secret?: true }) => secret === true || inputOf(input) === undefined;
+  const fieldsOf = (readers: UpgradeReader[]) => readers.map((r) => `${nameOf(r.nodeId)}: ${r.input}`).join(', ');
+  const movedPaths = step.paths.filter((path) => path.references.length > 0);
   const moved = step.outputs.filter((output) => output.wires > 0 || output.references.length > 0);
 
   function valueOf(name: string, label: string, value: unknown, isSecret: boolean): ReactNode {
@@ -103,11 +107,32 @@ export function StepPreview({ step, live, before, after, entries, organizationId
               <li key={output.from}>
                 {t('updateComponents.outputs.renamed', output)}
                 {output.wires > 0 && ` ${t('updateComponents.outputs.wires', { count: output.wires })}`}
-                {output.references.length > 0 && ` ${t('updateComponents.outputs.references', { fields: output.references.map((r) => `${nameOf(r.nodeId)}: ${r.input}`).join(', ') })}`}
+                {output.references.length > 0 && ` ${t('updateComponents.outputs.references', { fields: fieldsOf(output.references) })}`}
               </li>
             ))}
           </ul>
         </section>
+      )}
+
+      {movedPaths.length > 0 && (
+        <section aria-label={t('updateComponents.paths.title')} className="mt-3 rounded border border-border p-3 text-sm">
+          <h4 className="font-semibold">{t('updateComponents.paths.title')}</h4>
+          <ul className="mt-1 list-disc pl-5 text-xs">
+            {movedPaths.map(({ from, to, references }) => (
+              <li key={from.join('.')}>
+                {t('updateComponents.outputs.renamed', { from: from.join('.'), to: to.join('.') })} {t('updateComponents.outputs.references', { fields: fieldsOf(references) })}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {step.missingOutputs.length > 0 && (
+        <Note title={t('updateComponents.missingOutputs.title')} hint={t('updateComponents.missingOutputs.hint')}>
+          <ul className="mt-1 list-disc pl-5 text-xs">
+            {step.missingOutputs.map(({ output, readers }) => <li key={output}>{t('updateComponents.missingOutputs.readBy', { output, fields: fieldsOf(readers) })}</li>)}
+          </ul>
+        </Note>
       )}
 
       {lost.length > 0 && (
@@ -117,7 +142,7 @@ export function StepPreview({ step, live, before, after, entries, organizationId
               <div key={change.input}>
                 <dt className="font-medium">{labelOf(change.input)}</dt>
                 {change.text && <dd>{change.text}</dd>}
-                <dd>{valueOf(change.input, labelOf(change.input), before[change.input], change.secret === true)}</dd>
+                <dd>{valueOf(change.input, labelOf(change.input), before[change.input], mayBeSecret(change))}</dd>
               </div>
             ))}
           </dl>
@@ -133,8 +158,9 @@ export function StepPreview({ step, live, before, after, entries, organizationId
           data={before}
           organizationId={organizationId}
           isBusy={isBusy}
+          readers={fieldsOf(question.readers ?? [])}
           onAnswer={(decision) => onAnswer(question.input, decision)}
-          valueOf={(value) => valueOf(question.input, `${labelOf(question.input)} (${t('updateComponents.change.before')})`, value, question.secret === true)}
+          valueOf={(value) => valueOf(question.input, `${labelOf(question.input)} (${t('updateComponents.change.before')})`, value, mayBeSecret(question))}
         />
       ))}
 

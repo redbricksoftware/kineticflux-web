@@ -44,7 +44,7 @@ const report = (drift: object[] = [], published: object[] = []) => ({ draft: { f
 
 type Body = { graph: StepGraph; nodeIds?: string[] } & UpgradeAnswers;
 type Answer = { graph: StepGraph; steps: StepUpgrade[] };
-const step = (over: Partial<StepUpgrade>): StepUpgrade => ({ nodeId: 'v1', componentId: 'test.x', from: 1, to: 2, status: 'upgraded', changes: [], questions: [], outputs: [], entries: [], ...over });
+const step = (over: Partial<StepUpgrade>): StepUpgrade => ({ nodeId: 'v1', componentId: 'test.x', from: 1, to: 2, status: 'upgraded', changes: [], questions: [], outputs: [], paths: [], missingOutputs: [], entries: [], ...over });
 /** The graph with the data of some steps replaced. */
 const withData = (graph: StepGraph, data: Record<string, object>): StepGraph => ({ ...graph, nodes: graph.nodes.map((n) => (data[n.id] ? { ...n, data: { ...n.data, ...data[n.id] } } : n)) });
 
@@ -56,7 +56,7 @@ function example({ graph, nodeIds, decisions }: Body): Answer {
   if (old('deal', 4)) {
     steps.push({
       nodeId: 'deal', componentId: 'pipedrive.pipedrive_create_deal', from: 3, to: 4, status: 'upgraded',
-      changes: [{ kind: 'changed', input: 'value', old: 1000, new: '1000' }], questions: [], outputs: [],
+      changes: [{ kind: 'changed', input: 'value', old: 1000, new: '1000' }], questions: [], outputs: [], paths: [], missingOutputs: [],
       entries: [{ version: 4, breaking: true, upgrade: 'auto', summary: 'Value takes decimals.', details: '…', releasedAt: '2026-12-23' }] as never,
     });
     next = withData(next, { deal: { value: '1000', componentVersion: 4 } });
@@ -69,14 +69,14 @@ function example({ graph, nodeIds, decisions }: Body): Answer {
       nodeId: 'product', componentId: 'bigcommerce.create_product', from: 1, to: 3, status: price ? 'upgraded' : 'decide',
       changes: price ? [weight, { kind: 'changed', input: 'price', old: 1999, new: value }] : [weight],
       questions: price ? [] : [{ input: 'price', about: 'value', old: 1999, proposed: '19.99', reason: 'The old field asked for cents, but the shop took the number as whole units of its currency.' }],
-      outputs: [], entries: [{ version: 2, breaking: true, upgrade: 'decide', summary: 'Prices are decimals.', releasedAt: '2026-08-02' }] as never,
+      outputs: [], paths: [], missingOutputs: [], entries: [{ version: 2, breaking: true, upgrade: 'decide', summary: 'Prices are decimals.', releasedAt: '2026-08-02' }] as never,
     });
     if (price) next = withData(next, { product: { price: value, weight: '3', componentVersion: 3 } });
   }
   if (old('wait', 4)) {
     steps.push({
       nodeId: 'wait', componentId: 'core.delay', from: 1, to: 4, status: 'upgraded', changes: [], questions: [],
-      outputs: [{ from: 'data', to: 'passthrough', wires: 1, references: [{ nodeId: 'mail', input: 'body' }] }],
+      outputs: [{ from: 'data', to: 'passthrough', wires: 1, references: [{ nodeId: 'mail', input: 'body' }] }], paths: [], missingOutputs: [],
       entries: [{ version: 2, breaking: true, upgrade: 'auto', summary: 'The output has another name.', releasedAt: '2026-06-04' }] as never,
     });
     next = withData(next, { wait: { componentVersion: 4 }, mail: { body: '{{wait.passthrough}}' } });
@@ -243,6 +243,34 @@ describe('UpdateComponentsModal', () => {
     await waitFor(() => expect(asked.at(-1)!.decisions).toEqual({ product: { [input]: { keep: true } } }));
   });
 
+  it('asks whether the fields that read all of an output may get its new content', async () => {
+    svc = ({ graph, decisions }) => ({ graph, steps: [step({ nodeId: 'wait', componentId: 'core.delay', ...(decisions['wait'] ? {} : { status: 'decide', questions: [{ input: 'raw', about: 'shape', reason: 'It is one level up.', readers: [{ nodeId: 'mail', input: 'body' }] }] }) })] });
+    // A field of the step may have the name of the output: it is not the one that is asked about.
+    manifests.set('core.delay', { componentId: 'core.delay', displayName: 'Delay', inputs: [{ type: InputTypeENUM.STRING, name: 'raw', displayName: 'Raw field' }], outputs: [{ name: 'raw', displayName: 'Raw event' }], changelog: [] });
+    open();
+    const question = await screen.findByRole('region', { name: 'Raw event' });
+    expect(question).toHaveTextContent(/It is one level up\..*Send mail: body read all of this output/);
+    fireEvent.click(within(question).getByRole('button', { name: 'Give them the new content' }));
+    expect(await screen.findByRole('button', { name: 'Upgrade this vertex' })).toBeInTheDocument();
+    expect(asked.at(-1)!.decisions).toEqual({ wait: { raw: { keep: true } } });
+  });
+
+  it('says so when svc asks something that this page does not know', async () => {
+    svc = ({ graph }) => ({ graph, steps: [step({ status: 'decide', questions: [{ input: 'a', about: 'later' as never, reason: 'Why.' }] })] });
+    open();
+    expect(await screen.findByText(/does not know this question yet/)).toBeInTheDocument();
+  });
+
+  it('names the fields whose references move below an output, and those that read an output which is not there', async () => {
+    const references = [{ nodeId: 'mail', input: 'body' }];
+    svc = ({ graph }) => ({ graph, steps: [step({ paths: [{ from: ['raw', 'raw', 'id'], to: ['raw', 'id'], references }, { from: ['raw', 'x'], to: ['raw', 'y'], references: [] }], missingOutputs: [{ output: 'zz', readers: references }] })] });
+    open();
+    const moved = await screen.findByRole('region', { name: 'Values with a new place in the outputs' });
+    expect(within(moved).getAllByRole('listitem').map((item) => item.textContent)).toEqual(['raw.raw.id is now raw.id. Also changed in: Send mail: body.']);
+    expect(screen.getByRole('note', { name: /output that does not exist/ })).toHaveTextContent('zz: read by Send mail: body');
+    expect(button('Upgrade this vertex')).toBeEnabled();
+  });
+
   it('asks how old a step without a version is', async () => {
     canvas.nodes = [node('deal', 'pipedrive.pipedrive_create_deal', undefined, { value: 1 })];
     svc = ({ graph, unstamped }) => ({ graph, steps: [step({ nodeId: 'deal', componentId: 'pipedrive.pipedrive_create_deal', from: null, to: 4, status: unstamped['deal'] ? 'upgraded' : 'unstamped' })] });
@@ -255,7 +283,7 @@ describe('UpdateComponentsModal', () => {
   });
 
   it.each([
-    ['newer', /Reload the page in a few minutes/],
+    ['newer', /open it again in a few minutes/],
     ['failed', /The change to v2 fails/],
   ] as const)('a step that is %s is named and stays', async (status, words) => {
     svc = ({ graph }) => ({ graph, steps: [step({ nodeId: 'deal', status, failedAt: 2 })] });
@@ -299,6 +327,9 @@ describe('UpdateComponentsModal', () => {
 
     it('is shown whole before the update, without empty fields, and "Upgrade all" says so', async () => {
       const lost = await losing({ amount: 1999, headers: { a: 1 }, note: ' ', long: 'x'.repeat(400) });
+      // A field that is gone may have been one for a secret, whatever its name: the page no longer knows.
+      expect(lost).not.toHaveTextContent(/1999|"a"|xxx/);
+      for (const show of within(lost).getAllByRole('button', { name: /^Show: / })) fireEvent.click(show);
       expect(lost).toHaveTextContent(/amount\s*1999/);
       expect(lost).toHaveTextContent(/headers\s*\{ "a": 1 \}/);
       expect(lost).toHaveTextContent('x'.repeat(400));
@@ -310,20 +341,21 @@ describe('UpdateComponentsModal', () => {
 
     it('may be a secret: dots until somebody wants to see it, and copied whole either way, also when svc left it out', async () => {
       const user = userEvent.setup();
+      manifests.set('test.x', { componentId: 'test.x', displayName: 'X', inputs: INPUTS['pipedrive.pipedrive_create_deal'], outputs: [], changelog: [] });
       const headers = { Authorization: 'Bearer zq1', Accept: 'x'.repeat(900) };
-      const lost = await losing({ headers, plain: 'kX9', subject: 'Your order' }, ['plain']);
+      const lost = await losing({ headers, plain: 'kX9', value: 'Your order' }, ['plain']);
       expect(lost).toHaveTextContent('Your order');
       expect(lost).not.toHaveTextContent(/zq1|kX9/);
       await user.click(within(lost).getByRole('button', { name: 'Copy to clipboard: headers' }));
       expect(JSON.parse(await navigator.clipboard.readText())).toEqual(headers);
       expect(within(lost).getByRole('button', { name: 'Copied: headers' })).toBeInTheDocument();
-      expect(within(lost).getByRole('button', { name: 'Copy to clipboard: subject' })).toBeInTheDocument();
+      expect(within(lost).getByRole('button', { name: 'Copy to clipboard: Value' })).toBeInTheDocument();
       const show = within(lost).getByRole('button', { name: 'Show: plain' });
       await user.click(show);
       expect(lost).toHaveTextContent('kX9');
       await user.click(show);
       expect(lost).not.toHaveTextContent('kX9');
-      expect(within(lost).queryByRole('button', { name: 'Show: subject' })).toBeNull();
+      expect(within(lost).queryByRole('button', { name: 'Show: Value' })).toBeNull();
     });
 
     it('names a saved secret; any other id may have been typed, and can be shown and copied', async () => {
@@ -331,9 +363,8 @@ describe('UpdateComponentsModal', () => {
       server.use(http.get('*/secret-refs*', () => HttpResponse.json([{ secretRefId: known, name: 'Shop key' }])));
       const lost = await losing({ login: known, apiToken: unknown, folderId: other });
       expect(await screen.findByText('the saved secret “Shop key”')).toBeInTheDocument();
-      expect(lost).toHaveTextContent(other!);
-      expect(lost).not.toHaveTextContent(new RegExp(`${known}|${unknown}`));
-      expect(within(lost).getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Show: apiToken', 'Copy to clipboard: apiToken', 'Copy to clipboard: folderId']);
+      expect(lost).not.toHaveTextContent(new RegExp(`${known}|${unknown}|${other}`));
+      expect(within(lost).getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Show: apiToken', 'Copy to clipboard: apiToken', 'Show: folderId', 'Copy to clipboard: folderId']);
     });
   });
 

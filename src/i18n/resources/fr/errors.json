@@ -37,6 +37,7 @@
   "zuoraBaseUrlInvalid": "L'adresse doit commencer par https://, par exemple https://rest.zuora.com. Elle reçoit votre secret client : la connexion doit être chiffrée.",
   "hostNotAllowed": "Cette adresse ne peut pas être utilisée. Elle doit être valide et publique, pas celle d'un réseau privé, et celle d'un webhook doit commencer par https://.",
   "webhookHostNotFound": "L'hôte de l'adresse du webhook n'existe pas. Vérifiez l'adresse.",
+  "componentVersionNewer": "Une étape est plus récente que ce que connaît le serveur. Une mise à jour de KineticFlux est probablement en cours : réessayez dans quelques minutes.",
   "webhookSecretNotUsable": "Ce secret ne peut pas signer les messages du webhook : il a été supprimé ou désactivé, ou il appartient à une connexion. Choisissez-en un autre.",
   "impersonationReadOnly": "Vous agissez au nom d'une autre personne, et une modification demande alors un motif. Réessayez : il vous sera demandé.",
   "vaultLocked": "Le coffre-fort de l'organisation est verrouillé. Un administrateur doit d'abord le déverrouiller.",
