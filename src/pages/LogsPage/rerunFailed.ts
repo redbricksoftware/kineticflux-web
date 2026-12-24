@@ -3,10 +3,10 @@ import { httpStatusOf, isAnswerLost, messageFor } from '@/lib/httpError';
 import type { Alert } from '@/stores/alertStore';
 
 /**
- * svc starts ORG_RUN_RATE_LIMIT_PER_MIN (60) new runs of an organization in a minute. It
- * names those that it left in `deferred`; an older one refuses all of them.
+ * svc takes no more runs in one request. It starts as many as the organization has left in
+ * this minute, and names the others in `deferred`.
  */
-export const RERUN_LIMIT = 50;
+export const RERUN_LIMIT = 100;
 
 /** svc's `BulkRerunResponseDTO`: lists, not counts. An older svc sends no `code`. */
 export interface BulkRerunResponse {
@@ -20,6 +20,7 @@ const REASON_KEYS: Readonly<Record<string, string>> = {
   ALREADY_RERUN: 'alreadyRerun',
   RUN_NOT_TERMINAL: 'notFinished',
   RUN_SUCCEEDED: 'succeeded',
+  RUN_TRIGGER_GONE: 'triggerGone',
   RUN_KIND_NOT_RERUNNABLE: 'notWholeFlow',
   NOT_FOUND: 'notFound',
   FLOW_NOT_PUBLISHED: 'notPublished',

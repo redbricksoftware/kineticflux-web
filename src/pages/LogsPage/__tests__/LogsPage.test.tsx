@@ -854,7 +854,7 @@ describe('LogsPage', () => {
 
     it('starts no more at once than svc allows, and says so', async () => {
       vi.mocked(useListRunsModule.useListRuns).mockReturnValue({
-        data: Array.from({ length: 60 }, (_, i) => ({ ...mockRuns[0]!, flowRunId: `r${i}`, status: RunStatusENUM.FAILED })),
+        data: Array.from({ length: 110 }, (_, i) => ({ ...mockRuns[0]!, flowRunId: `r${i}`, status: RunStatusENUM.FAILED })),
         isLoading: false,
         isError: false,
       } as unknown as RunsQueryResult);
@@ -864,9 +864,9 @@ describe('LogsPage', () => {
 
       await pickFlowFilter(user);
       await user.click(screen.getByRole('button', { name: /rerun all failed/i }));
-      expect(await screen.findByRole('dialog')).toHaveTextContent(/At most 50 can be started at once: these are the most recent of 60/);
+      expect(await screen.findByRole('dialog')).toHaveTextContent(/At most 100 can be started at once: these are the most recent of 110/);
       await user.click(screen.getByRole('button', { name: 'Rerun' }));
-      await waitFor(() => expect((vi.mocked(client.post).mock.calls[0]![1] as { flowRunIds: string[] }).flowRunIds).toHaveLength(50));
+      await waitFor(() => expect((vi.mocked(client.post).mock.calls[0]![1] as { flowRunIds: string[] }).flowRunIds).toHaveLength(100));
     });
 
     it('says so when no run in the list has failed', async () => {
@@ -936,6 +936,7 @@ describe('LogsPage', () => {
       ['AGENT_NOT_ENROLLED', /agent has no key/],
       ['SECRET_NOT_ALLOWED', /not allowed on agents/],
       ['SECRET_UNAVAILABLE', /deleted or turned off/],
+      ['RUN_TRIGGER_GONE', /Rerun it alone, in its original version/],
     ])('has words for %s (D16)', (code, words) => {
       expect(rerunAlertFor({ accepted: [], rejected: [{ flowRunId: 'b', reason: 'raw', code }] }, i18n.t, () => {}, () => {}).description).toMatch(words);
     });

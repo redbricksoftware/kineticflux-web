@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { AxiosError } from 'axios';
 import { MemoryRouter } from 'react-router';
 import type * as ReactRouter from 'react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -132,6 +133,22 @@ describe('RowRerunButton', () => {
     await waitFor(() =>
       expect(navigateMock).toHaveBeenCalledWith('/organizations/org-1/runs/run-new222/inspect'),
     );
+  });
+
+  it('offers the version of the run when the flow has its trigger no more', async () => {
+    vi.mocked(client.get).mockResolvedValue({ data: { ...baseRun(), rerunOptions: preflight({ hasOriginalInputs: true, flowRequiresInput: true }) } });
+    vi.mocked(client.post)
+      .mockRejectedValueOnce(new AxiosError('409', undefined, undefined, undefined, { status: 409, data: { code: 'RUN_TRIGGER_GONE' } } as never))
+      .mockResolvedValueOnce({ data: { flowRunId: 'run-new222' } });
+    const user = userEvent.setup();
+    renderButton();
+    await user.click(screen.getByRole('button', { name: 'Rerun' }));
+    await user.click(await screen.findByRole('button', { name: /re-run with original input/i }));
+    await waitFor(() => expect(useAlertStore.getState().alerts[0]).toMatchObject({ title: 'This run was not run again: its trigger is gone', action: { label: 'Run the version this run used' } }));
+
+    useAlertStore.getState().alerts[0]!.action!.onClick();
+    await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/organizations/org-1/runs/run-new222/inspect'));
+    expect(vi.mocked(client.post).mock.calls[1]![1]).toEqual({ inputMode: 'ORIGINAL', versionMode: 'ORIGINAL' });
   });
 
   it('surfaces a localized error toast and reverts to the icon when the preflight fetch fails', async () => {

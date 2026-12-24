@@ -8,6 +8,7 @@ import { useRun } from '@/api/runs/useRun';
 import { deriveRerunActions } from '@/api/runs/deriveRerunActions';
 import { reportError } from '@/lib/reportError';
 import { IconButton } from '@/components/ui';
+import { tellRerunRefused } from '@/components/runs/rerunRefused';
 import { RerunMenu, type RerunRequestBody } from '@/components/runs/RerunMenu';
 
 export interface RowRerunButtonProps {
@@ -71,7 +72,7 @@ export function RowRerunButton({ run, orgId }: RowRerunButtonProps) {
       const { flowRunId } = await rerunRun(orgId, run.flowRunId, body);
       navigate(`/organizations/${orgId}/runs/${flowRunId}/inspect`);
     } catch (err) {
-      reportError({ id: 'rerun-row-fire', boundary: 'run', error: err });
+      tellRerunRefused('rerun-row-fire', err, body, t, (again) => void handleRerun(again));
       setRerunning(false);
     }
   }
