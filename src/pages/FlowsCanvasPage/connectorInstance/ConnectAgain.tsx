@@ -1,12 +1,23 @@
-import { ConnectWithDocusignButton } from '@/pages/ConnectorsPage/ConnectWithDocusignButton';
 import { ConnectWithSlackButton } from '@/pages/ConnectorsPage/ConnectWithSlackButton';
+import { ConnectWithVendorButton } from '@/pages/ConnectorsPage/ConnectWithVendorButton';
 import { ConnectWithZendeskButton } from '@/pages/ConnectorsPage/ConnectWithZendeskButton';
 import { SignInWithGoogleButton } from '@/pages/ConnectorsPage/SignInWithGoogleButton';
 
-const SIGN_IN = { docusign: ConnectWithDocusignButton, slack: ConnectWithSlackButton, google: SignInWithGoogleButton, zendesk: ConnectWithZendeskButton };
+interface SignInProps {
+  orgId: string;
+  onConnected: () => void;
+}
+
+const SIGN_IN = {
+  docusign: (props: SignInProps) => <ConnectWithVendorButton vendor="docusign" {...props} />,
+  outreach: (props: SignInProps) => <ConnectWithVendorButton vendor="outreach" {...props} />,
+  slack: ConnectWithSlackButton,
+  google: SignInWithGoogleButton,
+  zendesk: ConnectWithZendeskButton,
+};
 
 /** The sign-in of a vendor that has one here. Nothing for the others. */
-export function ConnectAgain({ vendor, orgId, onConnected }: { vendor: string; orgId: string; onConnected: () => void }) {
+export function ConnectAgain({ vendor, orgId, onConnected }: SignInProps & { vendor: string }) {
   if (!Object.hasOwn(SIGN_IN, vendor)) return null;
   const SignIn = SIGN_IN[vendor as keyof typeof SIGN_IN];
   return (

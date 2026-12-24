@@ -11,7 +11,10 @@ const SVC = 'http://localhost:3000';
 const SIGN_IN = 'https://account-d.docusign.com/oauth/auth?state=s';
 const connector = (vendor: string, displayName: string) => ({ connectorId: vendor, vendor, displayName, category: 'FINANCE', icon: 'plug', authType: 'API_KEY', allowedAuthTypes: ['API_KEY', 'DOCUSIGN_OAUTH2'], status: 'GA' });
 
-describe('the sign-in of DocuSign (runner-060-03)', () => {
+describe.each([
+  ['docusign', 'DocuSign'],
+  ['outreach', 'Outreach'],
+])('the sign-in of %s (runner-060-03, runner-104-03)', (signInVendor, signInName) => {
   const statusAsked = vi.fn();
   const start = vi.fn(() => HttpResponse.json({ authorizeUrl: SIGN_IN }));
   const onClose = vi.fn();
@@ -27,10 +30,10 @@ describe('the sign-in of DocuSign (runner-060-03)', () => {
     vi.restoreAllMocks();
   });
 
-  async function pick({ configured = true, vendor = 'docusign', name = 'DocuSign' } = {}) {
+  async function pick({ configured = true, vendor = signInVendor, name = signInName } = {}) {
     server.use(
-      http.get('*/organizations/o-1/connectors/docusign/oauth/status', () => { statusAsked(); return HttpResponse.json({ configured }); }),
-      http.post('*/organizations/o-1/connectors/docusign/oauth/start', start),
+      http.get(`*/organizations/o-1/connectors/${signInVendor}/oauth/status`, () => { statusAsked(); return HttpResponse.json({ configured }); }),
+      http.post(`*/organizations/o-1/connectors/${signInVendor}/oauth/start`, start),
       http.get('*/credential-schema*', () => HttpResponse.json({ vendor, fields: [] })),
     );
     const view = renderWithProviders(<ConnectorInstanceFormDialog open orgId="o-1" editing={null} catalog={[connector(vendor, name)] as never} onClose={onClose} onSaved={vi.fn()} />);
@@ -38,14 +41,14 @@ describe('the sign-in of DocuSign (runner-060-03)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Next' }));
     return view;
   }
-  const button = () => screen.findByRole('button', { name: 'Connect with DocuSign' });
-  const answer = (data: object, origin = SVC) => fireEvent(window, new MessageEvent('message', { origin, data: { type: 'docusign-oauth', ...data } }));
+  const button = () => screen.findByRole('button', { name: `Connect with ${signInName}` });
+  const answer = (data: object, origin = SVC) => fireEvent(window, new MessageEvent('message', { origin, data: { type: `${signInVendor}-oauth`, ...data } }));
 
   it('opens in a popup, and the new connection closes the dialog', async () => {
     const { queryClient } = await pick();
     const invalidate = vi.spyOn(queryClient, 'invalidateQueries');
     await userEvent.click(await button());
-    await waitFor(() => expect(open).toHaveBeenCalledWith(SIGN_IN, 'kf-docusign-oauth', expect.stringContaining('width=')));
+    await waitFor(() => expect(open).toHaveBeenCalledWith(SIGN_IN, `kf-${signInVendor}-oauth`, expect.stringContaining('width=')));
 
     answer({ ok: true, instanceId: 'ci-fake' }, 'https://evil.example.com');
     expect(onClose).not.toHaveBeenCalled();
@@ -73,6 +76,6 @@ describe('the sign-in of DocuSign (runner-060-03)', () => {
   it.each([[{ configured: false }, 1], [{ vendor: 'stripe', name: 'Stripe' }, 0]])('is not offered for %j', async (which, asked) => {
     await pick(which);
     await waitFor(() => expect(statusAsked).toHaveBeenCalledTimes(asked));
-    expect(screen.queryByRole('button', { name: 'Connect with DocuSign' })).toBeNull();
+    expect(screen.queryByRole('button', { name: `Connect with ${signInName}` })).toBeNull();
   });
 });
