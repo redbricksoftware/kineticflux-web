@@ -23,7 +23,7 @@ export default defineConfig({
     // exercises initI18n()'s uninitialized-singleton contract.
     // eval-svc-ui registers its texts on that same singleton, so it has to get
     // the same copy (src/app/providers.test.tsx renders its provider).
-    server: { deps: { inline: ['i18next', '@kineticflux/eval-svc-ui'] } },
+    server: { deps: { inline: ['i18next', '@redbricksoftware/eval-svc-ui'] } },
     css: true,
     exclude: ['e2e/**', 'node_modules/**', 'dist/**'],
     coverage: {

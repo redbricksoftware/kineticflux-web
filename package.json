@@ -26,7 +26,7 @@
     "@dnd-kit/sortable": "^10.0.0",
     "@dnd-kit/utilities": "^3.2.2",
     "@headlessui/react": "^2.2.10",
-    "@kineticflux/eval-svc-ui": "github:redbricksoftware/kineticflux-eval-svc-ui",
+    "@redbricksoftware/eval-svc-ui": "github:redbricksoftware/eval-svc-ui",
     "@kineticflux/shared-dto": "github:redbricksoftware/kineticflux-shared-dto",
     "@kineticflux/token-svc-ui": "github:redbricksoftware/kineticflux-token-svc-ui",
     "@microsoft/fetch-event-source": "^2.0.1",

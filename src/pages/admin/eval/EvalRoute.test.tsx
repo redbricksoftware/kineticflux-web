@@ -16,7 +16,7 @@ import { EvalRoute } from './EvalRoute';
 // addResourceBundle wasn't attached. Skipping the real module entirely
 // sidesteps that path (and matches this test's own stated intent — it never
 // needed anything else from the real module).
-vi.mock('@kineticflux/eval-svc-ui', () => ({
+vi.mock('@redbricksoftware/eval-svc-ui', () => ({
   EvalAdminConsole: () => <div data-testid="eval-admin-console" />,
 }));
 

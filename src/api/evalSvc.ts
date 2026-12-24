@@ -1,4 +1,4 @@
-import type { EvalSvcConfig } from '@kineticflux/eval-svc-ui/provider';
+import type { EvalSvcConfig } from '@redbricksoftware/eval-svc-ui/provider';
 import { getFreshAccessToken } from '@/auth/getFreshAccessToken';
 
 // baseURL is the prefix the lib prepends to every request — '/admin/eval-svc'
