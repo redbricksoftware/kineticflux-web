@@ -200,6 +200,8 @@ export function LogsPage() {
   const { push } = useAlertStore();
   const queryClient = useQueryClient();
   const [rerunPending, setRerunPending] = useState(false);
+  /** The button in the message about the rest does not know of `rerunPending`. */
+  const rerunRunning = useRef(false);
 
   const flowsById = useMemo(
     () => new Map((flows ?? []).map((f) => [f.flowId, f])),
@@ -261,16 +263,19 @@ export function LogsPage() {
 
   const rerunRuns = async (runIds: string[], isRest = false) => {
     const rerunRest = (rest: string[]) => void rerunRuns(rest, true);
+    if (rerunRunning.current) return;
+    rerunRunning.current = true;
     setRerunPending(true);
     try {
       const resp = await client.post<BulkRerunResponse>(
         `/organizations/${orgId}/runs/rerun-bulk`,
         { flowRunIds: runIds },
       );
-      push(rerunAlertFor(resp.data, t, showNewerRuns, rerunRest));
+      push({ ...rerunAlertFor(resp.data, t, showNewerRuns, rerunRest), dedupeKey: 'rerun-all-failed' });
     } catch (err) {
-      push(rerunErrorAlertFor(err, t, isRest ? { runIds, rerun: rerunRest } : undefined));
+      push({ ...rerunErrorAlertFor(err, t, isRest ? { runIds, rerun: rerunRest } : undefined), dedupeKey: 'rerun-all-failed' });
     } finally {
+      rerunRunning.current = false;
       setRerunPending(false);
       setRerunTargets(null);
       // Whatever the answer was: the new runs are to appear at once, and those that were rerun are not to be offered again.

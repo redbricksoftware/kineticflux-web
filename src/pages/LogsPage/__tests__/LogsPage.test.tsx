@@ -1035,14 +1035,16 @@ describe('LogsPage', () => {
       await confirmRerun(user);
       await waitFor(() => expect(alerts()[0]).toMatchObject({ variant: 'warning', ttl: null, description: expect.stringContaining('1 more run was over the limit') as string }));
 
-      useAlertStore.setState({ alerts: [alerts()[0]!] });
       vi.mocked(client.post).mockRejectedValueOnce(makeAxiosError(429));
-      alerts()[0]!.action!.onClick();
-      await waitFor(() => expect(alerts()[1]).toMatchObject({ title: 'No run was started', action: { label: 'Rerun the remaining run' } }));
+      const { onClick } = alerts()[0]!.action!;
+      onClick();
+      onClick();
+      await waitFor(() => expect(alerts()[0]).toMatchObject({ title: 'No run was started', action: { label: 'Rerun the remaining run' } }));
 
       vi.mocked(client.post).mockResolvedValueOnce({ data: { accepted: ['b'], rejected: [], deferred: [] } });
-      alerts()[1]!.action!.onClick();
-      await waitFor(() => expect(alerts()[2]).toMatchObject({ variant: 'success' }));
+      alerts()[0]!.action!.onClick();
+      await waitFor(() => expect(alerts()[0]).toMatchObject({ variant: 'success' }));
+      expect(alerts()).toHaveLength(1);
       expect(sent()).toEqual([['late', 'failed'], ['failed'], ['failed']]);
     });
 
