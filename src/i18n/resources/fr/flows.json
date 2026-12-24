@@ -50,6 +50,8 @@
   "templates.modal.flowDetails.create": "Créer",
   "templates.modal.flowDetails.creating": "Création…",
   "templates.modal.errorCreate": "Échec de la création du flux",
+  "templates.modal.isDraft": "Votre nouveau flux est un brouillon",
+  "templates.modal.isDraftHint": "Il ne démarre pas encore tout seul. Configurez ses étapes, puis cliquez sur Publier pour l'activer.",
   "templates.modal.errorInvalidSelection": "Impossible d'identifier le modèle sélectionné. Veuillez réessayer.",
   "templates.modal.errorLoadDetail": "Échec du chargement des détails du modèle",
   "templates.modal.errorLoad": "Échec du chargement des modèles.",

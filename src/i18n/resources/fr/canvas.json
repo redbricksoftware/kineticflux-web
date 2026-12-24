@@ -244,6 +244,8 @@
   "publish.triggersOff_other": "Flux publié, mais {{count}} déclencheurs sont désactivés",
   "publish.triggerOff": "Nœud {{nodeId}} : il ne lance aucune exécution tant qu'il n'est pas réactivé.",
   "publish.failed": "La publication a échoué. Veuillez réessayer.",
+  "publish.locked": "Rien n'a été publié : le flux est verrouillé",
+  "publish.lockedBy": "{{who}} a verrouillé ce flux. Demandez son déverrouillage, puis réessayez.",
   "publish.stale": "Rien n'a été publié : le flux a changé entre-temps",
   "publish.stale.by": "{{who}} a enregistré une version plus récente.",
   "publish.stale.byWithTime": "{{who}} a enregistré une version plus récente ({{when}}).",

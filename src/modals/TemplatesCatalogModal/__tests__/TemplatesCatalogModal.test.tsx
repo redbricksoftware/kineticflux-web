@@ -490,6 +490,22 @@ describe('TemplatesCatalogModal', () => {
     expect(mockNavigate).toHaveBeenCalledWith('/flows/flow-99');
   });
 
+  // D116: a schedule that cannot run, or a missing connection, keeps the flow of a template from going live.
+  it.each([
+    ['template-card-tpl-1', null, 1],
+    ['template-card-tpl-1', 'v1', 0],
+    ['template-card-blank', null, 0],
+  ])('says that the flow is a draft (%s, published: %s)', async (card, publishedVersionId, told) => {
+    mockClientPost.mockResolvedValueOnce({ data: { flowId: 'flow-99', publishedVersionId } });
+    renderModal();
+    fireEvent.click(screen.getByTestId(card));
+    fireEvent.click(screen.getByRole('button', { name: /continue/i }));
+    fireEvent.change(await screen.findByLabelText(/^name/i), { target: { value: 'Mine' } });
+    fireEvent.click(screen.getByRole('button', { name: /^create$/i }));
+    await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/flows/flow-99'));
+    expect(mockPush.mock.calls.filter(([alert]) => /is a draft/.test((alert as { title: string }).title))).toHaveLength(told);
+  });
+
   it('shows error alert when Create POST fails', async () => {
     mockClientPost.mockRejectedValueOnce(new Error('boom'));
     renderModal();

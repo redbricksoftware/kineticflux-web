@@ -16,7 +16,7 @@ async function ask(hasUnsavedChanges = false) {
     ),
     http.get('*/organizations/o/components', () => HttpResponse.json([{ componentId: 'slack.post', displayName: 'Post Message' }])),
     http.get('*/organizations/o/flows/f/versions/v1', () =>
-      HttpResponse.json({ data: { nodes: [{ id: 'n1', data: { label: 'Send to Slack' } }, { id: 'n2', data: { componentId: 'slack.post' } }], edges: [] } }),
+      HttpResponse.json({ data: { nodes: [{ id: 'n1', data: { label: 'Send to Slack', connectorInstanceId: 'gone' } }, { id: 'n2', data: { componentId: 'slack.post', connectorInstanceId: 'gone' } }, { id: 'n3', data: { label: 'New step' } }], edges: [] } }),
     ),
   );
   renderWithProviders(<VersionHistoryView orgId="o" flowId="f" publishedVersionId={null} draftVersionId={null} canPublish hasUnsavedChanges={hasUnsavedChanges} />);
@@ -49,6 +49,19 @@ it('names the steps whose schedule cannot run (svc-924-05)', async () => {
 it('names both when both are wrong', async () => {
   const alert = await revertAnswers(422, { errors: [missing('n2'), { code: 'INVALID_SCHEDULE', nodeId: 'n1', message: 'raw' }] });
   expect(alert!.description).toMatch(/connection .*: Post Message\..*schedule .*: Send to Slack\./);
+});
+
+it('says who has the lock (svc-056-03)', async () => {
+  const alert = await revertAnswers(409, { code: 'FLOW_LOCKED', lockedByName: 'Ada' });
+  expect(alert).toMatchObject({ title: 'v1 cannot be published again' });
+  expect(alert!.description).toMatch(/^Ada has locked this flow/);
+});
+
+it('says what a version that was never live lacks (svc-056-02)', async () => {
+  const alert = await revertAnswers(422, { errors: [missing('n3'), { code: 'MISSING_REQUIRED_INPUT', nodeId: 'n1', inputName: 'channel' }, missing('n2')] });
+  expect(alert!.description).toMatch(/no longer exists: Post Message\./);
+  expect(alert!.description).toMatch(/New step.*connectorInstanceId/);
+  expect(alert!.description).toMatch(/Send to Slack.*channel/);
 });
 
 it('asks to try again when the revert fails for another reason', async () => {

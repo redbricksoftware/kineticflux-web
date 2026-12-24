@@ -245,6 +245,8 @@
   "publish.triggersOff_other": "Flow published, but {{count}} triggers are switched off",
   "publish.triggerOff": "Node {{nodeId}}: it starts no runs until it is switched on again.",
   "publish.failed": "Publish failed. Please try again.",
+  "publish.locked": "Nothing was published: the flow is locked",
+  "publish.lockedBy": "{{who}} has locked this flow. Ask them to unlock it, then try again.",
   "publish.stale": "Nothing was published: the flow has changed in the meantime",
   "publish.stale.by": "{{who}} saved a newer version.",
   "publish.stale.byWithTime": "{{who}} saved a newer version at {{when}}.",

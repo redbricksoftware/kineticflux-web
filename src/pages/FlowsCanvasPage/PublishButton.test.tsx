@@ -1,3 +1,4 @@
+import { AxiosError } from 'axios';
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -278,6 +279,22 @@ describe('PublishButton', () => {
       ),
     );
     expect(useErrorConsoleStore.getState().entries[0]?.boundary).toBe('publish');
+  });
+
+  // svc-056-03: it was "Publish failed. Please try again.", which cannot help.
+  it.each([
+    [{ code: 'FLOW_LOCKED', lockedByName: 'Ada' }, 'Nothing was published: the flow is locked', /^Ada has locked this flow/],
+    [{ code: 'FLOW_LOCKED', lockedByName: null }, 'Nothing was published: the flow is locked', /^Another user has locked/],
+    [{ message: 'The flow has no trigger.' }, 'Publish failed. Please try again. The flow has no trigger.', undefined],
+  ])('says why svc refused: %j', async (data, title, description) => {
+    mockMutateAsync.mockRejectedValueOnce(new AxiosError('409', undefined, undefined, undefined, { status: 409, data } as never));
+    renderBtn({ dirty: false, draftVersionId: 'd1', publishedVersionId: 'p1' });
+    fireEvent.click(screen.getByTestId('publish-button'));
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Publish' }));
+    await waitFor(() => expect(mockPush).toHaveBeenCalledTimes(1));
+    const alert = mockPush.mock.calls[0]![0] as { title: string; description?: string };
+    expect(alert).toMatchObject({ variant: 'error', title });
+    if (description) expect(alert.description).toMatch(description);
   });
 
   describe('when somebody saves in the meantime (web-918-01)', () => {

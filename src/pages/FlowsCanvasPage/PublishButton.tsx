@@ -8,7 +8,8 @@ import { ConfirmDialog } from '@/components/ui';
 import { canBeSaved } from '@/canvas/stepsAreSaved';
 import { usePublishFlow } from '@/api/flows/usePublishFlow';
 import { useAlertStore } from '@/stores/alertStore';
-import { formatNeverRuns, formatValidationError } from '@/lib/saveErrors';
+import { refusalReasonOf } from '@/lib/httpError';
+import { formatNeverRuns, formatValidationError, lockedByText } from '@/lib/saveErrors';
 import { stepNames } from '@/lib/stepNames';
 import { flowQueryKey, useFlow } from '@/api/flows/useFlow';
 import { useComponentManifests } from '@/hooks/useComponentManifests';
@@ -138,7 +139,7 @@ export function PublishButton({
       // right (FlowsCanvasPage handleSave -> formatValidationError); mirror it,
       // and record the raw payload in the error console so the full server
       // detail survives the toasts auto-dismissing.
-      const ax = err as { response?: { data?: { code?: string; errors?: ValidationError[] } } };
+      const ax = err as { response?: { data?: { code?: string; errors?: ValidationError[]; lockedByName?: string | null } } };
       if (ax?.response?.data?.code === 'FLOW_VERSION_STALE') {
         // Nothing here is unsaved, so the canvas takes over the newer version when it is loaded.
         void qc.invalidateQueries({ queryKey: flowQueryKey(orgId, flowId) });
@@ -158,6 +159,10 @@ export function PublishButton({
         });
         return;
       }
+      if (ax?.response?.data?.code === 'FLOW_LOCKED') {
+        push({ variant: 'error', title: t('publish.locked'), description: lockedByText(ax.response.data.lockedByName, t), ttl: null });
+        return;
+      }
       const errs = ax?.response?.data?.errors ?? [];
       const nodeIds = Array.from(
         new Set(
@@ -173,14 +178,14 @@ export function PublishButton({
         }
         if (nodeIds.length > 0) onPublishFailed?.(nodeIds);
       } else {
-        // No structured errors (network, 500, lock conflict): keep the existing
+        // No structured errors (network, 500): keep the existing
         // copy but route it through reportError so the toast carries a
         // "Show details" affordance into the error console.
         reportError({
           id: 'canvas.publish',
           boundary: 'publish',
           error: err,
-          summaryOverride: t('publish.failed'),
+          summaryOverride: [t('publish.failed'), refusalReasonOf(err, t)].filter(Boolean).join(' '),
         });
       }
     } finally {

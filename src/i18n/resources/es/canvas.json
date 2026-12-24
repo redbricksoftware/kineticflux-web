@@ -244,6 +244,8 @@
   "publish.triggersOff_other": "Flujo publicado, pero {{count}} disparadores están desactivados",
   "publish.triggerOff": "Nodo {{nodeId}}: no inicia ejecuciones hasta que se vuelva a activar.",
   "publish.failed": "La publicación falló. Por favor intenta de nuevo.",
+  "publish.locked": "No se publicó nada: el flujo está bloqueado",
+  "publish.lockedBy": "{{who}} bloqueó este flujo. Pide que lo desbloqueen e inténtalo de nuevo.",
   "publish.stale": "No se publicó nada: el flujo ha cambiado entretanto",
   "publish.stale.by": "{{who}} guardó una versión más reciente.",
   "publish.stale.byWithTime": "{{who}} guardó una versión más reciente ({{when}}).",

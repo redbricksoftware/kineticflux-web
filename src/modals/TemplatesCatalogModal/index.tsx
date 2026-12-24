@@ -158,6 +158,10 @@ function TemplatesCatalogModalInner({ onClose }: { onClose: () => void }) {
       if (!dto) return;
       const flow = await createFlow.mutateAsync(dto);
       maybePushCommunityInstallNotice(key);
+      // svc takes a flow live only if it could be published as it is (D116).
+      if (key !== 'blank' && flow.publishedVersionId === null) {
+        pushAlert({ variant: 'info', title: t('templates.modal.isDraft'), description: t('templates.modal.isDraftHint'), ttl: null });
+      }
       await navigate(`/flows/${flow.flowId}`);
       onClose();
       if (withAssist) {

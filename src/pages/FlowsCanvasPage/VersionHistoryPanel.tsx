@@ -15,7 +15,10 @@ import {
   type Edge,
 } from '@xyflow/react';
 import type { FlowVersionRowDTO } from '@kineticflux/shared-dto/runs/flowVersion.entity';
+import type { ValidationError } from '@kineticflux/shared-dto/validators/types';
 import { isAxiosError } from 'axios';
+import { refusalReasonOf } from '@/lib/httpError';
+import { formatValidationError, lockedByText } from '@/lib/saveErrors';
 import { COMPONENT_NODE_TYPE } from '@kineticflux/shared-dto/components/component-node.dto';
 import { flowVersionQuery, useFlowVersions, useFlowVersion, useRevertFlow } from '@/api/flows/useFlowVersions';
 import { ComponentNode } from './nodes/ComponentNode';
@@ -221,24 +224,30 @@ export function VersionHistoryView({
 
   const allVersions = data?.pages.flatMap((p) => p.items) ?? [];
 
-  /**
-   * svc refuses with 422 to make a version live whose connections were deleted or whose
-   * schedule cannot run. Says which steps that is about; empty for any other error.
-   */
+  /** Why svc did not make the version live (409, 422). Empty for an outage. */
   async function reasonsOfRefusal(err: unknown, versionId: string): Promise<string[]> {
-    if (!isAxiosError<{ errors?: { code: string; nodeId: string }[] }>(err) || err.response?.status !== 422) return [];
-    const errors = err.response.data?.errors ?? [];
-    const refused = [
-      { code: 'MISSING_REQUIRED_INPUT', text: 'versions.revertNoConnection' },
-      { code: 'INVALID_SCHEDULE', text: 'versions.revertBadSchedule' },
-    ].flatMap(({ code, text }) => {
-      const nodeIds = errors.filter((e) => e.code === code).map((e) => e.nodeId);
-      return nodeIds.length > 0 ? [{ text, nodeIds }] : [];
-    });
-    if (refused.length === 0) return [];
+    if (!isAxiosError<{ code?: string; lockedByName?: string | null; errors?: ValidationError[] }>(err)) return [];
+    const body = err.response?.data;
+    if (body?.code === 'FLOW_LOCKED') return [lockedByText(body.lockedByName, t)];
+    const errors = body?.errors ?? [];
+    if (errors.length === 0) {
+      const reason = refusalReasonOf(err, t);
+      return reason ? [reason] : [];
+    }
     const version = await qc.fetchQuery(flowVersionQuery(orgId, flowId, versionId)).catch(() => null);
-    const nameOf = stepNames(version?.data.nodes ?? [], manifests);
-    return refused.map(({ text, nodeIds }) => t(text, { steps: [...new Set(nodeIds.map(nameOf))].join(', ') }));
+    const steps = version?.data.nodes ?? [];
+    const nameOf = stepNames(steps, manifests);
+    /** The step names a connection, so it is not one that was never chosen. */
+    const lostItsConnection = (e: ValidationError) =>
+      e.code === 'MISSING_REQUIRED_INPUT' && (version === null || Boolean((steps.find((n) => n.id === e.nodeId)?.data as Record<string, unknown> | undefined)?.[e.inputName]));
+    const stepsOf = (which: ValidationError[]) => [...new Set(which.map((e) => nameOf((e as { nodeId: string }).nodeId)))].join(', ');
+    const noConnection = errors.filter(lostItsConnection);
+    const badSchedule = errors.filter((e) => (e as { code: string }).code === 'INVALID_SCHEDULE');
+    return [
+      ...(noConnection.length > 0 ? [t('versions.revertNoConnection', { steps: stepsOf(noConnection) })] : []),
+      ...(badSchedule.length > 0 ? [t('versions.revertBadSchedule', { steps: stepsOf(badSchedule) })] : []),
+      ...errors.filter((e) => !noConnection.includes(e) && !badSchedule.includes(e)).map((e) => formatValidationError(e, t, nameOf)),
+    ];
   }
 
   async function handleRevert(version: FlowVersionRowDTO): Promise<void> {

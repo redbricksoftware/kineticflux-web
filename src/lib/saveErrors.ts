@@ -126,6 +126,9 @@ export function formatValidationError(e: ValidationError, t: TFunction, nameOf: 
   }
 }
 
+/** svc says who has the lock, unless that person has left the organization. */
+export const lockedByText = (name: string | null | undefined, t: TFunction): string => t('publish.lockedBy', { who: name ?? t('saveConflict.unknownUser') });
+
 /** Why no run can ever execute a step, as a localized sentence. `t` is bound to 'canvas'. */
 export function formatNeverRuns(w: FlowGraphWarning, t: TFunction, nameOf: (nodeId: string) => string): string {
   const nodeId = nameOf(w.nodeId);
