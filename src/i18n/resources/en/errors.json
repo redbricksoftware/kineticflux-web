@@ -78,6 +78,9 @@
   "budgetExceeded.bodyYearlyNoCap": "Yearly cap reached.",
   "budgetExceeded.bodyCredits": "Credit balance exhausted: {{usedCredits}} of {{capCredits}} credits used.",
   "budgetExceeded.bodyCreditsOverage": "Credit balance exceeded: {{overageCredits}} credits over your {{capCredits}}-credit allotment.",
+  "budgetExceeded.bodyCreditsDay": "Daily credit limit reached. It starts again at 00:00 UTC.",
+  "budgetExceeded.bodyCreditsWeek": "Weekly credit limit reached. It starts again on Monday at 00:00 UTC.",
+  "budgetExceeded.bodyCreditsHold": "Not enough credits: up to {{requiredCredits}} are set aside while this runs, and {{remainingCredits}} are left.",
   "budgetExceeded.bodyBilling": "Your subscription is inactive — the billing period has ended. Contact your admin to resubscribe.",
   "budgetExceeded.cta": "Adjust caps in Settings → Usage & Budget."
 }

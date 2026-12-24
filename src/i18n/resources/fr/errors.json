@@ -78,6 +78,9 @@
   "budgetExceeded.bodyYearlyNoCap": "Plafond annuel atteint.",
   "budgetExceeded.bodyCredits": "Solde de crédits épuisé : {{usedCredits}} crédits utilisés sur {{capCredits}}.",
   "budgetExceeded.bodyCreditsOverage": "Solde de crédits dépassé : {{overageCredits}} crédits au-delà de votre allocation de {{capCredits}}.",
+  "budgetExceeded.bodyCreditsDay": "Limite quotidienne de crédits atteinte. Elle repart à zéro à 00:00 UTC.",
+  "budgetExceeded.bodyCreditsWeek": "Limite hebdomadaire de crédits atteinte. Elle repart à zéro le lundi à 00:00 UTC.",
+  "budgetExceeded.bodyCreditsHold": "Pas assez de crédits : jusqu'à {{requiredCredits}} sont réservés pendant l'exécution, et il en reste {{remainingCredits}}.",
   "budgetExceeded.bodyBilling": "Votre abonnement est inactif — la période de facturation est terminée. Contactez votre administrateur pour vous réabonner.",
   "budgetExceeded.cta": "Ajustez les plafonds dans Paramètres → Utilisation et budget."
 }

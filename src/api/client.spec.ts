@@ -574,6 +574,24 @@ describe('client response interceptor — 422 BUDGET_EXCEEDED', () => {
     expect(alerts[0]!.description).toContain('0');
   });
 
+  // svc-021-02: with 400 of 500 credits left, "exhausted" was wrong.
+  it.each([
+    [{ boundWindow: 'DAY' }, /^Daily credit limit reached.*00:00 UTC\. Adjust caps/],
+    [{ boundWindow: 'WEEK' }, /^Weekly credit limit reached.*Monday/],
+    [{ boundWindow: 'PERIOD', requiredCredits: '450' }, /^Not enough credits: up to 450 .* 400 are left/],
+    [{ boundWindow: 'PERIOD' }, /^Credit balance exhausted: 100 of 500/],
+  ])('names the limit of credits that refused: %j', async (more, words) => {
+    const data = {
+      code: 'BUDGET_EXCEEDED',
+      blockedBy: TokenBudgetBlockerENUM.CREDITS,
+      remaining: { day: null, week: null, month: null, year: '400' },
+      cap: { day: null, week: null, month: null, year: '500' },
+      ...more,
+    };
+    await expect(runResponseHandler422({ config: { url: '/x' } as AxiosError['config'], response: { status: 422, data } as AxiosError['response'] })).rejects.toBeDefined();
+    expect(useAlertStore.getState().alerts[0]!.description).toMatch(words);
+  });
+
   it('fires a dedicated credits toast with overage phrasing when remaining is negative', async () => {
     await expect(
       runResponseHandler422({

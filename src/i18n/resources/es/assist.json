@@ -123,6 +123,7 @@
   "error.turn_in_progress": "El asistente aún está trabajando en el mensaje anterior, por lo que no aceptó este. Espera un momento y vuelve a enviarlo.",
   "error.turn_taken_over": "Esta respuesta se interrumpió porque un mensaje más reciente ocupó su lugar. Los cambios que aún no se habían guardado se han perdido.",
   "error.turn_stopped": "No se ejecutó: la respuesta se detuvo antes de este paso.",
+  "error.assist_access_ended": "Tu acceso ha cambiado, por eso el asistente se detuvo. Los cambios del flujo que aún no se habían guardado se pierden.",
   "error.trigger_secret_not_delivered": "Un disparador nuevo recibió un secreto de firma, pero no se te pudo mostrar porque la conexión se cerró antes. Abre el disparador y haz clic en Rotar para obtener uno nuevo.",
   "error.BUDGET_EXCEEDED": "El asistente se ha pausado: los créditos o el presupuesto de esta organización no alcanzan para el siguiente paso. Un modelo más pequeño necesita menos créditos: elige uno en la configuración de Assist o añade créditos.",
   "error.BUDGET_CHECK_UNAVAILABLE": "El asistente se ha pausado porque en este momento no se pueden comprobar los créditos. Es un fallo nuestro: inténtalo de nuevo en un momento.",

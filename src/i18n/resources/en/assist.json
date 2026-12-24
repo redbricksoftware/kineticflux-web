@@ -123,6 +123,7 @@
   "error.turn_in_progress": "The assistant is still working on the previous message, so it did not take this one. Wait a moment, then send it again.",
   "error.turn_taken_over": "This answer was interrupted because a newer message took its place. Changes that were not saved yet are lost.",
   "error.turn_stopped": "Not carried out: the answer was stopped before this step.",
+  "error.assist_access_ended": "Your access has changed, so the assistant has stopped. Changes to the flow that were not saved yet are lost.",
   "error.trigger_secret_not_delivered": "A new trigger got a signing secret, but it could not be shown to you because the connection was closed first. Open the trigger and click Rotate to get a new one.",
   "error.BUDGET_EXCEEDED": "The assistant has paused: the credits or the budget of this organization are not enough for the next step. A smaller model needs fewer credits: choose one in the Assist settings, or add credits.",
   "error.BUDGET_CHECK_UNAVAILABLE": "The assistant has paused, because the credits cannot be checked at the moment. This is a fault on our side: try again in a moment.",

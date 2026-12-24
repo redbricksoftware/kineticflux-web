@@ -49,7 +49,13 @@ function buildCreditsDescription(
   // response must not throw inside this error-path handler and drop the toast.
   const remainingCredits = Number(errData.remaining?.year ?? '0');
   const capCredits = errData.cap?.year ?? '0';
-  const body = remainingCredits < 0
+  // The limit of a day or a week ends by itself, and the balance says nothing about it (svc-021-02).
+  const { boundWindow, requiredCredits } = errData;
+  const windowLimit = boundWindow === 'DAY' ? 'bodyCreditsDay' : boundWindow === 'WEEK' ? 'bodyCreditsWeek' : undefined;
+  if (windowLimit) return `${t(`errors:budgetExceeded.${windowLimit}`)} ${t('errors:budgetExceeded.cta')}`;
+  const body = requiredCredits && remainingCredits > 0
+    ? t('errors:budgetExceeded.bodyCreditsHold', { requiredCredits, remainingCredits: String(remainingCredits) })
+    : remainingCredits < 0
     ? t('errors:budgetExceeded.bodyCreditsOverage', {
         overageCredits: String(Math.abs(remainingCredits)),
         capCredits,
