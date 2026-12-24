@@ -27,11 +27,19 @@ vi.mock('@microsoft/fetch-event-source', () => ({
       opts: {
         onmessage?: (ev: unknown) => void;
         onclose?: () => void;
+        onerror?: (err: unknown) => unknown;
         headers?: Record<string, string>;
       },
     ) => {
       sseHooks.onmessage = opts.onmessage as SseHooks['onmessage'];
-      sseHooks.onclose = opts.onclose;
+      // As in the library: what onclose throws goes to onerror, and the stream is opened again.
+      sseHooks.onclose = () => {
+        try {
+          opts.onclose?.();
+        } catch (err) {
+          opts.onerror?.(err);
+        }
+      };
       // Snapshot the headers the wrapper seeded at connect time (includes
       // Last-Event-ID read live from getLastEventId()).
       fetchCalls.push({ headers: { ...opts.headers } });

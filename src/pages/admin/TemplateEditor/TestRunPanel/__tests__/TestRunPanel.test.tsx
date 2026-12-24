@@ -14,6 +14,7 @@ interface Stream {
   onopen: (res: Response) => Promise<void>;
   onmessage: (ev: { event: string; data: string; id: string }) => void;
   onclose: () => void;
+  onerror: (err: unknown) => unknown;
   reject: (err: unknown) => void;
 }
 const streams: Stream[] = [];
@@ -31,6 +32,15 @@ const props = {
 };
 const startButton = () => screen.queryByRole('button', { name: /start test run/i });
 const wait = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+/** As in the library: what onclose throws goes to onerror, and the stream is opened again. */
+const close = (stream: Stream) =>
+  act(() => {
+    try {
+      stream.onclose();
+    } catch (err) {
+      stream.onerror(err);
+    }
+  });
 const send = (event: object) =>
   act(() => streams.at(-1)!.onmessage({ event: '', id: '', data: JSON.stringify({ ts: 'x', runId: 'run-1', ...event }) }));
 
@@ -116,7 +126,7 @@ describe('TestRunPanel', () => {
   it('takes the outcome from svc when the event was missed (web-034-05)', async () => {
     renderWithProviders(<TestRunPanel {...props} />);
     await start();
-    act(() => streams[0]!.onclose());
+    close(streams[0]!);
     expect(await screen.findByText(/live connection is interrupted/i)).toBeInTheDocument();
     run = () => HttpResponse.json({ flowRunId: 'run-1', status: 'SUCCEEDED' });
     await wait(6000);
