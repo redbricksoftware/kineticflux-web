@@ -44,7 +44,7 @@ const report = (drift: object[] = [], published: object[] = []) => ({ draft: { f
 
 type Body = { graph: StepGraph; nodeIds?: string[] } & UpgradeAnswers;
 type Answer = { graph: StepGraph; steps: StepUpgrade[] };
-const step = (over: Partial<StepUpgrade>): StepUpgrade => ({ nodeId: 'v1', componentId: 'test.x', from: 1, to: 2, status: 'upgraded', changes: [], questions: [], outputs: [], paths: [], missingOutputs: [], entries: [], ...over });
+const step = (over: Partial<StepUpgrade>): StepUpgrade => ({ nodeId: 'v1', componentId: 'test.x', from: 1, to: 2, status: 'upgraded', changes: [], questions: [], outputs: [], paths: [], faults: [], entries: [], ...over });
 /** The graph with the data of some steps replaced. */
 const withData = (graph: StepGraph, data: Record<string, object>): StepGraph => ({ ...graph, nodes: graph.nodes.map((n) => (data[n.id] ? { ...n, data: { ...n.data, ...data[n.id] } } : n)) });
 
@@ -56,7 +56,7 @@ function example({ graph, nodeIds, decisions }: Body): Answer {
   if (old('deal', 4)) {
     steps.push({
       nodeId: 'deal', componentId: 'pipedrive.pipedrive_create_deal', from: 3, to: 4, status: 'upgraded',
-      changes: [{ kind: 'changed', input: 'value', old: 1000, new: '1000' }], questions: [], outputs: [], paths: [], missingOutputs: [],
+      changes: [{ kind: 'changed', input: 'value', old: 1000, new: '1000' }], questions: [], outputs: [], paths: [], faults: [],
       entries: [{ version: 4, breaking: true, upgrade: 'auto', summary: 'Value takes decimals.', details: '…', releasedAt: '2026-12-23' }] as never,
     });
     next = withData(next, { deal: { value: '1000', componentVersion: 4 } });
@@ -69,14 +69,14 @@ function example({ graph, nodeIds, decisions }: Body): Answer {
       nodeId: 'product', componentId: 'bigcommerce.create_product', from: 1, to: 3, status: price ? 'upgraded' : 'decide',
       changes: price ? [weight, { kind: 'changed', input: 'price', old: 1999, new: value }] : [weight],
       questions: price ? [] : [{ input: 'price', about: 'value', old: 1999, proposed: '19.99', reason: 'The old field asked for cents, but the shop took the number as whole units of its currency.' }],
-      outputs: [], paths: [], missingOutputs: [], entries: [{ version: 2, breaking: true, upgrade: 'decide', summary: 'Prices are decimals.', releasedAt: '2026-08-02' }] as never,
+      outputs: [], paths: [], faults: [], entries: [{ version: 2, breaking: true, upgrade: 'decide', summary: 'Prices are decimals.', releasedAt: '2026-08-02' }] as never,
     });
     if (price) next = withData(next, { product: { price: value, weight: '3', componentVersion: 3 } });
   }
   if (old('wait', 4)) {
     steps.push({
       nodeId: 'wait', componentId: 'core.delay', from: 1, to: 4, status: 'upgraded', changes: [], questions: [],
-      outputs: [{ from: 'data', to: 'passthrough', wires: 1, references: [{ nodeId: 'mail', input: 'body' }] }], paths: [], missingOutputs: [],
+      outputs: [{ from: 'data', to: 'passthrough', wires: 1, references: [{ nodeId: 'mail', input: 'body' }] }], paths: [], faults: [],
       entries: [{ version: 2, breaking: true, upgrade: 'auto', summary: 'The output has another name.', releasedAt: '2026-06-04' }] as never,
     });
     next = withData(next, { wait: { componentVersion: 4 }, mail: { body: '{{wait.passthrough}}' } });
@@ -255,19 +255,59 @@ describe('UpdateComponentsModal', () => {
     expect(asked.at(-1)!.decisions).toEqual({ wait: { raw: { keep: true } } });
   });
 
+  it('asks whether the value of a field that is gone may go, without showing it', async () => {
+    canvas.nodes = [node('v1', 'test.x', 1, { login: 'kX9' })];
+    const change = { kind: 'removed', input: 'login', secret: true } as const;
+    svc = ({ graph, decisions }) => ({ graph, steps: [step({ changes: [change], ...(decisions['v1'] ? {} : { status: 'review', questions: [{ input: 'login', about: 'gone', reason: 'No field any more.', secret: true }] }) })] });
+    open();
+    const question = await screen.findByRole('region', { name: 'login' });
+    expect(question).not.toHaveTextContent('kX9');
+    // Once, not among the lost values as well.
+    expect(screen.queryByRole('note', { name: /removes these values/i })).toBeNull();
+    fireEvent.click(within(question).getByRole('button', { name: /^Show: / }));
+    expect(question).toHaveTextContent('kX9');
+    fireEvent.click(within(question).getByRole('button', { name: 'Let this value go' }));
+    expect(await screen.findByRole('button', { name: 'Upgrade without these values' })).toBeInTheDocument();
+    expect(asked.at(-1)!.decisions).toEqual({ v1: { login: { keep: true } } });
+  });
+
+  it('names the fields that read an output which is gone, beside a question about a field of the same name', async () => {
+    svc = ({ graph }) => ({ graph, steps: [step({ status: 'review', questions: [{ input: 'page', about: 'missing', reason: 'Required.' }, { input: 'page', about: 'output', reason: 'No output.', readers: [{ nodeId: 'mail', input: 'body' }] }] })] });
+    open();
+    const [, output] = await screen.findAllByRole('region', { name: 'page' });
+    expect(output).toHaveTextContent('These fields still read it: Send mail: body.');
+    expect(within(output!).queryByRole('button')).toBeNull();
+  });
+
+  it('does not offer to keep a secret that was typed into the step', async () => {
+    canvas.nodes = [node('product', 'bigcommerce.create_product', 1, { price: 'typed' })];
+    svc = ({ graph }) => ({ graph, steps: [step({ nodeId: 'product', componentId: 'bigcommerce.create_product', status: 'decide', questions: [{ input: 'price', about: 'value', reason: 'A stored secret now.', secret: true }] })] });
+    open();
+    const question = await screen.findByRole('region', { name: 'Price' });
+    expect(within(question).queryByRole('button', { name: 'Keep the old value' })).toBeNull();
+    expect(within(question).getByRole('button', { name: 'Use this value' })).toBeDisabled();
+  });
+
+  it('says that a step cannot be updated also when svc does not say at which version', async () => {
+    svc = ({ graph }) => ({ graph, steps: [step({ status: 'failed' })] });
+    open();
+    expect(await screen.findByText(/nested too deep/)).toBeInTheDocument();
+  });
+
   it('says so when svc asks something that this page does not know', async () => {
     svc = ({ graph }) => ({ graph, steps: [step({ status: 'decide', questions: [{ input: 'a', about: 'later' as never, reason: 'Why.' }] })] });
     open();
     expect(await screen.findByText(/does not know this question yet/)).toBeInTheDocument();
   });
 
-  it('names the fields whose references move below an output, and those that read an output which is not there', async () => {
+  it('names the fields whose references move below an output, and what did not fit before either', async () => {
     const references = [{ nodeId: 'mail', input: 'body' }];
-    svc = ({ graph }) => ({ graph, steps: [step({ paths: [{ from: ['raw', 'raw', 'id'], to: ['raw', 'id'], references }, { from: ['raw', 'x'], to: ['raw', 'y'], references: [] }], missingOutputs: [{ output: 'zz', readers: references }] })] });
+    svc = ({ graph }) => ({ graph, steps: [step({ paths: [{ from: ['raw', 'raw', null, 'id'], to: ['raw', null, 'id'], references }, { from: ['raw', 'x'], to: ['raw', 'y'], references: [] }], faults: [{ input: 'zz', about: 'output', reason: 'No output zz.', readers: references }, { input: 'zz', about: 'missing', reason: 'Zz is required.' }] })] });
     open();
     const moved = await screen.findByRole('region', { name: 'Values with a new place in the outputs' });
-    expect(within(moved).getAllByRole('listitem').map((item) => item.textContent)).toEqual(['raw.raw.id is now raw.id. Also changed in: Send mail: body.']);
-    expect(screen.getByRole('note', { name: /output that does not exist/ })).toHaveTextContent('zz: read by Send mail: body');
+    expect(within(moved).getAllByRole('listitem').map((item) => item.textContent)).toEqual(['raw.raw.*.id is now raw.*.id. Also changed in: Send mail: body.']);
+    const faults = screen.getByRole('note', { name: 'What did not fit before either' });
+    expect(within(faults).getAllByRole('listitem').map((item) => item.textContent)).toEqual(['No output zz. Read by: Send mail: body.', 'Zz is required.']);
     expect(button('Upgrade this vertex')).toBeEnabled();
   });
 

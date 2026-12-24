@@ -5,8 +5,9 @@ import type { ComponentChangelogEntry } from '@kineticflux/shared-dto/components
 import type { ComponentManifestDTO } from '@kineticflux/shared-dto/components/component.dto';
 import type { ComponentNodeData } from '@kineticflux/shared-dto/components/component-node.dto';
 import { InputTypeENUM } from '@kineticflux/shared-dto/enums/index';
-import type { StepUpgrade, UpgradeDecision, UpgradeReader } from '@/api/flows/componentUpgrade';
+import type { StepUpgrade, UpgradeDecision, UpgradeQuestion, UpgradeReader } from '@/api/flows/componentUpgrade';
 import { PrimaryButton, SecondaryButton } from '@/components/ui';
+import { isUuid } from '@/lib/uuid';
 import { ChangelogEntryView } from './ChangelogEntryView';
 import { isEmpty, lostIn } from './lostIn';
 import { QuestionView } from './QuestionView';
@@ -32,14 +33,20 @@ interface Props {
   onUpgrade: () => void;
 }
 
+/** `rows.*.id`: null is any place in a list. */
+const pathOf = (names: (string | null)[]) => names.map((name) => name ?? '*').join('.');
+
 export function StepPreview({ step, live, before, after, entries, organizationId, savedSecretNames, nameOf, hasAnswers, isBusy, onAnswer, onUnstamped, onStartOver, onUpgrade }: Props) {
   const { t } = useTranslation('canvas');
   const inputOf = (name: string) => live?.inputs.find((input) => input.name === name);
   const labelOf = (name: string) => inputOf(name)?.displayName ?? name;
-  const lost = lostIn(step, before);
+  // What svc asks about is shown with its question.
+  const lost = lostIn(step, before).filter((change) => !step.questions.some((question) => question.about === 'gone' && question.input === change.input));
   const others = step.changes.filter((change) => change.kind !== 'removed');
   /** Of a field that is gone nobody can say any more whether it held a secret. */
   const mayBeSecret = ({ input, secret }: { input: string; secret?: true }) => secret === true || inputOf(input) === undefined;
+  /** A secret that was typed into the step. Its field takes the id of a stored one now. */
+  const holdsTypedSecret = ({ input, secret }: UpgradeQuestion) => secret === true && !(typeof before[input] === 'string' && isUuid(before[input]));
   const fieldsOf = (readers: UpgradeReader[]) => readers.map((r) => `${nameOf(r.nodeId)}: ${r.input}`).join(', ');
   const movedPaths = step.paths.filter((path) => path.references.length > 0);
   const moved = step.outputs.filter((output) => output.wires > 0 || output.references.length > 0);
@@ -60,7 +67,7 @@ export function StepPreview({ step, live, before, after, entries, organizationId
       {entries.map((entry) => <ChangelogEntryView key={entry.version} entry={entry} />)}
 
       {step.status === 'newer' && <Note title={t('updateComponents.newer.title')} hint={t('updateComponents.newer.hint')} />}
-      {step.status === 'failed' && <Note title={t('updateComponents.failed.title')} hint={t('updateComponents.failed.hint', { version: step.failedAt })} />}
+      {step.status === 'failed' && <Note title={t('updateComponents.failed.title')} hint={step.failedAt === undefined ? t('updateComponents.failed.hintAny') : t('updateComponents.failed.hint', { version: step.failedAt })} />}
       {step.status === 'unstamped' && (
         <Note title={t('updateComponents.unstamped.title')} hint={t('updateComponents.unstamped.hint')}>
           <div className="mt-2 flex flex-wrap gap-2">
@@ -119,18 +126,20 @@ export function StepPreview({ step, live, before, after, entries, organizationId
           <h4 className="font-semibold">{t('updateComponents.paths.title')}</h4>
           <ul className="mt-1 list-disc pl-5 text-xs">
             {movedPaths.map(({ from, to, references }) => (
-              <li key={from.join('.')}>
-                {t('updateComponents.outputs.renamed', { from: from.join('.'), to: to.join('.') })} {t('updateComponents.outputs.references', { fields: fieldsOf(references) })}
+              <li key={pathOf(from)}>
+                {t('updateComponents.outputs.renamed', { from: pathOf(from), to: pathOf(to) })} {t('updateComponents.outputs.references', { fields: fieldsOf(references) })}
               </li>
             ))}
           </ul>
         </section>
       )}
 
-      {step.missingOutputs.length > 0 && (
-        <Note title={t('updateComponents.missingOutputs.title')} hint={t('updateComponents.missingOutputs.hint')}>
+      {step.faults.length > 0 && (
+        <Note title={t('updateComponents.faults.title')} hint={t('updateComponents.faults.hint')}>
           <ul className="mt-1 list-disc pl-5 text-xs">
-            {step.missingOutputs.map(({ output, readers }) => <li key={output}>{t('updateComponents.missingOutputs.readBy', { output, fields: fieldsOf(readers) })}</li>)}
+            {step.faults.map(({ input, about, reason, readers = [] }) => (
+              <li key={`${about} ${input}`}>{reason}{readers.length > 0 && ` ${t('updateComponents.faults.readBy', { fields: fieldsOf(readers) })}`}</li>
+            ))}
           </ul>
         </Note>
       )}
@@ -153,7 +162,7 @@ export function StepPreview({ step, live, before, after, entries, organizationId
         <QuestionView
           key={`${question.about} ${question.input}`}
           question={question}
-          mayKeepValue={step.status === 'decide'}
+          mayKeepValue={step.status === 'decide' && !holdsTypedSecret(question)}
           live={live}
           data={before}
           organizationId={organizationId}

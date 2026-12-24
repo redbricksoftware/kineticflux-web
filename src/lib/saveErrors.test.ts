@@ -57,6 +57,7 @@ describe('formatValidationError', () => {
     ['newer', [], 'saveErrors.componentNewer {"nodeId":"abc12345"}'],
     ['failed', [], 'saveErrors.componentUpgradeFailed {"nodeId":"abc12345"}'],
     ['decide', [{ input: 'price' }, { input: 'raw' }, { input: 'raw' }], 'saveErrors.componentUpgradeAsks {"nodeId":"abc12345","fields":"price, raw"}'],
+    ['review', [{ input: 'raw' }], 'saveErrors.componentUpgradeAsks {"nodeId":"abc12345","fields":"raw"}'],
     ['unstamped', [], 'saveErrors.componentUpgradeOpen {"nodeId":"abc12345"}'],
   ])('COMPONENT_UPGRADE of a step that is %s', (status, questions, text) => {
     const said = formatValidationError(e('COMPONENT_UPGRADE', { nodeId, from: null, to: 2, status, questions, message: 'raw' }), ((key: string, params: object) => `${key} ${JSON.stringify(params)}`) as never);

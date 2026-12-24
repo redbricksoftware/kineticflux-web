@@ -15,7 +15,7 @@ export interface UpgradeChange {
   to?: string;
   old?: unknown;
   new?: unknown;
-  /** A secret or a connection: `old` and `new` are left out. */
+  /** A secret, a connection or a field that is gone: `old` and `new` are left out. */
   secret?: true;
   text?: string;
 }
@@ -29,8 +29,11 @@ export interface UpgradeReader {
 export interface UpgradeQuestion {
   /** With `output` and `shape` the name of an output. */
   input: string;
-  /** `output`: an output with this name is gone, and a wire begins there. `shape`: it holds something else now, and `readers` take all of it. */
-  about: 'value' | 'wire' | 'missing' | 'output' | 'shape';
+  /**
+   * `gone`: the field is gone, and a value is saved there. `output`: an output with this name is gone, and a wire
+   * begins there or `readers` read it; nobody can answer that. `shape`: it holds something else now, and `readers` take all of it.
+   */
+  about: 'value' | 'wire' | 'missing' | 'gone' | 'output' | 'shape';
   reason: string;
   old?: unknown;
   proposed?: unknown;
@@ -48,12 +51,13 @@ export interface StepUpgrade {
   changes: UpgradeChange[];
   questions: UpgradeQuestion[];
   outputs: { from: string; to: string; wires: number; references: UpgradeReader[] }[];
-  /** Values that have another place inside of the outputs. The first name is the output. */
-  paths: { from: string[]; to: string[]; exact?: true; references: UpgradeReader[] }[];
-  /** Fields that read an output which the step does not have. It does not hold the update back. */
-  missingOutputs: { output: string; readers: UpgradeReader[] }[];
+  /** Values that have another place inside of the outputs. The first name is the output, and null is a place in a list. */
+  paths: { from: (string | null)[]; to: (string | null)[]; exact?: true; references: UpgradeReader[] }[];
+  /** With `upgraded`: what the step lacked in its own version too. They hold nothing back. */
+  faults: UpgradeQuestion[];
   /** Only the breaking ones. */
   entries: ComponentChangelogEntry[];
+  /** Not always with `failed`. */
   failedAt?: number;
 }
 
