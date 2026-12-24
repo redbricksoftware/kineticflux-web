@@ -126,6 +126,8 @@
   "connectors.status.deprecated": "Obsolète",
   "connectors.auth.configured": "Configuré",
   "connectors.auth.none": "Aucune",
+  "connectors.auth.signInAgain": "Reconnectez-vous",
+  "connectors.auth.signInEnds": "La connexion expire le {{date}}",
   "connectors.form.editTitle": "Modifier le connecteur",
   "connectors.form.searchPlaceholder": "Rechercher des connecteurs…",
   "connectors.form.searchNoResults": "Aucun connecteur ne correspond à votre recherche.",

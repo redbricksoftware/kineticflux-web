@@ -194,6 +194,8 @@
   "connectors.status.deprecated": "Deprecated",
   "connectors.auth.configured": "Configured",
   "connectors.auth.none": "None",
+  "connectors.auth.signInAgain": "Sign in again",
+  "connectors.auth.signInEnds": "Sign-in ends {{date}}",
   "credits.meter.title": "Credit balance",
   "credits.meter.notConfigured": "Credit tracking is not configured for this organization.",
   "credits.meter.pctUsed": "{{pct}}% used",

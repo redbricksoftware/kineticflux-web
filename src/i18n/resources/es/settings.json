@@ -126,6 +126,8 @@
   "connectors.status.deprecated": "Obsoleto",
   "connectors.auth.configured": "Configurado",
   "connectors.auth.none": "Ninguna",
+  "connectors.auth.signInAgain": "Inicia sesión de nuevo",
+  "connectors.auth.signInEnds": "La sesión termina el {{date}}",
   "connectors.form.editTitle": "Editar conector",
   "connectors.form.searchPlaceholder": "Buscar conectores…",
   "connectors.form.searchNoResults": "Ningún conector coincide con tu búsqueda.",

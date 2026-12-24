@@ -9,6 +9,8 @@
   "refresh_from_last_run": "Actualizar campos desde la última ejecución",
   "refresh_failed": "No se pudo cargar la salida de la última ejecución. Mostrando esquema declarado.",
   "no_last_run": "Sin ejecuciones exitosas — ejecuta el flujo una vez para ver los campos reales.",
+  "output_not_kept": "La última ejecución funcionó, pero la salida de este paso era demasiado grande para guardarse, así que no se pueden mostrar sus campos.",
+  "fields_not_kept": "Demasiado grandes para guardarse en la última ejecución, así que no se puede mostrar su contenido: {{fields}}",
   "default_value_label": "Valor por defecto si falta",
   "default_value_help": "Se usa si el campo no se encuentra en tiempo de ejecución",
   "preview_label": "Vista previa",

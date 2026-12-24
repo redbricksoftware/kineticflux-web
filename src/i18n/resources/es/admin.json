@@ -102,7 +102,7 @@
   "orgSettings.externalOrgId.tooLong": "El ID de organización externa debe tener 128 caracteres o menos.",
   "orgSettings.activeLabel": "Activo",
   "orgSettings.activeOn": "Los miembros pueden acceder a los flujos y recursos de esta organización.",
-  "orgSettings.activeOff": "Esta organización está suspendida. Sus flujos no se ejecutan: se rechazan los disparadores, las ejecuciones por API y las manuales. Los miembros aún pueden iniciar sesión y verlo todo, y las ejecuciones en curso terminan.",
+  "orgSettings.activeOff": "La organización está suspendida: no inicia nuevas ejecuciones. Los miembros aún pueden iniciar sesión y las ejecuciones en curso terminan.",
   "orgSettings.activeAriaLabel": "Organización activa",
   "orgSettings.saveChanges": "Guardar cambios",
   "orgSettings.saving": "Guardando…",
