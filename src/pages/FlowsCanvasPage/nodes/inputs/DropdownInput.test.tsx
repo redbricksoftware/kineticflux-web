@@ -277,6 +277,8 @@ describe('DropdownInput — a saved value that only the server knows (web-043-02
     const onChange = show('my-own-model:7b', () => HttpResponse.json({ options: [{ value: 'other' }] }));
     expect(await screen.findByRole('option', { name: 'other' })).toBeInTheDocument();
     expect(screen.getByRole('combobox')).toHaveValue('my-own-model:7b');
+    expect(screen.getByRole('combobox')).toBeValid(); // that list does not say that it is gone
+    expect(screen.queryByText(/no longer offered/)).not.toBeInTheDocument();
     expect(onChange).not.toHaveBeenCalled();
   });
 

@@ -58,8 +58,9 @@ export function offeredValues(input: InputDefinitionDTO, data: Record<string, un
   if (input.type === InputTypeENUM.TAB || input.type === InputTypeENUM.MULTISELECT) return input.options;
   if (input.type !== InputTypeENUM.DROPDOWN) return null;
   const { loadOptions, optionsByDep, dependsOn, options } = input;
-  const set = withDefaults(inputs, data);
-  if (loadOptions && Object.entries(loadOptions.activeWhen ?? {}).every(([name, value]) => wired.has(name) || set[name] === value)) return null;
+  // The default of a choice that a wire supplies does not count: which one it is, a run knows.
+  const set = withDefaults(inputs.filter((i) => !wired.has(i.name)), data);
+  if (loadOptions && Object.entries(loadOptions.activeWhen ?? {}).every(([name, value]) => set[name] === value)) return null;
   const choice = dependsOn?.[0] === undefined ? undefined : set[dependsOn[0]];
   return typeof choice === 'string' && optionsByDep && Object.hasOwn(optionsByDep, choice) ? optionsByDep[choice]! : options;
 }

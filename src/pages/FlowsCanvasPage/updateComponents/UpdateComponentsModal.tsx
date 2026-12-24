@@ -7,14 +7,16 @@ import { useParams } from 'react-router';
 import type { FlowComponentDriftReportDTO, FlowComponentDriftRow } from '@kineticflux/shared-dto/components/component-drift.dto';
 import type { ComponentNodeData } from '@kineticflux/shared-dto/components/component-node.dto';
 import { PermissionENUM } from '@kineticflux/shared-dto/enums/index';
-import { AlertTriangle, Check, Copy, X } from 'lucide-react';
+import { AlertTriangle, Check, Copy, Eye, EyeOff, X } from 'lucide-react';
 import { applyUpgrade, type ApplyUpgradeResult, type LostValue } from './applyUpgrade';
-import { HIDDEN, readableValue } from './readableValue';
+import { mayHoldSecret, textOf } from './readableValue';
 import { wiredInputsOf } from '../canvasHelpers';
 import { ChangelogEntryView } from './ChangelogEntryView';
 import { useTranslatedManifests } from '@/hooks/useTranslatedManifests';
 import { PublishButton } from '../PublishButton';
 import { IconButton, PrimaryButton, CancelButton, Dialog } from '@/components/ui';
+import { useSecretRefs } from '@/api/secret-refs/useSecretRefs';
+import { isUuid } from '@/lib/uuid';
 import { useActiveOrgId } from '@/auth/useActiveOrgId';
 import { useAuthStore } from '@/auth/authStore';
 
@@ -212,7 +214,7 @@ export function UpdateComponentsModal({ report, initialVertexId, onClose, onUpgr
                         </ul>
                       </BeforeUpdateNote>
                     )}
-                    {lostBySelected.length > 0 && <LostValues lost={lostBySelected} t={t} />}
+                    {lostBySelected.length > 0 && <LostValues key={selected.vertexId} lost={lostBySelected} orgId={orgId} t={t} />}
                     <PrimaryButton
                       type="button"
                       onClick={() => upgrade([selected])}
@@ -310,16 +312,25 @@ function BeforeUpdateNote({ title, hint, children }: { title: string; hint: stri
 }
 
 /** Shown before the update: the values that it takes away, whole, for afterwards they can be read nowhere. */
-function LostValues({ lost, t }: { lost: LostValue[]; t: TFunction }) {
+function LostValues({ lost, orgId, t }: { lost: LostValue[]; orgId: string; t: TFunction }) {
+  const mayBeSavedSecret = lost.some(({ value }) => typeof value === 'string' && isUuid(value));
+  const { data: savedSecrets } = useSecretRefs(mayBeSavedSecret ? orgId : '');
+
+  /** What to say of the id of a saved secret, which says nothing to anybody. */
+  function savedSecretOf({ name, value }: LostValue): string | undefined {
+    if (typeof value !== 'string' || !isUuid(value)) return undefined;
+    const saved = savedSecrets?.find((s) => s.secretRefId === value);
+    if (saved) return t('updateComponents.lost.savedSecretNamed', { name: saved.name });
+    return mayHoldSecret(name, value) ? t('updateComponents.lost.savedSecret') : undefined;
+  }
+
   return (
     <BeforeUpdateNote title={t('updateComponents.lost.title')} hint={t('updateComponents.lost.hint')}>
       <dl className="mt-2 space-y-1 text-xs">
-        {lost.map(({ name, label = name, value, isSecret }) => (
-          <div key={name}>
-            <dt className="font-medium">{label}</dt>
-            <dd>
-              <LostText label={label} text={isSecret ? HIDDEN : readableValue(name, value)} t={t} />
-            </dd>
+        {lost.map((row) => (
+          <div key={row.name}>
+            <dt className="font-medium">{row.label ?? row.name}</dt>
+            <dd>{savedSecretOf(row) ?? <LostText label={row.label ?? row.name} text={textOf(row.value)} mayBeSecret={row.isSecret || mayHoldSecret(row.name, row.value)} t={t} />}</dd>
           </div>
         ))}
       </dl>
@@ -327,9 +338,9 @@ function LostValues({ lost, t }: { lost: LostValue[]; t: TFunction }) {
   );
 }
 
-function LostText({ label, text, t }: { label: string; text: string; t: TFunction }) {
+function LostText({ label, text, mayBeSecret, t }: { label: string; text: string; mayBeSecret: boolean; t: TFunction }) {
   const [copied, setCopied] = useState(false);
-  if (text === HIDDEN) return <span className="font-mono">{HIDDEN}</span>;
+  const [shown, setShown] = useState(!mayBeSecret);
 
   async function copy() {
     try {
@@ -342,8 +353,20 @@ function LostText({ label, text, t }: { label: string; text: string; t: TFunctio
 
   return (
     <div className="flex items-start gap-1">
-      {/* In the tab order, so that the keyboard can scroll it. */}
-      <pre role="region" aria-label={label} tabIndex={0} className="max-h-40 min-w-0 flex-1 overflow-auto whitespace-pre-wrap break-all font-mono">{text}</pre>
+      <div className="min-w-0 flex-1">
+        {shown ? (
+          // In the tab order, so that the keyboard can scroll it.
+          <pre role="region" aria-label={label} tabIndex={0} className="max-h-40 overflow-auto whitespace-pre-wrap break-all font-mono">{text}</pre>
+        ) : (
+          <span className="font-mono">••••••••</span>
+        )}
+        {mayBeSecret && <p className="text-[10px]">{t('updateComponents.lost.mayBeSecret')}</p>}
+      </div>
+      {mayBeSecret && (
+        <IconButton type="button" aria-pressed={shown} aria-label={`${t('updateComponents.lost.show')}: ${label}`} onClick={() => setShown(!shown)}>
+          {shown ? <EyeOff size={12} /> : <Eye size={12} />}
+        </IconButton>
+      )}
       <IconButton type="button" onClick={() => void copy()} aria-label={`${copied ? t('input.copied') : t('input.copyToClipboard')}: ${label}`}>
         {copied ? <Check size={12} /> : <Copy size={12} />}
       </IconButton>

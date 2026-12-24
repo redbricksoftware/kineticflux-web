@@ -3,6 +3,10 @@ import type { ValidationError } from '@kineticflux/shared-dto/validators/types';
 import type { FlowGraphWarning } from '@/api/flows/usePublishFlow';
 import { HIDDEN_BY_SVC } from './hiddenBySvc';
 import { shortId } from './stepNames';
+import { isUuid } from './uuid';
+
+/** svc sends back what the step holds. If that is no id, somebody may have typed the secret itself there. */
+const secretIdOf = (value: string): string => (isUuid(value) ? shortId(value) : '••••••••');
 
 /**
  * Format a ValidationError into a localized string.
@@ -73,13 +77,13 @@ export function formatValidationError(e: ValidationError, t: TFunction, nameOf: 
     case 'HANDLE_TYPE_MISMATCH':
       return t('saveErrors.handleTypeMismatch', { edgeId: shortId(e.edgeId), sourceHandleType: e.sourceHandleType, targetAccepts: e.targetAccepts.join(', ') });
     case 'SECRET_REF_NOT_FOUND':
-      return t('saveErrors.secretRefNotFound', { nodeId: nameOf(e.nodeId), secretRefId: shortId(e.secretRefId) });
+      return t('saveErrors.secretRefNotFound', { nodeId: nameOf(e.nodeId), secretRefId: secretIdOf(e.secretRefId) });
     case 'SECRET_REF_WRONG_ORG':
-      return t('saveErrors.secretRefWrongOrg', { nodeId: nameOf(e.nodeId), secretRefId: shortId(e.secretRefId) });
+      return t('saveErrors.secretRefWrongOrg', { nodeId: nameOf(e.nodeId), secretRefId: secretIdOf(e.secretRefId) });
     case 'SECRET_REF_INACTIVE':
-      return t('saveErrors.secretRefInactive', { nodeId: nameOf(e.nodeId), secretRefId: shortId(e.secretRefId) });
+      return t('saveErrors.secretRefInactive', { nodeId: nameOf(e.nodeId), secretRefId: secretIdOf(e.secretRefId) });
     case 'SECRET_VAULT_MISSING':
-      return t('saveErrors.secretVaultMissing', { nodeId: nameOf(e.nodeId), secretRefId: shortId(e.secretRefId) });
+      return t('saveErrors.secretVaultMissing', { nodeId: nameOf(e.nodeId), secretRefId: secretIdOf(e.secretRefId) });
     case 'TEMPLATE_PARSE_ERROR':
       return t('saveErrors.templateParseError', { nodeId: nameOf(e.nodeId), inputName: e.inputName, offset: e.offset, message: e.message });
     case 'TEMPLATE_UNKNOWN_NODE_REF':

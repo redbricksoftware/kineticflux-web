@@ -11,7 +11,7 @@
  * MIGRATORS_BY_COMPONENT_ID map and we'd consume it here.
  */
 import type { Node } from '@xyflow/react';
-import type { ComponentManifestDTO } from '@kineticflux/shared-dto/components/component.dto';
+import type { ComponentManifestDTO, InputDefinitionDTO } from '@kineticflux/shared-dto/components/component.dto';
 import type { ComponentNodeData } from '@kineticflux/shared-dto/components/component-node.dto';
 // WEB-ARCH-002: COMPATIBLE_JS_TYPES used to be an independently hand-maintained
 // copy of runner/src/engine/upgradeVertex.ts's identical map, and had already
@@ -21,6 +21,7 @@ import { COMPATIBLE_JS_TYPES } from '@kineticflux/shared-dto/utils/compatibleJsT
 import type { CompatibleJsType } from '@kineticflux/shared-dto/utils/compatibleJsTypes';
 import { RESERVED_NODE_DATA_KEYS, VERTEX_SAMPLE_OUTPUTS_KEY } from '@kineticflux/shared-dto/templates/templateFieldClassification';
 import { InputTypeENUM } from '@kineticflux/shared-dto/enums/index';
+import { isUuid } from '@/lib/uuid';
 import { isInputActive, mayBecomeActive, offeredValues } from '../canvasHelpers';
 
 /** A value that the update takes away: its input is gone, takes another type now, or does not offer this choice any more. */
@@ -29,7 +30,7 @@ export interface LostValue {
   /** The label of the input, if the new version still has it. */
   label?: string;
   value: unknown;
-  /** The input holds a credential by its type. For what others hold see `readableValue`. */
+  /** The new version keeps it as a secret. For what others hold see `mayHoldSecret`. */
   isSecret: boolean;
 }
 
@@ -61,6 +62,22 @@ function isCompatible(inputType: string, value: unknown): boolean {
   return jsTypeOf(value) === expected;
 }
 
+const SECRET_TYPES: ReadonlySet<InputTypeENUM> = new Set([InputTypeENUM.SECRET, InputTypeENUM.SECRET_FILE]);
+
+/** What of a value the input does not take any more, and what is left of it. Undefined if it takes all of it. */
+function takenFrom(input: InputDefinitionDTO, value: unknown, offered: readonly string[] | null): { lost: unknown; left?: unknown } | undefined {
+  if (value === undefined || value === null) return undefined;
+  if (!isCompatible(input.type, value)) return { lost: value };
+  if (value === '') return undefined;
+  // Such an input holds the id of a saved secret. A text that was typed when it was a plain one is none.
+  if (SECRET_TYPES.has(input.type)) return isUuid(value as string) ? undefined : { lost: value };
+  if (!offered) return undefined;
+  if (!Array.isArray(value)) return offered.includes(value as string) ? undefined : { lost: value };
+  const gone = (value as unknown[]).filter((v) => !offered.includes(v as string));
+  if (gone.length === 0) return undefined;
+  return gone.length === value.length ? { lost: value } : { lost: gone, left: (value as unknown[]).filter((v) => !gone.includes(v)) };
+}
+
 /**
  * What a step holds besides the inputs of its component, such as its error policy.
  * It outlives an upgrade. Keep it equal to NON_INPUT_RESERVED_KEYS in svc's
@@ -85,33 +102,23 @@ export function applyUpgrade(
   const liveInputNames = new Set<string>();
   for (const input of liveManifest.inputs) {
     liveInputNames.add(input.name);
+    // It says nothing, and svc refuses it, but for DATA, which takes any JSON.
+    if (inputs[input.name] === null && input.type !== InputTypeENUM.DATA) delete inputs[input.name];
     // The canvas hides it, and save and run skip it, so nobody could review it.
     if (!mayBecomeActive(input, inputs, liveManifest.inputs, wired)) continue;
     const value = inputs[input.name];
-    const isUnset = value === undefined || value === null;
-    const required = 'required' in input && (input as { required?: boolean }).required === true;
-    if (isUnset || value === '') {
-      const hasDefault = isUnset && !isEmpty((input as { value?: unknown }).value);
-      if (required && !hasDefault && !wired.has(input.name) && isInputActive(input, inputs, liveManifest.inputs, wired)) {
-        requiresReview.push(input.name);
-        needed.push({ name: input.name, label: input.displayName ?? input.name });
-      }
-      if (isUnset) continue;
+    const taken = takenFrom(input, value, offeredValues(input, inputs, liveManifest.inputs, wired));
+    if (taken) {
+      if (taken.left === undefined) delete inputs[input.name]; // not null, which is a wrong value too
+      else inputs[input.name] = taken.left;
+      if (!isEmpty(taken.lost)) lost.push({ name: input.name, label: input.displayName, value: taken.lost, isSecret: SECRET_TYPES.has(input.type) });
     }
-    if (!isCompatible(input.type, value)) {
-      delete inputs[input.name]; // not null, which is a wrong value too
-      if (!requiresReview.includes(input.name)) requiresReview.push(input.name);
-      if (!isEmpty(value)) lost.push({ name: input.name, label: input.displayName, value, isSecret: input.type === InputTypeENUM.SECRET });
-      continue;
-    }
-    const offered = offeredValues(input, inputs, liveManifest.inputs, wired);
-    const chosen = value === '' ? [] : Array.isArray(value) ? (value as unknown[]) : [value];
-    const gone = offered ? chosen.filter((v) => !offered.includes(v as string)) : [];
-    if (gone.length === 0) continue;
-    if (gone.length < chosen.length) inputs[input.name] = chosen.filter((v) => !gone.includes(v));
-    else delete inputs[input.name];
-    requiresReview.push(input.name);
-    lost.push({ name: input.name, label: input.displayName, value: Array.isArray(value) ? gone : value, isSecret: false });
+    const left = inputs[input.name];
+    const isMissing = left === '' || (left === undefined && isEmpty((input as { value?: unknown }).value));
+    const isRequired = 'required' in input && input.required === true;
+    const isNeeded = isRequired && isMissing && !wired.has(input.name) && isInputActive(input, inputs, liveManifest.inputs, wired);
+    if (isNeeded) needed.push({ name: input.name, label: input.displayName ?? input.name });
+    if (isNeeded || taken) requiresReview.push(input.name);
   }
 
   // 4. Drop inputs not in the live manifest. A step key that is an input as well

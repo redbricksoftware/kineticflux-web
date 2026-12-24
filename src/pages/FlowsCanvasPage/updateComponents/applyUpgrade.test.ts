@@ -184,14 +184,64 @@ describe('applyUpgrade', () => {
     });
   });
 
-  it('names the inputs that the new version needs, but not one that a wire or a default supplies, nor one that is lost', () => {
+  it.each([
+    ['is lost, for the canvas supplies no default for it', new Set(['provider']), {}, ['mine']],
+    ['stays, when the list is loaded for the stored provider', new Set(['provider']), { provider: 'ollama' }, []],
+    ['stays, when it is offered for the default provider', new Set<string>(), {}, []],
+  ])('a stored model with a provider from a wire %s', (_what, wired, data, lost) => {
+    const inputs = [
+      { name: 'provider', type: InputTypeENUM.DROPDOWN, displayName: 'P', options: ['ollama', 'openai'], value: 'ollama' },
+      { name: 'model', type: InputTypeENUM.DROPDOWN, displayName: 'M', options: ['gpt'], dependsOn: ['provider'], optionsByDep: { openai: ['gpt'] }, loadOptions: { source: 'svc', allowedHosts: [], activeWhen: { provider: 'ollama' } } },
+    ];
+    const out = applyUpgrade({ ...node, data: { componentId: 'test.x', componentVersion: 1, model: 'mine', ...data } } as Node<ComponentNodeData>, { ...liveManifest, inputs } as ComponentManifestDTO, wired);
+    expect(out.lost.map((l) => l.value)).toEqual(lost);
+  });
+
+  it('takes the list of the default of another field, unless a wire supplies that field', () => {
+    const inputs = [
+      { name: 'kind', type: InputTypeENUM.DROPDOWN, displayName: 'K', options: ['x', 'y'], value: 'x' },
+      { name: 'mode', type: InputTypeENUM.DROPDOWN, displayName: 'M', options: ['b'], dependsOn: ['kind'], optionsByDep: { x: ['a'] } },
+    ];
+    const lost = (wired: string[]) => applyUpgrade({ ...node, data: { componentId: 'test.x', componentVersion: 1, mode: 'a' } } as Node<ComponentNodeData>, { ...liveManifest, inputs } as ComponentManifestDTO, new Set(wired)).lost.length;
+    expect([lost([]), lost(['kind'])]).toEqual([0, 1]);
+  });
+
+  it.each([InputTypeENUM.SECRET, InputTypeENUM.SECRET_FILE])('a typed text in an input that holds a saved secret now is lost, and the input is needed (%s)', (type) => {
+    const id = '0b5f6f0e-6f0a-4a55-8f0e-2f7a5b1d9c3e';
+    const manifest = { ...liveManifest, inputs: [{ name: 'password', type, required: true, displayName: 'Password' }] } as ComponentManifestDTO;
+    const upgrade = (password: unknown) => applyUpgrade({ ...node, data: { componentId: 'test.x', componentVersion: 1, password } }, manifest);
+    const typed = upgrade('hunter2');
+    expect(typed.node.data).not.toHaveProperty('password');
+    expect(typed.lost).toEqual([{ name: 'password', label: 'Password', value: 'hunter2', isSecret: true }]);
+    expect(typed.needed).toEqual([{ name: 'password', label: 'Password' }]);
+    const saved = upgrade(id);
+    expect(saved.node.data).toMatchObject({ password: id });
+    expect([saved.lost, saved.needed]).toEqual([[], []]);
+    expect(upgrade('').lost).toEqual([]);
+  });
+
+  it('leaves out a null, which svc refuses, without calling it lost; a DATA input takes any JSON', () => {
+    const inputs = [{ name: 'message', type: InputTypeENUM.STRING, displayName: 'M' }, { name: 'body', type: InputTypeENUM.DATA, displayName: 'B' }, { name: 'off', type: InputTypeENUM.STRING, displayName: 'O', activeWhen: { message: 'x' } }];
+    const out = applyUpgrade({ ...node, data: { componentId: 'test.x', componentVersion: 1, message: null, body: null, off: null } }, { ...liveManifest, inputs } as ComponentManifestDTO);
+    expect(out.node.data).toEqual({ componentId: 'test.x', componentVersion: 2, body: null });
+    expect([out.lost, out.requiresReview]).toEqual([[], []]);
+  });
+
+  it('does not need an input that does not apply', () => {
+    const inputs = [{ name: 'mode', type: InputTypeENUM.STRING, displayName: 'Mode', value: 'a' }, { name: 'limit', type: InputTypeENUM.INTEGER, required: true, displayName: 'L', activeWhen: { mode: 'b' } }];
+    const needed = (data: object, wired: string[] = []) => applyUpgrade({ ...node, data: { componentId: 'test.x', componentVersion: 1, ...data } }, { ...liveManifest, inputs } as ComponentManifestDTO, new Set(wired)).needed.length;
+    // Which it is, only a run knows when a wire supplies the choice; svc asks for nothing then.
+    expect([needed({}), needed({ mode: 'b' }), needed({ mode: 'a' }, ['mode']), needed({}, ['mode'])]).toEqual([0, 1, 0, 0]);
+  });
+
+  it('names the inputs that the new version needs, also one that is lost, but not one that a wire or a default supplies', () => {
     const input = (name: string, more = {}) => ({ name, type: InputTypeENUM.STRING, required: true, displayName: name.toUpperCase(), ...more });
     const inputs = [input('empty'), input('blank'), input('wired'), input('preset', { value: 'x' }), input('free', { required: false }), input('list'), input('filled')];
     const out = applyUpgrade(
       { ...node, data: { componentId: 'test.x', componentVersion: 1, blank: '', list: ['a'], filled: 'f' } } as Node<ComponentNodeData>,
       { ...liveManifest, inputs } as ComponentManifestDTO, new Set(['wired']),
     );
-    expect(out.needed).toEqual([{ name: 'empty', label: 'EMPTY' }, { name: 'blank', label: 'BLANK' }]);
+    expect(out.needed).toEqual([{ name: 'empty', label: 'EMPTY' }, { name: 'blank', label: 'BLANK' }, { name: 'list', label: 'LIST' }]);
     expect(out.lost.map((l) => l.name)).toEqual(['list']);
     expect(out.requiresReview).toEqual(['empty', 'blank', 'list']);
   });
