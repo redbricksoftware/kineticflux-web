@@ -437,6 +437,24 @@ describe('useRunEvents', () => {
   });
 
   // -----------------------------------------------------------------------
+  // runner-255-01: svc sends a part of a long entry, and says how large it was.
+  it('passes on how large a shortened log entry was, and nothing for a whole one', () => {
+    const { result } = renderRunEventsHook(() => useRunEvents('org-1', 'fr-1'));
+    const log = { type: 'log', runId: 'fr-1', vertexId: 'v1', level: 'info', category: 'operational', ts: 1 };
+    act(() => {
+      dispatch(captured[0]!, 'log', { ...log, message: 'a part', shortened: { originalBytes: 90_000 } });
+      dispatch(captured[0]!, 'log', { ...log, message: 'whole' }, '2-0');
+    });
+    expect(result.current.logs.map((l) => [l.message, l.shortenedFromBytes])).toEqual([['a part', 90_000], ['whole', undefined]]);
+  });
+
+  it('passes on the mark of a shortened content block', () => {
+    const { result } = renderRunEventsHook(() => useRunEvents('org-1', 'fr-1'));
+    const block = { type: 'text-delta', text: 'a part', shortened: { originalBytes: 90_000 } };
+    act(() => dispatch(captured[0]!, 'vertex-content-block', { type: 'vertex-content-block', runId: 'fr-1', vertexId: 'v1', block, ts: 1 }));
+    expect(result.current.contentBlocks).toMatchObject([{ block }]);
+  });
+
   // Finding #4 — log_truncated marker structural discriminator + eviction.
   // -----------------------------------------------------------------------
   it('log_truncated event produces a kind:truncation entry with dropped count (no English string)', () => {
