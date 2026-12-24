@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import { useEffect, useId, useLayoutEffect, useMemo, useRef } from 'react';
 import { RefreshCw } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { DropdownInputDTO } from '@kineticflux/shared-dto/components/component.dto';
@@ -12,8 +12,7 @@ interface Props {
   /**
    * Called instead of `onChange` when the component auto-corrects a value
    * that is not in the current options list (e.g. on first render when the
-   * stored value is empty, or when dynamic options reload and drop a stale
-   * selection). Callers that track "user made an edit" dirty state should
+   * stored value is empty, or when the choice that the list depends on changed). Callers that track "user made an edit" dirty state should
    * supply this so the auto-correction does not falsely mark the canvas dirty.
    * Falls back to `onChange` when omitted.
    */
@@ -88,14 +87,14 @@ export function DropdownInput({ def, value, onChange, onNormalize, nodeData, org
   const optionsUnknown = def.loadOptions !== undefined && activeWhenMatches && !loadOpts.data;
 
   // A list from the server is no proof that a stored value is wrong: without a connection, or
-  // when the vendor cannot be reached, svc answers with a list of its own. So opening a flow
-  // never replaces a model of the customer. It is replaced when something that the list depends
-  // on, such as the provider, has changed since, and the value has not.
+  // when the vendor cannot be reached, svc answers with a list of its own.
   const loads = def.loadOptions !== undefined && activeWhenMatches;
   const dependsOnNow = JSON.stringify([activeWhenMatches, ...(def.dependsOn ?? []).map((key) => nodeData[key] ?? null)]);
   const seen = useRef({ dependsOn: dependsOnNow, value, outdated: false });
 
-  // If the current value isn't in the options list, reset to the first option.
+  // A saved value that is no longer offered stays until somebody chooses another: opening a step
+  // changes nothing (web-933-02). If there is none, or the choice that it depends on has changed,
+  // it becomes the first option.
   // Use `onNormalize` when provided so callers can distinguish auto-corrections
   // from deliberate user edits (e.g. the node inspector panel avoids marking
   // the canvas dirty for this system-driven correction).
@@ -103,22 +102,28 @@ export function DropdownInput({ def, value, onChange, onNormalize, nodeData, org
     const last = seen.current;
     const outdated = last.value === value && (last.outdated || last.dependsOn !== dependsOnNow);
     seen.current = { dependsOn: dependsOnNow, value, outdated };
-    if (loads && value !== '' && !outdated) return;
+    if (value !== '' && !outdated) return;
     if (!mayBeEmpty && !optionsUnknown && options.length > 0 && !options.includes(value)) {
       (onNormalizeRef.current ?? onChangeRef.current)(options[0]!);
     }
-  }, [mayBeEmpty, optionsUnknown, options, value, loads, dependsOnNow]);
+  }, [mayBeEmpty, optionsUnknown, options, value, dependsOnNow]);
+
+  const isListed = value === '' || options.includes(value);
+  const isGone = !isListed && !loads;
+  const goneId = useId();
 
   return (
-    <div className="flex items-center gap-1">
+    <div className="flex flex-wrap items-center gap-1">
       <select
         value={value}
         onChange={(e) => onChange(e.target.value || undefined)}
         className="flex-1 rounded border border-input bg-card-bg text-fg px-1.5 py-1 text-[11px]"
         disabled={loadOpts.isLoading}
+        aria-invalid={isGone || undefined}
+        aria-describedby={isGone ? goneId : undefined}
       >
         {(mayBeEmpty || (optionsUnknown && value === '')) && <option value="">{t('input.notSet')}</option>}
-        {(mayBeEmpty || loads) && value !== '' && !options.includes(value) && <option value={value}>{value}</option>}
+        {!isListed && <option value={value}>{value}</option>}
         {options.map((opt) => (
           <option key={opt} value={opt}>{opt}</option>
         ))}
@@ -138,6 +143,7 @@ export function DropdownInput({ def, value, onChange, onNormalize, nodeData, org
       {loadOpts.isError && (
         <span role="alert" className="text-[10px] text-red-600 dark:text-red-400">{t('input.failedToLoad')}</span>
       )}
+      {isGone && <span id={goneId} className="w-full text-[10px] text-amber-700 dark:text-amber-400">{t('input.notOffered', { value })}</span>}
     </div>
   );
 }

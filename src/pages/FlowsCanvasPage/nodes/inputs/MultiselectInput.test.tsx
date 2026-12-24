@@ -15,6 +15,16 @@ describe('MultiselectInput', () => {
     fireEvent.click(screen.getByLabelText('y'));
     expect(onChange).toHaveBeenCalledWith(['x', 'y']);
   });
+  it('shows a saved value that is no longer offered, so that it can be taken out (web-933-02)', () => {
+    const onChange = vi.fn();
+    render(<MultiselectInput options={['x', 'y']} value={['x', 'gone']} onChange={onChange} />);
+    const gone = screen.getByRole('checkbox', { name: 'gone' });
+    expect(gone).toBeChecked();
+    expect(gone).toHaveAccessibleDescription('“gone” is no longer offered. Take it out.');
+    expect(onChange).not.toHaveBeenCalled();
+    fireEvent.click(gone);
+    expect(onChange).toHaveBeenCalledExactlyOnceWith(['x']);
+  });
   it('removes value on uncheck', () => {
     const onChange = vi.fn();
     render(<MultiselectInput options={['x', 'y']} value={['x', 'y']} onChange={onChange} />);

@@ -92,23 +92,21 @@ describe('DropdownInput — optionsByDep', () => {
       { wrapper },
     );
     rerender(
-      <QueryClientProvider client={new QueryClient()}>
-        <DropdownInput
-          def={{
-            type: InputTypeENUM.DROPDOWN,
-            name: 'model',
-            displayName: 'Model', value: 'claude-3',
-            options: [],
-            dependsOn: ['provider'],
-            optionsByDep: { anthropic: ['claude-3'], openai: ['gpt-4'] },
-          }}
-          value="claude-3"
-          onChange={onChange}
-          nodeData={{ provider: 'openai' }}
-          orgId="o"
-          componentId="llm"
-        />
-      </QueryClientProvider>,
+      <DropdownInput
+        def={{
+          type: InputTypeENUM.DROPDOWN,
+          name: 'model',
+          displayName: 'Model', value: 'claude-3',
+          options: [],
+          dependsOn: ['provider'],
+          optionsByDep: { anthropic: ['claude-3'], openai: ['gpt-4'] },
+        }}
+        value="claude-3"
+        onChange={onChange}
+        nodeData={{ provider: 'openai' }}
+        orgId="o"
+        componentId="llm"
+      />,
     );
     expect(onChange).toHaveBeenCalledWith('gpt-4');
   });
@@ -150,6 +148,33 @@ describe('DropdownInput — an optional choice without a default', () => {
     const { normalized } = show(over);
     expect(screen.queryByRole('option', { name: 'Not set' })).not.toBeInTheDocument();
     expect(normalized).toHaveBeenCalledWith('Highest');
+  });
+});
+
+describe('DropdownInput — a saved value that is no longer offered (web-933-02)', () => {
+  const def = { type: InputTypeENUM.DROPDOWN as const, name: 'd', displayName: 'D', options: ['a', 'b'] };
+  const field = (over: object, value: string, handlers: object, nodeData = {}) => (
+    <DropdownInput def={{ ...def, ...over }} value={value} onChange={vi.fn()} nodeData={nodeData} orgId="o" componentId="c" {...handlers} />
+  );
+
+  it.each([['required', { required: true }], ['with a default', { value: 'a' }], ['optional', {}]])('stays when the step is opened, is marked, and goes with a choice: %s', (_what, over) => {
+    const handlers = { onChange: vi.fn(), onNormalize: vi.fn() };
+    render(field(over, 'gone', handlers), { wrapper });
+    const select = screen.getByRole('combobox');
+    expect(select).toHaveDisplayValue('gone');
+    expect(select).toHaveAccessibleDescription('“gone” is no longer offered. Choose another value.');
+    expect(select).toBeInvalid();
+    expect(handlers.onNormalize).not.toHaveBeenCalled();
+    fireEvent.change(select, { target: { value: 'b' } });
+    expect(handlers.onChange).toHaveBeenCalledExactlyOnceWith('b');
+  });
+
+  it('is not marked when it is offered, or when nothing is chosen', () => {
+    const { rerender } = render(field({}, 'a', {}), { wrapper });
+    expect(screen.getByRole('combobox')).toBeValid();
+    rerender(field({}, '', {}));
+    expect(screen.getByRole('combobox')).toBeValid();
+    expect(screen.queryByText(/no longer offered/)).not.toBeInTheDocument();
   });
 });
 
