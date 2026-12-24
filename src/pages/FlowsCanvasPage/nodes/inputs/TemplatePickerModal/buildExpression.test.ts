@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { buildExpression } from './buildExpression';
+import { parseTemplate } from '@kineticflux/shared-dto/template-expressions/parser';
 import type { PathStep } from '@kineticflux/shared-dto/template-expressions/grammar';
 
 const steps: PathStep[] = [{ kind: 'prop', name: 'result' }];
@@ -15,6 +16,15 @@ describe('buildExpression', () => {
 
   it('builds a simple expression without default', () => {
     expect(buildExpression('node1', steps, '')).toBe('{{node1.result}}');
+  });
+
+  it.each([
+    [[{ kind: 'prop', name: 'content-type' }], "{{node1['content-type']}}"],
+    [[{ kind: 'index', index: 0 }, { kind: 'prop', name: 'id' }], '{{node1[0].id}}'],
+    [[{ kind: 'prop', name: 'body' }, { kind: 'prop', name: "it's" }, { kind: 'index', index: 2 }], "{{node1.body['it\\'s'][2]}}"],
+  ] satisfies [PathStep[], string][])('names any field so that a run finds it (shared-dto-017-02): %j', (path, text) => {
+    expect(buildExpression('node1', path, '')).toBe(text);
+    expect(parseTemplate(text)).toMatchObject({ ok: true, segments: [{ nodeId: 'node1', path }] });
   });
 
   it('builds an expression with a plain default', () => {

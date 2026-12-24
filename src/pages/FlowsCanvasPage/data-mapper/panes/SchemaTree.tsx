@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import type { SchemaTreeDTO } from '@kineticflux/shared-dto/components/data-mapper/schema-tree.dto';
-import { isFieldName } from '../dmUtils';
+import { fieldPath, isFieldName } from '../dmUtils';
 import { UnusableFields } from './UnusableFields';
 
 interface Props {
@@ -27,14 +27,13 @@ interface FlatField {
   value?: unknown;
 }
 
-function flatten(node: SchemaTreeDTO, basePath: string, values: Record<string, unknown> | undefined): FlatField[] {
+function flatten(node: SchemaTreeDTO, values: Record<string, unknown> | undefined): FlatField[] {
   // Phase 1: only flat objects. Nested handling lands in Phase 2.
   if (node.kind !== 'object') return [];
   return Object.entries(node.fields).map(([k, child]) => {
-    const path = basePath ? `${basePath}.${k}` : `$.${k}`;
     const type = child.kind === 'scalar' ? child.scalarType : child.kind;
     return {
-      path,
+      path: fieldPath(k),
       name: k,
       type,
       optional: child.optional,
@@ -44,7 +43,7 @@ function flatten(node: SchemaTreeDTO, basePath: string, values: Record<string, u
 }
 
 export function SchemaTree({ schema, side, values, onPipKeyboardActivate, keyboardPickedPath }: Props) {
-  const fields = flatten(schema, '', values);
+  const fields = flatten(schema, values);
 
   return (
     <div className="flex flex-col text-xs" data-testid={`schema-tree-${side}`}>

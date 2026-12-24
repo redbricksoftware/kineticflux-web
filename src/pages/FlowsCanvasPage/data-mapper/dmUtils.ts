@@ -1,17 +1,13 @@
 /**
  * R3 finding #20: centralized data-mapper utilities shared across the module.
- * Eliminates duplication of `emptyObjectTree`, `cryptoRandomId`, and the simple
- * (non-security-critical) `readPath` helper that was copy-pasted across files.
- *
- * NOTE: `runtimePreview.ts` has its own `readPath` with prototype-pollution guard
- * and bracket-segment rejection — that one is security-critical and intentionally
- * kept private to that module. This `readPath` is for UI purposes only (computing
- * the initial preview value for the transform editor). Do NOT merge the two.
+ * Eliminates duplication of `emptyObjectTree`, `cryptoRandomId` and what the editor knows about paths.
  */
 
+import { DATA_PATH_SEGMENT, formatDataPath } from '@kineticflux/shared-dto/components/data-mapper/dataPath';
 import type { DataMapperConfigDTO } from '@kineticflux/shared-dto/components/data-mapper/data-mapper-config.dto';
 import type { AiConfigDTO } from '@kineticflux/shared-dto/components/data-mapper/ai-config.dto';
 import type { SchemaTreeDTO } from '@kineticflux/shared-dto/components/data-mapper/schema-tree.dto';
+import { jsonPathRead } from './jsonPath';
 
 /** Canonical empty object schema tree. */
 export function emptyObjectTree(): SchemaTreeDTO {
@@ -27,41 +23,38 @@ export function cryptoRandomId(): string {
   return 'm_' + Math.random().toString(36).slice(2, 10);
 }
 
-/**
- * Walk a dot-notation JSONPath string against an arbitrary value.
- * Returns `undefined` for missing or unreachable paths.
- *
- * This is the simple, UI-only version — no prototype-pollution guard.
- * The security-hardened version lives in `runtimePreview.ts` and is
- * intentionally kept separate.
- */
+/** The value at a path, for the editor. Undefined for a path that a run cannot read. */
 export function readPathUi(value: unknown, path: string): unknown {
-  if (path === '$') return value;
-  const segs = path.replace(/^\$\.?/, '').split('.').filter(Boolean);
-  let cur: unknown = value;
-  for (const s of segs) {
-    if (cur === null || cur === undefined || typeof cur !== 'object') return undefined;
-    cur = (cur as Record<string, unknown>)[s];
-  }
-  return cur;
+  return isReadablePath(path) && !path.startsWith('$dynamic') ? jsonPathRead(value, path) : undefined;
 }
 
-const NAME = '(?!(?:__proto__|constructor|prototype)(?![A-Za-z0-9_$]))[A-Za-z_$][A-Za-z0-9_$]*';
-const FIELD_NAME = new RegExp(`^${NAME}$`);
-const READABLE_PATH = new RegExp(`^(?:\\$(?:\\.${NAME}|\\[\\d{1,6}\\])*|\\$dynamic\\.${NAME})$`);
+const DYNAMIC_NAME = '(?!(?:__proto__|constructor|prototype)(?![A-Za-z0-9_$]))[A-Za-z_$][A-Za-z0-9_$]*';
+const IS_DYNAMIC_NAME = new RegExp(`^${DYNAMIC_NAME}$`);
+const READABLE_PATH = new RegExp(`^(?:\\$${DATA_PATH_SEGMENT}*|\\$dynamic\\.${DYNAMIC_NAME})$`);
 
-/** Whether a path can lead to a field of this name. svc and the runner refuse others. */
-export const isFieldName = (name: string): boolean => FIELD_NAME.test(name);
+/** Whether a dynamic field can have this name. JavaScript and the placeholders read it as an identifier. */
+export const isDynamicName = (name: string): boolean => IS_DYNAMIC_NAME.test(name);
 
-/** Whether a run can read this path. It knows no way to write another name. */
+/** Whether a run can read this path. */
 export const isReadablePath = (path: string): boolean => READABLE_PATH.test(path);
+
+/**
+ * The path of a field by the names that lead to it. A name with a brace has none, nor have `__proto__`,
+ * `constructor` and `prototype`: what comes back for them is not readable, so that a line to it is
+ * reported and not lost.
+ */
+export const fieldPath = (...names: string[]): string =>
+  formatDataPath(names.map((name) => ({ kind: 'prop', name }))) ?? `$.${names.join('.')}`;
+
+/** Whether a path can lead to a field of this name. */
+export const isFieldName = (name: string): boolean => isReadablePath(fieldPath(name));
 
 /** Where a mapping finds the value of a dynamic field. */
 export const dynamicPath = (name: string): string => `$.$dynamic.${name}`;
 
 /** The paths of the fields that a line can lead to. */
 export const fieldPaths = (schema: SchemaTreeDTO): string[] =>
-  schema.kind === 'object' ? Object.keys(schema.fields).filter(isFieldName).map((name) => `$.${name}`) : [];
+  schema.kind === 'object' ? Object.keys(schema.fields).map((name) => fieldPath(name)).filter(isReadablePath) : [];
 
 /** `path` after the field `from` became `to`, or was removed (null). */
 export function movedPath(path: string, from: string, to: string | null): string | null {

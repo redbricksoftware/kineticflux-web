@@ -69,10 +69,10 @@ describe('LlmTab', () => {
 
   it('offers no field that a run cannot read, and says which (web-908-03)', () => {
     const text = { kind: 'scalar', scalarType: 'string', optional: false } as const;
-    const fields: SchemaTreeDTO = { kind: 'object', optional: false, fields: { a: text, 'first-name': text, address: { kind: 'object', optional: false, fields: { 'zip code': text, city: text } } } };
+    const fields: SchemaTreeDTO = { kind: 'object', optional: false, fields: { a: text, 'first-name': text, 'a{b}': text, address: { kind: 'object', optional: false, fields: { 'zip code': text, city: text } } } };
     const { rerender } = render(<LlmTab config={config} sourceSchema={fields} onChange={vi.fn()} />);
-    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['a', 'address.city']);
-    expect(screen.getByText(/cannot be used here.*: first-name, address\.zip code$/i)).toBeInTheDocument();
+    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['a', "['first-name']", "address['zip code']", 'address.city']);
+    expect(screen.getByText(/cannot be used here.*: a\{b\}$/i)).toBeInTheDocument();
     rerender(<LlmTab config={config} sourceSchema={source} onChange={vi.fn()} />);
     expect(screen.queryByText(/cannot be used here/i)).not.toBeInTheDocument();
   });

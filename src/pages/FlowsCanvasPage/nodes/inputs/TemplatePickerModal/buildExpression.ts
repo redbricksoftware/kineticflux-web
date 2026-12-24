@@ -1,5 +1,4 @@
-import type { PathStep } from '@kineticflux/shared-dto/template-expressions/grammar';
-import { formatPathSteps } from '../templateHighlight';
+import { formatPathSteps, type PathStep } from '@kineticflux/shared-dto/template-expressions/grammar';
 
 /**
  * Escape a default-filter argument so it survives the shared-dto template
@@ -28,7 +27,7 @@ export function buildExpression(
 ): string {
   if (!selectedNodeId || selectedPath.length === 0) return '';
   const path = formatPathSteps(selectedPath);
-  const base = `${selectedNodeId}.${path}`;
+  const base = `${selectedNodeId}${path.startsWith('[') ? '' : '.'}${path}`;
   const filter = defaultValue ? ` | default('${escapeArg(defaultValue)}')` : '';
   return `{{${base}${filter}}}`;
 }

@@ -4,7 +4,7 @@ import { DeleteButton, IconButton, Input, Select, Textarea, Tabs, TabList, Tab, 
 import { Trash2, X } from 'lucide-react';
 import type { DynamicFieldDTO } from '@kineticflux/shared-dto/components/data-mapper/dynamic-field.dto';
 import type { SchemaTreeDTO } from '@kineticflux/shared-dto/components/data-mapper/schema-tree.dto';
-import { isFieldName } from '../dmUtils.js';
+import { isDynamicName } from '../dmUtils.js';
 import { TemplateTab } from './TemplateTab.js';
 import { LlmTab } from './LlmTab.js';
 
@@ -106,7 +106,7 @@ export function DynamicFieldEditor({
         <NameInput
           key={field.id}
           name={field.name}
-          isValid={(name) => isFieldName(name) && !otherNames.includes(name)}
+          isValid={(name) => isDynamicName(name) && !otherNames.includes(name)}
           onChange={(name) => onChange(field.id, { name })}
         />
         <Select

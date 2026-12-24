@@ -113,11 +113,23 @@ describe('TargetSchemaEditor', () => {
     expect(pip!.getAttribute('data-field-path')).toBe('$.Name');
   });
 
+  it('tells the lines of a renamed or removed field its path, whatever the name (shared-dto-003-03)', () => {
+    const field = { kind: 'scalar', scalarType: 'string', optional: false } as const;
+    const onChange = vi.fn();
+    render(<TargetSchemaEditor schema={{ kind: 'object', optional: false, fields: { 'first-name': field } }} onChange={onChange} />);
+    const input = screen.getByTestId('field-name-first-name');
+    fireEvent.change(input, { target: { value: 'first name' } });
+    fireEvent.blur(input);
+    expect(onChange.mock.lastCall![1]).toEqual({ from: "$['first-name']", to: "$['first name']" });
+    fireEvent.click(screen.getByRole('button', { name: /remove/i }));
+    expect(onChange.mock.lastCall![1]).toEqual({ from: "$['first-name']", to: null });
+  });
+
   it('offers no line for a field whose path a run cannot read, and says why (web-909-02)', () => {
     const field = { kind: 'scalar', scalarType: 'string', optional: false } as const;
-    const schema: SchemaTreeDTO = { kind: 'object', optional: false, fields: { ok: field, 'first-name': field } };
+    const schema: SchemaTreeDTO = { kind: 'object', optional: false, fields: { ok: field, 'first-name': field, "it's": field, 'a{b}': field, constructor: field } };
     render(<TargetSchemaEditor schema={schema} onChange={vi.fn()} />);
-    expect([...document.querySelectorAll('[data-mapper-pip]')].map((p) => p.getAttribute('data-field-path'))).toEqual(['$.ok']);
-    expect(screen.getByText(/cannot be used here/)).toHaveTextContent('first-name');
+    expect([...document.querySelectorAll('[data-mapper-pip]')].map((p) => p.getAttribute('data-field-path'))).toEqual(['$.ok', "$['first-name']", "$['it\\'s']"]);
+    expect(screen.getByText(/cannot be used here/)).toHaveTextContent(/: a\{b\}, constructor$/);
   });
 });

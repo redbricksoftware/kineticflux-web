@@ -130,9 +130,9 @@ describe('SchemaTree', () => {
 
   it('offers no line for a field whose path a run cannot read, and says why (web-909-02)', () => {
     const field = { kind: 'scalar', scalarType: 'string', optional: false } as const;
-    const schema: SchemaTreeDTO = { kind: 'object', optional: false, fields: { ok: field, 'first-name': field } };
+    const schema: SchemaTreeDTO = { kind: 'object', optional: false, fields: { ok: field, 'first-name': field, "it's": field, 'a{b}': field, constructor: field } };
     render(<SchemaTree side="source" schema={schema} />);
-    expect([...document.querySelectorAll('[data-mapper-pip]')].map((p) => p.getAttribute('data-field-path'))).toEqual(['$.ok']);
-    expect(screen.getByText(/cannot be used here/)).toHaveTextContent('first-name');
+    expect([...document.querySelectorAll('[data-mapper-pip]')].map((p) => p.getAttribute('data-field-path'))).toEqual(['$.ok', "$['first-name']", "$['it\\'s']"]);
+    expect(screen.getByText(/cannot be used here/)).toHaveTextContent(/: a\{b\}, constructor$/);
   });
 });

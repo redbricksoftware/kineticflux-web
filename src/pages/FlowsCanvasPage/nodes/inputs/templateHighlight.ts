@@ -1,15 +1,9 @@
 import { parseTemplate } from '@kineticflux/shared-dto/template-expressions/parser';
-import type { FilterCall, PathStep } from '@kineticflux/shared-dto/template-expressions/grammar';
+import { formatPathSteps, type FilterCall } from '@kineticflux/shared-dto/template-expressions/grammar';
 
 export type DecodedSegment =
   | { kind: 'text'; text: string }
   | { kind: 'chip'; nodeId: string; nodeName: string; path: string; defaultValue?: string; dateArgs?: readonly string[] };
-
-export function formatPathSteps(steps: readonly PathStep[]): string {
-  return steps
-    .map((s, i) => (s.kind === 'prop' ? (i === 0 ? s.name : '.' + s.name) : `[${s.index}]`))
-    .join('');
-}
 
 export function decodeTemplate(
   literal: string,

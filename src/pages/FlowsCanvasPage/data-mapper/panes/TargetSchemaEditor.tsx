@@ -2,7 +2,7 @@ import { Plus, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Input, Select, Checkbox, Field, Label, DeleteButton, CancelButton } from '@/components/ui';
 import type { SchemaTreeDTO, SchemaScalarType } from '@kineticflux/shared-dto/components/data-mapper/schema-tree.dto';
-import { isFieldName } from '../dmUtils';
+import { fieldPath, isFieldName } from '../dmUtils';
 import { UnusableFields } from './UnusableFields';
 
 interface Props {
@@ -45,7 +45,7 @@ export function TargetSchemaEditor({ schema, onChange, onPipKeyboardActivate, ha
     for (const [k, v] of Object.entries(fields)) {
       next[k === oldName ? trimmed : k] = v;
     }
-    onChange({ ...schema, fields: next }, { from: `$.${oldName}`, to: `$.${trimmed}` });
+    onChange({ ...schema, fields: next }, { from: fieldPath(oldName), to: fieldPath(trimmed) });
   };
 
   const setFieldType = (name: string, scalarType: SchemaScalarType) => {
@@ -62,7 +62,7 @@ export function TargetSchemaEditor({ schema, onChange, onPipKeyboardActivate, ha
   const removeField = (name: string) => {
     const { [name]: _removed, ...rest } = fields;
     void _removed;
-    onChange({ ...schema, fields: rest }, { from: `$.${name}`, to: null });
+    onChange({ ...schema, fields: rest }, { from: fieldPath(name), to: null });
   };
 
   return (
@@ -73,7 +73,7 @@ export function TargetSchemaEditor({ schema, onChange, onPipKeyboardActivate, ha
           {isFieldName(name) && (
             <Pip
               side="left"
-              path={`$.${name}`}
+              path={fieldPath(name)}
               onKeyboardActivate={onPipKeyboardActivate}
               hasPickedSource={hasPickedSource}
             />

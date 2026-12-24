@@ -30,6 +30,19 @@ describe('previewMapping', () => {
     expect(out.output).toEqual({ FirstName: 'A', LastName: 'B' });
   });
 
+  it('reads and writes fields of any name (shared-dto-003-03)', () => {
+    const out = previewMapping(
+      { 'first-name': 'A', list: [{ "it's": 1 }] },
+      cfg([
+        { id: '1', scope: '$', sourcePath: "$['first-name']", targetPath: "$.to['First Name']", transforms: [] },
+        { id: '2', scope: '$', sourcePath: "$.list[0]['it\\'s']", targetPath: '$.n', transforms: [] },
+        { id: '3', scope: '$', sourcePath: "$['__proto__']", targetPath: '$.p', transforms: [] },
+      ]),
+    );
+    expect(out.output).toEqual({ to: { 'First Name': 'A' }, n: 1 });
+    expect(out.diagnostics).toEqual([expect.objectContaining({ mappingId: '3', level: 'error' })]);
+  });
+
   it('applies built-in transform chain', () => {
     const out = previewMapping(
       { firstName: '  ada  ' },

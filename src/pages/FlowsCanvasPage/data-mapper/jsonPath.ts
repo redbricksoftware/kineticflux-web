@@ -1,29 +1,17 @@
+import { formatDataPath, parseDataPath } from '@kineticflux/shared-dto/components/data-mapper/dataPath';
+import type { PathStep } from '@kineticflux/shared-dto/template-expressions/grammar';
+
 /**
- * The runner's paths (runner/src/components/data-mapper/jsonPath.ts), so that the preview reads, writes and
- * refuses what a run does: `$`, `$.address.street`, `$.items[0].sku`, and nothing else. A name of a segment
- * that would lead to a prototype is refused.
+ * The runner's reading and writing (runner/src/components/data-mapper/jsonPath.ts), so that the preview reads,
+ * writes and refuses what a run does. The paths themselves are those of shared-dto's dataPath.ts.
  */
 type Segment = string | number;
 
-const FORBIDDEN_KEYS: ReadonlySet<string> = new Set(['__proto__', 'constructor', 'prototype']);
-const SEGMENT_RE = /^(?:\.([A-Za-z_$][A-Za-z0-9_$]*)|\[(\d+)\])/;
 const MAX_ARRAY_INDEX = 10_000;
 /** By how much one write may make an array longer. */
 const ARRAY_GROW_WINDOW = 1_000;
 
-function parsePath(path: string): Segment[] {
-  if (!path.startsWith('$')) throw new Error(`jsonPath: path must start with $: ${path}`);
-  const segments: Segment[] = [];
-  for (let rest = path.slice(1); rest !== ''; ) {
-    const match = SEGMENT_RE.exec(rest);
-    if (!match) throw new Error(`jsonPath: unparseable segment near '${rest}' in path '${path}'`);
-    const [text, name, index] = match;
-    if (name !== undefined && FORBIDDEN_KEYS.has(name)) throw new Error(`jsonPath: forbidden segment '${name}' in path '${path}'`);
-    segments.push(name ?? Number(index));
-    rest = rest.slice(text.length);
-  }
-  return segments;
-}
+const parsePath = (path: string): Segment[] => parseDataPath(path).map((step) => (step.kind === 'prop' ? step.name : step.index));
 
 export function jsonPathRead(value: unknown, path: string): unknown {
   let cursor = value;
@@ -73,4 +61,5 @@ function growTo(array: unknown[], index: number, path: string): void {
   while (array.length <= index) array.push(undefined);
 }
 
-const nameOf = (segments: Segment[]) => `'$${segments.map((s) => (typeof s === 'number' ? `[${s}]` : `.${s}`)).join('')}'`;
+const nameOf = (segments: Segment[]) =>
+  `'${formatDataPath(segments.map((s): PathStep => (typeof s === 'number' ? { kind: 'index', index: s } : { kind: 'prop', name: s })))}'`;
