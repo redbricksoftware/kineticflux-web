@@ -58,7 +58,13 @@ describe('signing in again for one connection', () => {
     // An svc that does not know the field yet saves it wherever it likes.
     answer(`${vendor}-oauth`, { ok: true, instanceId: 'ci-B', ...extras });
     expect(await screen.findByText(/saved as another connection/)).toBeInTheDocument();
+    expect(screen.getAllByRole('alert')).toHaveLength(1);
     expect(closed).not.toHaveBeenCalled();
+
+    // Only the newer message shows.
+    answer(`${vendor}-oauth`, { ok: false, message: 'English', code: 'SIGN_IN_CONNECTION_GONE' });
+    expect(await screen.findByText(/was deleted in the meantime/)).toBeInTheDocument();
+    expect(screen.getAllByRole('alert')).toHaveLength(1);
 
     answer(`${vendor}-oauth`, { ok: true, instanceId: 'ci-A', ...extras });
     expect(closed).toHaveBeenCalledTimes(1);
@@ -86,6 +92,20 @@ describe('signing in again for one connection', () => {
     open('jira', OVER);
     await userEvent.click(await screen.findByRole('button', { name: 'Connect with Jira' }));
     expect(await screen.findByRole('alert')).toHaveTextContent(text);
+    expect(window.open).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['slack', 'Connect with Slack'],
+    ['google', 'Sign in with Google'],
+    ['zendesk', 'Connect with Zendesk'],
+  ])('%s: says that svc cannot start it just now', async (vendor, button) => {
+    start = () => HttpResponse.json({ statusCode: 503, code: 'CONNECTOR_DNS_UNAVAILABLE', message: 'The address could not be looked up just now. Try again in a moment.' }, { status: 503 });
+    open(vendor, OVER);
+    await screen.findByRole('button', { name: button });
+    if (vendor === 'zendesk') fireEvent.change(screen.getByTestId('zendesk-subdomain-input'), { target: { value: 'acme' } });
+    await userEvent.click(screen.getByRole('button', { name: button }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('could not be looked up just now');
     expect(window.open).not.toHaveBeenCalled();
   });
 

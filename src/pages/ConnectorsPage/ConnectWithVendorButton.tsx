@@ -13,8 +13,8 @@ import { useOauthPopup } from './useOauthPopup';
 interface ConnectWithVendorButtonProps {
   vendor: SignInVendor;
   orgId: string;
-  /** The connection exists now: the parent closes its dialog. */
-  onConnected: (connectorInstanceId: string) => void;
+  /** The connection exists now: the parent closes its dialog. What it returns is shown as the error. */
+  onConnected: (connectorInstanceId: string) => string | void;
   /** What a connection that signs in again has in its form: the entry starts with it. */
   known?: Readonly<Record<string, string>>;
   /** The connection that the user signs in again for. svc then renews that one or nothing (svc-1037-01). */
@@ -42,8 +42,7 @@ export function ConnectWithVendorButton({ vendor, orgId, onConnected, known, ren
   const handleSuccess = useCallback(
     (payload: VendorOauthSuccess) => {
       void queryClient.invalidateQueries({ queryKey: connectorInstancesQueryKey(orgId) });
-      onConnected(payload.instanceId);
-      setError(null);
+      setError(onConnected(payload.instanceId) ?? null);
     },
     [orgId, onConnected, queryClient],
   );
