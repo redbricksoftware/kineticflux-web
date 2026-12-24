@@ -21,6 +21,6 @@ export function useZendeskOauthStatus(orgId: string, enabled = true) {
 export function useZendeskOauthStart(orgId: string) {
   return useMutation({
     onError: shownByCaller,
-    mutationFn: (subdomain: string) => startZendeskOauth(orgId, subdomain),
+    mutationFn: ({ subdomain, renews }: { subdomain: string; renews?: string }) => startZendeskOauth(orgId, subdomain, renews),
   });
 }

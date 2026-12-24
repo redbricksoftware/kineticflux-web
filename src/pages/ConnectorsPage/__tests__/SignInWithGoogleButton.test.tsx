@@ -55,7 +55,7 @@ describe('SignInWithGoogleButton', () => {
     await waitFor(() => expect(screen.queryByTestId('sign-in-with-google-button')).toBeInTheDocument());
     fireEvent.click(screen.getByTestId('sign-in-with-google-button'));
 
-    await waitFor(() => expect(mockStart).toHaveBeenCalledWith(ORG));
+    await waitFor(() => expect(mockStart).toHaveBeenCalledWith(ORG, undefined));
     expect(openSpy).toHaveBeenCalledWith(
       'https://accounts.google.com/o/oauth2/v2/auth?stub',
       'kf-google-oauth',
