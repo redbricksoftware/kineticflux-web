@@ -444,7 +444,7 @@ describe('UpdateComponentsModal', () => {
         setNodes: setNodesMock,
       } as unknown as ReturnType<typeof xyflowModule.useReactFlow>);
       manifestX.inputs = inputs as never;
-      render(<UpdateComponentsModal report={{ draft: drift, published: emptyPublished }} onClose={() => {}} />, { wrapper: wrap() });
+      return render(<UpdateComponentsModal report={{ draft: drift, published: emptyPublished }} onClose={() => {}} />, { wrapper: wrap() });
     }
     afterEach(() => {
       vi.restoreAllMocks();
@@ -496,6 +496,18 @@ describe('UpdateComponentsModal', () => {
       expect(within(lostNote()).getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Show: apiToken', 'Copy to clipboard: apiToken', 'Copy to clipboard: folderId']);
       fireEvent.click(within(lostNote()).getByRole('button', { name: 'Show: apiToken' }));
       expect(lostNote()).toHaveTextContent(unknown!);
+    });
+
+    it('keeps the id of a secret while the list of secrets is not there yet, and asks for none without an id', async () => {
+      const inputs = [{ name: 'login', type: InputTypeENUM.SECRET, required: true, displayName: 'The login' }];
+      vi.mocked(client.get).mockClear().mockReturnValue(new Promise(() => {}));
+      const { unmount } = await openWith(inputs, { login: 'typed' });
+      expect(client.get).not.toHaveBeenCalled();
+      unmount();
+      await openWith(inputs, { login: '0b5f6f0e-6f0a-4a55-8f0e-2f7a5b1d9c31' });
+      expect(client.get).toHaveBeenCalledTimes(1);
+      expect(screen.getByRole('button', { name: /upgrade all/i })).toBeEnabled();
+      expect(screen.queryByRole('note')).not.toBeInTheDocument();
     });
 
     it('does not carry on an id that is no saved secret into an input that wants one', async () => {
