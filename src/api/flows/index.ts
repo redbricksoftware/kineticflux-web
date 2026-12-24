@@ -1,6 +1,5 @@
 import type { Flow } from '@kineticflux/shared-dto/runs/flow.entity';
 import type { LatestVertexOutputDTO } from '@kineticflux/shared-dto/runs/latestVertexOutput.dto';
-import type { WithNotKept } from './outputNotKept';
 import { client } from '@/api/client';
 
 export { useDeleteFlow } from './useDeleteFlow';
@@ -24,8 +23,8 @@ export async function getLatestVertexOutput(
   orgId: string,
   flowId: string,
   vertexId: string,
-): Promise<LatestVertexOutputDTO & WithNotKept> {
-  const res = await client.get<LatestVertexOutputDTO & WithNotKept>(
+): Promise<LatestVertexOutputDTO> {
+  const res = await client.get<LatestVertexOutputDTO>(
     `/organizations/${orgId}/flows/${flowId}/vertices/${encodeURIComponent(vertexId)}/latest-output`,
   );
   return res.data;
