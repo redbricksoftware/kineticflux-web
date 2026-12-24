@@ -50,7 +50,6 @@ import { reportError } from '@/lib/reportError';
 import { httpStatusOf, invalidSecretRefIdsOf, isRefusal, refusalReasonOf, messageFor } from '@/lib/httpError';
 import { useUnsavedWork } from '@/lib/unsavedWork';
 import { canBeSaved, stepsAreSaved } from '@/canvas/stepsAreSaved';
-import { normalizeFlowForSave } from './normalizeFlowForSave';
 import { formatValidationError } from '@/lib/saveErrors';
 import { stepNames } from '@/lib/stepNames';
 import type { ValidationError } from '@kineticflux/shared-dto/validators/types';
@@ -450,8 +449,8 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
       return false;
     }
     try {
-      const rawData = rfInstance.toObject() as FlowGraph;
-      const data = normalizeFlowForSave(rawData);
+      // A step without a version is saved without one: 1 would be a guess, and an update reads it as true.
+      const data = rfInstance.toObject() as FlowGraph;
       const edits = editsRef.current;
       // The override is a consume-and-clear ref rather than a handleSave
       // parameter on purpose: handleSave is passed straight through as

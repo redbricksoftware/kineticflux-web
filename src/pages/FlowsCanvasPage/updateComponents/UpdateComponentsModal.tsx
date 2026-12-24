@@ -8,7 +8,7 @@ import type { FlowComponentDriftReportDTO, FlowComponentDriftRow } from '@kineti
 import type { ComponentNodeData } from '@kineticflux/shared-dto/components/component-node.dto';
 import { PermissionENUM } from '@kineticflux/shared-dto/enums/index';
 import { AlertTriangle, X } from 'lucide-react';
-import { applyUpgrade } from './applyUpgrade';
+import { applyUpgrade, type LostValue } from './applyUpgrade';
 import { ChangelogEntryView } from './ChangelogEntryView';
 import { useTranslatedManifests } from '@/hooks/useTranslatedManifests';
 import { PublishButton } from '../PublishButton';
@@ -59,6 +59,17 @@ export function UpdateComponentsModal({ report, initialVertexId, onClose, onUpgr
   const canPublish = hasPermission(orgId, PermissionENUM.FLOW_PUBLISH);
 
   const selected = remaining.find((r) => r.vertexId === selectedId);
+
+  /** What each step would lose, told before the update and not after it. */
+  const lostBy = new Map<string, LostValue[]>();
+  for (const row of remaining) {
+    const live = manifestsById.get(row.componentId);
+    const node = rf.getNodes().find((n) => n.id === row.vertexId);
+    if (live && node) lostBy.set(row.vertexId, applyUpgrade(node, live).lost);
+  }
+  const losesNothing = (row: FlowComponentDriftRow) => !lostBy.get(row.vertexId)?.length;
+  const withoutLoss = remaining.filter(losesNothing);
+  const lostBySelected = (selected && lostBy.get(selected.vertexId)) || [];
 
   function upgrade(rows: FlowComponentDriftRow[]) {
     const requiresReview: string[] = [];
@@ -148,9 +159,10 @@ export function UpdateComponentsModal({ report, initialVertexId, onClose, onUpgr
                       </div>
                       <div className="text-xs text-muted-fg flex items-center gap-1">
                         {t('updateComponents.versionArrow', { from: row.stampedVersion, to: row.liveVersion })}
-                        {row.hasBreaking && (
-                          <AlertTriangle size={12} className="text-orange-500" />
+                        {(row.hasBreaking || !losesNothing(row)) && (
+                          <AlertTriangle size={12} className="text-orange-500" aria-hidden="true" />
                         )}
+                        {!losesNothing(row) && <span>{t('updateComponents.losesValues')}</span>}
                       </div>
                     </button>
                   </li>
@@ -183,12 +195,13 @@ export function UpdateComponentsModal({ report, initialVertexId, onClose, onUpgr
                     {selected.entries.map((e) => (
                       <ChangelogEntryView key={e.version} entry={e} />
                     ))}
+                    {lostBySelected.length > 0 && <LostValues lost={lostBySelected} t={t} />}
                     <PrimaryButton
                       type="button"
                       onClick={() => upgrade([selected])}
                       className="mt-3"
                     >
-                      {t('updateComponents.upgradeThis')}
+                      {t(lostBySelected.length > 0 ? 'updateComponents.upgradeAndLose' : 'updateComponents.upgradeThis')}
                     </PrimaryButton>
                   </>
                 )}
@@ -243,10 +256,15 @@ export function UpdateComponentsModal({ report, initialVertexId, onClose, onUpgr
             </PrimaryButton>
           ) : (
             <>
+              {withoutLoss.length < remaining.length && (
+                <p className="mr-auto text-xs text-muted-fg">
+                  {t('updateComponents.leftOut', { count: remaining.length - withoutLoss.length })}
+                </p>
+              )}
               <CancelButton type="button" onClick={onClose}>
                 {t('updateComponents.cancel')}
               </CancelButton>
-              <PrimaryButton type="button" onClick={() => upgrade(remaining)}>
+              <PrimaryButton type="button" disabled={withoutLoss.length === 0} onClick={() => upgrade(withoutLoss)}>
                 {t('updateComponents.upgradeAll')}
               </PrimaryButton>
             </>
@@ -254,6 +272,39 @@ export function UpdateComponentsModal({ report, initialVertexId, onClose, onUpgr
         </footer>
       </div>
     </Dialog>
+  );
+}
+
+const LONGEST_VALUE = 300;
+
+/** The old value as text. A long one is cut, for it can still be read in the step. */
+function textOf(value: unknown): string {
+  const text = typeof value === 'string' ? value : JSON.stringify(value, null, 1);
+  return text.length > LONGEST_VALUE ? `${text.slice(0, LONGEST_VALUE)}…` : text;
+}
+
+/** Shown before the update: the values that it takes away, so that they can be written down. */
+function LostValues({ lost, t }: { lost: LostValue[]; t: TFunction }) {
+  return (
+    <div
+      role="note"
+      aria-label={t('updateComponents.lost.title')}
+      className="mt-3 rounded border border-orange-300 bg-orange-50 p-3 text-sm text-orange-800 dark:border-orange-700 dark:bg-orange-950 dark:text-orange-200"
+    >
+      <div className="flex items-center gap-1.5 font-semibold">
+        <AlertTriangle size={14} aria-hidden="true" />
+        {t('updateComponents.lost.title')}
+      </div>
+      <p className="mt-1 text-xs">{t('updateComponents.lost.hint')}</p>
+      <dl className="mt-2 space-y-1 text-xs">
+        {lost.map(({ name, label, value, isSecret }) => (
+          <div key={name}>
+            <dt className="font-medium">{label ?? name}</dt>
+            <dd className="whitespace-pre-wrap break-all font-mono">{isSecret ? '••••••••' : textOf(value)}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
   );
 }
 

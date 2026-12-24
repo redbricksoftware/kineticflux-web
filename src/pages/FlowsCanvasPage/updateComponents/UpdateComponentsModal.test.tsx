@@ -374,7 +374,7 @@ describe('UpdateComponentsModal', () => {
     // Re-mock useReactFlow for this test only (module-level mock still applies to
     // other tests because vi.mock is hoisted; we spy on the specific call here).
     const xyflowModule = await import('@xyflow/react');
-    const useReactFlowSpy = vi.spyOn(xyflowModule, 'useReactFlow').mockReturnValueOnce({
+    const useReactFlowSpy = vi.spyOn(xyflowModule, 'useReactFlow').mockReturnValue({
       getNodes: getNodesWithOldField,
       setNodes: setNodesMock,
     } as unknown as ReturnType<typeof xyflowModule.useReactFlow>);
@@ -388,13 +388,47 @@ describe('UpdateComponentsModal', () => {
     );
 
     // Upgrade v1 — applyUpgrade will find old_field absent from manifestX and drop it.
-    fireEvent.click(screen.getByRole('button', { name: /upgrade this vertex/i }));
+    fireEvent.click(screen.getByRole('button', { name: /upgrade without these values/i }));
 
     // The UpgradeNotice role="alert" must appear and list the dropped input.
     await waitFor(() => expect(screen.getByRole('alert')).toBeInTheDocument());
     expect(screen.getByText('old_field')).toBeInTheDocument();
 
     useReactFlowSpy.mockRestore();
+  });
+
+  // D122: what is lost was only named afterwards, without its value.
+  it('shows what a step would lose before the update, and "Upgrade all" leaves that step out', async () => {
+    const step = (id: string, componentId: string, extra: object) => ({ id, type: 'component', position: { x: 0, y: 0 }, data: { componentId, componentVersion: 1, ...extra } });
+    let nodes = [step('v1', 'test.x', { amount: 1999, headers: { a: 1 }, apiToken: 'kX9qLmZ2p', note: ' ', long: 'x'.repeat(400) }), step('v2', 'test.y', { old: '' })];
+    const xyflowModule = await import('@xyflow/react');
+    const spy = vi.spyOn(xyflowModule, 'useReactFlow').mockReturnValue({
+      getNodes: () => nodes,
+      setNodes: (change: (n: typeof nodes) => typeof nodes) => {
+        nodes = change(nodes);
+      },
+    } as unknown as ReturnType<typeof xyflowModule.useReactFlow>);
+    try {
+      render(<UpdateComponentsModal report={{ draft: driftTwo, published: emptyPublished }} onClose={() => {}} />, { wrapper: wrap() });
+      const lost = screen.getByRole('note', { name: /removes these values/i });
+      expect(lost).toHaveTextContent(/amount\s*1999/);
+      expect(lost).toHaveTextContent(/headers\s*\{ "a": 1 \}/);
+      expect(lost).toHaveTextContent(/x{300}…/);
+      expect(lost).toHaveTextContent(/apiToken\s*•+/);
+      expect(lost).not.toHaveTextContent(/kX9qLmZ2p|note/);
+      expect(nodes[0]!.data.componentVersion).toBe(1);
+      expect(screen.getByText(/1 step would lose values/)).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('button', { name: /upgrade all/i }));
+      expect(nodes.map((n) => n.data.componentVersion)).toEqual([1, 2]);
+      expect(nodes[0]!.data).toMatchObject({ amount: 1999 });
+      expect(screen.getByRole('button', { name: /upgrade all/i })).toBeDisabled();
+
+      fireEvent.click(screen.getByRole('button', { name: /upgrade without these values/i }));
+      expect(nodes[0]!.data).toEqual({ componentId: 'test.x', componentVersion: 2 });
+    } finally {
+      spy.mockRestore();
+    }
   });
 
   it('shows the running (published) breaking callout + Publish only when published has a breaking row', () => {

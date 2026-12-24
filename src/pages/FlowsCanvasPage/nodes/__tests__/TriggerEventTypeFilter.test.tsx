@@ -20,7 +20,7 @@
  * monday/notion/gitlab history: LOW-2 from the trigger security review
  * (2026-08-03) claimed the "Event Types" multiselect was rendered but never
  * applied. Tracing the full save path (NodeInputForm → renderInput →
- * MultiselectInput → onChange → rfInstance.toObject() → normalizeFlowForSave
+ * MultiselectInput → onChange → rfInstance.toObject() → save
  * → PATCH) found no vendor-specific code or field stripping anywhere — the
  * generic manifest-driven path already carries `eventTypes` through
  * untouched, same as Stripe/ADP. The actual bug was runner-side (`buildSync`

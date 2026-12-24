@@ -20,13 +20,30 @@ import type { ComponentNodeData } from '@kineticflux/shared-dto/components/compo
 import { COMPATIBLE_JS_TYPES } from '@kineticflux/shared-dto/utils/compatibleJsTypes';
 import type { CompatibleJsType } from '@kineticflux/shared-dto/utils/compatibleJsTypes';
 import { RESERVED_NODE_DATA_KEYS, VERTEX_SAMPLE_OUTPUTS_KEY } from '@kineticflux/shared-dto/templates/templateFieldClassification';
+import { isCredentialName } from '@kineticflux/shared-dto/templates/writtenCredential';
+import { InputTypeENUM } from '@kineticflux/shared-dto/enums/index';
 import { isInputActive } from '../canvasHelpers';
+
+/** A value that the update takes away: its input is gone, or takes another type now. */
+export interface LostValue {
+  name: string;
+  /** The label of the input, if the new version still has it. */
+  label?: string;
+  value: unknown;
+  /** Shown as dots: the value may be a credential. */
+  isSecret: boolean;
+}
 
 export interface ApplyUpgradeResult {
   node: Node<ComponentNodeData>;
   requiresReview: string[];
   droppedInputs: string[];
+  lost: LostValue[];
 }
+
+/** An empty field or an empty list is no loss. */
+const isEmpty = (value: unknown): boolean =>
+  value === null || value === undefined || (typeof value === 'string' ? value.trim() === '' : typeof value === 'object' && Object.keys(value).length === 0);
 
 type JsType = CompatibleJsType | 'absent';
 
@@ -61,6 +78,7 @@ export function applyUpgrade(
 
   // 3. Walk live inputs: take out type-changed values, flag review.
   const requiresReview: string[] = [];
+  const lost: LostValue[] = [];
   const liveInputNames = new Set<string>();
   for (const input of liveManifest.inputs) {
     liveInputNames.add(input.name);
@@ -76,6 +94,7 @@ export function applyUpgrade(
     if (!isCompatible(input.type, value)) {
       delete inputs[input.name]; // not null, which is a wrong value too
       requiresReview.push(input.name);
+      if (!isEmpty(value)) lost.push({ name: input.name, label: input.displayName, value, isSecret: isCredentialName(input.name) || input.type === InputTypeENUM.SECRET });
     }
   }
 
@@ -85,6 +104,7 @@ export function applyUpgrade(
   for (const name of Object.keys(inputs)) {
     if (!liveInputNames.has(name) && !STEP_KEYS.has(name)) {
       droppedInputs.push(name);
+      if (!isEmpty(inputs[name])) lost.push({ name, value: inputs[name], isSecret: isCredentialName(name) });
       delete inputs[name];
     }
   }
@@ -100,5 +120,6 @@ export function applyUpgrade(
     node: { ...node, data: newData },
     requiresReview,
     droppedInputs,
+    lost,
   };
 }
