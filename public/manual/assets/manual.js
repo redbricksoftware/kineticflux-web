@@ -274,8 +274,30 @@
     window.__manualTestHooks__ = { rankSearch, resolveTheme, pickActiveToc };
   }
 
+  async function hydrateSidebar() {
+    const aside = document.getElementById('manual-sidebar');
+    if (!aside) return;
+    const src = aside.dataset.sidebarSrc;
+    if (!src) return;
+    try {
+      const res = await fetch(src);
+      if (!res.ok) return;
+      aside.innerHTML = await res.text();
+      const tpl = document.getElementById('sidebar-active-group');
+      if (tpl && tpl.dataset.vendorHref) {
+        const match = aside.querySelector('a[href="' + tpl.dataset.vendorHref + '"]');
+        if (match && tpl.content) {
+          match.replaceWith(tpl.content.cloneNode(true));
+        }
+      }
+    } catch (_e) {
+      /* offline or unavailable: leave placeholder empty */
+    }
+  }
+
   if (typeof document !== 'undefined' && document.addEventListener) {
-    document.addEventListener('DOMContentLoaded', () => {
+    document.addEventListener('DOMContentLoaded', async () => {
+      await hydrateSidebar();
       initNav();
       initTheme();
       initSearch();

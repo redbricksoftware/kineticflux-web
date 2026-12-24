@@ -1,8 +1,8 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import type { AxiosError } from 'axios';
 import { useTranslation } from 'react-i18next';
 import { client } from '@/api/client';
-import { shownByCaller } from '@/api/shownByCaller';
+import { useInvalidatingMutation, useOrgQuery } from '@/api/lib/queryFactories';
 import { messageFor } from '@/lib/httpError';
 import { useAlertStore } from '@/stores/alertStore';
 import type { ConsentNotice } from '@kineticflux/shared-dto/consent/consentNotice.entity';
@@ -25,79 +25,65 @@ export interface ConsentNoticeAcksPage {
 export function useAdminConsentNotices() {
   return useQuery({
     queryKey: ADMIN_CONSENT_NOTICES_KEY,
-    queryFn: async (): Promise<ConsentNotice[]> => {
-      const res = await client.get<ConsentNotice[]>('/admin/consent-notices');
-      return res.data;
-    },
+    queryFn: async (): Promise<ConsentNotice[]> =>
+      (await client.get<ConsentNotice[]>('/admin/consent-notices')).data,
   });
 }
 
 export function useCreateConsentNotice() {
-  const qc = useQueryClient();
-  return useMutation<ConsentNotice, AxiosError<unknown>, CreateConsentNoticeDTO>({
-    mutationFn: async (body) => {
-      const res = await client.post<ConsentNotice>('/admin/consent-notices', body);
-      return res.data;
-    },
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ADMIN_CONSENT_NOTICES_KEY });
-    },
-    onError: shownByCaller,
-  });
+  return useInvalidatingMutation<ConsentNotice, AxiosError<unknown>, CreateConsentNoticeDTO>(
+    async (body) => (await client.post<ConsentNotice>('/admin/consent-notices', body)).data,
+    { invalidateKeys: [ADMIN_CONSENT_NOTICES_KEY] },
+  );
 }
 
 export function useUpdateConsentNotice(noticeId: string) {
-  const qc = useQueryClient();
   const { t } = useTranslation(['errors']);
   const push = useAlertStore((s) => s.push);
-  return useMutation<ConsentNotice, AxiosError<unknown>, UpdateConsentNoticeDTO>({
-    mutationFn: async (body) => {
-      const res = await client.patch<ConsentNotice>(`/admin/consent-notices/${noticeId}`, body);
-      return res.data;
+  return useInvalidatingMutation<ConsentNotice, AxiosError<unknown>, UpdateConsentNoticeDTO>(
+    async (body) => (await client.patch<ConsentNotice>(`/admin/consent-notices/${noticeId}`, body)).data,
+    {
+      invalidateKeys: [ADMIN_CONSENT_NOTICES_KEY],
+      useShownByCaller: false,
+      onError: (err) => {
+        push({ variant: 'error', title: messageFor(err, t) });
+      },
     },
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ADMIN_CONSENT_NOTICES_KEY });
-    },
-    onError: (err) => {
-      push({ variant: 'error', title: messageFor(err, t) });
-    },
-  });
+  );
 }
 
 /** Publish / bump-version / archive — three lifecycle routes, one mutation. */
 export function useConsentNoticeAction() {
-  const qc = useQueryClient();
   const { t } = useTranslation(['errors']);
   const push = useAlertStore((s) => s.push);
-  return useMutation<
+  return useInvalidatingMutation<
     ConsentNotice,
     AxiosError<unknown>,
     { noticeId: string; action: ConsentNoticeLifecycleAction }
-  >({
-    mutationFn: async ({ noticeId, action }) => {
-      const res = await client.post<ConsentNotice>(`/admin/consent-notices/${noticeId}/${action}`);
-      return res.data;
+  >(
+    async ({ noticeId, action }) =>
+      (await client.post<ConsentNotice>(`/admin/consent-notices/${noticeId}/${action}`)).data,
+    {
+      invalidateKeys: [ADMIN_CONSENT_NOTICES_KEY],
+      useShownByCaller: false,
+      onError: (err) => {
+        push({ variant: 'error', title: messageFor(err, t) });
+      },
     },
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ADMIN_CONSENT_NOTICES_KEY });
-    },
-    onError: (err) => {
-      push({ variant: 'error', title: messageFor(err, t) });
-    },
-  });
+  );
 }
 
 /** Paginated acknowledgement audit trail for one notice — fixed pageSize=25. */
 export function useConsentNoticeAcks(noticeId: string | null, page: number) {
-  return useQuery({
-    queryKey: [...ADMIN_CONSENT_NOTICES_KEY, noticeId ?? 'none', 'acknowledgements', page],
-    enabled: !!noticeId,
-    queryFn: async (): Promise<ConsentNoticeAcksPage> => {
-      const res = await client.get<ConsentNoticeAcksPage>(
-        `/admin/consent-notices/${noticeId}/acknowledgements`,
-        { params: { page, pageSize: 25 } },
-      );
-      return res.data;
-    },
-  });
+  return useOrgQuery<ConsentNoticeAcksPage>(
+    noticeId,
+    [...ADMIN_CONSENT_NOTICES_KEY, noticeId ?? 'none', 'acknowledgements', page],
+    async () =>
+      (
+        await client.get<ConsentNoticeAcksPage>(
+          `/admin/consent-notices/${noticeId}/acknowledgements`,
+          { params: { page, pageSize: 25 } },
+        )
+      ).data,
+  );
 }
