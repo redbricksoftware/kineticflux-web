@@ -34,7 +34,7 @@ describe('another address for a connection that has secrets (D70)', () => {
     sent = [];
   });
 
-  async function edit({ answer = () => HttpResponse.json({}), vendor = 'postgres', fields = FIELDS, metadata = { host: 'db.example', username: 'kim' } }: { answer?: () => Response; vendor?: string; fields?: object[]; metadata?: object } = {}) {
+  async function edit({ answer = () => HttpResponse.json({}), vendor = 'postgres', fields = FIELDS, metadata = { host: 'db.example', username: 'kim' }, signInKnown = false }: { answer?: () => Response; vendor?: string; fields?: object[]; metadata?: object; signInKnown?: boolean } = {}) {
     const onSaved = vi.fn();
     const take = async ({ request }: { request: Request }) => {
       sent.push({ method: request.method, body: (await request.json()) as Record<string, unknown> });
@@ -48,8 +48,11 @@ describe('another address for a connection that has secrets (D70)', () => {
       http.post(`*/organizations/o1/connectors/${vendor}/instances/i1/credential-test`, take),
     );
     const row = { connectorInstanceId: 'i1', connectorId: 'c1', name: 'DB', environment: 'PRODUCTION', secretRefId: 's1', authType: null, lastTestStatus: null, metadata } as unknown as ConnectorInstanceRowDTO;
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    // Known already, so that a sign-in button that should not be there is there at once.
+    if (signInKnown) queryClient.setQueryData(['connectors', 'oauth-status', vendor, 'o1'], { configured: true });
     render(
-      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <QueryClientProvider client={queryClient}>
         <CredentialModal vendor={vendor} orgId="o1" mode="edit" existingInstance={row} onClose={() => {}} onSaved={onSaved} />
       </QueryClientProvider>,
     );
@@ -172,8 +175,15 @@ describe('another address for a connection that has secrets (D70)', () => {
     expect(await screen.findByTestId('connect-with-zendesk-button')).toBeInTheDocument();
   });
 
+  it('offers the sign-in of LinkedIn, which ends in any case (svc-1030-02)', async () => {
+    const soon = new Date(Date.now() + 86_400_000).toISOString();
+    await edit({ ...ZENDESK, vendor: 'linkedin', metadata: { subdomain: 'acme', oauthAccountId: '7', signInEndsAt: soon }, signInKnown: true });
+    expect(screen.getByText(/sign-in of this connection ends on/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Connect with LinkedIn' })).toBeInTheDocument();
+  });
+
   it('offers no sign-in for pasted credentials that are over: that would make another connection', async () => {
-    await edit({ ...ZENDESK, metadata: { subdomain: 'acme', signInRefusedAt: '2026-01-01T00:00:00Z' } });
+    await edit({ ...ZENDESK, metadata: { subdomain: 'acme', signInRefusedAt: '2026-01-01T00:00:00Z' }, signInKnown: true });
     expect(screen.getByText(/enter new credentials/)).toBeInTheDocument();
     expect(screen.queryByTestId('connect-with-zendesk-button')).not.toBeInTheDocument();
   });

@@ -261,9 +261,12 @@ export function ConnectorInstanceCombobox({ instances, value, disabled = false, 
                   let pillLabel: string;
                   let pillColors: string;
                   const signIn = signInStateOf(inst.metadata);
-                  if (signIn) {
-                    pillLabel = signIn.kind === 'over' ? t('canvas:auth.instances.pill.signInAgain') : t('canvas:auth.instances.pill.signInEnds', { date: signIn.at.toLocaleDateString(i18n.language) });
-                    pillColors = signIn.kind === 'over' ? 'bg-red-100 text-red-800' : 'bg-amber-100 text-amber-800';
+                  if (signIn?.kind === 'over') {
+                    pillLabel = t('canvas:auth.instances.pill.signInAgain');
+                    pillColors = 'bg-red-100 text-red-800';
+                  } else if (signIn && inst.lastTestStatus !== CredentialTestStatusENUM.FAILED) {
+                    pillLabel = t('canvas:auth.instances.pill.signInEnds', { date: signIn.at.toLocaleDateString(i18n.language) });
+                    pillColors = 'bg-amber-100 text-amber-800';
                   } else if (inst.lastTestStatus === CredentialTestStatusENUM.VERIFIED) {
                     pillLabel = t('canvas:auth.instances.pill.verified');
                     pillColors = 'bg-green-100 text-green-800';

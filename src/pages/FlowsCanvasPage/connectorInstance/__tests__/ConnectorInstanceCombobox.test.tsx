@@ -236,6 +236,14 @@ describe('ConnectorInstanceCombobox', () => {
     expect(pill.className).toContain('bg-red-100');
   });
 
+  it('says that the last test failed rather than that the sign-in ends soon', () => {
+    renderCombobox({ instances: [
+      makeInstance({ connectorInstanceId: 'a', name: 'A', lastTestStatus: CredentialTestStatusENUM.FAILED, metadata: { oauthAccountId: 'x', signInEndsAt: new Date(Date.now() + 86_400_000).toISOString() } }),
+    ] });
+    fireEvent.focus(screen.getByTestId('connector-instance-combobox-input'));
+    expect(screen.getByTestId('connector-instance-combobox-option-a')).toHaveTextContent('Test failed');
+  });
+
   it('says that somebody has to sign in again, whatever the last test said', () => {
     renderCombobox({ instances: [
       makeInstance({ connectorInstanceId: 'a', name: 'A', lastTestStatus: CredentialTestStatusENUM.FAILED, metadata: { signInRefusedAt: '2026-01-01T00:00:00Z' } }),

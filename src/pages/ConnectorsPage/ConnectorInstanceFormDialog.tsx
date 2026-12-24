@@ -12,6 +12,7 @@ import {
 import { CredentialModal } from '@/pages/FlowsCanvasPage/connectorInstance/CredentialModal';
 import { ConnectorPickerStep } from './ConnectorPickerStep';
 import { ConnectWithSlackButton } from './ConnectWithSlackButton';
+import { isSignInVendor } from '@/api/connectors/useVendorOauth';
 import { ConnectWithVendorButton } from './ConnectWithVendorButton';
 import { ConnectWithZendeskButton } from './ConnectWithZendeskButton';
 import { SignInWithGoogleButton } from './SignInWithGoogleButton';
@@ -111,7 +112,7 @@ export function ConnectorInstanceFormDialog({
 
         {/* CREATE — OAuth shortcut section. Rendered above the credential
             form when the picked vendor supports a one-click OAuth path
-            (slack / google / zendesk / docusign / outreach, add mode only). Each button's
+            (slack / google / zendesk / SIGN_IN_VENDORS, add mode only). Each button's
             postMessage handler invalidates the React Query cache; we
             close the dialog here so the parent page reflects the newly-
             created instance. If the deployment hasn't configured the
@@ -151,7 +152,7 @@ export function ConnectorInstanceFormDialog({
           </div>
         )}
 
-        {!isEdit && pickerComplete && (selectedConnector?.vendor === 'docusign' || selectedConnector?.vendor === 'outreach') && (
+        {!isEdit && pickerComplete && selectedConnector && isSignInVendor(selectedConnector.vendor) && (
           <div className="mb-4 rounded-md border border-border p-4 empty:hidden">
             <ConnectWithVendorButton vendor={selectedConnector.vendor} orgId={orgId} onConnected={handleClose} />
           </div>

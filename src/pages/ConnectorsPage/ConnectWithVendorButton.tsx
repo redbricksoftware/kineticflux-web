@@ -2,7 +2,7 @@ import { useState, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { refusalReasonOf } from '@/lib/httpError';
 import { useQueryClient } from '@tanstack/react-query';
-import { useStartVendorOauth, useVendorOauthStatus, type SignInVendor } from '@/api/connectors/useVendorOauth';
+import { SIGN_IN_VENDORS, useStartVendorOauth, useVendorOauthStatus, type SignInVendor } from '@/api/connectors/useVendorOauth';
 import { connectorInstancesQueryKey } from '@/api/connectors/useConnectorInstances';
 import { PrimaryButton } from '@/components/ui';
 import { isSafeSignedUrl } from '@/lib/isSafeSignedUrl';
@@ -19,11 +19,10 @@ interface ConnectWithVendorButtonProps {
 type VendorOauthSuccess = { instanceId: string };
 
 /**
- * Signs in at a vendor in a popup. svc renews the token of such a connection; a pasted one ends after
- * some hours (runner-060-03, runner-104-03). Not there on a deployment without an app at the vendor.
+ * Signs in at a vendor in a popup (runner-060-03, runner-104-03). Not there on a deployment without an app at the vendor.
  */
 export function ConnectWithVendorButton({ vendor, orgId, onConnected }: ConnectWithVendorButtonProps) {
-  const texts = `settings:connectors.form.${vendor}.oauth`;
+  const name = SIGN_IN_VENDORS[vendor];
   const { t } = useTranslation(['settings', 'common', 'errors']);
   const queryClient = useQueryClient();
   const { data: statusData, isLoading: statusLoading } = useVendorOauthStatus(vendor, orgId);
@@ -67,12 +66,12 @@ export function ConnectWithVendorButton({ vendor, orgId, onConnected }: ConnectW
     try {
       const { authorizeUrl } = await startMutation.mutateAsync();
       if (!isSafeSignedUrl(authorizeUrl)) {
-        setError(t(`${texts}.unsafeUrl`));
+        setError(t('settings:connectors.form.signIn.unsafeUrl'));
         return;
       }
       const popup = openPopup(authorizeUrl, `kf-${vendor}-oauth`);
       if (!popup) {
-        setError(t(`${texts}.popupBlocked`));
+        setError(t('settings:connectors.form.signIn.popupBlocked', { name }));
       }
     } catch (err: unknown) {
       setError(refusalReasonOf(err, t) ?? (err instanceof Error ? err.message : t('errors:unknown')));
@@ -82,7 +81,7 @@ export function ConnectWithVendorButton({ vendor, orgId, onConnected }: ConnectW
   return (
     <div className="flex flex-col gap-2">
       <PrimaryButton type="button" onClick={() => oneAtATime((done) => void start().finally(done))} disabled={startMutation.isPending} data-testid={`connect-with-${vendor}-button`}>
-        {startMutation.isPending ? t(`${texts}.connecting`) : t(`${texts}.connectButton`)}
+        {startMutation.isPending ? t('settings:connectors.form.signIn.connecting', { name }) : t('settings:connectors.form.signIn.connectButton', { name })}
       </PrimaryButton>
       {error && (
         <p role="alert" className="text-xs text-destructive" data-testid={`connect-with-${vendor}-error`}>
@@ -90,7 +89,7 @@ export function ConnectWithVendorButton({ vendor, orgId, onConnected }: ConnectW
         </p>
       )}
       <p className="text-[11px] text-muted-fg">
-        {t(`${texts}.helpHint`)}
+        {t([`settings:connectors.form.signIn.helpHint.${vendor}`, 'settings:connectors.form.signIn.helpHint.other'], { name })}
       </p>
     </div>
   );

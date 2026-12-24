@@ -14,6 +14,22 @@ const connector = (vendor: string, displayName: string) => ({ connectorId: vendo
 describe.each([
   ['docusign', 'DocuSign'],
   ['outreach', 'Outreach'],
+  ['adroll', 'AdRoll'],
+  ['airtable', 'Airtable'],
+  ['gusto', 'Gusto'],
+  ['intercom', 'Intercom'],
+  ['jira', 'Jira'],
+  ['linear', 'Linear'],
+  ['linkedin', 'LinkedIn'],
+  ['m365', 'Microsoft 365'],
+  ['monday', 'Monday.com'],
+  ['notion', 'Notion'],
+  ['pinterest', 'Pinterest'],
+  ['power-bi', 'Power BI'],
+  ['quickbooks', 'QuickBooks'],
+  ['square', 'Square'],
+  ['xero', 'Xero'],
+  ['zoom', 'Zoom'],
 ])('the sign-in of %s (runner-060-03, runner-104-03)', (signInVendor, signInName) => {
   const statusAsked = vi.fn();
   const start = vi.fn(() => HttpResponse.json({ authorizeUrl: SIGN_IN }));
