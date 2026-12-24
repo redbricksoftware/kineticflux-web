@@ -163,6 +163,30 @@ describe('another address for a connection that has secrets (D70)', () => {
     expect(await screen.findByRole('button', { name: 'Connect with Zendesk' })).toBeInTheDocument();
   });
 
+  it.each([
+    ['is over', { signInRefusedAt: '2026-01-01T00:00:00Z' }, /sign-in of this connection is over/],
+    ['ends soon', { signInEndsAt: new Date(Date.now() + 86_400_000).toISOString() }, /sign-in of this connection ends on/],
+  ])('says that a sign-in %s, and offers it again (svc-1030-02)', async (_what, metadata, words) => {
+    await edit({ ...ZENDESK, metadata: { subdomain: 'acme', oauthAccountId: '7', ...metadata } });
+    expect(screen.getByText(words)).toBeInTheDocument();
+    expect(await screen.findByTestId('connect-with-zendesk-button')).toBeInTheDocument();
+  });
+
+  it('offers no sign-in for pasted credentials that are over: that would make another connection', async () => {
+    await edit({ ...ZENDESK, metadata: { subdomain: 'acme', signInRefusedAt: '2026-01-01T00:00:00Z' } });
+    expect(screen.getByText(/enter new credentials/)).toBeInTheDocument();
+    expect(screen.queryByTestId('connect-with-zendesk-button')).not.toBeInTheDocument();
+  });
+
+  it('shows an address that svc does not allow at its field', async () => {
+    await edit({ answer: () => HttpResponse.json({ code: 'CONNECTOR_HOST_NOT_ALLOWED', message: 'text of svc', errors: [{ property: 'host', constraints: { ssrf: 'x' } }] }, { status: 400 }) });
+    await userEvent.type(field(/^User/), 'x');
+    await press('Save');
+    expect(await screen.findByRole('alert')).toHaveTextContent('must be valid and public');
+    expect(field(/^Host/)).toBeInvalid();
+    expect(field(/^Host/)).toHaveFocus();
+  });
+
   it('does so too when only svc knows it', async () => {
     await edit({ ...ZENDESK, metadata: { subdomain: 'acme' }, answer: () => refusal({ changedFields: ['subdomain'], requiredFields: ['accessToken'], reconnect: true }) });
     await userEvent.type(field(/^Subdomain/), '2');

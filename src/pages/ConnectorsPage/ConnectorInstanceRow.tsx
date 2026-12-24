@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import type { ConnectorInstanceRowDTO, ConnectorInstanceUsageDTO } from '@/api/connectors';
 import { ConnectorStatusENUM } from '@kineticflux/shared-dto/enums/index';
 import { IconButton } from '@/components/ui';
+import { signInStateOf } from '@/lib/signInState';
 import { UsageCell } from './UsageCell';
 
 interface ConnectorInstanceRowProps {
@@ -59,8 +60,9 @@ export function ConnectorInstanceRow({
   onEdit,
   onDelete,
 }: ConnectorInstanceRowProps) {
-  const { t } = useTranslation(['settings', 'common']);
+  const { t, i18n } = useTranslation(['settings', 'common']);
   const formatRelativeTime = useFormatRelativeTime();
+  const signIn = signInStateOf(instance.metadata);
   return (
     <tr className="border-b border-border last:border-0 hover:bg-muted/30">
       <td className="px-4 py-3">
@@ -82,6 +84,10 @@ export function ConnectorInstanceRow({
           <span className="font-mono text-xs text-muted-fg">{t('settings:connectors.auth.configured')}</span>
         ) : (
           <span className="text-muted-fg/60 text-xs">{t('settings:connectors.auth.none')}</span>
+        )}
+        {signIn?.kind === 'over' && <span className="block text-xs font-medium text-destructive">{t('settings:connectors.auth.signInAgain')}</span>}
+        {signIn?.kind === 'endsSoon' && (
+          <span className="block text-xs text-amber-700 dark:text-amber-400">{t('settings:connectors.auth.signInEnds', { date: signIn.at.toLocaleDateString(i18n.language) })}</span>
         )}
       </td>
       <UsageCell usage={usage} isLoading={usageLoading} />

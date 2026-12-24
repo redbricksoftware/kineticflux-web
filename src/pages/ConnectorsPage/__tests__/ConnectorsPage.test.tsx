@@ -172,6 +172,19 @@ describe('ConnectorsPage', () => {
     expect(screen.getByText(/loading/i)).toBeInTheDocument();
   });
 
+  it('says which connections need a new sign-in, or soon will (svc-1030-02)', () => {
+    mockInstances = [
+      makeInstance({ connectorInstanceId: 'a', name: 'A', metadata: { signInRefusedAt: '2026-01-01T00:00:00Z' } }),
+      makeInstance({ connectorInstanceId: 'b', name: 'B', metadata: { signInEndsAt: new Date(Date.now() + 86_400_000).toISOString() } }),
+      makeInstance({ connectorInstanceId: 'c', name: 'C' }),
+    ];
+    renderPage();
+    const rowOf = (name: string) => screen.getByText(name).closest('tr')!;
+    expect(rowOf('A')).toHaveTextContent('Sign in again');
+    expect(rowOf('B')).toHaveTextContent(/Sign-in ends \d/);
+    expect(rowOf('C')).not.toHaveTextContent(/sign.in/i);
+  });
+
   it('shows error state when instances query fails', () => {
     mockInstancesError = true;
     renderPage();
