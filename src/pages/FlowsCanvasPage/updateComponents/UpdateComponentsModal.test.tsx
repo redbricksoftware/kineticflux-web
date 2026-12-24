@@ -9,6 +9,7 @@ import type { ReactNode } from 'react';
 import { ComponentCategoryENUM, ComponentKindENUM, InputTypeENUM } from '@kineticflux/shared-dto/enums/index';
 import type { ComponentManifestDTO } from '@kineticflux/shared-dto/components/component.dto';
 import type { FlowComponentDriftDTO, FlowComponentDriftRow } from '@kineticflux/shared-dto/components/component-drift.dto';
+import { client } from '@/api/client';
 import { UpdateComponentsModal } from './UpdateComponentsModal';
 
 const manifestX: ComponentManifestDTO = {
@@ -41,6 +42,7 @@ const manifestY: ComponentManifestDTO = {
   outputs: [],
 };
 
+vi.mock('@/api/client', () => ({ client: { get: vi.fn(() => Promise.resolve({ data: [] })) } }));
 vi.mock('@/hooks/useTranslatedManifests', () => ({
   useTranslatedManifests: () => new Map([['test.x', manifestX], ['test.y', manifestY]]),
 }));
@@ -449,17 +451,72 @@ describe('UpdateComponentsModal', () => {
       manifestX.inputs = [];
     });
 
-    it('a lost value can be copied whole, without its secrets, and one that is hidden cannot', async () => {
+    const lostNote = () => screen.getByRole('note', { name: /removes these values/i });
+
+    it('a value that may be a secret is hidden until somebody wants to see it, and is copied whole either way', async () => {
       const user = userEvent.setup();
-      await openWith([], { headers: { Authorization: 'Bearer zq1', Accept: 'x'.repeat(900) }, pwd: 'zq1' });
-      const lost = screen.getByRole('note', { name: /removes these values/i });
-      expect(lost).not.toHaveTextContent('zq1');
-      const [copy, ...others] = within(lost).getAllByRole('button', { name: /copy to clipboard/i });
-      expect(others).toEqual([]);
-      await user.click(copy!);
-      const text = await navigator.clipboard.readText();
-      expect(JSON.parse(text)).toEqual({ Authorization: '••••••••', Accept: 'x'.repeat(900) });
-      expect(within(lost).getByRole('button', { name: /copied/i })).toBeInTheDocument();
+      const headers = { Authorization: 'Bearer zq1', Accept: 'x'.repeat(900) };
+      await openWith([], { headers, subject: 'Your order' });
+      expect(lostNote()).toHaveTextContent('Your order');
+      expect(lostNote()).toHaveTextContent('••••••••');
+      expect(lostNote()).toHaveTextContent('This may hold a secret. Copy takes the whole value, as it is.');
+      expect(lostNote()).not.toHaveTextContent('zq1');
+
+      await user.click(within(lostNote()).getByRole('button', { name: 'Copy to clipboard: headers' }));
+      expect(JSON.parse(await navigator.clipboard.readText())).toEqual(headers);
+      expect(lostNote()).not.toHaveTextContent('zq1');
+      // "Copied" is said of this value only.
+      expect(within(lostNote()).getByRole('button', { name: 'Copied: headers' })).toBeInTheDocument();
+      expect(within(lostNote()).getByRole('button', { name: 'Copy to clipboard: subject' })).toBeInTheDocument();
+
+      const show = within(lostNote()).getByRole('button', { name: 'Show: headers' });
+      expect(show).toHaveAttribute('aria-pressed', 'false');
+      await user.click(show);
+      expect(show).toHaveAttribute('aria-pressed', 'true');
+      expect(lostNote()).toHaveTextContent('Bearer zq1');
+      await user.click(show);
+      expect(lostNote()).not.toHaveTextContent('zq1');
+      expect(within(lostNote()).queryByRole('button', { name: 'Show: subject' })).not.toBeInTheDocument();
+    });
+
+    it('hides a text that the new version keeps as a secret, whatever its name', async () => {
+      await openWith([{ name: 'note', type: InputTypeENUM.SECRET, displayName: 'Note', required: true }], { note: 'hunter' });
+      expect(lostNote()).toHaveTextContent('••••••••');
+      expect(lostNote()).not.toHaveTextContent('hunter');
+      expect(screen.getByRole('note', { name: /needs these inputs/i })).toHaveTextContent('Note');
+    });
+
+    it('says which saved secret it was, and shows no id of one', async () => {
+      const [known, unknown, other] = [1, 2, 3].map((n) => `0b5f6f0e-6f0a-4a55-8f0e-2f7a5b1d9c3${n}`);
+      vi.mocked(client.get).mockResolvedValue({ data: [{ secretRefId: known, name: 'Shop key' }] });
+      await openWith([], { login: known, apiToken: unknown, folderId: other });
+      expect(await screen.findByText('the saved secret “Shop key”')).toBeInTheDocument();
+      expect(screen.getByText('a saved secret')).toBeInTheDocument();
+      expect(lostNote()).toHaveTextContent(other!);
+      expect(lostNote()).not.toHaveTextContent(new RegExp(`${known}|${unknown}`));
+      expect(within(lostNote()).getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Copy to clipboard: folderId']);
+    });
+
+    it('starts anew for another step with an input of the same name: neither copied nor shown', async () => {
+      const user = userEvent.setup();
+      const xyflowModule = await import('@xyflow/react');
+      const step = (id: string, componentId: string, password: string) => ({ id, type: 'component', position: { x: 0, y: 0 }, data: { componentId, componentVersion: 1, password } });
+      vi.spyOn(xyflowModule, 'useReactFlow').mockReturnValue({ getNodes: () => [step('v1', 'test.x', 'zq1'), step('v2', 'test.y', 'zq2')], getEdges: () => [], setNodes: setNodesMock } as unknown as ReturnType<typeof xyflowModule.useReactFlow>);
+      render(<UpdateComponentsModal report={{ draft: driftTwo, published: emptyPublished }} onClose={() => {}} />, { wrapper: wrap() });
+      await user.click(within(lostNote()).getByRole('button', { name: 'Show: password' }));
+      await user.click(within(lostNote()).getByRole('button', { name: 'Copy to clipboard: password' }));
+      await user.click(within(screen.getByRole('listbox')).getAllByRole('button')[1]!);
+      expect(within(lostNote()).getByRole('button', { name: 'Show: password' })).toHaveAttribute('aria-pressed', 'false');
+      expect(within(lostNote()).getByRole('button', { name: 'Copy to clipboard: password' })).toBeInTheDocument();
+      expect(lostNote()).not.toHaveTextContent('zq2');
+    });
+
+    it('does not ask, after the update either, for what a wire supplies', async () => {
+      const inputs = [{ name: 'body', type: InputTypeENUM.STRING, required: true, displayName: 'The body' }];
+      await openWith(inputs, {}, [{ id: 'e', source: 's', target: 'v1', targetHandle: 'body' }]);
+      fireEvent.click(screen.getByRole('button', { name: /upgrade this vertex/i }));
+      expect(screen.getByText(/all components up to date/i)).toBeInTheDocument();
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     });
 
     it('a choice that is no longer offered is named, and "Upgrade all" leaves the step out', async () => {

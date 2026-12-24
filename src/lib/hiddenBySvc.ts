@@ -2,6 +2,12 @@
 export const HIDDEN_BY_SVC = '[REDACTED]';
 
 export function holdsHiddenValue(value: unknown): boolean {
-  if (value !== null && typeof value === 'object') return Object.values(value).some(holdsHiddenValue);
-  return typeof value === 'string' && value.includes(HIDDEN_BY_SVC);
+  // Not by calling itself: a value can be nested deeper than the stack.
+  const open = [value];
+  while (open.length > 0) {
+    const part = open.pop();
+    if (typeof part === 'string' && part.includes(HIDDEN_BY_SVC)) return true;
+    if (part !== null && typeof part === 'object') for (const inner of Object.values(part)) open.push(inner);
+  }
+  return false;
 }
