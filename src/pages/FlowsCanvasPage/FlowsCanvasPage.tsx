@@ -1202,7 +1202,7 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
             }}
             onNormalize={(inputName, value) => {
               // Auto-correction from DropdownInput (value not in option list →
-              // reset to first option). Update node data silently — do NOT call
+              // reset to the default). Update node data silently — do NOT call
               // setDirty so the user isn't shown "unsaved changes" just because
               // they opened the inspector panel.
               writeNodeInput(openPanelNode.id, inputName, value);

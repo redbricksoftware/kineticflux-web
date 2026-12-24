@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { cleanup, render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { server } from '@/mocks/server';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -144,10 +144,32 @@ describe('DropdownInput — an optional choice without a default', () => {
     expect(normalized).not.toHaveBeenCalled();
   });
 
-  it.each([['a required one', { required: true }], ['one with a default', { value: 'Low' }]])('%s cannot be empty', (_, over) => {
-    const { normalized } = show(over);
+  it('one with a default cannot be empty', () => {
+    const { normalized } = show({ value: 'Low' });
     expect(screen.queryByRole('option', { name: 'Not set' })).not.toBeInTheDocument();
-    expect(normalized).toHaveBeenCalledWith('Highest');
+    expect(normalized).toHaveBeenCalledWith('Low');
+  });
+
+  // D131: opening a step chose for the person, without a word.
+  it('a required one asks for a choice, and cannot be emptied after it', () => {
+    const { written, normalized, select } = show({ required: true });
+    expect(select).toHaveDisplayValue('Choose…');
+    expect(normalized).not.toHaveBeenCalled();
+    fireEvent.change(select, { target: { value: 'Low' } });
+    expect(written).toHaveBeenCalledExactlyOnceWith('Low');
+    cleanup();
+    show({ required: true }, 'Low');
+    expect(screen.queryByRole('option', { name: 'Choose…' })).not.toBeInTheDocument();
+  });
+
+  it('a required one is empty again when the choice that its list depends on changes', () => {
+    const onNormalize = vi.fn();
+    const at = (project: string) => (
+      <DropdownInput def={{ ...def, required: true, dependsOn: ['project'], optionsByDep: { a: ['x'], b: ['y'] } }} value="x" onChange={vi.fn()} onNormalize={onNormalize} nodeData={{ project }} orgId="o" componentId="jira" />
+    );
+    const { rerender } = render(at('a'), { wrapper });
+    rerender(at('b'));
+    expect(onNormalize).toHaveBeenCalledExactlyOnceWith('');
   });
 });
 
@@ -282,14 +304,16 @@ describe('DropdownInput — a saved value that only the server knows (web-043-02
     expect(onChange).not.toHaveBeenCalled();
   });
 
-  it('an empty one is still filled', async () => {
+  it('an empty one asks for a choice (D131)', async () => {
     const onChange = show('', () => HttpResponse.json({ options: [{ value: 'other' }] }));
-    await waitFor(() => expect(onChange).toHaveBeenCalledWith('other'));
+    expect(await screen.findByRole('option', { name: 'other' })).toBeInTheDocument();
+    expect(screen.getByRole('combobox')).toHaveDisplayValue('Choose…');
+    expect(onChange).not.toHaveBeenCalled();
   });
 
   describe('when what the list depends on changes', () => {
     const at = (onChange: () => void, value: string, provider: string, other = 1) => (
-      <DropdownInput def={{ ...def, loadOptions: { ...def.loadOptions, activeWhen: { provider: 'ollama' } }, optionsByDep: { ...def.optionsByDep, openai: ['gpt'] } }} value={value} onChange={onChange} nodeData={{ provider, other }} orgId="o" componentId="llm" />
+      <DropdownInput def={{ ...def, value: 'other', loadOptions: { ...def.loadOptions, activeWhen: { provider: 'ollama' } }, optionsByDep: { ...def.optionsByDep, openai: ['gpt'] } }} value={value} onChange={onChange} nodeData={{ provider, other }} orgId="o" componentId="llm" />
     );
     const start = (value: string, provider: string) => {
       server.use(http.post('*/organizations/o/components/llm/inputs/model/options', () => HttpResponse.json({ options: [{ value: 'other' }] })));

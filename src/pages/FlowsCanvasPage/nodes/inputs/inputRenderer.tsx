@@ -66,7 +66,7 @@ interface RenderContext {
   webhookSecretPlaceholder?: string;
   /**
    * When provided, DROPDOWN inputs use this callback for auto-corrections
-   * (value not in option list → reset to first option) instead of `onChange`.
+   * (value not in option list → reset to the default) instead of `onChange`.
    * Callers that track dirty state should supply this so system-driven
    * normalizations do not falsely mark the canvas as having unsaved edits.
    * Falls back to `onChange` when omitted.
