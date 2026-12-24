@@ -151,7 +151,7 @@
   "connectors.form.docusign.oauth.unsafeUrl": "The authorization URL returned by the server is not a valid HTTPS URL. Please contact your administrator.",
   "connectors.form.outreach.oauth.connectButton": "Connect with Outreach",
   "connectors.form.outreach.oauth.connecting": "Opening Outreach…",
-  "connectors.form.outreach.oauth.helpHint": "Sign in at Outreach, and the connection renews itself. If nothing uses it for 14 days, you have to sign in again. An access token that you paste below ends after two hours.",
+  "connectors.form.outreach.oauth.helpHint": "Sign in at Outreach, and the connection renews itself. An access token that you paste below ends after two hours.",
   "connectors.form.outreach.oauth.popupBlocked": "The Outreach popup was blocked. Allow popups for this site and try again.",
   "connectors.form.outreach.oauth.unsafeUrl": "The authorization URL returned by the server is not a valid HTTPS URL. Please contact your administrator.",
   "connectors.form.google.oauth.connectButton": "Sign in with Google",

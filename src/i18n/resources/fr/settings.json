@@ -141,7 +141,7 @@
   "connectors.form.docusign.oauth.unsafeUrl": "L'URL d'autorisation renvoyée par le serveur n'est pas une URL HTTPS valide. Contactez votre administrateur.",
   "connectors.form.outreach.oauth.connectButton": "Se connecter à Outreach",
   "connectors.form.outreach.oauth.connecting": "Ouverture d'Outreach…",
-  "connectors.form.outreach.oauth.helpHint": "Connectez-vous à Outreach, et la connexion se renouvelle d'elle-même. Si rien ne l'utilise pendant 14 jours, vous devez vous reconnecter. Un jeton d'accès collé ci-dessous expire après deux heures.",
+  "connectors.form.outreach.oauth.helpHint": "Connectez-vous à Outreach, et la connexion se renouvelle d'elle-même. Un jeton d'accès collé ci-dessous expire après deux heures.",
   "connectors.form.outreach.oauth.popupBlocked": "La fenêtre d'Outreach a été bloquée. Autorisez les fenêtres contextuelles pour ce site et réessayez.",
   "connectors.form.outreach.oauth.unsafeUrl": "L'URL d'autorisation renvoyée par le serveur n'est pas une URL HTTPS valide. Contactez votre administrateur.",
   "connectors.form.google.oauth.connectButton": "Se connecter avec Google",
