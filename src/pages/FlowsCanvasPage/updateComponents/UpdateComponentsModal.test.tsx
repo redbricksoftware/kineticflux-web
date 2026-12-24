@@ -1,11 +1,12 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { afterEach, describe, it, expect, vi } from 'vitest';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { ReactFlowProvider } from '@xyflow/react';
 import type * as XyflowReact from '@xyflow/react';
 import type * as ReactRouter from 'react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
-import { ComponentCategoryENUM, ComponentKindENUM } from '@kineticflux/shared-dto/enums/index';
+import { ComponentCategoryENUM, ComponentKindENUM, InputTypeENUM } from '@kineticflux/shared-dto/enums/index';
 import type { ComponentManifestDTO } from '@kineticflux/shared-dto/components/component.dto';
 import type { FlowComponentDriftDTO, FlowComponentDriftRow } from '@kineticflux/shared-dto/components/component-drift.dto';
 import { UpdateComponentsModal } from './UpdateComponentsModal';
@@ -414,7 +415,7 @@ describe('UpdateComponentsModal', () => {
       const lost = screen.getByRole('note', { name: /removes these values/i });
       expect(lost).toHaveTextContent(/amount\s*1999/);
       expect(lost).toHaveTextContent(/headers\s*\{ "a": 1 \}/);
-      expect(lost).toHaveTextContent(/x{300}…/);
+      expect(lost).toHaveTextContent('x'.repeat(400)); // whole: when it is gone, it can be read nowhere else
       expect(lost).toHaveTextContent(/apiToken\s*•+/);
       expect(lost).not.toHaveTextContent(/kX9qLmZ2p|note/);
       expect(nodes[0]!.data.componentVersion).toBe(1);
@@ -430,6 +431,51 @@ describe('UpdateComponentsModal', () => {
     } finally {
       spy.mockRestore();
     }
+  });
+
+  describe('with a step of one\'s own', () => {
+    async function openWith(inputs: object[], data: object, edges: object[] = []) {
+      const xyflowModule = await import('@xyflow/react');
+      vi.spyOn(xyflowModule, 'useReactFlow').mockReturnValue({
+        getNodes: () => [{ id: 'v1', type: 'component', position: { x: 0, y: 0 }, data: { componentId: 'test.x', componentVersion: 1, ...data } }],
+        getEdges: () => edges,
+        setNodes: setNodesMock,
+      } as unknown as ReturnType<typeof xyflowModule.useReactFlow>);
+      manifestX.inputs = inputs as never;
+      render(<UpdateComponentsModal report={{ draft: drift, published: emptyPublished }} onClose={() => {}} />, { wrapper: wrap() });
+    }
+    afterEach(() => {
+      vi.restoreAllMocks();
+      manifestX.inputs = [];
+    });
+
+    it('a lost value can be copied whole, without its secrets, and one that is hidden cannot', async () => {
+      const user = userEvent.setup();
+      await openWith([], { headers: { Authorization: 'Bearer zq1', Accept: 'x'.repeat(900) }, pwd: 'zq1' });
+      const lost = screen.getByRole('note', { name: /removes these values/i });
+      expect(lost).not.toHaveTextContent('zq1');
+      const [copy, ...others] = within(lost).getAllByRole('button', { name: /copy to clipboard/i });
+      expect(others).toEqual([]);
+      await user.click(copy!);
+      const text = await navigator.clipboard.readText();
+      expect(JSON.parse(text)).toEqual({ Authorization: '••••••••', Accept: 'x'.repeat(900) });
+      expect(within(lost).getByRole('button', { name: /copied/i })).toBeInTheDocument();
+    });
+
+    it('a choice that is no longer offered is named, and "Upgrade all" leaves the step out', async () => {
+      await openWith([{ name: 'mode', type: InputTypeENUM.DROPDOWN, displayName: 'Mode', options: ['a'] }], { mode: 'gone' });
+      expect(screen.getByRole('note', { name: /removes these values/i })).toHaveTextContent(/Mode\s*gone/);
+      expect(screen.getByRole('button', { name: /upgrade all/i })).toBeDisabled();
+    });
+
+    it('names before the update what the new version needs, unless a wire supplies it', async () => {
+      const inputs = ['subject', 'body'].map((name) => ({ name, type: InputTypeENUM.STRING, required: true, displayName: `The ${name}` }));
+      await openWith(inputs, {}, [{ id: 'e', source: 's', target: 'v1', targetHandle: 'body' }]);
+      const needed = screen.getByRole('note', { name: /needs these inputs/i });
+      expect(within(needed).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['The subject']);
+      expect(within(screen.getByRole('listbox')).getByRole('button')).toHaveTextContent(/needs input/);
+      expect(screen.getByRole('button', { name: /upgrade all/i })).toBeEnabled();
+    });
   });
 
   it('shows the running (published) breaking callout + Publish only when published has a breaking row', () => {

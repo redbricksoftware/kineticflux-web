@@ -153,6 +153,49 @@ describe('applyUpgrade', () => {
     expect(out.droppedInputs).toEqual([]);
   });
 
+  describe('a choice that the new version does not offer any more (svc refuses it with INVALID_ENUM_VALUE)', () => {
+    const upgrade = (inputs: object[], data: object, wired?: ReadonlySet<string>) =>
+      applyUpgrade({ ...node, data: { componentId: 'test.x', componentVersion: 1, ...data } }, { ...liveManifest, inputs } as ComponentManifestDTO, wired);
+    const choice = { name: 'mode', type: InputTypeENUM.DROPDOWN, displayName: 'Mode', options: ['a', 'b'] };
+
+    it.each([
+      ['a dropdown', choice, 'gone', 'gone', undefined],
+      ['tabs', { ...choice, type: InputTypeENUM.TAB }, 'gone', 'gone', undefined],
+      ['a list of choices, of which the others stay', { ...choice, type: InputTypeENUM.MULTISELECT }, ['a', 'gone', 'b', 'old'], ['gone', 'old'], ['a', 'b']],
+      ['a list of choices without one that stays', { ...choice, type: InputTypeENUM.MULTISELECT }, ['gone'], ['gone'], undefined],
+      ['a dropdown that depends on another field', { ...choice, dependsOn: ['kind'], optionsByDep: { x: ['c'] } }, 'a', 'a', undefined],
+    ])('is lost: %s', (_what, input, value, lost, left) => {
+      const out = upgrade([{ name: 'kind', type: InputTypeENUM.STRING, displayName: 'Kind' }, input], { kind: 'x', mode: value });
+      expect(out.lost).toEqual([expect.objectContaining({ name: 'mode', label: 'Mode', value: lost })]);
+      expect(out.requiresReview).toEqual(['mode']);
+      expect((out.node.data as Record<string, unknown>).mode).toEqual(left);
+    });
+
+    it.each([
+      ['one that is offered', choice, 'b'],
+      ['none', choice, ''],
+      ['an empty list', { ...choice, type: InputTypeENUM.MULTISELECT }, []],
+      ['one of a list that svc loads', { ...choice, loadOptions: { source: 'svc', allowedHosts: [] } }, 'mine'],
+      ['one of the list of the other field', { ...choice, dependsOn: ['kind'], optionsByDep: { x: ['c'] } }, 'c'],
+    ])('stays: %s', (_what, input, value) => {
+      const out = upgrade([{ name: 'kind', type: InputTypeENUM.STRING, displayName: 'Kind' }, input], { kind: 'x', mode: value });
+      expect(out.lost).toEqual([]);
+      expect((out.node.data as Record<string, unknown>).mode).toEqual(value);
+    });
+  });
+
+  it('names the inputs that the new version needs, but not one that a wire or a default supplies, nor one that is lost', () => {
+    const input = (name: string, more = {}) => ({ name, type: InputTypeENUM.STRING, required: true, displayName: name.toUpperCase(), ...more });
+    const inputs = [input('empty'), input('blank'), input('wired'), input('preset', { value: 'x' }), input('free', { required: false }), input('list'), input('filled')];
+    const out = applyUpgrade(
+      { ...node, data: { componentId: 'test.x', componentVersion: 1, blank: '', list: ['a'], filled: 'f' } } as Node<ComponentNodeData>,
+      { ...liveManifest, inputs } as ComponentManifestDTO, new Set(['wired']),
+    );
+    expect(out.needed).toEqual([{ name: 'empty', label: 'EMPTY' }, { name: 'blank', label: 'BLANK' }]);
+    expect(out.lost.map((l) => l.name)).toEqual(['list']);
+    expect(out.requiresReview).toEqual(['empty', 'blank', 'list']);
+  });
+
   it('leaves an input alone that is hidden by activeWhen, as the runner does', () => {
     const manifest: ComponentManifestDTO = {
       ...liveManifest,

@@ -2,6 +2,7 @@ import type { DragEvent } from 'react';
 import type { Connection, Edge, Node, ReactFlowInstance } from '@xyflow/react';
 import type { ComponentNodeData } from '@kineticflux/shared-dto/components/component-node.dto';
 import type { ComponentManifestDTO, InputDefinitionDTO } from '@kineticflux/shared-dto/components/component.dto';
+import { InputTypeENUM } from '@kineticflux/shared-dto/enums/index';
 import { COMPONENT_NODE_TYPE } from '@kineticflux/shared-dto/components/component-node.dto';
 import { EMPTY_DATA_MAPPER_CONFIG } from './data-mapper/defaults';
 import { effectiveAcceptsForInputDef, effectiveSourceTypeForOutput, wireTypeSatisfies } from './handle-compat';
@@ -47,6 +48,20 @@ const conditionsOf = (input: InputDefinitionDTO | undefined) => Object.entries((
 export function mayBecomeActive(input: InputDefinitionDTO, data: Record<string, unknown>, inputs: readonly InputDefinitionDTO[], wired: { has(name: string): boolean }): boolean {
   const set = withDefaults(inputs, data);
   return conditionsOf(input).every(([name, value]) => wired.has(name) || set[name] === value);
+}
+
+/**
+ * The values that the canvas offers for a choice, or null when svc loads them and any may be right.
+ * svc refuses another one with INVALID_ENUM_VALUE (effectiveDropdownAllowed in its activeInputs.ts).
+ */
+export function offeredValues(input: InputDefinitionDTO, data: Record<string, unknown>, inputs: readonly InputDefinitionDTO[], wired: { has(name: string): boolean }): readonly string[] | null {
+  if (input.type === InputTypeENUM.TAB || input.type === InputTypeENUM.MULTISELECT) return input.options;
+  if (input.type !== InputTypeENUM.DROPDOWN) return null;
+  const { loadOptions, optionsByDep, dependsOn, options } = input;
+  const set = withDefaults(inputs, data);
+  if (loadOptions && Object.entries(loadOptions.activeWhen ?? {}).every(([name, value]) => wired.has(name) || set[name] === value)) return null;
+  const choice = dependsOn?.[0] === undefined ? undefined : set[dependsOn[0]];
+  return typeof choice === 'string' && optionsByDep && Object.hasOwn(optionsByDep, choice) ? optionsByDep[choice]! : options;
 }
 
 /** The choices on which it depends in a run whether an input applies, up the chain of its conditions: `Provider: openai`. */

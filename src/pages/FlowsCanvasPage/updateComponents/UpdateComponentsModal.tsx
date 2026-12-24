@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useReactFlow } from '@xyflow/react';
 import type { Node } from '@xyflow/react';
 import { useTranslation } from 'react-i18next';
@@ -7,8 +7,9 @@ import { useParams } from 'react-router';
 import type { FlowComponentDriftReportDTO, FlowComponentDriftRow } from '@kineticflux/shared-dto/components/component-drift.dto';
 import type { ComponentNodeData } from '@kineticflux/shared-dto/components/component-node.dto';
 import { PermissionENUM } from '@kineticflux/shared-dto/enums/index';
-import { AlertTriangle, X } from 'lucide-react';
-import { applyUpgrade, type LostValue } from './applyUpgrade';
+import { AlertTriangle, Check, Copy, X } from 'lucide-react';
+import { applyUpgrade, type ApplyUpgradeResult, type LostValue } from './applyUpgrade';
+import { HIDDEN, readableValue } from './readableValue';
 import { wiredInputsOf } from '../canvasHelpers';
 import { ChangelogEntryView } from './ChangelogEntryView';
 import { useTranslatedManifests } from '@/hooks/useTranslatedManifests';
@@ -61,15 +62,20 @@ export function UpdateComponentsModal({ report, initialVertexId, onClose, onUpgr
 
   const selected = remaining.find((r) => r.vertexId === selectedId);
 
-  /** What each step would lose, told before the update and not after it. */
+  /** What each step would lose, and what it needs, told before the update and not after it. */
   const lostBy = new Map<string, LostValue[]>();
+  const neededBy = new Map<string, ApplyUpgradeResult['needed']>();
   for (const row of remaining) {
     const live = manifestsById.get(row.componentId);
     const node = rf.getNodes().find((n) => n.id === row.vertexId);
-    if (live && node) lostBy.set(row.vertexId, applyUpgrade(node, live, wiredInputsOf(node.id, rf.getEdges())).lost);
+    if (!live || !node) continue;
+    const { lost, needed } = applyUpgrade(node, live, wiredInputsOf(node.id, rf.getEdges()));
+    lostBy.set(row.vertexId, lost);
+    neededBy.set(row.vertexId, needed);
   }
   const losesNothing = (row: FlowComponentDriftRow) => !lostBy.get(row.vertexId)?.length;
   const withoutLoss = remaining.filter(losesNothing);
+  const neededBySelected = (selected && neededBy.get(selected.vertexId)) || [];
   const lostBySelected = (selected && lostBy.get(selected.vertexId)) || [];
 
   function upgrade(rows: FlowComponentDriftRow[]) {
@@ -164,6 +170,7 @@ export function UpdateComponentsModal({ report, initialVertexId, onClose, onUpgr
                           <AlertTriangle size={12} className="text-orange-500" aria-hidden="true" />
                         )}
                         {!losesNothing(row) && <span>{t('updateComponents.losesValues')}</span>}
+                        {!!neededBy.get(row.vertexId)?.length && <span>{t('updateComponents.needsInput')}</span>}
                       </div>
                     </button>
                   </li>
@@ -196,6 +203,15 @@ export function UpdateComponentsModal({ report, initialVertexId, onClose, onUpgr
                     {selected.entries.map((e) => (
                       <ChangelogEntryView key={e.version} entry={e} />
                     ))}
+                    {neededBySelected.length > 0 && (
+                      <BeforeUpdateNote title={t('updateComponents.needed.title')} hint={t('updateComponents.needed.hint')}>
+                        <ul className="mt-1 list-disc pl-5 text-xs">
+                          {neededBySelected.map(({ name, label }) => (
+                            <li key={name}>{label}</li>
+                          ))}
+                        </ul>
+                      </BeforeUpdateNote>
+                    )}
                     {lostBySelected.length > 0 && <LostValues lost={lostBySelected} t={t} />}
                     <PrimaryButton
                       type="button"
@@ -276,35 +292,61 @@ export function UpdateComponentsModal({ report, initialVertexId, onClose, onUpgr
   );
 }
 
-const LONGEST_VALUE = 300;
-
-/** The old value as text. A long one is cut, for it can still be read in the step. */
-function textOf(value: unknown): string {
-  const text = typeof value === 'string' ? value : JSON.stringify(value, null, 1);
-  return text.length > LONGEST_VALUE ? `${text.slice(0, LONGEST_VALUE)}…` : text;
-}
-
-/** Shown before the update: the values that it takes away, so that they can be written down. */
-function LostValues({ lost, t }: { lost: LostValue[]; t: TFunction }) {
+function BeforeUpdateNote({ title, hint, children }: { title: string; hint: string; children: ReactNode }) {
   return (
     <div
       role="note"
-      aria-label={t('updateComponents.lost.title')}
+      aria-label={title}
       className="mt-3 rounded border border-orange-300 bg-orange-50 p-3 text-sm text-orange-800 dark:border-orange-700 dark:bg-orange-950 dark:text-orange-200"
     >
       <div className="flex items-center gap-1.5 font-semibold">
         <AlertTriangle size={14} aria-hidden="true" />
-        {t('updateComponents.lost.title')}
+        {title}
       </div>
-      <p className="mt-1 text-xs">{t('updateComponents.lost.hint')}</p>
+      <p className="mt-1 text-xs">{hint}</p>
+      {children}
+    </div>
+  );
+}
+
+/** Shown before the update: the values that it takes away, whole, for afterwards they can be read nowhere. */
+function LostValues({ lost, t }: { lost: LostValue[]; t: TFunction }) {
+  return (
+    <BeforeUpdateNote title={t('updateComponents.lost.title')} hint={t('updateComponents.lost.hint')}>
       <dl className="mt-2 space-y-1 text-xs">
-        {lost.map(({ name, label, value, isSecret }) => (
+        {lost.map(({ name, label = name, value, isSecret }) => (
           <div key={name}>
-            <dt className="font-medium">{label ?? name}</dt>
-            <dd className="whitespace-pre-wrap break-all font-mono">{isSecret ? '••••••••' : textOf(value)}</dd>
+            <dt className="font-medium">{label}</dt>
+            <dd>
+              <LostText label={label} text={isSecret ? HIDDEN : readableValue(name, value)} t={t} />
+            </dd>
           </div>
         ))}
       </dl>
+    </BeforeUpdateNote>
+  );
+}
+
+function LostText({ label, text, t }: { label: string; text: string; t: TFunction }) {
+  const [copied, setCopied] = useState(false);
+  if (text === HIDDEN) return <span className="font-mono">{HIDDEN}</span>;
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+    } catch {
+      setCopied(false); // the text can still be selected
+    }
+  }
+
+  return (
+    <div className="flex items-start gap-1">
+      {/* In the tab order, so that the keyboard can scroll it. */}
+      <pre role="region" aria-label={label} tabIndex={0} className="max-h-40 min-w-0 flex-1 overflow-auto whitespace-pre-wrap break-all font-mono">{text}</pre>
+      <IconButton type="button" onClick={() => void copy()} aria-label={`${copied ? t('input.copied') : t('input.copyToClipboard')}: ${label}`}>
+        {copied ? <Check size={12} /> : <Copy size={12} />}
+      </IconButton>
     </div>
   );
 }
