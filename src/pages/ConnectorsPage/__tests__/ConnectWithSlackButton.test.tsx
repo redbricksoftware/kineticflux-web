@@ -56,7 +56,7 @@ describe('ConnectWithSlackButton', () => {
     await waitFor(() => expect(screen.queryByTestId('connect-with-slack-button')).toBeInTheDocument());
     fireEvent.click(screen.getByTestId('connect-with-slack-button'));
 
-    await waitFor(() => expect(mockStart).toHaveBeenCalledWith(ORG));
+    await waitFor(() => expect(mockStart).toHaveBeenCalledWith(ORG, undefined));
     expect(openSpy).toHaveBeenCalledWith(
       'https://slack.com/oauth/v2/authorize?stub',
       'kf-slack-oauth',

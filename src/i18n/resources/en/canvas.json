@@ -320,6 +320,7 @@
   "auth.instances.editAria": "Edit {{name}}",
   "auth.modal.signIn.over": "The sign-in of this connection is over, so its steps fail. Sign in again or enter new credentials.",
   "auth.modal.signIn.endsSoon": "The sign-in of this connection ends on {{date}} and cannot be renewed by itself. Sign in again or enter new credentials before then.",
+  "auth.modal.signIn.elsewhere": "The sign-in was saved as another connection. This one was not renewed.",
   "auth.modal.titleNew": "New {{vendor}} connection",
   "auth.modal.titleEdit": "Edit {{vendor}} connection: {{name}}",
   "auth.modal.requiredBy": "Required by {{components}}",

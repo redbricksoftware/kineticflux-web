@@ -22,6 +22,6 @@ export function useGoogleOauthStatus(orgId: string, enabled = true) {
 export function useStartGoogleOauth(orgId: string) {
   return useMutation({
     onError: shownByCaller,
-    mutationFn: () => startGoogleOauth(orgId),
+    mutationFn: (renews?: string) => startGoogleOauth(orgId, renews),
   });
 }

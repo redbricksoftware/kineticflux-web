@@ -107,9 +107,10 @@ export async function getSlackOauthStatus(orgId: string): Promise<{ configured: 
   return res.data;
 }
 
-export async function startSlackOauth(orgId: string): Promise<{ authorizeUrl: string }> {
+export async function startSlackOauth(orgId: string, renews?: string): Promise<{ authorizeUrl: string }> {
   const res = await client.post<{ authorizeUrl: string }>(
     `/organizations/${orgId}/connectors/slack/oauth/start`,
+    renews && { connectorInstanceId: renews },
   );
   return res.data;
 }
@@ -124,10 +125,11 @@ export async function getZendeskOauthStatus(orgId: string): Promise<{ configured
 export async function startZendeskOauth(
   orgId: string,
   subdomain: string,
+  renews?: string,
 ): Promise<{ authorizeUrl: string }> {
   const res = await client.post<{ authorizeUrl: string }>(
     `/organizations/${orgId}/connectors/zendesk/oauth/start`,
-    { subdomain },
+    { subdomain, ...(renews && { connectorInstanceId: renews }) },
   );
   return res.data;
 }
@@ -139,9 +141,10 @@ export async function getGoogleOauthStatus(orgId: string): Promise<{ configured:
   return res.data;
 }
 
-export async function startGoogleOauth(orgId: string): Promise<{ authorizeUrl: string }> {
+export async function startGoogleOauth(orgId: string, renews?: string): Promise<{ authorizeUrl: string }> {
   const res = await client.post<{ authorizeUrl: string }>(
     `/organizations/${orgId}/connectors/google/oauth/start`,
+    renews && { connectorInstanceId: renews },
   );
   return res.data;
 }

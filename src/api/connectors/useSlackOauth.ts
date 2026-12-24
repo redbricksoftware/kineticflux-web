@@ -21,6 +21,6 @@ export function useSlackOauthStatus(orgId: string, enabled = true) {
 export function useStartSlackOauth(orgId: string) {
   return useMutation({
     onError: shownByCaller,
-    mutationFn: () => startSlackOauth(orgId),
+    mutationFn: (renews?: string) => startSlackOauth(orgId, renews),
   });
 }

@@ -124,6 +124,7 @@ const LOCALIZED_SERVER_ERROR_KEYS: Readonly<Record<string, string>> = {
   IMPERSONATION_READ_ONLY: 'impersonationReadOnly',
   SECRET_MANAGE_REQUIRED: 'secretManageRequired',
   CONNECTOR_INSTANCE_CHANGED: 'connectorInstanceChanged',
+  SIGN_IN_ACCOUNT_UNKNOWN: 'signInAccountUnknown',
   SUBSCRIPTION_EXISTS: 'subscriptionExists',
   TEAM_SUBSCRIPTION_EXISTS: 'teamSubscriptionExists',
   ENTERPRISE_PLAN: 'enterprisePlan',

@@ -877,7 +877,7 @@ export function CredentialModal({
           {signIn.kind === 'over' ? t('auth.modal.signIn.over') : t('auth.modal.signIn.endsSoon', { date: signIn.at.toLocaleDateString(i18n.language) })}
         </p>
       )}
-      {signIn && isSignedIn && changedAddress.length === 0 && <ConnectAgain vendor={vendor} orgId={orgId} known={fieldValues} onConnected={onClose} />}
+      {signIn && isSignedIn && changedAddress.length === 0 && <ConnectAgain vendor={vendor} orgId={orgId} known={fieldValues} renews={existingInstance?.connectorInstanceId} onConnected={onClose} />}
       <div className="flex flex-col gap-1">
         <label htmlFor="cred-modal-name" className="text-sm font-medium">{t('auth.modal.field.name')} *</label>
         <Input

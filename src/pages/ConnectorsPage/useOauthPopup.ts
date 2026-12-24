@@ -1,5 +1,13 @@
 import { useEffect, useCallback, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import { getOauthExpectedOrigin } from './oauthExpectedOrigin';
+
+/** Why svc did not renew a connection (signInAgainRefused.exception.ts there), with keys of `errors`. */
+const REFUSALS: Readonly<Record<string, string>> = {
+  SIGN_IN_OTHER_ACCOUNT: 'signInOtherAccount',
+  SIGN_IN_ACCOUNT_UNKNOWN: 'signInAccountUnknown',
+  SIGN_IN_CONNECTION_GONE: 'signInConnectionGone',
+};
 
 /**
  * Shared OAuth-popup open + postMessage-listen + cleanup logic.
@@ -38,7 +46,8 @@ export interface OauthPopupOptions<T> {
 
   /**
    * Called when a failure postMessage is received (ok === false).
-   * The `message` field from the payload is passed when present.
+   * The `message` field from the payload is passed when present, or our own words
+   * for a sign-in that could not renew its connection (svc-1037-01).
    * Also called with `canceledMessage` when the user closes the popup window
    * before completing OAuth.
    */
@@ -79,6 +88,8 @@ export function useOauthPopup<T>(
   openPopup: (authorizeUrl: string, windowName: string) => Window | null;
 } {
   const { messageType, extractSuccess, onSuccess, onError, canceledMessage } = opts;
+
+  const { t } = useTranslation('errors');
 
   // Refs so the interval cleanup can reach the current callbacks/interval
   // without stale-closure issues.
@@ -131,8 +142,9 @@ export function useOauthPopup<T>(
           onSuccess(payload);
         }
       } else if (data.ok === false) {
+        const { code, connection, account } = data;
         const msg = typeof data.message === 'string' ? data.message : '';
-        onError(msg);
+        onError(typeof code === 'string' && Object.hasOwn(REFUSALS, code) ? t(REFUSALS[code]!, { connection, account }) : msg);
       }
     }
 
@@ -144,7 +156,7 @@ export function useOauthPopup<T>(
     return () => {
       window.removeEventListener('message', onMessage);
     };
-  }, [messageType, extractSuccess, onSuccess, onError]);
+  }, [messageType, extractSuccess, onSuccess, onError, t]);
 
   const openPopup = useCallback((authorizeUrl: string, windowName: string): Window | null => {
     const w = 600;

@@ -17,7 +17,8 @@ const ENVIRONMENTS = ['production', 'sandbox'];
 export const SIGN_IN_ENTRIES: Partial<Record<SignInVendor, SignInEntry>> = {
   dynamics365: {
     key: 'dataverseUrl',
-    read: (text) => matching(/^https:\/\/[a-z0-9_-]+(\.api)?\.crm\d*\.dynamics\.com$/i, text.trim().replace(/\/+$/, '').replace(/\/api\/data\/v[0-9.]+$/, '')),
+    // A name of the DNS, so without `_`, without a hyphen at its ends and of 63 characters at most.
+    read: (text) => matching(/^https:\/\/[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.api)?\.crm\d*\.dynamics\.com$/i, text.trim().replace(/\/+$/, '').replace(/\/api\/data\/v[0-9.]+$/, '')),
   },
   ringcentral: { key: 'environment', choices: ENVIRONMENTS, read: (text) => (ENVIRONMENTS.includes(text) ? text : undefined) },
   shopify: {

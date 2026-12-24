@@ -95,7 +95,7 @@ describe('ConnectWithZendeskButton', () => {
     fireEvent.change(screen.getByTestId('zendesk-subdomain-input'), { target: { value: 'acmedev' } });
     fireEvent.click(screen.getByTestId('connect-with-zendesk-button'));
 
-    await waitFor(() => expect(mockStart).toHaveBeenCalledWith(ORG, 'acmedev'));
+    await waitFor(() => expect(mockStart).toHaveBeenCalledWith(ORG, 'acmedev', undefined));
     expect(openSpy).toHaveBeenCalledWith(
       'https://acmedev.zendesk.com/oauth/authorizations/new?stub',
       'kf-zendesk-oauth',
