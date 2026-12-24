@@ -319,6 +319,7 @@
   "auth.instances.editAria": "Modifier {{name}}",
   "auth.modal.signIn.over": "La connexion au service a expiré : les étapes qui l'utilisent échouent. Reconnectez-vous ou saisissez de nouveaux identifiants.",
   "auth.modal.signIn.endsSoon": "La connexion au service expire le {{date}} et ne peut pas être renouvelée automatiquement. Reconnectez-vous ou saisissez de nouveaux identifiants avant cette date.",
+  "auth.modal.signIn.elsewhere": "L'authentification a été enregistrée comme une autre connexion. Celle-ci n'a pas été renouvelée.",
   "auth.modal.titleNew": "Nouvelle connexion {{vendor}}",
   "auth.modal.titleEdit": "Modifier la connexion {{vendor}} : {{name}}",
   "auth.modal.requiredBy": "Requis par {{components}}",

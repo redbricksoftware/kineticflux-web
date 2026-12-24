@@ -319,6 +319,7 @@
   "auth.instances.editAria": "Editar {{name}}",
   "auth.modal.signIn.over": "La sesión de esta conexión ha terminado, así que sus pasos fallan. Inicia sesión de nuevo o introduce credenciales nuevas.",
   "auth.modal.signIn.endsSoon": "La sesión de esta conexión termina el {{date}} y no puede renovarse sola. Inicia sesión de nuevo o introduce credenciales nuevas antes de esa fecha.",
+  "auth.modal.signIn.elsewhere": "El inicio de sesión se guardó como otra conexión. Esta no se renovó.",
   "auth.modal.titleNew": "Nueva conexión {{vendor}}",
   "auth.modal.titleEdit": "Editar conexión {{vendor}}: {{name}}",
   "auth.modal.requiredBy": "Requerido por {{components}}",

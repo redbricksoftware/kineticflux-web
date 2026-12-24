@@ -1,6 +1,6 @@
 import { useState, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
-import { refusalReasonOf } from '@/lib/httpError';
+import { localizedServerMessageOf, refusalReasonOf } from '@/lib/httpError';
 import { useQueryClient } from '@tanstack/react-query';
 import { useSlackOauthStatus, useStartSlackOauth } from '@/api/connectors/useSlackOauth';
 import { connectorInstancesQueryKey } from '@/api/connectors/useConnectorInstances';
@@ -16,6 +16,8 @@ interface ConnectWithSlackButtonProps {
    * the dialog open-state).
    */
   onConnected: (connectorInstanceId: string, workspaceName: string) => void;
+  /** The connection that the user signs in again for. svc then renews that one or nothing (svc-1037-01). */
+  renews?: string;
 }
 
 type SlackOauthSuccess = { instanceId: string; workspaceName: string };
@@ -29,7 +31,7 @@ type SlackOauthSuccess = { instanceId: string; workspaceName: string };
  * check event.origin against the expected svc origin, verify the payload
  * shape, and call onConnected on success.
  */
-export function ConnectWithSlackButton({ orgId, onConnected }: ConnectWithSlackButtonProps) {
+export function ConnectWithSlackButton({ orgId, onConnected, renews }: ConnectWithSlackButtonProps) {
   const { t } = useTranslation(['settings', 'common', 'errors']);
   const queryClient = useQueryClient();
   const { data: statusData, isLoading: statusLoading } = useSlackOauthStatus(orgId);
@@ -75,7 +77,7 @@ export function ConnectWithSlackButton({ orgId, onConnected }: ConnectWithSlackB
   async function onClick() {
     setError(null);
     try {
-      const { authorizeUrl } = await startMutation.mutateAsync();
+      const { authorizeUrl } = await startMutation.mutateAsync(renews);
       // Defense-in-depth: validate the scheme before opening the URL.
       // A compromised or misconfigured svc returning javascript:/http:/data:
       // must not be opened in a new browsing context.
@@ -91,7 +93,7 @@ export function ConnectWithSlackButton({ orgId, onConnected }: ConnectWithSlackB
         setError(t('settings:connectors.form.slack.oauth.popupBlocked'));
       }
     } catch (err: unknown) {
-      setError(refusalReasonOf(err, t) ?? (err instanceof Error ? err.message : t('errors:unknown')));
+      setError(refusalReasonOf(err, t) ?? localizedServerMessageOf(err, t) ?? (err instanceof Error ? err.message : t('errors:unknown')));
     }
   }
 

@@ -40,6 +40,7 @@ describe('vendors that svc has to be told something before the sign-in (D135)', 
   it.each([
     ['dynamics365', 'Dynamics 365', 'dataverseUrl', 'Dataverse address', 'https://acme.crm4.dynamics.com/', 'https://acme.crm4.dynamics.com'],
     ['dynamics365', 'Dynamics 365', 'dataverseUrl', 'Dataverse address', 'https://acme.crm.dynamics.com/api/data/v9.2', 'https://acme.crm.dynamics.com'],
+    ['dynamics365', 'Dynamics 365', 'dataverseUrl', 'Dataverse address', `https://${'a'.repeat(63)}.api.crm.dynamics.com`, `https://${'a'.repeat(63)}.api.crm.dynamics.com`],
     ['shopify', 'Shopify', 'shop', 'Shop domain', ' https://My-Store.myshopify.com/ ', 'my-store.myshopify.com'],
   ])('%s (%s): sends %s from "%s", written as %s', async (vendor, name, key, label, written, expected) => {
     await pick(vendor, name);
@@ -62,8 +63,8 @@ describe('vendors that svc has to be told something before the sign-in (D135)', 
   });
 
   it.each([
-    ['dynamics365', 'Dynamics 365', 'Dataverse address', ['http://acme.crm.dynamics.com', 'https://acme.cloud.dynamics.com', 'https://evil.example.com', 'acme']],
-    ['shopify', 'Shopify', 'Shop domain', ['shop.example.com', 'my-store', '-a.myshopify.com']],
+    ['dynamics365', 'Dynamics 365', 'Dataverse address', ['http://acme.crm.dynamics.com', 'https://acme.cloud.dynamics.com', 'https://evil.example.com', 'acme', 'https://my_org.crm.dynamics.com', 'https://-acme.crm.dynamics.com', 'https://acme-.crm.dynamics.com', `https://${'a'.repeat(64)}.crm.dynamics.com`]],
+    ['shopify', 'Shopify', 'Shop domain', ['shop.example.com', 'my-store', '-a.myshopify.com', 'evil.example/my-store.myshopify.com', 'my-store.myshopify.com.evil.example']],
   ])('%s: says at the field that svc would refuse it', async (vendor, name, label, entries) => {
     await pick(vendor, name);
     await button(name);

@@ -1,6 +1,6 @@
 import { useState, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
-import { refusalReasonOf } from '@/lib/httpError';
+import { localizedServerMessageOf, refusalReasonOf } from '@/lib/httpError';
 import { useQueryClient } from '@tanstack/react-query';
 import { SIGN_IN_VENDORS, useStartVendorOauth, useVendorOauthStatus, type SignInVendor } from '@/api/connectors/useVendorOauth';
 import { connectorInstancesQueryKey } from '@/api/connectors/useConnectorInstances';
@@ -17,6 +17,8 @@ interface ConnectWithVendorButtonProps {
   onConnected: (connectorInstanceId: string) => void;
   /** What a connection that signs in again has in its form: the entry starts with it. */
   known?: Readonly<Record<string, string>>;
+  /** The connection that the user signs in again for. svc then renews that one or nothing (svc-1037-01). */
+  renews?: string;
 }
 
 type VendorOauthSuccess = { instanceId: string };
@@ -24,7 +26,7 @@ type VendorOauthSuccess = { instanceId: string };
 /**
  * Signs in at a vendor in a popup (runner-060-03, runner-104-03). Not there on a deployment without an app at the vendor.
  */
-export function ConnectWithVendorButton({ vendor, orgId, onConnected, known }: ConnectWithVendorButtonProps) {
+export function ConnectWithVendorButton({ vendor, orgId, onConnected, known, renews }: ConnectWithVendorButtonProps) {
   const entry = SIGN_IN_ENTRIES[vendor];
   const [typed, setTyped] = useState<string>();
   const text = typed ?? (entry && known?.[entry.key]) ?? '';
@@ -71,7 +73,7 @@ export function ConnectWithVendorButton({ vendor, orgId, onConnected, known }: C
   async function start() {
     setError(null);
     try {
-      const { authorizeUrl } = await startMutation.mutateAsync(entry && value !== undefined ? { [entry.key]: value } : undefined);
+      const { authorizeUrl } = await startMutation.mutateAsync(entry || renews ? { ...(entry && value !== undefined && { [entry.key]: value }), ...(renews && { connectorInstanceId: renews }) } : undefined);
       if (!isSafeSignedUrl(authorizeUrl)) {
         setError(t('settings:connectors.form.signIn.unsafeUrl'));
         return;
@@ -81,7 +83,7 @@ export function ConnectWithVendorButton({ vendor, orgId, onConnected, known }: C
         setError(t('settings:connectors.form.signIn.popupBlocked', { name }));
       }
     } catch (err: unknown) {
-      setError(refusalReasonOf(err, t) ?? (err instanceof Error ? err.message : t('errors:unknown')));
+      setError(refusalReasonOf(err, t) ?? localizedServerMessageOf(err, t) ?? (err instanceof Error ? err.message : t('errors:unknown')));
     }
   }
 
