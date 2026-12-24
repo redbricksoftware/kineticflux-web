@@ -10,7 +10,8 @@
     "newrelic"
   ],
   "Order": [
-    "freshdesk"
+    "freshdesk",
+    "google"
   ],
   "Topic": [
     "kafka",
@@ -38,8 +39,7 @@
     "xero"
   ],
   "Search": [
-    "okta",
-    "onelogin"
+    "okta"
   ],
   "Sent": [
     "postmark"
