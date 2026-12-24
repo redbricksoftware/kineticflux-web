@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { mayHoldSecret, textOf } from './readableValue';
 
 const STRIPE = 'sk_' + 'live_4eC39HqLyjWDarjtT1zdp7dc';
@@ -10,7 +10,8 @@ describe('mayHoldSecret', () => {
     ['headers', { Authorization: 'zq1' }], ['headers', { 'X-Api-Key': 'zq1' }], ['rows', [{ key: 'X-Api-Key', value: 'k' }]], ['rows', [['password', 'k']]],
     ['env', { PGPASSWORD: 'zq1' }], ['data', { secret: { value: 'zq1' } }], ['data', { user: 'me', pass: 'zq1' }], ['data', { user: 'me', pw: 'zq1' }], ['data', { passcode: 1234 }],
     ['data', { cookies: { sid: 'zq1' } }], ['data', { a: [{ b: { client_secret: 'zq1' } }] }],
-    ['text', 'Authorization: Digest username="u"'], ['text', '{"apiKey":"zq1"}'], ['text', 'curl -u me:zq1 -H "X-Api-Key: zq1"'], ['auth', 'Basic dXNlcjpwYXNz'],
+    ['text', 'Authorization: Digest username="u"'], ['text', '{"apiKey":"zq1"}'], ['text', 'curl -u me:zq1 -H "X-Api-Key: zq1"'], ['auth', 'Basic dXNlcjpwYXNz'], ['auth', 'Bearer zq1'],
+    ['vendorCredential', 'zq1'], ['cookieJar', 'zq1'], ['sessionName', 'zq1'], ['requestSignature', 'zq1'], ['text', 'credentials: zq1'], ['text', 'the cookie zq1'],
     ['text', 'Server=db.test;User Id=me;Pwd=zq1'], ['url', 'postgres://me:p/w@zq1@db.test/shop'], ['url', 'https://zq1@h.test/a'],
     ['url', 'https://h.test/a?access_token=zq1'], ['url', 'https://h.test/a?se=2027&sig=zq1'], ['url', 'https://h.test/a?key=zq1'], ['url', 'https://hooks.slack.com/services/T0AB/B0CD/zq1'],
     ['text', `Use ${STRIPE} for the shop`], ['url', `https://h.test/a/${OPAQUE}/run`], ['anything', OPAQUE], ['pem', '-----BEGIN RSA PRIVATE KEY-----\nzq1'],
@@ -42,10 +43,25 @@ describe('textOf', () => {
     expect(textOf(0)).toBe('0');
   });
 
-  it.each([4_000, 9_000])('writes an object of %d levels, without a line for each', (levels) => {
+  const nested = (levels: number) => {
     let deep: unknown = 'end';
     for (let i = 0; i < levels; i++) deep = [deep];
+    return deep;
+  };
+
+  it('writes an object of 4,000 levels, without a line for each', () => {
+    const levels = 4_000;
+    const deep = nested(levels);
     expect(textOf(deep)).toBe(`${'['.repeat(levels)}"end"${']'.repeat(levels)}`);
     expect(mayHoldSecret('data', deep)).toBe(true); // nobody looks that deep
+  });
+
+  it('does not end the window for one that the browser cannot write', () => {
+    // How deep that is depends on the browser.
+    const spy = vi.spyOn(JSON, 'stringify').mockImplementation(() => {
+      throw new RangeError('Maximum call stack size exceeded');
+    });
+    expect(textOf([[]])).toBe('[…]');
+    spy.mockRestore();
   });
 });

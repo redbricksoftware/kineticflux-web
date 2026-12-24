@@ -59,18 +59,24 @@ function isCompatible(inputType: string, value: unknown): boolean {
   if (value === null || value === undefined) return true;
   const expected = (COMPATIBLE_JS_TYPES as Record<string, JsType | undefined>)[inputType];
   if (expected === 'any') return true;
+  if (inputType === InputTypeENUM.INTEGER) return Number.isInteger(value);
   return jsTypeOf(value) === expected;
 }
 
 const SECRET_TYPES: ReadonlySet<InputTypeENUM> = new Set([InputTypeENUM.SECRET, InputTypeENUM.SECRET_FILE]);
 
 /** What of a value the input does not take any more, and what is left of it. Undefined if it takes all of it. */
-function takenFrom(input: InputDefinitionDTO, value: unknown, offered: readonly string[] | null): { lost: unknown; left?: unknown } | undefined {
+function takenFrom(
+  input: InputDefinitionDTO,
+  value: unknown,
+  offered: readonly string[] | null,
+  savedSecrets: ReadonlySet<string> | undefined,
+): { lost: unknown; left?: unknown } | undefined {
   if (value === undefined || value === null) return undefined;
   if (!isCompatible(input.type, value)) return { lost: value };
   if (value === '') return undefined;
   // Such an input holds the id of a saved secret. A text that was typed when it was a plain one is none.
-  if (SECRET_TYPES.has(input.type)) return isUuid(value as string) ? undefined : { lost: value };
+  if (SECRET_TYPES.has(input.type)) return (savedSecrets ? savedSecrets.has(value as string) : isUuid(value as string)) ? undefined : { lost: value };
   if (!offered) return undefined;
   if (!Array.isArray(value)) return offered.includes(value as string) ? undefined : { lost: value };
   const gone = (value as unknown[]).filter((v) => !offered.includes(v as string));
@@ -89,6 +95,8 @@ export function applyUpgrade(
   node: Node<ComponentNodeData>,
   liveManifest: ComponentManifestDTO,
   wired: ReadonlySet<string> = new Set(),
+  /** The ids of the saved secrets, once they are known. Until then any id counts as one. */
+  savedSecrets?: ReadonlySet<string>,
 ): ApplyUpgradeResult {
   // 1. Start from everything the step holds.
   const inputs: Record<string, unknown> = { ...node.data };
@@ -107,7 +115,7 @@ export function applyUpgrade(
     // The canvas hides it, and save and run skip it, so nobody could review it.
     if (!mayBecomeActive(input, inputs, liveManifest.inputs, wired)) continue;
     const value = inputs[input.name];
-    const taken = takenFrom(input, value, offeredValues(input, inputs, liveManifest.inputs, wired));
+    const taken = takenFrom(input, value, offeredValues(input, inputs, liveManifest.inputs, wired), savedSecrets);
     if (taken) {
       if (taken.left === undefined) delete inputs[input.name]; // not null, which is a wrong value too
       else inputs[input.name] = taken.left;

@@ -707,7 +707,6 @@
   "updateComponents.lost.hint": "The new version has no such field, the field takes another kind of value, or it no longer offers this choice. Note down what you need, and enter it again after the update.",
   "updateComponents.lost.show": "Show",
   "updateComponents.lost.mayBeSecret": "This may hold a secret. Copy takes the whole value, as it is.",
-  "updateComponents.lost.savedSecret": "a saved secret",
   "updateComponents.lost.savedSecretNamed": "the saved secret “{{name}}”",
   "canvas.lockedByUnknown": "another user",
   "canvas.loopType.loop": "Loop",

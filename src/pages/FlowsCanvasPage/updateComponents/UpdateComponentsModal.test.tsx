@@ -486,15 +486,25 @@ describe('UpdateComponentsModal', () => {
       expect(screen.getByRole('note', { name: /needs these inputs/i })).toHaveTextContent('Note');
     });
 
-    it('says which saved secret it was, and shows no id of one', async () => {
+    it('names a saved secret; any other id may have been typed, and can be shown and copied', async () => {
       const [known, unknown, other] = [1, 2, 3].map((n) => `0b5f6f0e-6f0a-4a55-8f0e-2f7a5b1d9c3${n}`);
       vi.mocked(client.get).mockResolvedValue({ data: [{ secretRefId: known, name: 'Shop key' }] });
       await openWith([], { login: known, apiToken: unknown, folderId: other });
       expect(await screen.findByText('the saved secret “Shop key”')).toBeInTheDocument();
-      expect(screen.getByText('a saved secret')).toBeInTheDocument();
       expect(lostNote()).toHaveTextContent(other!);
       expect(lostNote()).not.toHaveTextContent(new RegExp(`${known}|${unknown}`));
-      expect(within(lostNote()).getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Copy to clipboard: folderId']);
+      expect(within(lostNote()).getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Show: apiToken', 'Copy to clipboard: apiToken', 'Copy to clipboard: folderId']);
+      fireEvent.click(within(lostNote()).getByRole('button', { name: 'Show: apiToken' }));
+      expect(lostNote()).toHaveTextContent(unknown!);
+    });
+
+    it('does not carry on an id that is no saved secret into an input that wants one', async () => {
+      const typed = '0b5f6f0e-6f0a-4a55-8f0e-2f7a5b1d9c31';
+      vi.mocked(client.get).mockResolvedValue({ data: [] });
+      await openWith([{ name: 'login', type: InputTypeENUM.SECRET, required: true, displayName: 'The login' }], { login: typed });
+      expect(await screen.findByRole('button', { name: 'Show: The login' })).toBeInTheDocument();
+      expect(lostNote()).not.toHaveTextContent(typed);
+      expect(screen.getByRole('button', { name: /upgrade all/i })).toBeDisabled();
     });
 
     it('starts anew for another step with an input of the same name: neither copied nor shown', async () => {

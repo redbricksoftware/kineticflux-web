@@ -6,13 +6,14 @@ import { looksLikeSecretValue } from '@/lib/looksLikeSecretValue';
 /** The whole value as text, to be read or copied before it is lost. */
 export function textOf(value: unknown): string {
   if (typeof value === 'string') return value;
-  const compact = JSON.stringify(value);
+  let compact = '[…]'; // deeper than this browser can write
   try {
+    compact = JSON.stringify(value);
     const lines = JSON.stringify(value, null, 1);
     // A deep one is mostly blanks: 16 MB for 4,000 levels.
     return lines.length > 1000 + 4 * compact.length ? compact : lines;
   } catch {
-    return compact; // too deep for lines
+    return compact; // too deep, for lines at least
   }
 }
 
