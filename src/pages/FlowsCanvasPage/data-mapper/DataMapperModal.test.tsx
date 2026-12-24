@@ -320,6 +320,23 @@ describe('DataMapperModal', () => {
     expect(await screen.findByText('greeting')).toBeInTheDocument();
   });
 
+  it.each([['the output', { everything: false, fields: ['response'] }, { other: 1 }], ['everything', { everything: true, fields: [] }, null]])(
+    'says that %s was too large to keep, keeps what was captured before, and stores nothing (svc-1028-04)',
+    async (_what, notKept, output) => {
+      const onSave = vi.fn();
+      vi.mocked(getLatestVertexOutput).mockResolvedValue({ output, flowRunId: 'run-2', capturedAt: '2026-08-02T00:00:00.000Z', notKept });
+      render(<DataMapperModal open initial={initialUpstream} onOpenChange={() => {}} onSave={onSave} />, { wrapper: routedWrapper });
+      expect(await screen.findByText(/this output was too large to be kept/)).toBeInTheDocument();
+      expect(screen.queryByText(/no run yet/)).not.toBeInTheDocument();
+      expect(onSave).not.toHaveBeenCalled();
+
+      vi.mocked(getLatestVertexOutput).mockResolvedValue({ output: { response: { greeting: 'hi' } }, flowRunId: 'run-3', capturedAt: '2026-08-03T00:00:00.000Z' });
+      fireEvent.click(screen.getByTestId('source-refresh-upstream'));
+      expect(await screen.findByText('greeting')).toBeInTheDocument();
+      expect(screen.queryByText(/too large to be kept/)).not.toBeInTheDocument();
+    },
+  );
+
   // F4 coverage: an upstream-kind source fetches on open and pushes the resolved
   // snapshot back to the node via onSave (the silent cache-persist side effect).
   it('persists the resolved upstream snapshot via onSave when opened on an upstream source', async () => {

@@ -18,6 +18,8 @@ interface Props {
    * the upstream status banner calls this.
    */
   onRefreshUpstream?: () => Promise<void> | void;
+  /** The last run gave the output, but it was too large to be kept. */
+  isUpstreamTooLarge?: boolean;
   /**
    * Provided when an edge is wired into this Data Mapper's `source` input
    * AND the current source kind is NOT `upstream`. Rendering the button
@@ -47,6 +49,7 @@ export function SourcePane({
   onOpenPasteSample,
   onOpenSwagger,
   onRefreshUpstream,
+  isUpstreamTooLarge = false,
   onResetToUpstream,
   scope,
   dynamicFields,
@@ -110,6 +113,7 @@ export function SourcePane({
             source={source}
             fieldCount={fieldCount}
             onRefresh={onRefreshUpstream}
+            isTooLarge={isUpstreamTooLarge}
           />
         ) : (
           <div className="text-[10px] text-muted-fg px-2.5 py-1 bg-muted border-b border-border">
@@ -176,9 +180,10 @@ interface UpstreamBannerProps {
   source: Extract<SchemaConfigDTO, { kind: 'upstream' }>;
   fieldCount: number;
   onRefresh: (() => Promise<void> | void) | undefined;
+  isTooLarge: boolean;
 }
 
-function UpstreamBanner({ source, fieldCount, onRefresh }: UpstreamBannerProps) {
+function UpstreamBanner({ source, fieldCount, onRefresh, isTooLarge }: UpstreamBannerProps) {
   const { t } = useTranslation('canvas');
   const hasData = source.capturedAt !== null;
   const captured = hasData ? formatRelative(source.capturedAt!) : null;
@@ -192,10 +197,11 @@ function UpstreamBanner({ source, fieldCount, onRefresh }: UpstreamBannerProps) 
               when: captured,
               count: fieldCount,
             })
-          : t('dataMapper.source.upstreamNoRunYet', {
+          : isTooLarge ? t('dataMapper.source.upstreamOf', { vertexId: source.vertexId, outputName: source.outputName }) : t('dataMapper.source.upstreamNoRunYet', {
               vertexId: source.vertexId,
               outputName: source.outputName,
             })}
+        {isTooLarge && <span role="status" className="block text-amber-700 dark:text-amber-400">{t('dataMapper.source.upstreamTooLarge')}</span>}
       </span>
       {onRefresh && (
         <IconButton
