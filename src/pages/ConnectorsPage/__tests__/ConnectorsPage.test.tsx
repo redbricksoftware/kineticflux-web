@@ -175,7 +175,7 @@ describe('ConnectorsPage', () => {
   it('says which connections need a new sign-in, or soon will (svc-1030-02)', () => {
     mockInstances = [
       makeInstance({ connectorInstanceId: 'a', name: 'A', metadata: { signInRefusedAt: '2026-01-01T00:00:00Z' } }),
-      makeInstance({ connectorInstanceId: 'b', name: 'B', metadata: { signInEndsAt: new Date(Date.now() + 86_400_000).toISOString() } }),
+      makeInstance({ connectorInstanceId: 'b', name: 'B', metadata: { oauthAccountId: 'x', signInEndsAt: new Date(Date.now() + 86_400_000).toISOString() } }),
       makeInstance({ connectorInstanceId: 'c', name: 'C' }),
     ];
     renderPage();

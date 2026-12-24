@@ -239,7 +239,7 @@ describe('ConnectorInstanceCombobox', () => {
   it('says that somebody has to sign in again, whatever the last test said', () => {
     renderCombobox({ instances: [
       makeInstance({ connectorInstanceId: 'a', name: 'A', lastTestStatus: CredentialTestStatusENUM.FAILED, metadata: { signInRefusedAt: '2026-01-01T00:00:00Z' } }),
-      makeInstance({ connectorInstanceId: 'b', name: 'B', lastTestStatus: CredentialTestStatusENUM.VERIFIED, metadata: { signInEndsAt: new Date(Date.now() + 86_400_000).toISOString() } }),
+      makeInstance({ connectorInstanceId: 'b', name: 'B', lastTestStatus: CredentialTestStatusENUM.VERIFIED, metadata: { oauthAccountId: 'x', signInEndsAt: new Date(Date.now() + 86_400_000).toISOString() } }),
     ] });
     fireEvent.focus(screen.getByTestId('connector-instance-combobox-input'));
     expect(screen.getByTestId('connector-instance-combobox-option-a')).toHaveTextContent('Sign in again');

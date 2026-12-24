@@ -8,7 +8,8 @@ export type SignInState = { kind: 'over' } | { kind: 'endsSoon'; at: Date };
  */
 export function signInStateOf(metadata: Readonly<Record<string, unknown>> | null | undefined, now = Date.now()): SignInState | undefined {
   if (typeof metadata?.['signInRefusedAt'] === 'string') return { kind: 'over' };
-  const endsAt = metadata?.['signInEndsAt'];
+  // Credentials that were entered by hand since are no longer of that sign-in: svc takes the account away then, but not the time.
+  const endsAt = (metadata?.['oauthAccountId'] ?? null) === null ? undefined : metadata?.['signInEndsAt'];
   const at = typeof endsAt === 'string' ? new Date(endsAt) : undefined;
   if (!at || Number.isNaN(at.getTime())) return undefined;
   if (at.getTime() <= now) return { kind: 'over' };
