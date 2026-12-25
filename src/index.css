@@ -1,4 +1,7 @@
 @import "tailwindcss";
+/* Scan eval-svc-ui's prebuilt dist/ so Tailwind v4 includes utility classes
+   used exclusively inside @redbricksoftware/eval-svc-ui components. */
+@source "../node_modules/@redbricksoftware/eval-svc-ui/dist";
 /* React Flow's styles live in `@layer xyflow`, and layers rank in the order
    they first appear. Import them here, after Tailwind, and nowhere else:
    imported from a component they can load first in the production build, and
