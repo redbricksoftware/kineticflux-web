@@ -1,15 +1,11 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { client } from '@/api/client';
+import { useInvalidatingMutation } from '@/api/lib/queryFactories';
 
 export function useRemoveMember(orgId: string) {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: async (membershipId: string) => {
+  return useInvalidatingMutation(
+    async (membershipId: string) => {
       await client.delete(`/organizations/${orgId}/memberships/${membershipId}`);
     },
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ['organizations', orgId, 'memberships'] });
-      void qc.invalidateQueries({ queryKey: ['organizations'] });
-    },
-  });
+    { invalidateKeys: [['organizations', orgId, 'memberships'], ['organizations']], useShownByCaller: false },
+  );
 }
