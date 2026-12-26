@@ -11,6 +11,26 @@ import {
 import { useErrorConsoleDockStore } from './errorConsoleDockStore';
 import { SecondaryButton } from '@/components/ui';
 
+function safeStringify(value: unknown): string {
+  const seen = new WeakSet<object>();
+  try {
+    return JSON.stringify(
+      value,
+      (_key, v: unknown) => {
+        if (typeof v === 'bigint') return v.toString();
+        if (v !== null && typeof v === 'object') {
+          if (seen.has(v)) return '[Circular]';
+          seen.add(v);
+        }
+        return v;
+      },
+      2,
+    );
+  } catch {
+    return String(value);
+  }
+}
+
 function formatAge(
   now: number,
   at: number,
@@ -57,6 +77,16 @@ export function ErrorConsoleDock() {
     return () => window.clearInterval(interval);
   }, [open]);
 
+  // Dismiss on Escape when open.
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') toggle();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [open, toggle]);
+
   // Clear the "copied" revert timer on unmount to prevent setState-after-unmount.
   useEffect(() => {
     return () => {
@@ -80,7 +110,7 @@ export function ErrorConsoleDock() {
         aria-label={t('console.badgeAriaLabel', { count: entries.length })}
         className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold transition-colors ${
           entries.length > 0
-            ? 'border-red-300 bg-red-600 text-white hover:bg-red-700'
+            ? 'border-red-300 bg-red-600 text-white hover:bg-red-700 dark:border-red-500/60'
             : 'border-zinc-300 bg-zinc-100 text-zinc-600 hover:bg-zinc-200 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700'
         }`}
         onClick={() => {
@@ -103,7 +133,7 @@ export function ErrorConsoleDock() {
             </SecondaryButton>
           </div>
           {entries.length === 0 ? (
-            <div className="flex flex-1 items-center justify-center p-4 text-xs text-zinc-500">
+            <div className="flex flex-1 items-center justify-center p-4 text-xs text-zinc-500 dark:text-zinc-400">
               {t('console.empty')}
             </div>
           ) : (
@@ -137,15 +167,15 @@ export function ErrorConsoleDock() {
                     <div className="font-mono opacity-70">
                       {selected.id} · {selected.boundary}
                     </div>
-                    <div className="font-semibold text-red-700">{selected.summary}</div>
+                    <div className="font-semibold text-red-700 dark:text-red-400">{selected.summary}</div>
                     <pre className="overflow-auto rounded bg-zinc-50 p-2 dark:bg-zinc-800">
                       {selected.error instanceof Error
                         ? selected.error.message
-                        : JSON.stringify(selected.error, null, 2)}
+                        : safeStringify(selected.error)}
                     </pre>
                     {selected.raw !== undefined && (
                       <pre className="overflow-auto rounded bg-zinc-50 p-2 dark:bg-zinc-800">
-                        {JSON.stringify(selected.raw, null, 2)}
+                        {safeStringify(selected.raw)}
                       </pre>
                     )}
                     <div className="mt-2 flex items-center gap-2">
@@ -153,15 +183,12 @@ export function ErrorConsoleDock() {
                         type="button"
                         onClick={async () => {
                           try {
-                            await navigator.clipboard.writeText(
-                              JSON.stringify(selected, null, 2),
-                            );
+                            await navigator.clipboard.writeText(safeStringify(selected));
                             setCopied(true);
-                            const timer = window.setTimeout(() => setCopied(false), 1500);
-                            // Store the timer id in copiedTimerRef so the effect cleanup
-                            // (lines ~60-66) can cancel it on unmount and prevent a
-                            // setState-after-unmount warning.
-                            copiedTimerRef.current = timer;
+                            if (copiedTimerRef.current !== undefined) {
+                              window.clearTimeout(copiedTimerRef.current);
+                            }
+                            copiedTimerRef.current = window.setTimeout(() => setCopied(false), 1500);
                           } catch {
                             // Clipboard unavailable; ignore.
                           }
