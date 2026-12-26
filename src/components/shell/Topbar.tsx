@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { OrgLabel } from './OrgLabel';
 import { UserMenu } from './UserMenu';
 import { NotificationBell } from './NotificationBell';
+import { ErrorConsoleDock } from './ErrorConsoleDock';
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
 import { LanguageSwitcher } from '@/components/ui/LanguageSwitcher';
 import { AppLink } from '@/components/ui';
@@ -22,6 +23,7 @@ export function Topbar() {
       </AppLink>
       <OrgLabel />
       <div className="flex items-center gap-3">
+        <ErrorConsoleDock />
         <LanguageSwitcher compact />
         <ThemeToggle />
         <NotificationBell />

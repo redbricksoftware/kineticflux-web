@@ -7,7 +7,6 @@ import { Toaster } from './Toaster';
 import { VaultLockBanner } from './VaultLockBanner';
 import { OfflineBanner } from './OfflineBanner';
 import { ErrorDetailsModal } from './ErrorDetailsModal';
-import { ErrorConsoleDock } from './ErrorConsoleDock';
 import { ImpersonationBanner } from './ImpersonationBanner';
 import { ElevationConfirmDialog } from './ElevationConfirmDialog';
 import { AppWideConsentGate } from './AppWideConsentGate';
@@ -54,7 +53,6 @@ export function AppShell() {
         </div>
         <Toaster />
         <ErrorDetailsModal />
-        <ErrorConsoleDock />
         <ElevationConfirmDialog />
         <AppWideConsentGate />
       </div>

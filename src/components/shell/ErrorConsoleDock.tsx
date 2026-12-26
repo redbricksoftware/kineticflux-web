@@ -78,7 +78,11 @@ export function ErrorConsoleDock() {
       <button
         type="button"
         aria-label={t('console.badgeAriaLabel', { count: entries.length })}
-        className="fixed bottom-4 right-4 z-50 flex items-center gap-1.5 rounded-full border border-red-300 bg-red-600 px-3 py-1.5 text-xs font-semibold text-white shadow-lg hover:bg-red-700"
+        className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold transition-colors ${
+          entries.length > 0
+            ? 'border-red-300 bg-red-600 text-white hover:bg-red-700'
+            : 'border-zinc-300 bg-zinc-100 text-zinc-600 hover:bg-zinc-200 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700'
+        }`}
         onClick={() => {
           toggle();
           if (!selectedId && entries[0]) setSelected(entries[0].id);
@@ -88,7 +92,7 @@ export function ErrorConsoleDock() {
         {entries.length}
       </button>
       {open && (
-        <div className="fixed bottom-16 right-4 z-50 flex h-[70vh] w-[640px] max-w-[95vw] flex-col rounded-lg border border-zinc-950/10 bg-white shadow-2xl dark:border-white/10 dark:bg-zinc-900">
+        <div className="fixed top-12 right-4 z-50 flex h-[70vh] w-[640px] max-w-[95vw] flex-col rounded-lg border border-zinc-950/10 bg-white shadow-2xl dark:border-white/10 dark:bg-zinc-900">
           <div className="flex items-center justify-between border-b border-zinc-950/10 px-3 py-2 dark:border-white/10">
             <h2 className="text-sm font-semibold text-zinc-950 dark:text-white">{t('console.title')}</h2>
             <SecondaryButton
