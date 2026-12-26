@@ -11,6 +11,7 @@ export default defineConfig([
   globalIgnores([
     'dist',
     'node_modules',
+    '.trail',
     'public/mockServiceWorker.js',
     // Generated artifacts (the old config scoped rules to **/*.{ts,tsx} so these
     // were never linted; the shared preset applies globally, so ignore them
