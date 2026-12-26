@@ -19,6 +19,23 @@ vi.mock('./CreditMeter', () => ({
   CreditMeter: ({ orgId }: { orgId: string }) => <div data-testid="credit-meter">orgId={orgId}</div>,
 }));
 
+vi.mock('@/auth/guards/RequireAuthReady', () => ({
+  RequireAuthReady: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+}));
+
+vi.mock('@redbricksoftware/token-svc-ui', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@redbricksoftware/token-svc-ui')>();
+  return {
+    ...actual,
+    OrgMetersUsageCard: ({ orgId }: { orgId: string }) => (
+      <div data-testid="org-meters-usage-card">orgId={orgId}</div>
+    ),
+    OrgEntitlementsCard: ({ orgId }: { orgId: string }) => (
+      <div data-testid="org-entitlements-card">orgId={orgId}</div>
+    ),
+  };
+});
+
 function wrapper({ children }: { children: React.ReactNode }) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return (
@@ -41,6 +58,12 @@ describe('UsageAndBudgetPage', () => {
   it('mounts CreditMeter', () => {
     render(<UsageAndBudgetPage />, { wrapper });
     expect(screen.getByTestId('credit-meter').textContent).toContain('orgId=org-1');
+  });
+
+  it('mounts OrgMetersUsageCard and OrgEntitlementsCard with the orgId from the URL', () => {
+    render(<UsageAndBudgetPage />, { wrapper });
+    expect(screen.getByTestId('org-meters-usage-card').textContent).toContain('orgId=org-1');
+    expect(screen.getByTestId('org-entitlements-card').textContent).toContain('orgId=org-1');
   });
 
   // FLUX-UX-2 ruling #11: the billing-terms fields moved to the Billing tab

@@ -1,4 +1,8 @@
+import { QueryClientProvider } from '@tanstack/react-query';
 import { useParams } from 'react-router';
+import { OrgEntitlementsCard, OrgMetersUsageCard } from '@redbricksoftware/token-svc-ui';
+import { packagePagesQueryClient } from '@/api/queryClient';
+import { RequireAuthReady } from '@/auth/guards/RequireAuthReady';
 import { CreditMeter } from './CreditMeter';
 import { OrgCostInsightsDashboard } from './OrgCostInsightsDashboard';
 
@@ -18,6 +22,14 @@ export function UsageAndBudgetPage() {
     <div className="flex flex-col gap-6 p-4">
       <CreditMeter orgId={orgId} />
       <OrgCostInsightsDashboard orgId={orgId} />
+      <RequireAuthReady>
+        <QueryClientProvider client={packagePagesQueryClient}>
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+            <OrgMetersUsageCard orgId={orgId} />
+            <OrgEntitlementsCard orgId={orgId} />
+          </div>
+        </QueryClientProvider>
+      </RequireAuthReady>
     </div>
   );
 }
