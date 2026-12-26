@@ -1,4 +1,8 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterAll } from 'vitest';
+
+vi.hoisted(() => {
+  vi.stubEnv('VITE_API_BASE_URL', '');
+});
 
 // Mock the axios client before importing the module under test so the
 // interceptors (which pull in auth stores, i18n, etc.) never execute.
@@ -82,6 +86,10 @@ describe('orgAssist API client', () => {
   });
 
   describe('orgMessagesUrl', () => {
+    afterAll(() => {
+      vi.unstubAllEnvs();
+    });
+
     it('returns the SSE POST URL for the given orgId', () => {
       const url = orgMessagesUrl(ORG_ID);
       // VITE_API_BASE_URL is not set in the test environment, so the prefix is ''.

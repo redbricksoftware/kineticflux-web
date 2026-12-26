@@ -31,8 +31,10 @@ vi.mock('@/api/flows/usePublishFlow', () => ({
 // inside the catch block and the test failure points nowhere near the cause.
 const { mockPush } = vi.hoisted(() => ({ mockPush: vi.fn() }));
 vi.mock('@/stores/alertStore', () => {
-  const useAlertStore = () => ({ push: mockPush });
-  useAlertStore.getState = () => ({ push: mockPush });
+  const state = { push: mockPush };
+  const useAlertStore = <T,>(selector?: (s: typeof state) => T) =>
+    selector ? selector(state) : state;
+  useAlertStore.getState = () => state;
   return { useAlertStore };
 });
 

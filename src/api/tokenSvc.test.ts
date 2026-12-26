@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { buildTokenSvcConfig } from './tokenSvc';
 import { useAuthStore, type AuthStore } from '@/auth/authStore';
 
@@ -23,7 +23,12 @@ describe('buildTokenSvcConfig', () => {
     useAuthStore.getState().reset();
   });
 
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
   it('builds a header-mode config with empty default baseUrl', () => {
+    vi.stubEnv('VITE_API_BASE_URL', '');
     const onError = () => {};
     const cfg = buildTokenSvcConfig({ onError });
     expect(cfg.baseUrl).toBe('');
@@ -32,14 +37,9 @@ describe('buildTokenSvcConfig', () => {
   });
 
   it('honors VITE_API_BASE_URL when set', () => {
-    const original = import.meta.env.VITE_API_BASE_URL;
-    (import.meta.env as Record<string, string | undefined>).VITE_API_BASE_URL = 'https://svc.example.com';
-    try {
-      const cfg = buildTokenSvcConfig({ onError: () => {} });
-      expect(cfg.baseUrl).toBe('https://svc.example.com');
-    } finally {
-      (import.meta.env as Record<string, string | undefined>).VITE_API_BASE_URL = original;
-    }
+    vi.stubEnv('VITE_API_BASE_URL', 'https://svc.example.com');
+    const cfg = buildTokenSvcConfig({ onError: () => {} });
+    expect(cfg.baseUrl).toBe('https://svc.example.com');
   });
 
   it('getHeaders returns Authorization header when access token is set', async () => {

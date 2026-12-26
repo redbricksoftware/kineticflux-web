@@ -1,4 +1,8 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterAll } from 'vitest';
+
+vi.hoisted(() => {
+  vi.stubEnv('VITE_API_BASE_URL', '');
+});
 import { StrictMode } from 'react';
 import { act, render, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -105,6 +109,10 @@ describe('Composer + real useAssistStream under StrictMode (BUG-QA-1 / A1)', () 
 
     expect(surviving()).toHaveLength(1);
     expect(useAssistantStore.getState().composerAutoSend).toBe(false);
+  });
+
+  afterAll(() => {
+    vi.unstubAllEnvs();
   });
 
   it('pendingComposerDraft handoff survives StrictMode and is NOT auto-sent', async () => {
