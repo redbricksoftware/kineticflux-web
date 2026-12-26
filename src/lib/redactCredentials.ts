@@ -82,20 +82,32 @@ export function isPlainObject(value: unknown): value is Record<string, unknown> 
   return proto === Object.prototype || proto === null;
 }
 
-export function redactCredentials(value: unknown): unknown {
+export function redactCredentials(value: unknown, seen: WeakSet<object> = new WeakSet()): unknown {
   if (Array.isArray(value)) {
-    return value.map(redactCredentials);
+    if (seen.has(value)) return '[Circular]';
+    seen.add(value);
+    try {
+      return value.map((item) => redactCredentials(item, seen));
+    } finally {
+      seen.delete(value);
+    }
   }
   if (isPlainObject(value)) {
-    const out: Record<string, unknown> = {};
-    for (const key of Object.keys(value)) {
-      if (SENSITIVE_KEY_PATTERN.test(key) && !isHarmlessTokenKey(key)) {
-        out[key] = REDACTED;
-      } else {
-        out[key] = redactCredentials(value[key]);
+    if (seen.has(value)) return '[Circular]';
+    seen.add(value);
+    try {
+      const out: Record<string, unknown> = {};
+      for (const key of Object.keys(value)) {
+        if (SENSITIVE_KEY_PATTERN.test(key) && !isHarmlessTokenKey(key)) {
+          out[key] = REDACTED;
+        } else {
+          out[key] = redactCredentials(value[key], seen);
+        }
       }
+      return out;
+    } finally {
+      seen.delete(value);
     }
-    return out;
   }
   return value;
 }

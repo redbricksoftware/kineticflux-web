@@ -1,5 +1,5 @@
-import { describe, it, expect, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { ErrorConsoleDock } from '../ErrorConsoleDock';
 import { useErrorConsoleDockStore } from '../errorConsoleDockStore';
 import { useErrorConsoleStore } from '@/stores/errorConsoleStore';
@@ -78,5 +78,56 @@ describe('<ErrorConsoleDock />', () => {
     fireEvent.click(screen.getByRole('button', { name: /clear all/i }));
     expect(useErrorConsoleStore.getState().entries).toHaveLength(0);
     expect(useErrorConsoleStore.getState().muted.has('z')).toBe(true);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  it('safely renders circular objects and BigInt values via safeStringify', () => {
+    setPlatformAdmin(true);
+    const circular: Record<string, unknown> = { count: BigInt('9007199254740993') };
+    circular.self = circular;
+    useErrorConsoleStore.getState().push({
+      id: 'big.circular',
+      boundary: 'render',
+      summary: 'circular bigint',
+      error: circular,
+      raw: circular,
+      at: Date.now(),
+    });
+    useErrorConsoleDockStore.setState({ open: true, selectedEntryId: 'big.circular' });
+    render(<ErrorConsoleDock />);
+    expect(screen.getAllByText(/9007199254740993/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/\[Circular\]/).length).toBeGreaterThan(0);
+  });
+
+  it('dismisses the open panel on Escape key', () => {
+    setPlatformAdmin(true);
+    pushSample('esc.test');
+    useErrorConsoleDockStore.setState({ open: true, selectedEntryId: 'esc.test' });
+    render(<ErrorConsoleDock />);
+    expect(screen.getByText('summary esc.test')).toBeInTheDocument();
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(useErrorConsoleDockStore.getState().open).toBe(false);
+  });
+
+  it('cancels previous copy timer on rapid consecutive clicks', async () => {
+    const clearSpy = vi.spyOn(window, 'clearTimeout');
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText: vi.fn().mockResolvedValue(undefined) },
+    });
+    setPlatformAdmin(true);
+    pushSample('copy.test');
+    useErrorConsoleDockStore.setState({ open: true, selectedEntryId: 'copy.test' });
+    render(<ErrorConsoleDock />);
+
+    const copyBtn = screen.getByRole('button', { name: /^copy$/i });
+    fireEvent.click(copyBtn);
+    await waitFor(() => expect(screen.getByRole('button', { name: /^copied$/i })).toBeInTheDocument());
+    fireEvent.click(screen.getByRole('button', { name: /^copied$/i }));
+    await waitFor(() => expect(clearSpy).toHaveBeenCalled());
   });
 });
