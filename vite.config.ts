@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { ProxyOptions, Plugin } from 'vite';
 import type { IncomingMessage } from 'node:http';
-import { assertSecureSseBase, deriveSseGatewayOrigin, deriveApiOrigin } from './src/config/viteEnvGuard';
+import { assertSecureSseBase, deriveSseGatewayOrigin, deriveApiOrigin } from './src/config/viteEnvGuard.ts';
 
 // SECURITY (audit web-M4): the MSW service worker (`public/mockServiceWorker.js`)
 // is shipped only when VITE_USE_MOCKS=true. In a real prod build the file
@@ -18,7 +18,7 @@ function dropMockServiceWorkerPlugin(useMocks: boolean): Plugin {
     apply: 'build',
     closeBundle() {
       if (useMocks) return;
-      const target = path.resolve(__dirname, 'dist', 'mockServiceWorker.js');
+      const target = path.resolve(import.meta.dirname, 'dist', 'mockServiceWorker.js');
       if (fs.existsSync(target)) fs.rmSync(target, { force: true });
     },
   };
@@ -123,7 +123,7 @@ export default defineConfig(({ mode }) => {
   plugins: [react(), tailwindcss(), dropMockServiceWorkerPlugin(env.VITE_USE_MOCKS === 'true'), serveManualDirIndexPlugin(), keepOutOfFirstLoadPlugin(['vendor-charts', 'vendor-zxcvbn', 'vendor-xyflow', 'vendor-d3', 'vendor-yaml'])],
   resolve: {
     alias: {
-      '@': path.resolve(__dirname, './src'),
+      '@': path.resolve(import.meta.dirname, './src'),
     },
   },
   build: {

@@ -8,7 +8,7 @@ import path from 'node:path';
 // — vitest auto-loads them. (Applies to the pinned vitest 4.x.)
 export default defineConfig({
   resolve: {
-    alias: { '@': path.resolve(__dirname, './src') },
+    alias: { '@': path.resolve(import.meta.dirname, './src') },
   },
   test: {
     globals: true,
