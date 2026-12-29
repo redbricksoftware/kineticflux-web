@@ -29,7 +29,7 @@ A strict runtime `<meta>` CSP in `index.html` is deliberately avoided:
 
 ## How it is applied (S3 + CloudFront)
 
-The web app deploys like the marketing site (`site/design_handoff/DEPLOYMENT_AWS.md`):
+The web app deploys like the marketing site (`meta/docs/site-design-handoff/DEPLOYMENT_AWS.md`):
 private S3 bucket behind CloudFront with OAC. Security headers are attached
 via a CloudFront **response headers policy** on the default cache behavior:
 
