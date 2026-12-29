@@ -52,6 +52,20 @@ if (typeof globalThis.ResizeObserver === 'undefined') {
   };
 }
 
+// jsdom does not ship DOMMatrixReadOnly either. React Flow reads the zoom of the
+// canvas from it in an animation frame, which on a slow machine comes after the
+// test that drew the canvas, as an error that belongs to no test.
+if (typeof window !== 'undefined' && typeof window.DOMMatrixReadOnly === 'undefined') {
+  class DOMMatrixReadOnlyStub {
+    readonly m22: number;
+    constructor(transform?: string) {
+      const scale = /scale\(([\d.]+)\)/.exec(transform ?? '')?.[1];
+      this.m22 = scale === undefined ? 1 : Number(scale);
+    }
+  }
+  Object.defineProperty(window, 'DOMMatrixReadOnly', { configurable: true, writable: true, value: DOMMatrixReadOnlyStub });
+}
+
 beforeAll(() => server.listen({ onUnhandledFrame: 'error' }));
 afterEach(() => {
   cleanup();

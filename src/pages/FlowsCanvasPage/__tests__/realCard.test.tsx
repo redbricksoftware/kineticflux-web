@@ -18,8 +18,6 @@ vi.mock('@/api/flows', () => ({ getFlow: vi.fn() }));
 vi.mock('../toolbar/pill/CanvasToolbarPill', () => ({ CanvasToolbarPill: () => null }));
 vi.mock('../Palette/Palette', () => ({ Palette: () => null }));
 vi.mock('@/modals/SaveAsTemplateModal', () => ({ SaveAsTemplateModal: () => null }));
-// React Flow reads the zoom from it when a step changes size; jsdom does not have it.
-vi.stubGlobal('DOMMatrixReadOnly', class { m22 = 1; });
 const guard = vi.hoisted(() => ({ active: false }));
 vi.mock('@/hooks/useUnsavedChangesGuard', () => ({ useUnsavedChangesGuard: (active: boolean) => { guard.active = active; } }));
 vi.mock('@/auth/authStore', () => {
