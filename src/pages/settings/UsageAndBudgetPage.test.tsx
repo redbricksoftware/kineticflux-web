@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import type * as TokenSvcUi from '@redbricksoftware/token-svc-ui';
 import { UsageAndBudgetPage } from './UsageAndBudgetPage';
 
 // Mock the entire OrgCostInsightsDashboard so this test stays focused on the page shell.
@@ -24,7 +25,7 @@ vi.mock('@/auth/guards/RequireAuthReady', () => ({
 }));
 
 vi.mock('@redbricksoftware/token-svc-ui', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@redbricksoftware/token-svc-ui')>();
+  const actual = await importOriginal<typeof TokenSvcUi>();
   return {
     ...actual,
     OrgMetersUsageCard: ({ orgId }: { orgId: string }) => (
