@@ -3,24 +3,24 @@
   The ADP API Request component calls ADP REST endpoints (HR, Payroll, Time, Talent)
   using <strong>mTLS + OAuth2 client credentials</strong>. The component fetches and caches
   an access token per connector instance, dispatches the request over an mTLS-enabled
-  client, and parses the JSON response. On a <code>401</code> it forces a token refresh
-  and retries the request once.
+  client, and parses the JSON response. When ADP refuses the token, it gets a new one
+  and sends the request once more.
 </p>
 <p>
   The endpoint menu covers the most common ADP resources out of the box; pick
   <em>Other (custom path)</em> to call any ADP endpoint not in the dropdown.
   In <code>All</code> result mode the component auto-paginates with OData
-  <code>$top</code>/<code>$skip</code> and aggregates the first array it finds in each
-  page response. Outbound requests count against your ADP rate-limit budget through
-  the per-org limiter, including retries and pagination steps.
+  <code>$top</code>/<code>$skip</code>, 100 records at a time, and returns the records of
+  all pages as one list. KineticFlux counts the requests, pagination steps included, but does
+  not hold any back: ADP allows a project in API Central 120 requests in 60 seconds and 10 at
+  the same time, and answers <code>429</code> beyond that.
 </p>
 
 <h4>When to Use</h4>
 <ul>
-  <li>You need to read or mutate ADP HR, Payroll, Time, or Talent data and have an ADP API client provisioned (with a CA-issued mTLS certificate).</li>
+  <li>You need to read or mutate ADP HR, Payroll, Time, or Talent data and have an ADP API client provisioned (with an mTLS certificate signed by ADP).</li>
   <li>You want a typed result handle and automatic OAuth2 token management — no manual <code>Authorization</code> header juggling.</li>
   <li>You need to paginate large ADP collections (the <code>All</code> result mode handles this for you).</li>
-  <li>You want ADP rate-limit awareness baked in — the per-org limiter consumes a token before each attempt.</li>
 </ul>
 <p><strong>Use something else when:</strong></p>
 <ul>
@@ -53,7 +53,7 @@
       <td><code>endpoint</code></td>
       <td>dropdown</td>
       <td>Yes</td>
-      <td>ADP API endpoint to call. Options: Workers, Worker Demographics, Pay Statements, Time Cards, Jobs, Meta, Other (custom path).</td>
+      <td>ADP API endpoint to call. Options: Workers, Worker Demographics, Pay Statements, Pay Statements (Workforce Now), Time Cards, Team Time Cards, Jobs (Workforce Now), Other (custom path). Which of them you have depends on your ADP product. To see what a resource offers, call its path with <code>/meta</code> through <em>Other (custom path)</em>, for example <code>/hr/v2/workers/meta</code>.</td>
     </tr>
     <tr>
       <td>Custom Path</td>
@@ -81,7 +81,7 @@
       <td><code>query_params</code></td>
       <td>data (key→string map)</td>
       <td>Yes</td>
-      <td>Extra OData filters (e.g. <code>$filter</code>, <code>$select</code>). <em>(advanced)</em></td>
+      <td>Extra OData filters (e.g. <code>$filter</code>, <code>$select</code>). <em>Time Cards</em> needs a <code>$filter</code>. <em>(advanced)</em></td>
     </tr>
     <tr>
       <td>Body</td>
@@ -95,14 +95,14 @@
       <td><code>result_mode</code></td>
       <td>tab</td>
       <td>Yes</td>
-      <td><strong>Top 20</strong> returns a single page of 20 results; <strong>All</strong> auto-paginates with <code>$top</code>/<code>$skip</code>.</td>
+      <td><strong>Top 20</strong> returns a single page of 20 results; <strong>All</strong> auto-paginates with <code>$top</code>/<code>$skip</code>. Pay statements have no pages at ADP: <strong>Top 20</strong> asks for the last 20, and <strong>All</strong> returns what ADP gives in one answer; set <code>numberoflastpaydates</code> in Query Parameters to ask for more.</td>
     </tr>
     <tr>
       <td>Timeout (seconds)</td>
       <td><code>timeout</code></td>
       <td>integer</td>
       <td>Yes</td>
-      <td>Has no effect at present: every request to ADP is stopped after 30 seconds, whatever is entered here. <em>(advanced)</em></td>
+      <td>How long each request may take, 30 at most. A change that takes longer may still be carried out at ADP. <em>(advanced)</em></td>
     </tr>
     <tr>
       <td>Raise on HTTP error (4xx/5xx)</td>
@@ -124,18 +124,21 @@
 <ul>
   <li><code>clientId</code> — ADP-issued OAuth2 client identifier.</li>
   <li><code>clientSecret</code> — ADP-issued OAuth2 client secret.</li>
-  <li><code>certificatePem</code> — CA-issued mTLS certificate (PEM, full chain).</li>
+  <li><code>certificatePem</code> — mTLS certificate signed by ADP (PEM).</li>
   <li><code>privateKeyPem</code> — private key for the mTLS certificate (PEM).</li>
-  <li><code>tokenUrl</code> — optional override for the OAuth2 token endpoint; defaults to <code>https://accounts.adp.com/auth/oauth/v2/token</code>.</li>
+  <li><code>privateKeyPassphrase</code> — only for an encrypted private key.</li>
 </ul>
+<p>
+  The <strong>Region</strong> of the connection sets the servers: North America uses <code>accounts.adp.com</code> and
+  <code>api.adp.com</code>, outside of it <code>accounts.eu.adp.com</code> and <code>api.eu.adp.com</code>.
+</p>
 <p><strong>Setup steps</strong></p>
 <ol>
   <li>Provision an ADP API client at <a href="https://developers.adp.com/" rel="noreferrer noopener">developers.adp.com</a> — request access to the product family you need (HR, Payroll, Time, Talent).</li>
-  <li>Generate a Certificate Signing Request (CSR) and submit it to a CA that ADP trusts; ADP also accepts uploading your CSR to their portal for them to sign.</li>
+  <li>Generate a Certificate Signing Request (CSR) and send it to ADP, whose own certificate authority signs it. Those are the certificates that ADP trusts.</li>
   <li>Download the signed certificate (PEM) and keep the corresponding private key (PEM).</li>
   <li>In ADP's portal, copy the <code>Client ID</code> and <code>Client Secret</code>.</li>
-  <li>In the KineticFlux canvas, open the <em>Authentication</em> panel and choose <em>Create new connection</em> for the ADP API Request node. Paste the four PEM/credential fields. The vault encrypts them at rest.</li>
-  <li>(Optional) Override <code>tokenUrl</code> only if ADP has assigned you a region-specific token endpoint.</li>
+  <li>In the KineticFlux canvas, open the <em>Authentication</em> panel and choose <em>Create new connection</em> for the ADP API Request node. Choose the region and paste the credentials. The vault encrypts them at rest.</li>
 </ol>
 <p>
   See ADP's official guide:
