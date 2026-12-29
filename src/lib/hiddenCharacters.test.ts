@@ -86,18 +86,24 @@ describe('showHiddenCharacters (web-905-01)', () => {
     expect(hasHiddenCharacters(text)).toBe(false);
   });
 
-  it('stays fast on large content', () => {
-    const start = process.cpuUsage();
-    show('a.'.repeat(500_000));
-    show('а'.repeat(500_000) + 'a');
-    show('\u202Ea'.repeat(200_000));
-    show('рау '.repeat(200_000));
-    show('рοу '.repeat(200_000));
-    show('р\u0301'.repeat(400_000));
-    show('ｐ'.repeat(400_000));
-    show('\u200C'.repeat(500_000));
-    // Computing time, not elapsed time: a busy machine must not decide. Quadratic time would be minutes.
-    const { user, system } = process.cpuUsage(start);
-    expect((user + system) / 1_000).toBeLessThan(3_000);
+  it('takes time in proportion to the length of the content', () => {
+    // Computing time, not elapsed time: a busy machine must not decide.
+    const timeFor = (share: number): number => {
+      const start = process.cpuUsage();
+      show('a.'.repeat(500_000 * share));
+      show('а'.repeat(500_000 * share) + 'a');
+      show('\u202Ea'.repeat(200_000 * share));
+      show('рау '.repeat(200_000 * share));
+      show('рοу '.repeat(200_000 * share));
+      show('р\u0301'.repeat(400_000 * share));
+      show('ｐ'.repeat(400_000 * share));
+      show('\u200C'.repeat(500_000 * share));
+      const { user, system } = process.cpuUsage(start);
+      return user + system;
+    };
+    // The best of several, for the first one also compiles.
+    const short = Math.min(...Array.from({ length: 4 }, () => timeFor(1 / 8)));
+    // Eight times the length: about 8 times the time, and up to 64 times if it were quadratic. No limit in seconds, for that depends on the machine.
+    expect(timeFor(1) / short).toBeLessThan(16);
   }, 60_000);
 });
