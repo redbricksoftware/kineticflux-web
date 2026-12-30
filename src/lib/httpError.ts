@@ -119,6 +119,7 @@ const LOCALIZED_SERVER_ERROR_KEYS: Readonly<Record<string, string>> = {
   FIRST_OWNER_NO_ACCOUNT: 'firstOwnerNoAccount',
   FIRST_OWNER_HAS_STAFF_PASSWORD: 'firstOwnerHasStaffPassword',
   FIRST_OWNER_IS_STAFF: 'firstOwnerIsStaff',
+  SINGLE_ORGANIZATION_ONLY: 'singleOrganizationOnly',
   SECRET_IN_USE: 'secretInUse',
   SECRET_RESERVED: 'secretReserved',
   IMPERSONATION_READ_ONLY: 'impersonationReadOnly',

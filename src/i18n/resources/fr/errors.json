@@ -23,6 +23,7 @@
   "firstOwnerNoAccount": "Aucun compte actif n'a cette adresse e-mail. Créez d'abord l'utilisateur, puis nommez-le propriétaire.",
   "firstOwnerHasStaffPassword": "Ce compte a encore un mot de passe choisi par le personnel de la plateforme. Ouvrez l'utilisateur, envoyez-lui un lien pour choisir le sien et réessayez une fois que c'est fait.",
   "firstOwnerIsStaff": "Le personnel de la plateforme ne peut pas être propriétaire d'une organisation, car le propriétaire contrôle les clés du coffre. Nommez une personne de l'organisation.",
+  "singleOrganizationOnly": "Cette installation a déjà une organisation, et cette version n'en accepte qu'une. Utilisez l'organisation existante ou supprimez-la avant d'en créer une autre. Une organisation suspendue compte aussi.",
   "connectorInstanceChanged": "Quelqu'un d'autre est en train de modifier cette connexion, donc rien n'a été enregistré. Rechargez la page et réessayez.",
   "signInOtherAccount": "La connexion « {{connection}} » appartient au compte « {{account}} », auquel cette authentification n'a pas accès. Rien n'a été modifié. Connectez-vous avec ce compte, ou ajoutez une nouvelle connexion pour l'autre.",
   "signInAccountUnknown": "On ne sait pas à quel compte appartient cette connexion, une authentification ne peut donc pas la renouveler. Rien n'a été modifié. Saisissez de nouveau ses identifiants, ou ajoutez une nouvelle connexion.",

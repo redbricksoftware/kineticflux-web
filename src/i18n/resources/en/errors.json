@@ -23,6 +23,7 @@
   "firstOwnerNoAccount": "No active account has this email address. Create the user first, then name them as the owner.",
   "firstOwnerHasStaffPassword": "This account still has a password that platform staff chose. Open the user, send them a link to set their own password, and try again once they have.",
   "firstOwnerIsStaff": "Platform staff cannot own an organization, because its owner controls the vault keys. Name somebody from the organization.",
+  "singleOrganizationOnly": "This installation already has an organization, and this release supports only one. Use the existing organization, or delete it before you create another. A suspended organization counts too.",
   "connectorInstanceChanged": "This connection is being changed by somebody else, so nothing was saved. Reload the page and try again.",
   "signInOtherAccount": "The connection \"{{connection}}\" belongs to the account \"{{account}}\", which this sign-in has no access to. Nothing was changed. Sign in with that account, or add a new connection for the other one.",
   "signInAccountUnknown": "It is not known which account this connection belongs to, so a sign-in cannot renew it. Nothing was changed. Enter its credentials again, or add a new connection.",

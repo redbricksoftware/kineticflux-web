@@ -23,6 +23,7 @@
   "firstOwnerNoAccount": "Ninguna cuenta activa tiene este correo electrónico. Crea primero el usuario y luego nómbralo propietario.",
   "firstOwnerHasStaffPassword": "Esta cuenta aún tiene una contraseña elegida por el personal de la plataforma. Abre el usuario, envíale un enlace para establecer la suya e inténtalo de nuevo cuando lo haya hecho.",
   "firstOwnerIsStaff": "El personal de la plataforma no puede ser propietario de una organización, porque el propietario controla las claves de la bóveda. Nombra a alguien de la organización.",
+  "singleOrganizationOnly": "Esta instalación ya tiene una organización y esta versión solo admite una. Usa la organización existente o elimínala antes de crear otra. Una organización suspendida también cuenta.",
   "connectorInstanceChanged": "Otra persona está cambiando esta conexión, así que no se guardó nada. Vuelve a cargar la página e inténtalo de nuevo.",
   "signInOtherAccount": "La conexión «{{connection}}» pertenece a la cuenta «{{account}}», a la que este inicio de sesión no tiene acceso. No se cambió nada. Inicia sesión con esa cuenta o añade una conexión nueva para la otra.",
   "signInAccountUnknown": "No se sabe a qué cuenta pertenece esta conexión, así que un inicio de sesión no puede renovarla. No se cambió nada. Introduce de nuevo sus credenciales o añade una conexión nueva.",

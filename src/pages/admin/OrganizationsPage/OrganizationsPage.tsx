@@ -15,6 +15,7 @@ import {
   RefreshFailed,
 } from '@/components/ui';
 import { useListOrgs } from '@/api/organizations/useListOrgs';
+import { useOrgCreation } from '@/api/organizations/useOrgCreation';
 import type {
   ListOrgsParams,
   OrganizationSummary,
@@ -40,9 +41,12 @@ export function OrganizationsPage() {
   const [page, setPage] = useState(initialPage);
   const [createOpen, setCreateOpen] = useState(false);
 
-  const canCreate = useAuthStore((s) =>
+  const mayCreate = useAuthStore((s) =>
     s.hasPermission(null, PermissionENUM.SUPER_ADMIN_SUPER_ADMIN),
   );
+  const creation = useOrgCreation(mayCreate);
+  // If it cannot be asked, the button stays: svc refuses with a reason.
+  const canCreate = mayCreate && (creation.data?.available ?? creation.isError);
 
   // Debounce search input → committed query value (300ms).
   useEffect(() => {
