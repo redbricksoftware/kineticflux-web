@@ -72,6 +72,10 @@ A production build refuses a live-events origin that is not `https://`, because 
 - **End to end, mocked:** `npm run e2e` (Playwright, no backend needed).
 - **End to end, live:** `npm run e2e:live` needs a running backend, database, and Redis.
 
+## Contributing
+
+Contributions are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md). Please report security problems privately, as described in [SECURITY.md](SECURITY.md).
+
 ## License
 
 [Elastic License 2.0](./LICENSE) © Red Brick Software. You can use, modify, and self-host this software, but you may
