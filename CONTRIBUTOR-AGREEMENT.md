@@ -2,7 +2,7 @@
 
 This agreement is between you, the person who sends a contribution, and Red Brick Software ("we", "us"). It covers every contribution you send to this repository: code, documentation, tests, designs and anything else you submit to be included.
 
-In short: once we merge your contribution, it belongs to us. You are not an owner or licensor of it, and we do not have to name you.
+In short: once we merge your contribution, it belongs to us. You are not an owner or licensor of it. We credit you in this repository, but not in the product.
 
 ## 1. Transfer of ownership
 
@@ -14,11 +14,11 @@ We may use, change, sell, license and relicense it under any terms, open or comm
 
 Where the law does not allow this transfer, or it has no effect, you grant us instead an exclusive, perpetual, irrevocable, worldwide, royalty-free, transferable license, with the right to sublicense, to use the contribution in every way and under any terms. If an exclusive license is not possible either, the license is non-exclusive.
 
-## 3. No attribution
+## 3. Credit
 
-We do not have to name you as the author, in the software, its documentation, its copyright notices or anywhere else. As far as the law allows, you waive your moral rights in the contribution and agree not to assert them against us or anyone who uses the software.
+We credit you in this repository on GitHub: the commit history shows your account, and you may add your name to [CONTRIBUTORS.md](CONTRIBUTORS.md) in your pull request. This credit gives you no rights in the contribution.
 
-The history of this repository on GitHub may still show your account name. That gives you no rights in the contribution.
+We do not have to name you anywhere else, such as in the product, its documentation or its copyright notices. As far as the law allows, you waive your moral rights in the contribution beyond the credit above, and agree not to assert them against us or anyone who uses the software.
 
 ## 4. Patents
 

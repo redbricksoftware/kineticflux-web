@@ -32,4 +32,4 @@ These are the checks to run before you open the pull request.
 
 ## Contributor agreement
 
-Before we can merge your contribution, you need to accept the [contributor agreement](CONTRIBUTOR-AGREEMENT.md) by ticking the box in your pull request. Please read it first. In short: once merged, your contribution and its copyright belong to Red Brick Software, and we do not have to name you as its author.
+Before we can merge your contribution, you need to accept the [contributor agreement](CONTRIBUTOR-AGREEMENT.md) by ticking the box in your pull request. Please read it first. In short: once merged, your contribution and its copyright belong to Red Brick Software. We credit you in this repository, but not in the product. You may add your name to [CONTRIBUTORS.md](CONTRIBUTORS.md) in the same pull request.
