@@ -1,0 +1,26 @@
+name: Contributor agreement
+
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+permissions: {}
+
+jobs:
+  accepted:
+    name: contributor agreement accepted
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # Members of the organization do not need to accept it.
+    if: ${{ !contains(fromJSON('["OWNER","MEMBER"]'), github.event.pull_request.author_association) }}
+    steps:
+      - name: The box in the pull request is ticked
+        env:
+          BODY: ${{ github.event.pull_request.body }}
+        run: |
+          if printf '%s\n' "$BODY" | grep -qiE '^[[:space:]]*[-*] \[x\] I have read and accept the \[contributor agreement\]'; then
+            echo "Accepted."
+          else
+            echo "::error::Please read CONTRIBUTOR-AGREEMENT.md and tick its box in the description of this pull request."
+            exit 1
+          fi

@@ -30,6 +30,6 @@ These are the checks to run before you open the pull request.
 - Never commit real keys, passwords or customer data. Use invented values in tests.
 - CI may wait for a maintainer to approve it on your first pull request.
 
-## License of your contribution
+## Contributor agreement
 
-By sending a contribution you agree that it is licensed under the [Elastic License 2.0](LICENSE) of this repository, and you confirm that you have the right to submit it.
+Before we can merge your contribution, you need to accept the [contributor agreement](CONTRIBUTOR-AGREEMENT.md) by ticking the box in your pull request. Please read it first. In short: once merged, your contribution and its copyright belong to Red Brick Software, and we do not have to name you as its author.
