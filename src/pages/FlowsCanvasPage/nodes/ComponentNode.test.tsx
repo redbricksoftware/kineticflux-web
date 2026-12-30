@@ -113,7 +113,14 @@ const gatedInputManifest: ComponentManifestDTO = {
   outputs: [],
 };
 
-const allManifests = [fakeManifest, fakeManifestWithAdvanced, llmManifest, agentManifest, oneRequiredManifest, sevenRequiredManifest, connectorInstanceManifest, gatedInputManifest];
+const llmWithSourceManifest: ComponentManifestDTO = {
+  ...llmManifest, componentId: 'test.llm-with-source',
+  inputs: [
+    { type: InputTypeENUM.TAB, name: 'modelSource', displayName: 'Model source', options: ['BYO', 'KF_TIER'], value: 'BYO' },
+    { type: InputTypeENUM.CONNECTOR_INSTANCE, name: 'anthropicCredential', displayName: 'Anthropic connection', required: true, vendor: 'anthropic', activeWhen: { modelSource: 'BYO' } },
+  ],
+} as ComponentManifestDTO;
+const allManifests = [fakeManifest, fakeManifestWithAdvanced, llmManifest, llmWithSourceManifest, agentManifest, oneRequiredManifest, sevenRequiredManifest, connectorInstanceManifest, gatedInputManifest];
 const manifestMap = new Map(allManifests.map((m) => [m.componentId, m]));
 
 vi.mock('./TranslatedManifestsContext', () => ({
@@ -559,6 +566,16 @@ describe('ComponentNode — opaque tier badge', () => {
       { wrapper },
     );
     expect(screen.queryByTestId('tier-badge')).toBeNull();
+  });
+
+  it('asks an older step on a tier for no connection, though a new one would need it', () => {
+    const { unmount } = render(<ComponentNode {...baseProps} data={{ componentId: 'test.llm-with-source', componentVersion: 8 }} />, { wrapper });
+    expect(screen.getByTestId('tier-badge')).toHaveTextContent('Focus');
+    expect(screen.queryByTestId('node-incompleteness-badge')).toBeNull();
+    unmount();
+    render(<ComponentNode {...baseProps} data={{ componentId: 'test.llm-with-source', componentVersion: 9 }} />, { wrapper });
+    expect(screen.queryByTestId('tier-badge')).toBeNull();
+    expect(screen.getByTestId('node-incompleteness-badge')).toBeInTheDocument();
   });
 
   it('hides the tier badge for non-llm components', () => {

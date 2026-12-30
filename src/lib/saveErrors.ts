@@ -35,6 +35,11 @@ export function formatValidationError(e: ValidationError, t: TFunction, nameOf: 
     return t('saveErrors.invalidSchedule', { nodeId: nameOf(nodeId), message });
   }
   if (code === 'MEMORY_ON_PREM_AGENT') return t('saveErrors.memoryOnPremAgent', { nodeId: nameOf((e as unknown as { nodeId: string }).nodeId) });
+  if (code === 'TIER_NOT_AVAILABLE' || code === 'TIER_STATIC_CAPABILITY_MISS') {
+    const { nodeId, tierKey, tierVersion } = e as unknown as { nodeId: string; tierKey: string; tierVersion: string | null };
+    const tier = [t(`input.tier.${tierKey}`, { defaultValue: tierKey }), tierVersion].filter(Boolean).join(' ');
+    return t(code === 'TIER_NOT_AVAILABLE' ? 'saveErrors.tierNotAvailable' : 'saveErrors.tierLacksCapability', { nodeId: nameOf(nodeId), tier });
+  }
   if (code === 'COMPONENT_UPGRADE') {
     const { nodeId, status, questions = [] } = e as unknown as { nodeId: string; status: UpgradeStatus; questions?: { input: string }[] };
     if (status === 'newer') return t('saveErrors.componentNewer', { nodeId: nameOf(nodeId) });

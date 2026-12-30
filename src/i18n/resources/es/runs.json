@@ -290,6 +290,7 @@
   "rerunAllFailed.reason.agentNotEnrolled": "Usa secretos guardados, y su agente no tiene clave.",
   "rerunAllFailed.reason.secretNotAllowed": "Usa un secreto que no está permitido en los agentes.",
   "rerunAllFailed.reason.secretUnavailable": "Usa un secreto que se eliminó o desactivó.",
+  "rerunAllFailed.reason.tierNotAvailable": "Usa un nivel de IA que ahora no se puede usar.",
   "rerunAllFailed.error": "No se pudieron volver a ejecutar las ejecuciones.",
   "inspect.iterationDrawer.durationMs": "{{ms}}ms",
   "inspect.iterationDrawer.all": "Todos",

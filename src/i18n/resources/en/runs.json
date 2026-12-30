@@ -308,6 +308,7 @@
   "rerunAllFailed.reason.agentNotEnrolled": "It uses saved secrets, and its agent has no key.",
   "rerunAllFailed.reason.secretNotAllowed": "It uses a secret that is not allowed on agents.",
   "rerunAllFailed.reason.secretUnavailable": "It uses a secret that was deleted or turned off.",
+  "rerunAllFailed.reason.tierNotAvailable": "It uses an AI tier that cannot be used right now.",
   "rerunAllFailed.error": "The runs could not be rerun.",
   "snapshotInspector.payloadPurged": "Payload data was purged on {{date}} per retention policy. Metadata preserved.",
   "snapshotInspector.payloadNotCaptured": "Payload not captured for this run.",

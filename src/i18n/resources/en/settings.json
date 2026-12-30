@@ -400,7 +400,7 @@
       "toggleAria": "Allow {{provider}}",
       "remainingHint_one": "{{count}} provider remains enabled",
       "remainingHint_other": "{{count}} providers remain enabled",
-      "belowMinimum": "At least {{min}} providers must stay enabled, or a published tier would be left with no provider to serve it."
+      "belowMinimum": "Enable at least one provider, or allow all of them."
     },
     "publishedTiers": {
       "title": "Published tiers"

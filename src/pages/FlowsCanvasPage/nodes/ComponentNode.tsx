@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router';
 import { Plug, Eye, ArrowRightLeft } from 'lucide-react';
 import { resolveIcon } from '@/lib/resolveIcon';
-import { deriveLlmTierBadge } from '@/lib/tierBadge';
+import { deriveLlmTierBadge, withModelSource } from '@/lib/tierBadge';
 import { TierBadge } from '@/components/common/TierBadge';
 import type { ComponentNodeData } from '@kineticflux/shared-dto/components/component-node.dto';
 import { InputTypeENUM } from '@kineticflux/shared-dto/enums/index';
@@ -207,9 +207,10 @@ export const ComponentNode = React.memo(function ComponentNode({
 
   const isOutdated = useIsOutdated(id, organizationId, routeFlowId ?? '');
 
+  const shownData = useMemo(() => withModelSource(manifest?.name, (data as Record<string, unknown>) ?? {}), [manifest, data]);
   const missingInputs = useMemo(
-    () => (manifest ? computeMissingRequiredInputs(manifest, data as Record<string, unknown>, incomingByInput) : []),
-    [manifest, data, incomingByInput],
+    () => (manifest ? computeMissingRequiredInputs(manifest, shownData, incomingByInput) : []),
+    [manifest, shownData, incomingByInput],
   );
   const missingCount = missingInputs.length;
   const visibleMissing = missingInputs.slice(0, 5);
@@ -240,7 +241,7 @@ export const ComponentNode = React.memo(function ComponentNode({
   const wirableInputs = manifest.inputs.filter(
     (i) =>
       !('advanced' in i && i.advanced === true) &&
-      mayBecomeActive(i, data as Record<string, unknown>, manifest.inputs, incomingByInput) &&
+      mayBecomeActive(i, shownData, manifest.inputs, incomingByInput) &&
       effectiveAcceptsForInputDef(i) !== null,
   );
 
@@ -387,7 +388,7 @@ export const ComponentNode = React.memo(function ComponentNode({
               uncluttered. */}
           <NodeInputForm
             manifest={manifest}
-            data={(data as Record<string, unknown>) ?? {}}
+            data={shownData}
             organizationId={organizationId}
             incomingByInput={incomingByInput}
             placeholders={placeholders}

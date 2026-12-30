@@ -15,18 +15,7 @@ import type { ServedModelDTO } from '@kineticflux/shared-dto/tiers/servedModel.d
  * `docs/superpowers/specs/2026-07-05-capability-tiers-and-routing-design.md`)
  * and the org-level enterprise allowlist/disclosure surface (§7/§11 of the
  * same spec).
- *
- * `useCreditRateCard` is re-exported (not duplicated) from
- * `api/flux/useFluxPricing.ts`, which already owns the Flux Credit rate-card
- * query — this file is the single `tiers`-scoped import surface for the tier
- * registry, the rate card, the org tier-policy config, and the served-model
- * disclosure reveal, without a second copy of the query logic.
  */
-export { useCreditRateCard } from '@/api/flux/useFluxPricing';
-export type {
-  CreditRateCardDTO,
-  CreditRateCardItemDTO,
-} from '@kineticflux/shared-dto/credit/creditRateCard.dto';
 export type { TierPublicViewDTO, TierPublicListDTO } from '@kineticflux/shared-dto/tiers/tierPublicView.dto';
 export type { TierOrgConfigViewDTO, UpdateTierOrgConfigDTO } from '@kineticflux/shared-dto/tiers/tierOrgConfig.entity';
 export type { ServedModelDTO } from '@kineticflux/shared-dto/tiers/servedModel.dto';

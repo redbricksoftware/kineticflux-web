@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, within } from '@testing-library/react';
+import { cleanup, render, screen, fireEvent, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ComponentManifestDTO, InputDefinitionDTO } from '@kineticflux/shared-dto/components/component.dto';
 import { ComponentCategoryENUM, ComponentKindENUM, InputTypeENUM } from '@kineticflux/shared-dto/enums/index';
@@ -8,23 +8,21 @@ import { TierKeyENUM } from '@kineticflux/shared-dto/enums/tierKey.enum';
 import { LlmModelSourceConfigPanel } from './LlmModelSourceConfigPanel';
 
 const usePublishedTiersMock = vi.fn();
-const useCreditRateCardMock = vi.fn();
 
 vi.mock('@/api/tiers/useTierRegistry', () => ({
   usePublishedTiers: (orgId: string | undefined) => usePublishedTiersMock(orgId),
-  useCreditRateCard: (orgId: string | undefined) => useCreditRateCardMock(orgId),
 }));
 
 // Mirrors runner's llm.component.ts inputDefinitions shape closely enough to
-// exercise the activeWhen-driven show/hide + the bespoke rate-card/error
-// blocks — not a literal copy (web cannot import runner).
+// exercise the activeWhen-driven show/hide + the bespoke error
+// block — not a literal copy (web cannot import runner).
 const llmInputs: InputDefinitionDTO[] = [
   {
     type: InputTypeENUM.TAB,
     name: 'modelSource',
     displayName: 'Model source',
-    options: [ModelSourceENUM.KF_TIER, ModelSourceENUM.BYO],
-    value: ModelSourceENUM.KF_TIER,
+    options: [ModelSourceENUM.BYO, ModelSourceENUM.KF_TIER],
+    value: ModelSourceENUM.BYO,
   },
   {
     type: InputTypeENUM.DROPDOWN,
@@ -78,7 +76,7 @@ function makeManifest(): ComponentManifestDTO {
     icon: 'Brain',
     category: ComponentCategoryENUM.AGENT,
     kind: ComponentKindENUM.ACTION,
-    version: 3,
+    version: 9,
     changelog: [],
     inputs: llmInputs,
     outputs: [],
@@ -90,6 +88,7 @@ function capableFocusTier(version: string) {
   return {
     tierKey: TierKeyENUM.FOCUS,
     version,
+    usable: true,
     servableCapabilities: {
       maxContextTokens: 100000,
       supportsToolCalling: true,
@@ -125,22 +124,20 @@ function renderPanel(
 describe('LlmModelSourceConfigPanel', () => {
   beforeEach(() => {
     usePublishedTiersMock.mockReset().mockReturnValue({ data: { items: [], nextCursor: null } });
-    useCreditRateCardMock.mockReset().mockReturnValue({ data: { items: [] } });
   });
 
-  it('KF_TIER: shows tier picker + version pin + rate-card block, hides provider/model/credential', () => {
+  it('KF_TIER: shows tier picker + version pin, hides provider/model/credential', () => {
     renderPanel({ modelSource: ModelSourceENUM.KF_TIER, tier: TierKeyENUM.FOCUS, versionPin: '' });
 
     expect(screen.getByText('Capability tier')).toBeInTheDocument();
     expect(screen.getByText('Version')).toBeInTheDocument();
-    expect(screen.getByTestId('llm-tier-rate-card')).toBeInTheDocument();
 
     expect(screen.queryByText('Provider')).not.toBeInTheDocument();
     expect(screen.queryByText('Model')).not.toBeInTheDocument();
     expect(screen.queryByText('Anthropic Credential')).not.toBeInTheDocument();
   });
 
-  it('BYO: shows provider/model/credential, hides tier controls + rate card', () => {
+  it('BYO: shows provider/model/credential, hides tier controls', () => {
     renderPanel({ modelSource: ModelSourceENUM.BYO, provider: 'anthropic', model: 'claude-x' });
 
     expect(screen.getByText('Provider')).toBeInTheDocument();
@@ -149,7 +146,6 @@ describe('LlmModelSourceConfigPanel', () => {
 
     expect(screen.queryByText('Capability tier')).not.toBeInTheDocument();
     expect(screen.queryByText('Version')).not.toBeInTheDocument();
-    expect(screen.queryByTestId('llm-tier-rate-card')).not.toBeInTheDocument();
   });
 
   it('renders an inline capability error when the selected tier cannot serve a statically-wired tools need', () => {
@@ -159,6 +155,7 @@ describe('LlmModelSourceConfigPanel', () => {
           {
             tierKey: TierKeyENUM.FOCUS,
             version: '1',
+            usable: true,
             servableCapabilities: {
               maxContextTokens: 100000,
               supportsToolCalling: false,
@@ -213,6 +210,7 @@ describe('LlmModelSourceConfigPanel', () => {
           {
             tierKey: TierKeyENUM.FOCUS,
             version: '1',
+            usable: true,
             servableCapabilities: {
               maxContextTokens: 100000,
               supportsToolCalling: true,
@@ -260,55 +258,6 @@ describe('LlmModelSourceConfigPanel', () => {
     expect(screen.queryByTestId('llm-tier-capability-error')).not.toBeInTheDocument();
   });
 
-  // IMPORTANT-2 (Flux B final whole-branch review): svc's org-facing proxy
-  // always masks each rate-card row's reference identity — these fixtures
-  // reflect the masked shape orgs actually receive (provider: 'kineticflux',
-  // modelSlug: 'kf-tier:<tierKey> <version>'), not the real vendor/model a
-  // platform admin would see on the separate FluxPricingPage authoring UI.
-  it('renders published rate-card rows for the selected tier', () => {
-    usePublishedTiersMock.mockReturnValue({ data: { items: [capableFocusTier('1')], nextCursor: null } });
-    useCreditRateCardMock.mockReturnValue({
-      data: {
-        items: [
-          { tierKey: TierKeyENUM.FOCUS, version: '1', provider: 'kineticflux', modelSlug: 'kf-tier:FOCUS 1', inPerCredit: 100, outPerCredit: 25, cacheReadPerCredit: 500, cacheWritePerCredit: 125 },
-          { tierKey: TierKeyENUM.SWIFT, version: '1', provider: 'kineticflux', modelSlug: 'kf-tier:SWIFT 1', inPerCredit: 200, outPerCredit: 50, cacheReadPerCredit: 1000, cacheWritePerCredit: 250 },
-        ],
-      },
-    });
-
-    renderPanel({ modelSource: ModelSourceENUM.KF_TIER, tier: TierKeyENUM.FOCUS, versionPin: '' });
-
-    expect(screen.getByText('kf-tier:FOCUS 1')).toBeInTheDocument();
-    expect(screen.queryByText('kf-tier:SWIFT 1')).not.toBeInTheDocument();
-  });
-
-  it('rate card: with no versionPin, shows only the latest published version\'s rows — not a blend with superseded siblings', () => {
-    // token-svc's publish semantics allow multiple PUBLISHED versions of the
-    // same tier to coexist (publish never retires siblings) — FOCUS 1 and 2
-    // are both published here, different rates (the masked modelSlug now
-    // encodes version, so this no longer exercises "same modelSlug, different
-    // version" — the row-count + rate-value assertions below still catch a
-    // filter regression that blends the two versions together).
-    usePublishedTiersMock.mockReturnValue({
-      data: { items: [capableFocusTier('1'), capableFocusTier('2')], nextCursor: null },
-    });
-    useCreditRateCardMock.mockReturnValue({
-      data: {
-        items: [
-          { tierKey: TierKeyENUM.FOCUS, version: '1', provider: 'kineticflux', modelSlug: 'kf-tier:FOCUS 1', inPerCredit: 100, outPerCredit: 25, cacheReadPerCredit: 500, cacheWritePerCredit: 125 },
-          { tierKey: TierKeyENUM.FOCUS, version: '2', provider: 'kineticflux', modelSlug: 'kf-tier:FOCUS 2', inPerCredit: 150, outPerCredit: 40, cacheReadPerCredit: 600, cacheWritePerCredit: 150 },
-        ],
-      },
-    });
-
-    renderPanel({ modelSource: ModelSourceENUM.KF_TIER, tier: TierKeyENUM.FOCUS, versionPin: '' });
-
-    // Exactly one data row (header + 1), and it's the LATEST (version 2) rate.
-    expect(screen.getAllByRole('row')).toHaveLength(2);
-    expect(screen.getByText('150')).toBeInTheDocument();
-    expect(screen.queryByText('100')).not.toBeInTheDocument();
-  });
-
   // IMPORTANT-1 (Flux B final whole-branch review): runner's LlmComponent
   // .loadOptions returns [] for every input except 'model', so the versionPin
   // input's `loadOptions: { source: 'svc' }` declaration is a dead path — the
@@ -316,7 +265,7 @@ describe('LlmModelSourceConfigPanel', () => {
   // versionPin options from usePublishedTiers directly, bypassing loadOptions.
   it('IMPORTANT-1: version dropdown lists the published versions for the selected tier (newest first), plus "latest"', () => {
     usePublishedTiersMock.mockReturnValue({
-      data: { items: [capableFocusTier('1'), capableFocusTier('2')], nextCursor: null },
+      data: { items: [capableFocusTier('2'), capableFocusTier('1')], nextCursor: null },
     });
 
     renderPanel({ modelSource: ModelSourceENUM.KF_TIER, tier: TierKeyENUM.FOCUS, versionPin: '' });
@@ -343,7 +292,7 @@ describe('LlmModelSourceConfigPanel', () => {
 
   it('IMPORTANT-1: selecting a version in the dropdown writes versionPin via onChange', () => {
     usePublishedTiersMock.mockReturnValue({
-      data: { items: [capableFocusTier('1'), capableFocusTier('2')], nextCursor: null },
+      data: { items: [capableFocusTier('2'), capableFocusTier('1')], nextCursor: null },
     });
 
     const onChange = renderPanel({ modelSource: ModelSourceENUM.KF_TIER, tier: TierKeyENUM.FOCUS, versionPin: '' });
@@ -356,7 +305,7 @@ describe('LlmModelSourceConfigPanel', () => {
 
   it('IMPORTANT-1: selecting "latest" writes an empty versionPin', () => {
     usePublishedTiersMock.mockReturnValue({
-      data: { items: [capableFocusTier('1'), capableFocusTier('2')], nextCursor: null },
+      data: { items: [capableFocusTier('2'), capableFocusTier('1')], nextCursor: null },
     });
 
     const onChange = renderPanel({ modelSource: ModelSourceENUM.KF_TIER, tier: TierKeyENUM.FOCUS, versionPin: '2' });
@@ -365,26 +314,6 @@ describe('LlmModelSourceConfigPanel', () => {
     fireEvent.change(select, { target: { value: '' } });
 
     expect(onChange).toHaveBeenCalledWith('versionPin', '');
-  });
-
-  it('rate card: with versionPin set, shows only that pinned version\'s rows', () => {
-    usePublishedTiersMock.mockReturnValue({
-      data: { items: [capableFocusTier('1'), capableFocusTier('2')], nextCursor: null },
-    });
-    useCreditRateCardMock.mockReturnValue({
-      data: {
-        items: [
-          { tierKey: TierKeyENUM.FOCUS, version: '1', provider: 'kineticflux', modelSlug: 'kf-tier:FOCUS 1', inPerCredit: 100, outPerCredit: 25, cacheReadPerCredit: 500, cacheWritePerCredit: 125 },
-          { tierKey: TierKeyENUM.FOCUS, version: '2', provider: 'kineticflux', modelSlug: 'kf-tier:FOCUS 2', inPerCredit: 150, outPerCredit: 40, cacheReadPerCredit: 600, cacheWritePerCredit: 150 },
-        ],
-      },
-    });
-
-    renderPanel({ modelSource: ModelSourceENUM.KF_TIER, tier: TierKeyENUM.FOCUS, versionPin: '1' });
-
-    expect(screen.getAllByRole('row')).toHaveLength(2);
-    expect(screen.getByText('100')).toBeInTheDocument();
-    expect(screen.queryByText('150')).not.toBeInTheDocument();
   });
 
   describe('a pinned version (web-042-03, web-043-01)', () => {
@@ -413,5 +342,51 @@ describe('LlmModelSourceConfigPanel', () => {
       renderPanel(pinned, { onNormalize });
       expect(onNormalize).toHaveBeenCalledWith('versionPin', '');
     });
+  });
+
+  it('lists the versions in the order of svc, for the last one that was published is the latest, whatever its name is', () => {
+    usePublishedTiersMock.mockReturnValue({ data: { items: [capableFocusTier('1.10-fix'), capableFocusTier('2')], nextCursor: null } });
+    renderPanel({ modelSource: ModelSourceENUM.KF_TIER });
+    const { options } = screen.getByRole('combobox', { name: 'Version' }) as HTMLSelectElement;
+    expect(Array.from(options).map((o) => o.value)).toEqual(['', '1.10-fix', '2']);
+  });
+
+  describe('a step that does not say where its model comes from', () => {
+    it.each([{}, { componentVersion: 8 }])('is shown on the tier that was the default when it was made (%j)', (data) => {
+      renderPanel(data);
+      expect(screen.getByText('Capability tier')).toBeInTheDocument();
+      expect(screen.queryByText('Provider')).not.toBeInTheDocument();
+    });
+
+    it('is shown with a provider of the organization when it is new', () => {
+      renderPanel({ componentVersion: 9 });
+      expect(screen.getByText('Provider')).toBeInTheDocument();
+      expect(screen.queryByText('Capability tier')).not.toBeInTheDocument();
+    });
+  });
+
+  it('offers a tier only once one is published; a step that is on one can always leave it', () => {
+    renderPanel({ componentVersion: 9 });
+    expect(screen.queryByText('Model source')).not.toBeInTheDocument();
+    cleanup();
+    renderPanel({ componentVersion: 8 });
+    expect(screen.getByText('Model source')).toBeInTheDocument();
+    cleanup();
+    usePublishedTiersMock.mockReturnValue({ data: { items: [capableFocusTier('1')], nextCursor: null } });
+    renderPanel({ componentVersion: 9 });
+    expect(screen.getByText('Model source')).toBeInTheDocument();
+  });
+
+  it('says when the tier of the step is not published, or cannot be used here, and nothing while that is not known', () => {
+    renderPanel({ modelSource: ModelSourceENUM.KF_TIER });
+    expect(screen.getByRole('alert')).toHaveTextContent('is not published');
+    cleanup();
+    usePublishedTiersMock.mockReturnValue({ data: { items: [{ ...capableFocusTier('1'), usable: false }], nextCursor: null } });
+    renderPanel({ modelSource: ModelSourceENUM.KF_TIER });
+    expect(screen.getByRole('alert')).toHaveTextContent('cannot be used here');
+    cleanup();
+    usePublishedTiersMock.mockReturnValue({ data: undefined });
+    renderPanel({ modelSource: ModelSourceENUM.KF_TIER });
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 });

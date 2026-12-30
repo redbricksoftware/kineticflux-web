@@ -103,7 +103,7 @@
   "Tools",
   "Connects to an LLM provider (Anthropic, OpenAI, Gemini, Mistral, Azure OpenAI, AWS Bedrock, Vertex AI, Perplexity, Groq, OpenRouter, or Ollama) and emits a client handle for use by the Agent component.",
   "Model source",
-  "KF Tier (managed, credits-priced) or Bring Your Own provider key.",
+  "BYO uses a provider connection of your organization. KF_TIER uses a capability tier that a platform admin has published.",
   "Capability tier",
   "Capability tier to route this step through. Swift = fastest/cheapest, Deep = most capable.",
   "Version",

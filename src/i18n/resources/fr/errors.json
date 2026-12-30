@@ -45,6 +45,7 @@
   "webhookSecretNotUsable": "Ce secret ne peut pas signer les messages du webhook : il a été supprimé ou désactivé, ou il appartient à une connexion. Choisissez-en un autre.",
   "impersonationReadOnly": "Vous agissez au nom d'une autre personne, et une modification demande alors un motif. Réessayez : il vous sera demandé.",
   "vaultLocked": "Le coffre-fort de l'organisation est verrouillé. Un administrateur doit d'abord le déverrouiller.",
+  "tierNotAvailable": "Une étape utilise un palier d'IA inutilisable pour le moment. Choisissez un autre palier dans cette étape ou utilisez votre propre connexion (BYO).",
   "agentSecretsUnavailable": "Les secrets enregistrés ne peuvent pas encore être envoyés aux agents.",
   "agentSecretsOff": "Ce flux utilise des secrets enregistrés, et cette organisation n'envoie pas de secrets enregistrés aux agents. Un administrateur peut l'activer dans les paramètres des agents.",
   "agentNotEnrolled": "Ce flux utilise des secrets enregistrés, mais son agent n'a pas de clé et ne peut pas les recevoir. Mettez l'agent à jour et enregistrez sa clé dans les paramètres des agents.",

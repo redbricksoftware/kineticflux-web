@@ -131,6 +131,7 @@ const LOCALIZED_SERVER_ERROR_KEYS: Readonly<Record<string, string>> = {
   ENTERPRISE_PLAN: 'enterprisePlan',
   SUBSCRIPTION_CHANGED: 'subscriptionChanged',
   VAULT_LOCKED: 'vaultLocked',
+  TIER_NOT_AVAILABLE: 'tierNotAvailable',
   TIER_VERSION_EXISTS: 'tierVersionExists',
   TIER_DRAFT_CHANGED: 'tierDraftChanged',
   TIER_NOT_A_DRAFT: 'tierNotADraft',
@@ -158,7 +159,7 @@ export function invalidSecretRefIdsOf(err: unknown): string[] {
 }
 
 /** Codes for which svc names the step, the secret or the agent in its message only. */
-const NAMED_IN_MESSAGE: ReadonlySet<string | undefined> = new Set(['AGENT_NOT_ENROLLED', 'SECRET_NOT_ALLOWED', 'SECRET_UNAVAILABLE', 'PARTIAL_RUN_NEEDS_MASKED_OUTPUT']);
+const NAMED_IN_MESSAGE: ReadonlySet<string | undefined> = new Set(['TIER_NOT_AVAILABLE', 'AGENT_NOT_ENROLLED', 'SECRET_NOT_ALLOWED', 'SECRET_UNAVAILABLE', 'PARTIAL_RUN_NEEDS_MASKED_OUTPUT']);
 
 /** The message of svc (English) to go under the translated one, if only it says which step, secret or agent is meant. */
 export function detailWithNamesOf(err: unknown): string | undefined {

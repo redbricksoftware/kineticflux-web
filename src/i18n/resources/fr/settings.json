@@ -400,7 +400,7 @@
       "toggleAria": "Autoriser {{provider}}",
       "remainingHint_one": "{{count}} fournisseur reste activé",
       "remainingHint_other": "{{count}} fournisseurs restent activés",
-      "belowMinimum": "Au moins {{min}} fournisseurs doivent rester activés, sinon un palier publié se retrouverait sans fournisseur pour le servir."
+      "belowMinimum": "Activez au moins un fournisseur, ou autorisez-les tous."
     },
     "publishedTiers": {
       "title": "Paliers publiés"

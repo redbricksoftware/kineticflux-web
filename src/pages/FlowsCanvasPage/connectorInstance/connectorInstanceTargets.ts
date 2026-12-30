@@ -1,6 +1,7 @@
 import type { Node } from '@xyflow/react';
 import type { ComponentManifestDTO, InputDefinitionDTO } from '@kineticflux/shared-dto/components/component.dto';
 import { InputTypeENUM } from '@kineticflux/shared-dto/enums/index';
+import { withModelSource } from '@/lib/tierBadge';
 import { mayBecomeActive, wiredInputsOf } from '../canvasHelpers';
 
 export interface ConnectorInstanceTarget {
@@ -35,7 +36,7 @@ export function deriveConnectorInstanceTargets(
     const data = (node.data ?? {}) as NodeDataWithComponentId;
     const manifest = typeof data.componentId === 'string' ? manifestsById.get(data.componentId) : undefined;
     if (!manifest) return [];
-    return activeConnectorInstanceInputs(manifest, data, wiredInputsOf(node.id, edges)).flatMap((input) => {
+    return activeConnectorInstanceInputs(manifest, withModelSource(manifest.name, data), wiredInputsOf(node.id, edges)).flatMap((input) => {
       if (!input.vendor) return [];
       const current = data[input.name];
       return {

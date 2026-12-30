@@ -27,17 +27,13 @@ import {
 import { TierBadge } from '@/components/common/TierBadge';
 
 /**
- * Minimum number of allowlisted providers the client enforces before even
- * attempting a save. The server independently enforces the real invariant
- * (no PATCH may leave any PUBLISHED tier with zero eligible providers) and
- * returns 400 with a descriptive message when it would — see the inline
- * `saveError` banner below. The client can't reproduce that per-tier check
- * because provider↔tier candidate mappings are deliberately not exposed to
- * org admins (opaque tier badges — see `TierPublicViewDTO`'s doc comment);
- * it can only catch the one case any allowlist shrink risks universally:
- * dropping below 2 providers total.
+ * An empty selection is refused here. That a published tier keeps a provider is
+ * checked by the server, which returns 400 with the reason (see the inline
+ * `saveError` banner below): which providers are behind a tier is not shown to
+ * org admins (see `TierPublicViewDTO`). One provider is enough, because an
+ * installation may have the key of one only.
  */
-const MIN_PROVIDERS = 2;
+const MIN_PROVIDERS = 1;
 
 export function TierPolicyPage() {
   const { t } = useTranslation('settings');
@@ -182,7 +178,7 @@ export function TierPolicyPage() {
 
         {belowMinimum && (
           <Banner intent="warning" role="alert" className="mt-3">
-            {t('tierPolicy.providers.belowMinimum', { min: MIN_PROVIDERS })}
+            {t('tierPolicy.providers.belowMinimum')}
           </Banner>
         )}
       </Section>

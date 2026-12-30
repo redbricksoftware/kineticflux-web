@@ -30,6 +30,7 @@ const REASON_KEYS: Readonly<Record<string, string>> = {
   ORG_SUSPENDED: 'suspended',
   ORG_NOT_FOUND: 'orgGone',
   VAULT_LOCKED: 'vaultLocked',
+  TIER_NOT_AVAILABLE: 'tierNotAvailable',
   AGENT_SECRETS_OFF: 'agentSecretsOff',
   AGENT_NOT_ENROLLED: 'agentNotEnrolled',
   SECRET_NOT_ALLOWED: 'secretNotAllowed',

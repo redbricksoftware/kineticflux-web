@@ -40,6 +40,13 @@ describe('deriveConnectorInstanceTargets', () => {
     expect(deriveConnectorInstanceTargets([node('r', 'rag')], manifests, [{ ...edge, target: 'other' }]).map((t) => t.inputName)).toEqual(['openai', 'postgres']);
   });
 
+  it('asks no connection of an older llm step that does not say that it is on a tier', () => {
+    const llm = { componentId: 'kineticflux.llm', name: 'llm', inputs: [choice('modelSource', 'BYO'), connection('anthropicCredential', 'anthropic', { modelSource: 'BYO' })] };
+    const targetsOf = (data: object) => deriveConnectorInstanceTargets([node('l', llm.componentId, data)], new Map([[llm.componentId, llm as unknown as ComponentManifestDTO]]));
+    expect(targetsOf({ componentVersion: 8 })).toEqual([]);
+    expect(targetsOf({ componentVersion: 9 })).toHaveLength(1);
+  });
+
   it('has none for a step that uses no connection as it is set', () => {
     expect(inputsOf(node('l', 'llm'))).toEqual([]);
     expect(inputsOf(node('l', 'llm', { source: 'BYO' }))).toEqual(['anthropic']);

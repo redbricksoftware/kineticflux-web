@@ -400,7 +400,7 @@
       "toggleAria": "Permitir {{provider}}",
       "remainingHint_one": "{{count}} proveedor permanece habilitado",
       "remainingHint_other": "{{count}} proveedores permanecen habilitados",
-      "belowMinimum": "Deben permanecer habilitados al menos {{min}} proveedores, o un nivel publicado se quedaría sin proveedor que lo sirva."
+      "belowMinimum": "Habilita al menos un proveedor o permite todos."
     },
     "publishedTiers": {
       "title": "Niveles publicados"

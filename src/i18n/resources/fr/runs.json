@@ -308,6 +308,7 @@
   "rerunAllFailed.reason.agentNotEnrolled": "Elle utilise des secrets enregistrés, et son agent n'a pas de clé.",
   "rerunAllFailed.reason.secretNotAllowed": "Elle utilise un secret qui n'est pas autorisé sur les agents.",
   "rerunAllFailed.reason.secretUnavailable": "Elle utilise un secret supprimé ou désactivé.",
+  "rerunAllFailed.reason.tierNotAvailable": "Elle utilise un palier d'IA inutilisable pour le moment.",
   "rerunAllFailed.error": "Les exécutions n'ont pas pu être relancées.",
   "snapshotInspector.payloadPurged": "Les données de charge utile ont été purgées le {{date}} conformément à la politique de rétention. Métadonnées conservées.",
   "snapshotInspector.payloadNotCaptured": "Charge utile non capturée pour cette exécution.",

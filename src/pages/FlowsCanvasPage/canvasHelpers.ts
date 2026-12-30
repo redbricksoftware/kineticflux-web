@@ -4,6 +4,7 @@ import type { ComponentNodeData } from '@kineticflux/shared-dto/components/compo
 import type { ComponentManifestDTO, InputDefinitionDTO } from '@kineticflux/shared-dto/components/component.dto';
 import { InputTypeENUM } from '@kineticflux/shared-dto/enums/index';
 import { COMPONENT_NODE_TYPE } from '@kineticflux/shared-dto/components/component-node.dto';
+import { withModelSource } from '@/lib/tierBadge';
 import { EMPTY_DATA_MAPPER_CONFIG } from './data-mapper/defaults';
 import { effectiveAcceptsForInputDef, effectiveSourceTypeForOutput, wireTypeSatisfies } from './handle-compat';
 import { edgeCounts, getUpstreamNodeIds, loopBodyIds } from './loopHelpers';
@@ -177,7 +178,7 @@ function resolveTargetHandle(
     // (ComponentNode omits it from wirableInputs), so it must not be a valid
     // wire target either — keep connection validity in sync with the rendered
     // handle so a connection can never target an input the user can't see.
-    if (!mayBecomeActive(inp, tgt.data as Record<string, unknown>, tgtM.inputs, wiredInputsOf(tgt.id, edges))) return null;
+    if (!mayBecomeActive(inp, withModelSource(tgtM.name, tgt.data as Record<string, unknown>), tgtM.inputs, wiredInputsOf(tgt.id, edges))) return null;
     const accepts = effectiveAcceptsForInputDef(inp);
     return accepts === null ? null : { accepts, label: inp.displayName ?? inp.name };
   }

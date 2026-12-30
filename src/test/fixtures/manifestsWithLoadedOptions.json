@@ -15,11 +15,11 @@
     "name": "modelSource",
     "displayName": "Model source",
     "options": [
-     "KF_TIER",
-     "BYO"
+     "BYO",
+     "KF_TIER"
     ],
-    "value": "KF_TIER",
-    "info": "KF Tier (managed, credits-priced) or Bring Your Own provider key."
+    "value": "BYO",
+    "info": "BYO uses a provider connection of your organization. KF_TIER uses a capability tier that a platform admin has published."
    },
    {
     "type": "DROPDOWN",

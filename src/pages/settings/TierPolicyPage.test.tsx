@@ -67,7 +67,8 @@ beforeEach(() => {
   });
   mocks.usePublishedTiers.mockReturnValue({
     data: {
-      items: [{ tierKey: 'FOCUS', version: '1', servableCapabilities: {}, slaProfile: {} }],
+      items: [{ tierKey: 'FOCUS', version: '1', usable: true,
+          servableCapabilities: {}, slaProfile: {} }],
       nextCursor: null,
     },
   });
@@ -104,15 +105,17 @@ describe('TierPolicyPage', () => {
     expect(screen.getByRole('checkbox', { name: /openai/i })).not.toBeChecked();
   });
 
-  it('disables Save when unchecking providers would drop below the 2-provider minimum', async () => {
+  it('lets one provider be enough, and disables Save when none is left', async () => {
     const user = userEvent.setup();
     render(wrap());
     await user.click(screen.getByRole('checkbox', { name: /openai/i }));
     expect(screen.getByRole('button', { name: /^save$/i })).toBeEnabled();
     await user.click(screen.getByRole('checkbox', { name: /google/i }));
+    expect(screen.getByRole('button', { name: /^save$/i })).toBeEnabled();
+    await user.click(screen.getByRole('checkbox', { name: /anthropic/i }));
 
     expect(screen.getByRole('button', { name: /^save$/i })).toBeDisabled();
-    expect(screen.getByText(/at least 2 providers must stay enabled/i)).toBeInTheDocument();
+    expect(screen.getByText('Enable at least one provider, or allow all of them.')).toBeInTheDocument();
   });
 
   it('surfaces the server 400 message inline when a save would starve a published tier', async () => {

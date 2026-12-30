@@ -261,6 +261,16 @@ describe('formatValidationError', () => {
     expect(t).toHaveBeenCalledWith('saveErrors.memoryOnPremAgent', { nodeId: 'Remember' });
   });
 
+  it.each([
+    ['TIER_NOT_AVAILABLE', 'saveErrors.tierNotAvailable', '2.0', 'FOCUS 2.0'],
+    ['TIER_NOT_AVAILABLE', 'saveErrors.tierNotAvailable', null, 'FOCUS'],
+    ['TIER_STATIC_CAPABILITY_MISS', 'saveErrors.tierLacksCapability', '2.0', 'FOCUS 2.0'],
+  ])('formats %s as %s with the step and the tier (%s)', (code, key, tierVersion, tier) => {
+    const t = vi.fn((k: string, o?: { defaultValue?: string }) => o?.defaultValue ?? k);
+    formatValidationError(e(code, { nodeId, tierKey: 'FOCUS', tierVersion, message: 'raw' }), t as never, () => 'Language Model');
+    expect(t).toHaveBeenCalledWith(key, { nodeId: 'Language Model', tier });
+  });
+
   it('formats HIDDEN_VALUE with the step and the field (svc-941-03)', () => {
     const t = vi.fn((key: string) => key);
     formatValidationError(e('HIDDEN_VALUE', { nodeId, inputName: 'url', message: 'raw' }), t as never);

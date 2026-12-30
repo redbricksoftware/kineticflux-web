@@ -75,6 +75,7 @@ describe('messageFor', () => {
 
   it.each([
     ['VAULT_LOCKED', /vault is locked/i, false],
+    ['TIER_NOT_AVAILABLE', /AI tier that cannot be used right now/i, true],
     ['AGENT_SECRETS_OFF', /does not send saved secrets to agents/i, false],
     ['AGENT_NOT_ENROLLED', /has no key/i, true],
     ['SECRET_NOT_ALLOWED', /not allowed on agents/i, true],

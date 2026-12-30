@@ -191,6 +191,16 @@ describe('PublishButton', () => {
     ]);
   });
 
+  it('says which step is on a tier that cannot be used, and marks it', async () => {
+    mockMutateAsync.mockRejectedValueOnce({ response: { data: { errors: [{ code: 'TIER_NOT_AVAILABLE', nodeId: '5c5c5c5c-1', tierKey: 'FOCUS', tierVersion: '2.0', message: 'raw' }] } } });
+    const onPublishFailed = vi.fn();
+    renderBtn({ dirty: false, draftVersionId: 'draft-1', publishedVersionId: 'pub-1', onPublishFailed });
+    fireEvent.click(screen.getByTestId('publish-button'));
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Publish' }));
+    await waitFor(() => expect(onPublishFailed).toHaveBeenCalledWith(['5c5c5c5c-1']));
+    expect(mockPush).toHaveBeenCalledWith(expect.objectContaining({ title: expect.stringMatching(/node Post Message: the tier Focus 2\.0 cannot be used here/) as string }));
+  });
+
   it('records the raw 422 payload in the error console under the publish boundary', async () => {
     mockMutateAsync.mockRejectedValueOnce({
       response: {

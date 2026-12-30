@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { ModelSourceENUM } from '@kineticflux/shared-dto/enums/modelSource.enum';
 import { TierKeyENUM } from '@kineticflux/shared-dto/enums/tierKey.enum';
-import { deriveLlmTierBadge } from './tierBadge';
+import { deriveLlmTierBadge, withModelSource } from './tierBadge';
 
 describe('deriveLlmTierBadge', () => {
   it('returns undefined for non-llm components', () => {
@@ -16,8 +16,12 @@ describe('deriveLlmTierBadge', () => {
     expect(deriveLlmTierBadge('llm', { modelSource: ModelSourceENUM.BYO })).toBeUndefined();
   });
 
-  it('defaults an unconfigured llm vertex to KF_TIER/FOCUS (mirrors LlmModelSourceConfigPanel defaults)', () => {
-    expect(deriveLlmTierBadge('llm', {})).toEqual({ tier: TierKeyENUM.FOCUS, versionPin: undefined });
+  it.each([{}, { componentVersion: 3 }, { componentVersion: 8 }])('an older step that says nothing (%j) is on the tier that was the default', (data) => {
+    expect(deriveLlmTierBadge('llm', data)).toEqual({ tier: TierKeyENUM.FOCUS, versionPin: undefined });
+  });
+
+  it('a new step that says nothing has no badge: it uses a provider of the organization', () => {
+    expect(deriveLlmTierBadge('llm', { componentVersion: 9 })).toBeUndefined();
   });
 
   it('reads the explicit tier and omits versionPin when unset', () => {
@@ -37,5 +41,22 @@ describe('deriveLlmTierBadge', () => {
     expect(
       deriveLlmTierBadge('llm', { modelSource: ModelSourceENUM.KF_TIER, tier: TierKeyENUM.FOCUS, versionPin: '' }),
     ).toEqual({ tier: TierKeyENUM.FOCUS, versionPin: undefined });
+  });
+});
+
+describe('withModelSource', () => {
+  it.each([
+    [{ componentVersion: 8 }, ModelSourceENUM.KF_TIER],
+    [{}, ModelSourceENUM.KF_TIER],
+    [{ componentVersion: 9 }, ModelSourceENUM.BYO],
+  ])('says what an llm step with %j uses: %s', (data, modelSource) => {
+    expect(withModelSource('llm', data)).toEqual({ ...data, modelSource });
+  });
+
+  it('leaves alone what says it already, and any other step', () => {
+    const said = { modelSource: ModelSourceENUM.BYO };
+    const other = {};
+    expect(withModelSource('llm', said)).toBe(said);
+    expect(withModelSource('rag', other)).toBe(other);
   });
 });

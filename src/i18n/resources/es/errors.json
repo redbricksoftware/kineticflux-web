@@ -45,6 +45,7 @@
   "webhookSecretNotUsable": "Este secreto no puede firmar los mensajes del webhook: se eliminó o desactivó, o pertenece a una conexión. Elige otro.",
   "impersonationReadOnly": "Estás actuando en nombre de otra persona, y un cambio necesita entonces un motivo. Inténtalo de nuevo: se te pedirá.",
   "vaultLocked": "La bóveda de la organización está bloqueada. Primero un administrador debe desbloquearla.",
+  "tierNotAvailable": "Un paso usa un nivel de IA que ahora no se puede usar. Elige otro nivel en ese paso o usa una conexión propia (BYO).",
   "agentSecretsUnavailable": "Los secretos guardados aún no se pueden enviar a los agentes.",
   "agentSecretsOff": "Este flujo usa secretos guardados y esta organización no envía secretos guardados a los agentes. Un administrador puede activarlo en la configuración de los agentes.",
   "agentNotEnrolled": "Este flujo usa secretos guardados, pero su agente no tiene clave y no puede recibirlos. Actualiza el agente y registra su clave en la configuración de los agentes.",
