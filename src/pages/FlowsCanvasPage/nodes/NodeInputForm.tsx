@@ -261,18 +261,18 @@ export function NodeInputForm({ manifest, data, organizationId, errors, incoming
           >
             <div className="flex items-start gap-2">
               {webhookPollingKey ? (
-                <MultilineStringInput
-                  value={webhookPollingKey}
-                  onChange={() => {}}
-                  readOnly
-                  copyButton
-                  maskedSecret
-                  onReveal={() => webhookSecretCache?.markSeen(nodeId, 'polling')}
-                  onCopy={() => webhookSecretCache?.markSeen(nodeId, 'polling')}
-                  rows={2}
-                  className="min-w-0 flex-1 resize-none rounded border border-input bg-muted px-2 py-1 text-xs font-mono"
-                  aria-label={t('input.pollingKey.ariaLabel')}
-                />
+                <div className="min-w-0 flex-1">
+                  <MultilineStringInput
+                    value={webhookPollingKey}
+                    onChange={() => {}}
+                    readOnly
+                    copyButton
+                    maskedSecret
+                    onReveal={() => webhookSecretCache?.markSeen(nodeId, 'polling')}
+                    onCopy={() => webhookSecretCache?.markSeen(nodeId, 'polling')}
+                    aria-label={t('input.pollingKey.ariaLabel')}
+                  />
+                </div>
               ) : (
                 <p className="min-w-0 flex-1 text-xs text-muted-foreground">
                   {t('input.pollingKey.notGenerated')}
