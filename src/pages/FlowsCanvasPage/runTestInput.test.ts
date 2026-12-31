@@ -1,0 +1,32 @@
+import { describe, expect, it } from 'vitest';
+import { ComponentKindENUM } from '@kineticflux/shared-dto/enums/index';
+import type { ComponentManifestDTO } from '@kineticflux/shared-dto/components/component.dto';
+import { buildTriggerRunInputs, findFlowTriggers } from './runTestInput';
+
+const manifest = (displayName: string, webhookSignature?: boolean) =>
+  ({ displayName, kind: ComponentKindENUM.TRIGGER, webhookSignature, outputs: [] }) as unknown as ComponentManifestDTO;
+
+const manifests = new Map([
+  ['generic.webhook_trigger', manifest('Webhook', true)],
+  ['github.github_webhook_trigger', manifest('GitHub Webhook', true)],
+  ['generic.manual_trigger', manifest('Manual')],
+]);
+
+const inputsFor = (componentId: string, value: unknown) => {
+  const [trigger] = findFlowTriggers([{ id: 't1', data: { componentId } }], manifests);
+  return buildTriggerRunInputs(trigger!, value);
+};
+
+describe('test data reaches the trigger in the field that it reads', () => {
+  it('a webhook gets it as the body', () => {
+    expect(inputsFor('generic.webhook_trigger', { a: 1 })).toEqual({ t1: { body: { a: 1 }, headers: {}, query: {} } });
+  });
+
+  it("a vendor's trigger gets the event as text in data", () => {
+    expect(inputsFor('github.github_webhook_trigger', { action: 'opened' })).toEqual({ t1: { data: '{"action":"opened"}' } });
+  });
+
+  it('another trigger gets its own fields', () => {
+    expect(inputsFor('generic.manual_trigger', { a: 1 })).toEqual({ t1: { a: 1 } });
+  });
+});

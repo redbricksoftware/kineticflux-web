@@ -3,11 +3,18 @@ import type { ComponentManifestDTO } from '@kineticflux/shared-dto/components/co
 
 const STORAGE_PREFIX = 'kf_test_run_input:';
 const FLOW_INPUT_TRIGGER_ID = 'generic.flow_input_trigger';
+const WEBHOOK_TRIGGER_ID = 'generic.webhook_trigger';
+
+/**
+ * What a trigger reads its test data from. `webhook`: body, headers and query.
+ * `vendor`: the event of a vendor, as JSON text in `data`. `other`: its own fields.
+ */
+type TriggerInputKind = 'webhook' | 'vendor' | 'other';
 
 export interface FlowTriggerOption {
   id: string;
   label: string;
-  kind: 'webhook' | 'other';
+  kind: TriggerInputKind;
 }
 
 interface NodeLike {
@@ -38,10 +45,9 @@ export function writeLastTestRunInput(flowId: string, triggerId: string, rawJson
   }
 }
 
-function isWebhookManifest(manifest: ComponentManifestDTO): boolean {
-  if (manifest.webhookSignature === true) return true;
-  const outputNames = new Set(manifest.outputs.map((o) => o.name));
-  return outputNames.has('body') && outputNames.has('headers');
+function inputKindOf(componentId: string, manifest: ComponentManifestDTO): TriggerInputKind {
+  if (componentId === WEBHOOK_TRIGGER_ID) return 'webhook';
+  return manifest.webhookSignature === true ? 'vendor' : 'other';
 }
 
 /**
@@ -51,7 +57,7 @@ export function findFlowTriggers(
   nodes: ReadonlyArray<NodeLike>,
   manifestsById: ReadonlyMap<string, ComponentManifestDTO>,
 ): FlowTriggerOption[] {
-  const rawTriggers: Array<{ id: string; baseLabel: string; kind: 'webhook' | 'other' }> = [];
+  const rawTriggers: Array<{ id: string; baseLabel: string; kind: TriggerInputKind }> = [];
 
   for (const node of nodes) {
     const componentId = node.data?.componentId;
@@ -62,7 +68,7 @@ export function findFlowTriggers(
     rawTriggers.push({
       id: node.id,
       baseLabel: manifest.displayName || componentId || node.id,
-      kind: isWebhookManifest(manifest) ? 'webhook' : 'other',
+      kind: inputKindOf(componentId, manifest),
     });
   }
 
@@ -97,6 +103,7 @@ export function buildTriggerRunInputs(
       },
     };
   }
+  if (trigger.kind === 'vendor') return { [trigger.id]: { data: JSON.stringify(parsedValue) } };
   return { [trigger.id]: parsedValue };
 }
 
@@ -109,6 +116,8 @@ export function findTriggerMapperSampleJson(
   nodes: ReadonlyArray<NodeLike>,
   edges: ReadonlyArray<EdgeLike>,
 ): string | null {
+  // The outputs of a vendor's trigger are parts of the event, not the event.
+  if (trigger.kind === 'vendor') return null;
   const nodeById = new Map(nodes.map((n) => [n.id, n]));
 
   for (const edge of edges) {
