@@ -122,6 +122,33 @@ describe('SettingsDrawer', () => {
     await user.keyboard('{Escape}');
     expect(onClose).toHaveBeenCalledTimes(1);
   });
+
+  it('renders a close button that calls onClose', async () => {
+    const onClose = vi.fn();
+    renderOpen({ onClose });
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: /close/i }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows the signed-in author name in History when createdByUserId matches', async () => {
+    const { useAuthStore } = await import('@/auth/authStore');
+    useAuthStore.setState({
+      user: { userId: 'u-self', name: 'Alice Reviewer', emailOrUserName: 'alice@example.com' } as never,
+    });
+    versions.splice(0, versions.length, {
+      flowVersionId: 'v-self',
+      flowId: 'flow-1',
+      versionNumber: 2,
+      createdAt: new Date().toISOString(),
+      createdByUserId: 'u-self',
+    });
+    renderOpen();
+    await userEvent.click(screen.getByRole('tab', { name: /history/i }));
+    expect(await screen.findByText(/by Alice Reviewer/)).toBeInTheDocument();
+    versions.length = 0;
+    useAuthStore.setState({ user: null });
+  });
 });
 
 describe("SettingsDrawer mode='snapshot'", () => {

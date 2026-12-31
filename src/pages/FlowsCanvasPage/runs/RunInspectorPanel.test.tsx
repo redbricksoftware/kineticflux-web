@@ -359,6 +359,63 @@ describe('RunInspectorPanel', () => {
     expect(client.get).toHaveBeenCalledWith('/organizations/org-1/runs/fr-1/error');
     expect(await screen.findByText(/at httpRequest:1/)).toBeInTheDocument();
   });
+
+  it('shows upstream node and connector instance display names instead of raw IDs', async () => {
+    vi.mocked(client.get).mockImplementation(async (url) => {
+      if (url === '/organizations/org-1/connectors') {
+        return axiosResponse([
+          { connectorInstanceId: 'ci-uuid-1234', name: 'Public HTTP (No Auth)', connectorVendor: 'generic_http' },
+        ]);
+      }
+      return axiosResponse({});
+    });
+    const httpManifest = {
+      ...manifest,
+      inputs: [
+        { type: InputTypeENUM.HANDLE, name: 'body', displayName: 'Body' },
+        { type: InputTypeENUM.CONNECTOR_INSTANCE, name: 'connectorInstanceId', displayName: 'Connection' },
+      ],
+    } as unknown as ComponentManifestDTO;
+    const mapperManifest = {
+      ...manifest,
+      componentId: 'core.data-mapper',
+      displayName: 'Data Mapper',
+    } as unknown as ComponentManifestDTO;
+    const nodes: Node[] = [
+      { id: '70ff568a-4cb1-457e-b641-361b271cc4cd', position: { x: 0, y: 0 }, data: { componentId: 'core.data-mapper' } },
+    ];
+    const edges: Edge[] = [
+      { id: 'e-1', source: '70ff568a-4cb1-457e-b641-361b271cc4cd', sourceHandle: 'result', target: 'v-1', targetHandle: 'body' },
+    ];
+    const manifestsById = new Map([['core.data-mapper', mapperManifest]]);
+    const ctx: RunEventsState = {
+      runStatus: 'failed',
+      vertexStatus: new Map([['v-1', 'failed']]),
+      vertexErrors: new Map(),
+      vertexOutputSummaries: new Map(),
+      lastEventId: null,
+      contentBlocks: [], loopProgress: new Map(), logs: [], connectionStatus: 'connected',
+    };
+    renderWithCtx(ctx, (
+      <RunInspectorPanel
+        orgId="org-1"
+        flowRunId="fr-1"
+        nodeId="v-1"
+        nodeData={{ connectorInstanceId: 'ci-uuid-1234' }}
+        manifest={httpManifest}
+        edges={edges}
+        nodes={nodes}
+        manifestsById={manifestsById}
+        sseError={undefined}
+        outputSummary={undefined}
+      />
+    ));
+
+    expect(await screen.findByText('Public HTTP (No Auth)')).toBeInTheDocument();
+    expect(screen.getByText(/Data Mapper\.result/)).toBeInTheDocument();
+    expect(screen.queryByText(/ci-uuid-1234/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/70ff568a-4cb1-457e-b641-361b271cc4cd/)).not.toBeInTheDocument();
+  });
 });
 
 describe('VertexStatusDot', () => {

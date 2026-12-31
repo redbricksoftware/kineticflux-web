@@ -32,6 +32,7 @@ import { useCanvasColorMode } from '@/canvas/useCanvasColorMode';
 import { CanvasModeProvider } from '@/canvas/CanvasModeContext';
 import { useAlertStore } from '@/stores/alertStore';
 import { useQueryClient } from '@tanstack/react-query';
+import { useAuthStore } from '@/auth/authStore';
 import { flowQueryKey } from '@/api/flows/useFlow';
 import { DangerConfirmDialog, CancelButton, PrimaryButton } from '@/components/ui';
 import { formatRelativeTime } from '@/lib/format/relativeTime';
@@ -50,12 +51,17 @@ interface VersionRowProps {
   canPublish: boolean;
   readOnly?: boolean;
   isActiveVersion?: boolean;
+  currentUser?: { userId: string; name?: string | null; emailOrUserName?: string | null } | null;
   onPreview: (versionId: string) => void;
   onRevert: (version: FlowVersionRowDTO) => void;
 }
 
-function VersionRow({ version, isPublished, isDraft, canPublish, readOnly, isActiveVersion, onPreview, onRevert }: VersionRowProps) {
+function VersionRow({ version, isPublished, isDraft, canPublish, readOnly, isActiveVersion, currentUser, onPreview, onRevert }: VersionRowProps) {
   const { t } = useTranslation('canvas');
+  const authorLabel =
+    currentUser && version.createdByUserId === currentUser.userId
+      ? (currentUser.name || currentUser.emailOrUserName || `${version.createdByUserId.slice(0, 8)}…`)
+      : `${version.createdByUserId.slice(0, 8)}…`;
   return (
     <div
       className={`flex items-center gap-3 border-b border-border px-3 py-2 hover:bg-accent/50 ${isActiveVersion ? 'border-l-[3px] border-l-primary bg-primary/5' : ''}`}
@@ -87,7 +93,7 @@ function VersionRow({ version, isPublished, isDraft, canPublish, readOnly, isAct
           )}
         </div>
         <div className="mt-0.5 text-xs text-muted-foreground">
-          {formatRelativeTime(String(version.createdAt), t)} · {t('versions.by', { userId: version.createdByUserId.slice(0, 8) })}…
+          {formatRelativeTime(String(version.createdAt), t)} · {t('versions.by', { userId: authorLabel })}
         </div>
       </div>
       <div className="flex shrink-0 gap-1">
@@ -217,6 +223,7 @@ export function VersionHistoryView({
   const qc = useQueryClient();
   const { revert } = useRevertFlow(orgId, flowId);
   const { data: manifests } = useComponentManifests(orgId);
+  const currentUser = useAuthStore((s) => s.user);
 
   const { t } = useTranslation('canvas');
   const [previewVersionId, setPreviewVersionId] = useState<string | null>(null);
@@ -294,6 +301,7 @@ export function VersionHistoryView({
             canPublish={canPublish}
             readOnly={readOnly}
             isActiveVersion={v.flowVersionId === activeVersionId}
+            currentUser={currentUser}
             onPreview={(id) => setPreviewVersionId((prev) => (prev === id ? null : id))}
             onRevert={(ver) => setRevertTarget(ver)}
           />

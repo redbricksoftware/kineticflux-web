@@ -1,6 +1,7 @@
 import { useState } from 'react';
+import { X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { Dialog, DialogTitle, DialogBody } from '@/components/ui';
+import { Dialog, DialogTitle, DialogBody, IconButton } from '@/components/ui';
 import { Tabs, TabList, Tab, TabPanels, TabPanel } from '@/components/ui';
 import type { FlowGraph } from '@kineticflux/shared-dto/runs/flow.entity';
 import { InfoTab } from './tabs/InfoTab';
@@ -59,7 +60,17 @@ export function SettingsDrawer(props: SettingsDrawerProps) {
 
   return (
     <Dialog open={open} onClose={onClose} size="lg">
-      <DialogTitle>{t('settings.title')}</DialogTitle>
+      <div className="flex items-center justify-between gap-2">
+        <DialogTitle>{t('settings.title')}</DialogTitle>
+        <IconButton
+          type="button"
+          onClick={onClose}
+          aria-label={t('common:actions.close')}
+          title={t('common:actions.close')}
+        >
+          <X data-slot="icon" size={16} aria-hidden="true" />
+        </IconButton>
+      </div>
       <DialogBody className="p-0 flex flex-col min-h-0">
         <Tabs selectedIndex={activeIdx} onChange={setActiveIdx} className="flex flex-1 flex-col min-h-0">
           <TabList className="px-4">

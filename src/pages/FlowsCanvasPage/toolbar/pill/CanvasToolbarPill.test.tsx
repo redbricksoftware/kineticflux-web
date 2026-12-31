@@ -305,4 +305,11 @@ describe('CanvasToolbarPill', () => {
     expect(screen.getByTestId('pill-status-chip')).toHaveTextContent('Draft ahead of published');
     vi.useRealTimers();
   });
+
+  it('shows the open flow name in the toolbar when provided', () => {
+    render(pill({ ...baseProps, flow: { isActive: true, name: 'Webhook Echo Review' } }));
+    const nameEl = screen.getByTestId('canvas-flow-name');
+    expect(nameEl).toHaveTextContent('Webhook Echo Review');
+    expect(nameEl).toHaveAttribute('title', 'Webhook Echo Review');
+  });
 });

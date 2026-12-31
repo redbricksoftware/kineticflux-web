@@ -1048,7 +1048,14 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
             <CanvasToolbarPill
               orgId={organizationId}
               flowId={flowId}
-              flow={flow ? { isActive: (flow as { isActive?: boolean }).isActive ?? true } : undefined}
+              flow={
+                flow
+                  ? {
+                      isActive: (flow as { isActive?: boolean }).isActive ?? true,
+                      name: (flow as { name?: string }).name ?? '',
+                    }
+                  : undefined
+              }
               mode={mode}
               dirty={dirty}
               saving={patch.isPending}

@@ -5,6 +5,8 @@ import type { ComponentManifestDTO } from '@kineticflux/shared-dto/components/co
 import type { ComponentNodeData } from '@kineticflux/shared-dto/components/component-node.dto';
 import type { RunErrorSummary, VertexOutputSummary } from '@kineticflux/shared-dto/runs/runEvent.dto';
 import { useVertexOutput } from '@/api/runs/useVertexOutput';
+import { useConnectorInstances } from '@/api/connectors/useConnectorInstances';
+import { InputTypeENUM } from '@kineticflux/shared-dto/enums/index';
 import { CANVAS_TERMINAL_RUN_STATUSES } from '@/lib/runStatus';
 import { useRunError } from '@/api/runs/useRunError';
 import { redactRunText } from '@/lib/redactRunOutput';
@@ -87,6 +89,34 @@ export function RunInspectorPanel(props: Props) {
 
   const rows = buildInputRows(manifest, nodeData, edges, nodeId);
 
+  const connectorInputNames = new Set(
+    manifest.inputs
+      .filter((i) => i.type === InputTypeENUM.CONNECTOR_INSTANCE || i.name === 'connectorInstanceId')
+      .map((i) => i.name),
+  );
+  const hasConnectorInput = rows.some((r) => r.kind === 'value' && connectorInputNames.has(r.name));
+  const connectorInstancesQ = useConnectorInstances(hasConnectorInput ? orgId : '');
+  const connectorNameById = new Map(
+    (connectorInstancesQ.data ?? []).map((inst) => [inst.connectorInstanceId, inst.name]),
+  );
+
+  function resolveVertexName(vertexId: string): string {
+    if (!nodes) return vertexId;
+    const target = nodes.find((n) => n.id === vertexId);
+    if (!target) return vertexId;
+    const data = target.data as ComponentNodeData | undefined;
+    const targetManifest = data?.componentId ? manifestsById?.get(data.componentId) : undefined;
+    return targetManifest?.displayName ?? data?.componentId ?? vertexId;
+  }
+
+  const displayRows: InputRow[] = rows.map((r) => {
+    if (r.kind === 'value' && connectorInputNames.has(r.name)) {
+      const name = connectorNameById.get(r.display);
+      return name ? { ...r, display: name } : r;
+    }
+    return r;
+  });
+
   return (
     <div className="flex flex-col gap-3" data-testid="run-inspector-panel">
       {isFailed && sseError && (
@@ -120,11 +150,12 @@ export function RunInspectorPanel(props: Props) {
       <section>
         <SectionLabel>{t('run.inputsAuthored')}</SectionLabel>
         <div className="mt-1 flex flex-col gap-1">
-          {rows.length === 0 && <div className="text-[11px] text-muted-fg italic">{t('run.noInputs')}</div>}
-          {rows.map((r) => (
+          {displayRows.length === 0 && <div className="text-[11px] text-muted-fg italic">{t('run.noInputs')}</div>}
+          {displayRows.map((r) => (
             <InputRowView
               key={r.name}
               row={r}
+              vertexName={r.kind === 'upstream' ? resolveVertexName(r.sourceVertexId) : undefined}
               onPillClick={canOpenUpstream ? onPillClick : undefined}
             />
           ))}
@@ -210,9 +241,11 @@ function RetryRow({ message, onRetry }: { message: string; onRetry: () => void }
 
 function InputRowView({
   row,
+  vertexName,
   onPillClick,
 }: {
   row: InputRow;
+  vertexName?: string;
   onPillClick?: (sourceVertexId: string, sourcePort: string) => void;
 }) {
   const { t } = useTranslation('canvas');
@@ -225,9 +258,10 @@ function InputRowView({
     );
   }
   if (row.kind === 'upstream') {
+    const labelVertex = vertexName ?? row.sourceVertexId;
     const pillClass = 'rounded bg-blue-100 text-blue-900 px-1.5 py-0.5 text-[10px] font-mono dark:bg-blue-950 dark:text-blue-200';
-    const pillContent = t('run.upstreamPill', { vertexId: row.sourceVertexId, port: row.sourcePort });
-    const pillAriaLabel = t('run.upstreamPillAria', { vertexId: row.sourceVertexId, port: row.sourcePort });
+    const pillContent = t('run.upstreamPill', { vertexId: labelVertex, port: row.sourcePort });
+    const pillAriaLabel = t('run.upstreamPillAria', { vertexId: labelVertex, port: row.sourcePort });
     return (
       <div className="flex items-baseline gap-2 text-[11px]">
         <span className="text-muted-fg">{row.label}</span>

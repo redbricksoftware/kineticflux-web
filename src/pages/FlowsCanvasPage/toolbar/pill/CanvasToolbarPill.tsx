@@ -278,6 +278,18 @@ export function CanvasToolbarPill(props: CanvasToolbarPillProps) {
 
   return (
     <PillContainer>
+      {flow?.name && (
+        <>
+          <span
+            data-testid="canvas-flow-name"
+            title={flow.name}
+            className="max-w-[14rem] truncate px-2 text-sm font-medium text-fg"
+          >
+            {flow.name}
+          </span>
+          <PillDivider />
+        </>
+      )}
       {/* Section A — static utilities */}
       {model.showLock && (
         <LockToggle
