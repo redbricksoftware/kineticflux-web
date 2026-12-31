@@ -27,21 +27,20 @@ import { markReseedIntent, resetReseedIntents } from '@/lib/canvasReseedIntent';
 // Mock @xyflow/react — it requires browser APIs (ResizeObserver, etc.)
 // not available in jsdom.
 // ------------------------------------------------------------------
+let lastReactFlowProps: Record<string, unknown> = {};
 vi.mock('@xyflow/react', async () => {
   const { usePublishFailedContext } = await import('./publishFailedContext');
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const React = require('react');
-  const MockReactFlow = ({
-    children,
-    nodes,
-    onNodeClick,
-    onInit,
-  }: {
+  const MockReactFlow = (props: {
     children?: React.ReactNode;
     nodes?: { id: string }[];
     onNodeClick?: (e: React.MouseEvent, node: { id: string }) => void;
     onInit?: (instance: { toObject: () => unknown; setViewport: () => void; fitView: () => void; getViewport: () => { x: number; y: number; zoom: number } }) => void;
+    [key: string]: unknown;
   }) => {
+    lastReactFlowProps = props;
+    const { children, nodes, onNodeClick, onInit } = props;
     const { neverRuns } = usePublishFailedContext();
     React.useEffect(() => {
       onInit?.({
@@ -517,6 +516,7 @@ describe('FlowsCanvasPage', () => {
     vi.clearAllMocks();
     lastPaletteProps = null;
     lastSaveAsTemplateFlow = null;
+    lastReactFlowProps = {};
     updateFlowMutateAsync.mockResolvedValue({});
     // Clear any assistant snapshot left over from a prior test so live-apply
     // assertions start from a clean store.
@@ -1880,6 +1880,55 @@ describe('FlowsCanvasPage', () => {
 
       expect(await screen.findByText('Failed to load flow.')).toBeInTheDocument();
       expect(screen.queryByText("This flow isn't available")).not.toBeInTheDocument();
+    });
+  });
+
+  describe('dialog delete-key guard', () => {
+    beforeEach(() => {
+      setPermissions(['FLOW_EDIT']);
+      (getFlow as ReturnType<typeof vi.fn>).mockResolvedValue(flowWithNode);
+    });
+
+    it('disables ReactFlow deleteKeyCode and blocks onBeforeDelete while a dialog is open', async () => {
+      render(wrap(<FlowsCanvasPage />));
+      expect(await screen.findByTestId('mock-node-n1')).toBeInTheDocument();
+      expect(lastReactFlowProps['deleteKeyCode']).toEqual(['Backspace', 'Delete']);
+
+      // Open SettingsDrawer (real UI Dialog)
+      fireEvent.click(screen.getByTestId('settings-drawer-trigger'));
+      expect(await screen.findByRole('dialog')).toBeInTheDocument();
+      await waitFor(() => expect(lastReactFlowProps['deleteKeyCode']).toBeNull());
+
+      // Pressing Backspace and Delete inside the dialog must not remove the step.
+      fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Backspace' });
+      fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Delete' });
+      const beforeDelete = lastReactFlowProps['onBeforeDelete'] as (d: { nodes: unknown[]; edges: unknown[] }) => Promise<unknown>;
+      expect(await beforeDelete({ nodes: [{ id: 'n1' }], edges: [] })).toBe(false);
+      expect(screen.getByTestId('mock-node-n1')).toBeInTheDocument();
+
+      // Closing the dialog restores deleteKeyCode.
+      fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+      await waitFor(() => expect(lastReactFlowProps['deleteKeyCode']).toEqual(['Backspace', 'Delete']));
+    });
+
+    it('disables ReactFlow deleteKeyCode while ComponentAssistPopover is open', async () => {
+      render(wrap(<FlowsCanvasPage />));
+      expect(await screen.findByTestId('mock-node-n1')).toBeInTheDocument();
+      expect(lastReactFlowProps['deleteKeyCode']).toEqual(['Backspace', 'Delete']);
+
+      act(() => {
+        useComponentAssistStore.getState().open('n1');
+      });
+      await waitFor(() => expect(lastReactFlowProps['deleteKeyCode']).toBeNull());
+
+      fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Backspace' });
+      fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Delete' });
+      expect(screen.getByTestId('mock-node-n1')).toBeInTheDocument();
+
+      act(() => {
+        useComponentAssistStore.getState().close();
+      });
+      await waitFor(() => expect(lastReactFlowProps['deleteKeyCode']).toEqual(['Backspace', 'Delete']));
     });
   });
 });

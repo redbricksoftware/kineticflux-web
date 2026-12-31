@@ -49,6 +49,7 @@ import { applyUpstreamFlipOnLoad } from './data-mapper/applyUpstreamFlipOnLoad';
 import { reportError } from '@/lib/reportError';
 import { httpStatusOf, invalidSecretRefIdsOf, isRefusal, refusalReasonOf, messageFor } from '@/lib/httpError';
 import { useUnsavedWork } from '@/lib/unsavedWork';
+import { hasOpenDialog, useHasOpenDialog } from '@/lib/openDialogs';
 import { canBeSaved, stepsAreSaved } from '@/canvas/stepsAreSaved';
 import { formatValidationError } from '@/lib/saveErrors';
 import { stepNames } from '@/lib/stepNames';
@@ -214,6 +215,7 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
   // Canvas is read-only if locked by another user, if the editor has no edit permission,
   // or if an explicit 'readOnly' mode was passed (e.g., platform-admin support view).
   const isReadOnly = mode === 'readOnly' || isLockedByOther || !canEdit;
+  const dialogOpen = useHasOpenDialog();
 
   const losesEdits = dirty && (isRefusedWithEdits || (canEdit && !isLockedByOther));
   const losesSecrets = useWebhookSecretCache().hasAny;
@@ -376,7 +378,7 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
   // A Loop and its LoopEnd are deleted together, after a question. It is asked before anything
   // is deleted: xyflow removes the edges of a node first, and they would be gone after a "no".
   const onBeforeDelete: OnBeforeDelete<Node, Edge> = async (deleted) => {
-    if (isReadOnly) return false;
+    if (isReadOnly || hasOpenDialog()) return false;
     const ids = new Set(deleted.nodes.map((n) => n.id));
     const [first, ...others] = missingLoopPartners(ids, nodes);
     if (!first) return true;
@@ -1007,6 +1009,7 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
                   forceColorMode={canvasColorMode}
                   onNodesChange={onNodesChange}
                   onBeforeDelete={onBeforeDelete}
+                  deleteKeyCode={dialogOpen || isReadOnly ? null : ['Backspace', 'Delete']}
                   onEdgesChange={!isReadOnly ? onEdgesChange : undefined}
                   onConnect={!isReadOnly ? onConnect : undefined}
                   onConnectEnd={!isReadOnly ? onConnectEnd : undefined}

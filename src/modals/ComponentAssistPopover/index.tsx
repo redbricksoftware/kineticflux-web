@@ -2,6 +2,7 @@ import { type FormEvent, useRef, useEffect, useCallback } from 'react';
 import { Sparkles } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useComponentAssistStore } from '@/stores/componentAssistStore';
+import { useRegisterOpenDialog } from '@/lib/openDialogs';
 import { useComponentAssistStream } from './hooks/useComponentAssistStream';
 import { useVertexAnchorPosition } from './hooks/useVertexAnchorPosition';
 import { ProposalBlock } from './proposal-block';
@@ -49,6 +50,7 @@ export function ComponentAssistPopover({
 }) {
   const { t } = useTranslation('assist');
   const openVertexId = useComponentAssistStore((s) => s.openVertexId);
+  useRegisterOpenDialog(Boolean(openVertexId));
   const anchorPos = useVertexAnchorPosition(openVertexId);
   const userPrompt = useComponentAssistStore((s) => s.userPrompt);
   const setUserPrompt = useComponentAssistStore((s) => s.setUserPrompt);

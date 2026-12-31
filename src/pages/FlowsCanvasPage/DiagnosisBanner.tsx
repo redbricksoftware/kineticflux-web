@@ -11,6 +11,7 @@ import { useFlowRuns } from '@/api/runs/useFlowRuns';
 import { useFlowDiagnoses } from '@/api/flows/useFlowDiagnoses';
 import { useRunNodeStatusContext } from './runs/RunEventsContext';
 import { useAssistantStore } from '@/stores/assistantStore';
+import { useRegisterOpenDialog } from '@/lib/openDialogs';
 import { IconButton, SecondaryButton } from '@/components/ui';
 
 export interface DiagnosisBannerProps {
@@ -81,6 +82,7 @@ export function DiagnosisBanner({ orgId, flowId }: DiagnosisBannerProps) {
   const latest: FlowDiagnosis | null = diagnoses?.[0] ?? null;
 
   const [slideOverOpen, setSlideOverOpen] = useState(false);
+  useRegisterOpenDialog(slideOverOpen);
 
   // FlowsCanvasInner never remounts across a client-side flow-to-flow
   // navigation (no `key={flowId}`), so the dismissed-id must be re-read

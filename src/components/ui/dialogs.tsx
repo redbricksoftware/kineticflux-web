@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { Dialog as CatalystDialog, DialogTitle, DialogDescription, DialogBody, DialogActions } from '@/components/catalyst/dialog'
+import { useRegisterOpenDialog } from '@/lib/openDialogs'
 import { RefusedBanner, UnsavedWork } from './unsaved-work'
 import { CancelButton, PrimaryButton, DeleteButton } from './buttons'
 
@@ -8,6 +9,7 @@ import { CancelButton, PrimaryButton, DeleteButton } from './buttons'
  * once. It also says itself when saving is no longer possible, for the page behind it is out of reach.
  */
 export function Dialog({ children, ...props }: React.ComponentProps<typeof CatalystDialog>) {
+  useRegisterOpenDialog(props.open !== false)
   return (
     <CatalystDialog {...props}>
       <UnsavedWork active={props.open !== false} />
