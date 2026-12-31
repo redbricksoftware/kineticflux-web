@@ -28,7 +28,7 @@ export function KpiStrip({ orgId, range }: Props) {
   return (
     <>
       {error}
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-5">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(145px,1fr))] gap-3">
         <KpiCard label={t('dashboard.kpi.activeConnectors')} value={data?.activeConnectors} format={FORMATTERS.activeConnectors} />
         <KpiCard label={t('dashboard.kpi.eventsPerMin')} value={data?.eventsPerMin} format={FORMATTERS.eventsPerMin} />
         <KpiCard label={t('dashboard.kpi.errorRate')} value={data?.errorRatePct} format={FORMATTERS.errorRatePct} invertDeltaColor />

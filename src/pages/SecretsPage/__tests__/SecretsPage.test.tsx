@@ -79,6 +79,12 @@ describe('SecretsPage — secret value masking (web-01-F6)', () => {
     // The •-placeholder must be visible for every secret row.
     expect(screen.getByText('••••••••')).toBeInTheDocument();
   });
+
+  it('shows a visible Actions column header', async () => {
+    renderWithClient(<SecretsPage />);
+    await waitFor(() => expect(screen.getByText('MY_SECRET')).toBeInTheDocument());
+    expect(screen.getByRole('columnheader', { name: 'Actions' })).toHaveTextContent('Actions');
+  });
 });
 
 describe('SecretsPage — empty-orgId guard', () => {

@@ -67,4 +67,10 @@ describe('KpiStrip', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
     await waitFor(() => expect(screen.getByText('1')).toBeInTheDocument());
   });
+
+  it('uses an auto-fit grid so five KPI cards fill the row without an orphan slot', () => {
+    vi.mocked(client.get).mockReturnValueOnce(new Promise(() => {}));
+    const { container } = renderWithClient(<KpiStrip orgId="org-1" range={TimeRangeENUM.LAST_24H} />);
+    expect(container.firstElementChild).toHaveClass('grid-cols-[repeat(auto-fit,minmax(145px,1fr))]');
+  });
 });

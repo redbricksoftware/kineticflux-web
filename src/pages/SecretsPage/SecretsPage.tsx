@@ -242,7 +242,7 @@ export function SecretsPage() {
                 <th className="px-4 py-2.5 text-left font-medium text-muted-foreground">{t('settings:secrets.create.valueLabel')}</th>
                 <th className="px-4 py-2.5 text-left font-medium text-muted-foreground">{t('common:label.created')}</th>
                 {hasAgentsColumn && <th className="px-4 py-2.5 text-left font-medium text-muted-foreground">{t('settings:secrets.agents.column')}</th>}
-                <th className="px-4 py-2.5" aria-label={t('common:label.actions')} />
+                <th className="px-4 py-2.5 text-right font-medium text-muted-foreground">{t('common:label.actions')}</th>
               </tr>
             </thead>
             <tbody>
