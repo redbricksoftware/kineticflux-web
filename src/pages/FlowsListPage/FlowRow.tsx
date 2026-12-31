@@ -129,13 +129,13 @@ export function FlowRow({ row, canEdit, canDelete, drift }: Props) {
         handleRowClick();
       }}
       className={cn(
-        'relative flex cursor-pointer items-center justify-between rounded-lg border border-border bg-background px-4 py-3 transition-shadow hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
+        'relative flex cursor-pointer items-center justify-between gap-3 rounded-lg border border-border bg-background px-4 py-3 transition-shadow hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
         !row.isActive && 'opacity-60',
       )}
     >
       {/* Icon swatch */}
       <div
-        className={`mr-3 flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-white ${resolveGradient(row.gradient)}`}
+        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-white ${resolveGradient(row.gradient)}`}
         aria-hidden="true"
       >
         {(() => {
@@ -146,10 +146,10 @@ export function FlowRow({ row, canEdit, canDelete, drift }: Props) {
 
       {/* Main content */}
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <div className="flex items-center gap-2">
-          <span className="font-medium leading-tight">{row.name}</span>
+        <div className="flex min-w-0 items-center gap-2">
+          <span className="min-w-0 truncate font-medium leading-tight" title={row.name}>{row.name}</span>
           {!row.isActive && (
-            <span className="rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">
+            <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">
               {t('common:status.disabled')}
             </span>
           )}
@@ -165,7 +165,7 @@ export function FlowRow({ row, canEdit, canDelete, drift }: Props) {
       {/* Component icon strip — right-aligned, between content and menu */}
       {row.componentIds.length > 0 && (
         <div
-          className="ml-3 flex shrink-0 items-center gap-1.5 text-muted-foreground"
+          className="flex shrink-0 items-center gap-1.5 text-muted-foreground"
           aria-label={t('flows:row.componentsAriaLabel')}
         >
           {row.componentIds.map((cid) => {
@@ -198,7 +198,7 @@ export function FlowRow({ row, canEdit, canDelete, drift }: Props) {
       {/* Menu */}
       {canEdit && (
         <div
-          className="relative ml-4 shrink-0"
+          className="relative shrink-0"
           onClick={(e) => e.stopPropagation()}
           onKeyDown={(e) => e.stopPropagation()}
         >

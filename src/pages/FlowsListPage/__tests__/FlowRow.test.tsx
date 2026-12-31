@@ -338,4 +338,13 @@ describe('FlowRow', () => {
       expect(mockNavigate).toHaveBeenCalledTimes(1);
     }
   });
+
+  it('truncates long unbroken flow names inside the row container so the menu stays uncovered', () => {
+    const longName = 'A'.repeat(120);
+    renderRow({ ...activeRow, name: longName });
+    const title = screen.getByText(longName);
+    expect(title).toHaveClass('truncate', 'min-w-0');
+    expect(title).toHaveAttribute('title', longName);
+    expect(title.parentElement).toHaveClass('min-w-0');
+  });
 });
