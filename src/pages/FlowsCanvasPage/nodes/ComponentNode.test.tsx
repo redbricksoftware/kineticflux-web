@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ReactFlowProvider } from '@xyflow/react';
 import type { Edge, Node } from '@xyflow/react';
@@ -866,5 +866,40 @@ describe('ComponentNode — output preview eye + auto-reopen guard (roulette F5/
       { wrapper },
     );
     expect(screen.getByText('iter 2/5')).toBeInTheDocument();
+  });
+});
+
+describe('ComponentNode — output handles follow their rows', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it('moves an output handle when the form above it gets higher', () => {
+    const observers: { callback: () => void; targets: Element[] }[] = [];
+    vi.stubGlobal('ResizeObserver', class {
+      private readonly entry: { callback: () => void; targets: Element[] };
+      constructor(callback: () => void) {
+        this.entry = { callback, targets: [] };
+        observers.push(this.entry);
+      }
+      observe(target: Element) { this.entry.targets.push(target); }
+      unobserve() {}
+      disconnect() { this.entry.targets = []; }
+    });
+    let formHeight = 100;
+    vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockImplementation(function (this: HTMLElement) {
+      return this.hasAttribute('data-output-row') ? 40 + formHeight : 0;
+    });
+
+    const { container } = render(<ComponentNode {...baseProps} data={{ componentId: 'adp.adp_api_request' }} />, { wrapper });
+    const handle = () => container.querySelector<HTMLElement>('[data-handleid="connection"]')!;
+    expect(handle().style.top).toBe('140px');
+
+    // Only the form changes its size: the row of the output keeps its own and just moves.
+    formHeight = 160;
+    const form = container.querySelector('header')!.nextElementSibling!;
+    act(() => observers.filter((o) => o.targets.includes(form)).forEach((o) => o.callback()));
+    expect(handle().style.top).toBe('200px');
   });
 });

@@ -66,6 +66,10 @@ function useIsOutdated(vertexId: string, orgId: string, flowId: string): boolean
   return data?.draft.drift.some((d) => d.vertexId === vertexId) ?? false;
 }
 
+function sameOffsets(a: Map<string, number>, b: Map<string, number>): boolean {
+  return a.size === b.size && [...a].every(([name, top]) => b.get(name) === top);
+}
+
 export const ComponentNode = React.memo(function ComponentNode({
   id,
   data,
@@ -142,7 +146,7 @@ export const ComponentNode = React.memo(function ComponentNode({
         const name = r.getAttribute('data-input-name');
         if (name) next.set(name, r.offsetTop + r.offsetHeight / 2);
       }
-      setRowOffsets(next);
+      setRowOffsets((prev) => (sameOffsets(prev, next) ? prev : next));
     };
 
     measure();
@@ -175,7 +179,7 @@ export const ComponentNode = React.memo(function ComponentNode({
         const name = r.getAttribute('data-output-name');
         if (name) next.set(name, r.offsetTop + r.offsetHeight / 2);
       }
-      setOutputRowOffsets(next);
+      setOutputRowOffsets((prev) => (sameOffsets(prev, next) ? prev : next));
     };
 
     measure();
@@ -184,16 +188,19 @@ export const ComponentNode = React.memo(function ComponentNode({
     ro.observe(root);
     const rows = root.querySelectorAll<HTMLElement>('[data-output-row]');
     rows.forEach((r) => ro.observe(r));
+    // The form stands above these rows: when its height changes, they move without a change of their own size.
+    if (formRef.current) ro.observe(formRef.current);
 
     return () => ro.disconnect();
   }, [manifest?.outputs]); // depend on manifest.outputs reference so reorder still triggers
 
-  // xyflow measures the handles of a node only when its size changes, which the
-  // handles of declared fields do not do. Without this no edge can start or end there.
+  // xyflow measures the handles of a node only when its size changes, and before
+  // the offsets above are applied. Without this no edge can start or end at the
+  // handle of a declared field, and an edge keeps its end where a handle was before it moved.
   const updateNodeInternals = useUpdateNodeInternals();
   const { __inputs, __fields } = data as { __inputs?: { name: string }[]; __fields?: { name: string }[] };
   const declaredHandles = JSON.stringify([__inputs, __fields].map((fields) => fields?.map((f) => f.name)));
-  useEffect(() => updateNodeInternals(id), [id, declaredHandles, updateNodeInternals]);
+  useEffect(() => updateNodeInternals(id), [id, declaredHandles, rowOffsets, outputRowOffsets, updateNodeInternals]);
 
   const setInputValue = useCallback(
     (inputName: string, value: unknown) => {

@@ -82,17 +82,20 @@ export function TargetSchemaEditor({ schema, onChange, onPipKeyboardActivate, ha
             defaultValue={name}
             onBlur={(e) => renameField(name, e.target.value, e.target)}
             onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }}
-            className="flex-1"
+            className="min-w-0 flex-1"
             data-testid={`field-name-${name}`}
           />
           {field.kind === 'scalar' && (
-            <Select
-              value={field.scalarType}
-              onChange={(e) => setFieldType(name, e.target.value as SchemaScalarType)}
-              className="text-[10px]"
-            >
-              {SCALAR_TYPES.map(t => <option key={t} value={t}>{t}</option>)}
-            </Select>
+            // Select is as wide as its parent: without a width here it leaves the name no room.
+            <div className="w-28 shrink-0">
+              <Select
+                value={field.scalarType}
+                onChange={(e) => setFieldType(name, e.target.value as SchemaScalarType)}
+                className="text-[10px]"
+              >
+                {SCALAR_TYPES.map(t => <option key={t} value={t}>{t}</option>)}
+              </Select>
+            </div>
           )}
           {/* WEB-XUX-006: Checkbox is a Headless UI ARIA widget, not a native
               <input> — wrapping it in a bare <label> gives no real
@@ -158,7 +161,7 @@ function Pip({ side, path, onKeyboardActivate, hasPickedSource }: PipProps) {
       aria-label={onKeyboardActivate ? t('dataMapper.keyboard.mapTo', { source: '…' }) : undefined}
       onKeyDown={handleKeyDown}
       className={[
-        'w-2.5 h-2.5 rounded-full bg-blue-500 border-2 border-white shadow-[0_0_0_1px_#3b82f6]',
+        'w-2.5 h-2.5 shrink-0 rounded-full bg-blue-500 border-2 border-white shadow-[0_0_0_1px_#3b82f6]',
         side === 'right' ? 'ml-auto' : '',
         // W14: pointer-events-auto for interactive children in xyflow read-only nodes
         'pointer-events-auto',
