@@ -53,3 +53,19 @@ export function bezierPath(x1: number, y1: number, x2: number, y2: number): stri
   const mid = (x1 + x2) / 2;
   return `M ${x1} ${y1} C ${mid} ${y1} ${mid} ${y2} ${x2} ${y2}`;
 }
+
+/**
+ * The line of a mapping, and where its buttons are. It ends with a level part beside its target field, and the
+ * buttons are there: each target field has a row of its own, so those of two lines are never on top of each
+ * other. Only for a second line to the same field (`isFirst` false) they are half way.
+ */
+export function mappingLine(s: PipAnchor, t: PipAnchor, isFirst: boolean): { path: string; right: number; y: number } {
+  const width = t.x - s.x;
+  const level = Math.min(LEVEL_PART, width / 3);
+  return {
+    path: `${bezierPath(s.x, s.y, t.x - level, t.y)} H ${t.x}`,
+    right: isFirst ? t.x - 12 : s.x + (width - level) / 2 + 12,
+    y: isFirst ? t.y : (s.y + t.y) / 2,
+  };
+}
+const LEVEL_PART = 96;

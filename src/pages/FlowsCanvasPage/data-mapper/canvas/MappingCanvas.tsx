@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useCallback, type RefObject } from 'react';
 import type { FieldMappingDTO } from '@kineticflux/shared-dto/components/data-mapper/field-mapping.dto';
-import { anchorFor, collectPipAnchors, bezierPath, sourceAnchor, type PipAnchor } from './handlePositions';
+import { anchorFor, collectPipAnchors, bezierPath, mappingLine, sourceAnchor, type PipAnchor } from './handlePositions';
 import { PillChain } from '../transforms/PillChain';
 
 function anchorsEqual(a: PipAnchor[], b: PipAnchor[]): boolean {
@@ -140,39 +140,46 @@ export function MappingCanvas({
   const sourceMap = new Map<string, PipAnchor>(sources.map(a => [a.path, a]));
   const targetMap = new Map<string, PipAnchor>(targets.map(a => [a.path, a]));
 
+  const lines = mappings.flatMap((m, i) => {
+    const s = anchorFor(m.sourcePath, sourceMap);
+    const t = targetMap.get(m.targetPath);
+    if (!s || !t) return [];
+    return [{ m, line: mappingLine(s, t, mappings.findIndex((other) => other.targetPath === m.targetPath) === i) }];
+  });
+
   return (
     <svg ref={svgRef} className="absolute inset-0 w-full h-full" data-testid="mapping-canvas">
-      {mappings.map((m) => {
-        const s = anchorFor(m.sourcePath, sourceMap);
-        const t = targetMap.get(m.targetPath);
-        if (!s || !t) return null;
+      {lines.map(({ m, line }) => {
         const hasTransforms = (m.transforms?.length ?? 0) > 0;
         // W13: use CSS custom properties from the design system instead of magic hex
         const stroke = hasTransforms ? 'var(--color-amber-400, #f59e0b)' : 'var(--color-zinc-400, #a1a1aa)';
-        const midX = (s.x + t.x) / 2;
-        const midY = (s.y + t.y) / 2;
         return (
           <g key={m.id}>
-            <path d={bezierPath(s.x, s.y, t.x, t.y)} stroke={stroke} strokeWidth={hasTransforms ? 1.6 : 1.4} fill="none" />
+            <path d={line.path} stroke={stroke} strokeWidth={hasTransforms ? 1.6 : 1.4} fill="none" />
             <path
-              d={bezierPath(s.x, s.y, t.x, t.y)}
+              d={line.path}
               stroke="transparent" strokeWidth={10} fill="none"
               style={{ cursor: 'pointer' }}
               onClick={(e) => { e.stopPropagation(); onRemoveMapping(m.id); }}
               data-testid={`line-${m.id}`}
             />
-            <foreignObject x={midX - 80} y={midY - 14} width={160} height={28} style={{ overflow: 'visible' }}>
-              <div className="flex justify-center pointer-events-auto">
-                <PillChain
-                  steps={m.transforms}
-                  onClick={() => onOpenTransformEditor(m.id)}
-                  onAddClick={() => onOpenTransformEditor(m.id)}
-                />
-              </div>
-            </foreignObject>
           </g>
         );
       })}
+      {/* After all lines: none of them goes over a button. */}
+      {lines.map(({ m, line }) => (
+        <foreignObject key={m.id} x={line.right - 160} y={line.y - 14} width={160} height={28} style={{ overflow: 'visible' }} className="pointer-events-none">
+          <div className="flex h-full items-center justify-end">
+            <div className="pointer-events-auto shrink-0">
+              <PillChain
+                steps={m.transforms}
+                onClick={() => onOpenTransformEditor(m.id)}
+                onAddClick={() => onOpenTransformEditor(m.id)}
+              />
+            </div>
+          </div>
+        </foreignObject>
+      ))}
       {drag && (
         <path
           d={bezierPath(drag.from.x, drag.from.y, drag.to.x, drag.to.y)}

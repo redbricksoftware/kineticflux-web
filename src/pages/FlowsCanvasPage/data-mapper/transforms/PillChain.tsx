@@ -19,6 +19,7 @@ export function PillChain({ steps, onClick, onAddClick }: Props) {
         onClick={onAddClick}
         aria-label={t('dataMapper.transform.addTransform')}
         data-testid="pillchain-empty"
+        className="size-6! min-h-0! rounded-full! bg-card-bg! p-0! ring-1 ring-border"
       >
         <Plus data-slot="icon" size={11} />
       </IconButton>
@@ -35,7 +36,7 @@ export function PillChain({ steps, onClick, onAddClick }: Props) {
           key={stepId(s, i)}
           type="button"
           onClick={onClick}
-          className="rounded-full"
+          className="max-w-40 truncate rounded-full! px-2! py-0! text-xs/5!"
         >
           {s.kind === 'builtin' ? labelFor(s.op, s.args) : 'JS'}
         </SecondaryButton>
@@ -44,6 +45,7 @@ export function PillChain({ steps, onClick, onAddClick }: Props) {
         type="button"
         onClick={onAddClick}
         aria-label={t('dataMapper.transform.addAnotherTransform')}
+        className="rounded-full! px-1.5! py-0! text-xs/5!"
       >
         {t('dataMapper.transform.addGlyph')}
       </CancelButton>
