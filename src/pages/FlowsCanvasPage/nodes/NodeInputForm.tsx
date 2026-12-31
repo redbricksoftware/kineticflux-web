@@ -256,21 +256,23 @@ export function NodeInputForm({ manifest, data, organizationId, errors, incoming
             required={false}
             info={t('input.pollingKey.info')}
           >
-            <div className="flex flex-col gap-1">
+            <div className="flex items-start gap-2">
               {webhookPollingKey ? (
                 <textarea
                   readOnly
                   value={webhookPollingKey}
                   rows={2}
-                  className="w-full resize-none rounded border border-input bg-muted px-2 py-1 text-xs font-mono"
+                  className="min-w-0 flex-1 resize-none rounded border border-input bg-muted px-2 py-1 text-xs font-mono"
                   aria-label={t('input.pollingKey.ariaLabel')}
                 />
               ) : (
-                <p className="text-xs text-muted-foreground">
+                <p className="min-w-0 flex-1 text-xs text-muted-foreground">
                   {t('input.pollingKey.notGenerated')}
                 </p>
               )}
-              <RotatePollingKeyButton orgId={organizationId} flowId={flowId} vertexId={nodeId} readOnly={readOnly} />
+              <div className="shrink-0">
+                <RotatePollingKeyButton orgId={organizationId} flowId={flowId} vertexId={nodeId} readOnly={readOnly} />
+              </div>
             </div>
           </InputRow>
         </div>

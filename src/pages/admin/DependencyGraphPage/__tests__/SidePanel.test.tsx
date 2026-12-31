@@ -122,7 +122,7 @@ describe('<SidePanel />', () => {
 
     expect(screen.getByTestId('side-panel-empty')).toBeInTheDocument();
     expect(
-      screen.getByText('No dependencies recorded for this node yet.'),
+      screen.getByText('Select a node to inspect dependencies.'),
     ).toBeInTheDocument();
   });
 

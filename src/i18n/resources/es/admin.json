@@ -646,7 +646,8 @@
     "sidePanel": {
       "inbound": "Dependencias entrantes",
       "outbound": "Dependencias salientes",
-      "empty": "No hay dependencias registradas para este nodo todavía."
+      "empty": "No hay dependencias registradas para este nodo todavía.",
+      "selectPrompt": "Selecciona un nodo para inspeccionar sus dependencias."
     },
     "reconcile": {
       "button": "Reconciliar ahora",

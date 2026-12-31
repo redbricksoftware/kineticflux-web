@@ -647,7 +647,8 @@
     "sidePanel": {
       "inbound": "Inbound dependencies",
       "outbound": "Outbound dependencies",
-      "empty": "No dependencies recorded for this node yet."
+      "empty": "No dependencies recorded for this node yet.",
+      "selectPrompt": "Select a node to inspect dependencies."
     },
     "reconcile": {
       "button": "Reconcile now",

@@ -647,7 +647,8 @@
     "sidePanel": {
       "inbound": "Dépendances entrantes",
       "outbound": "Dépendances sortantes",
-      "empty": "Aucune dépendance enregistrée pour ce nœud pour l'instant."
+      "empty": "Aucune dépendance enregistrée pour ce nœud pour l'instant.",
+      "selectPrompt": "Sélectionnez un nœud pour inspecter ses dépendances."
     },
     "reconcile": {
       "button": "Réconcilier maintenant",

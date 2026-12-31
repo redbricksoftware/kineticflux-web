@@ -45,8 +45,9 @@ export function RotatePollingKeyButton({ orgId, flowId, vertexId, readOnly }: Pr
         onClick={() => setOpen(true)}
         disabled={disabled}
         title={title}
+        aria-label={t('rotate.pollingKey.label')}
       >
-        {rotate.isPending ? t('rotate.pending') : t('rotate.pollingKey.label')}
+        {rotate.isPending ? t('rotate.pending') : t('rotate.label')}
       </SecondaryButton>
       <ConfirmDialog
         open={open}

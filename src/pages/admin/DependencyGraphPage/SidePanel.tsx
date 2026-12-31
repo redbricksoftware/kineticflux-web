@@ -140,7 +140,7 @@ export function SidePanel({ orgId, selected }: SidePanelProps) {
         className="w-72 border-l p-3 text-sm text-gray-500"
         data-testid="side-panel-empty"
       >
-        {t('dependencyGraph.sidePanel.empty')}
+        {t('dependencyGraph.sidePanel.selectPrompt')}
       </aside>
     );
   }
