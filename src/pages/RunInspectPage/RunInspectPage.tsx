@@ -328,14 +328,17 @@ export function RunInspectPage() {
           {t('inspect.cappedBanner', { count: vertexResults.length })}
         </Banner>
       )}
-      <div className="relative min-h-0 flex-1">
-        <RunInspectCanvas
-          flowSnapshot={flowSnapshot}
-          vertexResults={vertexResults}
-          truncated={truncated}
-          capped={capped}
-          onInspect={handleInspect}
-        />
+      <div className="flex min-h-0 flex-1 overflow-hidden">
+        <div className="relative min-w-0 flex-1">
+          <RunInspectCanvas
+            flowSnapshot={flowSnapshot}
+            vertexResults={vertexResults}
+            truncated={truncated}
+            capped={capped}
+            selectedVertexId={selectedVertexId ?? inspectingLoop}
+            onInspect={handleInspect}
+          />
+        </div>
         {selectedVertexResult && (
           <RunSnapshotInspectorPanel
             // Remount on iteration change so the panel's own selector state

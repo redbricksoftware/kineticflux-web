@@ -39,10 +39,11 @@ interface RunInspectCanvasInnerProps {
   vertexResults: FlowRunVertexResultDTO[];
   truncated: boolean;
   capped: boolean;
+  selectedVertexId?: string | null;
   onInspect: (vertexId: string) => void;
 }
 
-function RunInspectCanvasInner({ flowSnapshot, vertexResults, truncated, capped, onInspect }: RunInspectCanvasInnerProps) {
+function RunInspectCanvasInner({ flowSnapshot, vertexResults, truncated, capped, selectedVertexId, onInspect }: RunInspectCanvasInnerProps) {
   const { t } = useTranslation('runs');
   const canvasColorMode = useCanvasColorMode();
   const manifests = useTranslatedManifests();
@@ -190,6 +191,22 @@ function RunInspectCanvasInner({ flowSnapshot, vertexResults, truncated, capped,
     return () => clearTimeout(timerId);
   }, []);
 
+  const hasHandledSelectionRef = useRef(false);
+  useEffect(() => {
+    if (!hasHandledSelectionRef.current) {
+      hasHandledSelectionRef.current = true;
+      if (!selectedVertexId) return;
+    }
+    const rafId = requestAnimationFrame(() => {
+      if (selectedVertexId) {
+        void fitViewRef.current({ nodes: [{ id: selectedVertexId }], padding: 0.35, maxZoom: 1.1, duration: 300 });
+      } else {
+        void fitViewRef.current({ padding: '8%', duration: 300 });
+      }
+    });
+    return () => cancelAnimationFrame(rafId);
+  }, [selectedVertexId]);
+
   const onInit = useCallback(() => {
     // no-op: fitView is handled by the useEffect above
   }, []);
@@ -253,6 +270,7 @@ interface RunInspectCanvasProps {
   vertexResults: FlowRunVertexResultDTO[];
   truncated: boolean;
   capped: boolean;
+  selectedVertexId?: string | null;
   onInspect: (vertexId: string) => void;
 }
 

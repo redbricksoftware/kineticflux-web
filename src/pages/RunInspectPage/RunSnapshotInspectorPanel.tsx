@@ -530,7 +530,7 @@ export function RunSnapshotInspectorPanel({
     <aside
       role="complementary"
       aria-label={t('snapshotInspector.title', { name: displayName })}
-      className="absolute right-0 top-0 z-20 flex h-full w-[480px] flex-col border-l border-border bg-card-bg shadow-xl"
+      className="flex h-full w-[min(480px,50%)] shrink-0 flex-col border-l border-border bg-card-bg shadow-xl"
     >
       <header className="flex items-start justify-between border-b border-border px-3 py-2">
         <div className="min-w-0 flex-1">

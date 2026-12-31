@@ -860,13 +860,15 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
 
   const jumpToVertex = useCallback(
     (vid: string) => {
-      if (rfInstance) {
-        rfInstance.fitView({ nodes: [{ id: vid }], duration: 300 });
-      }
       setNodes((nds) =>
         nds.map((n) => (n.id === vid ? { ...n, selected: true } : { ...n, selected: false })),
       );
       setRightPanel({ nodeId: vid, initialTab: 'output' });
+      if (rfInstance) {
+        requestAnimationFrame(() => {
+          void rfInstance.fitView({ nodes: [{ id: vid }], padding: 0.45, maxZoom: 1.0, duration: 300 });
+        });
+      }
     },
     [rfInstance, setNodes],
   );

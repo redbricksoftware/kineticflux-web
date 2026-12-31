@@ -190,7 +190,7 @@ export function LoopIterationDrawer({
 
   return (
     <div
-      className="absolute right-0 top-0 z-20 flex h-full w-80 flex-col overflow-hidden border-l border-border bg-card-bg shadow-xl"
+      className="flex h-full w-80 shrink-0 flex-col overflow-hidden border-l border-border bg-card-bg shadow-xl"
       role="complementary"
       aria-label={t('inspect.iterationDrawer.title', { name: displayName })}
     >
