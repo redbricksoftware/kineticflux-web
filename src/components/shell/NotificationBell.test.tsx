@@ -108,4 +108,30 @@ describe('NotificationBell', () => {
 
     expect(useNotifications).toHaveBeenCalledWith('org-1');
   });
+
+  it('opens with Enter, focuses inside, closes with Escape, and returns focus', async () => {
+    const userEvent = (await import('@testing-library/user-event')).default;
+    const user = userEvent.setup();
+    (useActiveOrgId as ReturnType<typeof vi.fn>).mockReturnValue('org-1');
+    (useUnreadNotificationCount as ReturnType<typeof vi.fn>).mockReturnValue({ data: 0 });
+    (useNotifications as ReturnType<typeof vi.fn>).mockReturnValue({
+      items: [],
+      unreadCount: 0,
+      isLoading: false,
+      hasNextPage: false,
+      isFetchingNextPage: false,
+      fetchNextPage: vi.fn(),
+    });
+    renderBell();
+
+    const button = screen.getByRole('button', { name: /^notifications$/i });
+    button.focus();
+    await user.keyboard('{Enter}');
+    expect(button).toHaveAttribute('aria-expanded', 'true');
+    expect(useNotifications).toHaveBeenCalledWith('org-1');
+
+    await user.keyboard('{Escape}');
+    expect(button).toHaveAttribute('aria-expanded', 'false');
+    expect(button).toHaveFocus();
+  });
 });

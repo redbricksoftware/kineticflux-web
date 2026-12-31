@@ -1,3 +1,4 @@
+import { Radio, RadioGroup } from '@headlessui/react';
 import { useTranslation } from 'react-i18next';
 import { TimeRangeENUM } from '@kineticflux/shared-dto/enums/index';
 import { cn } from '@/lib/utils';
@@ -17,26 +18,27 @@ interface Props {
 export function TimeRangeSelector({ value, onChange }: Props) {
   const { t } = useTranslation('runs');
   return (
-    <div role="radiogroup" aria-label={t('list.filter.timeRange')} className="inline-flex rounded-md border border-border bg-card-bg p-0.5">
-      {OPTION_KEYS.map((opt) => {
-        const active = value === opt.value;
-        return (
-          // eslint-disable-next-line no-restricted-syntax -- aria-pressed/role="radio" segmented control; no intent-button covers a styled radio-group pill
-          <button
-            key={opt.value}
-            type="button"
-            role="radio"
-            aria-checked={active}
-            onClick={() => onChange(opt.value)}
-            className={cn(
-              'rounded px-3 py-1 text-xs font-medium transition-colors',
-              active ? 'bg-primary text-primary-fg' : 'text-muted-fg hover:bg-muted hover:text-fg',
-            )}
-          >
-            {t(opt.labelKey)}
-          </button>
-        );
-      })}
-    </div>
+    <RadioGroup
+      value={value}
+      onChange={onChange}
+      aria-label={t('list.filter.timeRange')}
+      className="inline-flex rounded-md border border-border bg-card-bg p-0.5"
+    >
+      {OPTION_KEYS.map((opt) => (
+        <Radio
+          key={opt.value}
+          value={opt.value}
+          className={({ checked, focus }) =>
+            cn(
+              'cursor-pointer rounded px-3 py-1 text-xs font-medium transition-colors focus:outline-none',
+              checked ? 'bg-primary text-primary-fg' : 'text-muted-fg hover:bg-muted hover:text-fg',
+              focus && 'ring-2 ring-ring',
+            )
+          }
+        >
+          {t(opt.labelKey)}
+        </Radio>
+      ))}
+    </RadioGroup>
   );
 }

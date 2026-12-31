@@ -19,7 +19,7 @@ import { FlowInfoModal } from '@/modals/FlowInfoModal/FlowInfoModal';
 import { resolveGradient } from '@/lib/gradients';
 import { useManifests } from '@/hooks/useComponentManifests';
 import { translateManifestDisplayName } from '@/hooks/useTranslatedManifests';
-import { IconButton, DangerConfirmDialog } from '@/components/ui';
+import { IconButton, DangerConfirmDialog, Dropdown, DropdownButton, DropdownMenu, DropdownItem } from '@/components/ui';
 import { deriveDriftSeverity } from '@/lib/drift/deriveDriftSeverity';
 import { DriftChip } from '@/components/drift/DriftChip';
 
@@ -38,7 +38,6 @@ export function FlowRow({ row, canEdit, canDelete, drift }: Props) {
   const { t } = useTranslation(['flows', 'common']);
   const { t: tComponents } = useTranslation('components');
   const navigate = useNavigate();
-  const [menuOpen, setMenuOpen] = useState(false);
   const [editInfoOpen, setEditInfoOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [disableOpen, setDisableOpen] = useState(false);
@@ -78,14 +77,8 @@ export function FlowRow({ row, canEdit, canDelete, drift }: Props) {
     navigate(`/flows/${row.flowId}`);
   }
 
-  function handleMenuToggle(e: React.MouseEvent) {
-    e.stopPropagation();
-    setMenuOpen((prev) => !prev);
-  }
-
   function handleDuplicate(e: React.MouseEvent) {
     e.stopPropagation();
-    setMenuOpen(false);
     duplicateFlow
       .mutateAsync(row.flowId)
       .then(() => pushAlert({ variant: 'success', title: t('flows:row.duplicateSuccess') }))
@@ -99,10 +92,8 @@ export function FlowRow({ row, canEdit, canDelete, drift }: Props) {
       // on a real flow (per meta task #26). Enable is purely additive so it
       // doesn't need one.
       setDisableOpen(true);
-      setMenuOpen(false);
     } else {
-      enableFlow.mutateAsync(row.flowId).then(() => setMenuOpen(false)).catch((err: unknown) => {
-        setMenuOpen(false);
+      enableFlow.mutateAsync(row.flowId).catch((err: unknown) => {
         pushAlert({ variant: 'error', title: t('flows:row.enableError'), description: refusalReasonOf(err, t) });
       });
     }
@@ -202,72 +193,50 @@ export function FlowRow({ row, canEdit, canDelete, drift }: Props) {
           onClick={(e) => e.stopPropagation()}
           onKeyDown={(e) => e.stopPropagation()}
         >
-          <IconButton
-            aria-label={t('common:actions.openMenu')}
-            aria-haspopup="menu"
-            aria-expanded={menuOpen}
-            onClick={handleMenuToggle}
-          >
-            <MoreHorizontal data-slot="icon" size={16} aria-hidden="true" />
-          </IconButton>
-
-          {menuOpen && (
-            <div
-              role="menu"
-              className="absolute right-0 top-full z-10 mt-1 min-w-[120px] rounded-md border border-border bg-background py-1 shadow-md"
+          <Dropdown>
+            <DropdownButton
+              as={IconButton}
+              aria-label={t('common:actions.openMenu')}
             >
-              {/* eslint-disable-next-line no-restricted-syntax -- role="menuitem" inside a custom dropdown; no intent-button maps to a native ARIA menu item */}
-              <button
-                type="button"
-                role="menuitem"
+              <MoreHorizontal data-slot="icon" size={16} aria-hidden="true" />
+            </DropdownButton>
+
+            <DropdownMenu anchor="bottom end" className="z-20 min-w-[140px]">
+              <DropdownItem
                 onClick={(e) => {
                   e.stopPropagation();
-                  setMenuOpen(false);
                   setEditInfoOpen(true);
                 }}
-                className="w-full px-3 py-1.5 text-left text-sm hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               >
                 {t('flows:row.menu.editInfo')}
-              </button>
-              {/* eslint-disable-next-line no-restricted-syntax -- role="menuitem" inside a custom dropdown; no intent-button maps to a native ARIA menu item */}
-              <button
-                type="button"
-                role="menuitem"
+              </DropdownItem>
+              <DropdownItem
                 onClick={handleDuplicate}
                 disabled={duplicateFlow.isPending}
-                className="w-full px-3 py-1.5 text-left text-sm hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {duplicateFlow.isPending ? t('common:status.loading') : t('flows:row.menu.duplicate')}
-              </button>
-              {/* eslint-disable-next-line no-restricted-syntax -- role="menuitem" inside a custom dropdown; no intent-button maps to a native ARIA menu item */}
-              <button
-                type="button"
-                role="menuitem"
+              </DropdownItem>
+              <DropdownItem
                 onClick={handleMenuAction}
                 disabled={disableFlow.isPending || enableFlow.isPending}
-                className="w-full px-3 py-1.5 text-left text-sm hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {(disableFlow.isPending || enableFlow.isPending)
                   ? t('common:status.loading')
                   : row.isActive ? t('flows:row.menu.disable') : t('flows:row.menu.enable')}
-              </button>
+              </DropdownItem>
               {canDelete && (
-                // eslint-disable-next-line no-restricted-syntax -- role="menuitem" inside a custom dropdown; no intent-button maps to a native ARIA menu item
-                <button
-                  type="button"
-                  role="menuitem"
+                <DropdownItem
                   onClick={(e) => {
                     e.stopPropagation();
-                    setMenuOpen(false);
                     setDeleteOpen(true);
                   }}
-                  className="w-full px-3 py-1.5 text-left text-sm text-destructive hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                  className="text-destructive! data-focus:bg-destructive! data-focus:text-white!"
                 >
                   {t('flows:row.menu.delete')}
-                </button>
+                </DropdownItem>
               )}
-            </div>
-          )}
+            </DropdownMenu>
+          </Dropdown>
         </div>
       )}
 

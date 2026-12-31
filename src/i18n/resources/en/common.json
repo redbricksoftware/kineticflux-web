@@ -45,6 +45,7 @@
   "home.noFlowsHint": "No flows yet — click '+ New flow' to create your first one.",
   "home.noFlowsShort": "No flows yet.",
   "nav.home": "Home",
+  "nav.skipToContent": "Skip to content",
   "nav.flows": "Flows",
   "nav.runsAndLogs": "Runs & Logs",
   "nav.admin": "Admin",

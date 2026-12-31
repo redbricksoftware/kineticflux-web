@@ -59,4 +59,11 @@ describe('AppShell after a refusal (web-924-05)', () => {
     await act(() => queryClient.refetchQueries());
     expect(await screen.findByText('Refused')).toBeInTheDocument();
   });
+
+  it('renders a skip-to-content link targeting the main landmark', async () => {
+    await show();
+    const skip = screen.getByRole('link', { name: /skip to content/i });
+    expect(skip).toHaveAttribute('href', '#main-content');
+    expect(screen.getByRole('main')).toHaveAttribute('id', 'main-content');
+  });
 });

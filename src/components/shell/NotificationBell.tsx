@@ -51,6 +51,7 @@ export function NotificationBell() {
         )}
       </PopoverButton>
       <PopoverPanel
+        focus
         transition
         anchor="bottom end"
         className="z-50 overflow-hidden rounded-xl bg-white/95 shadow-lg ring-1 ring-zinc-950/10 backdrop-blur-xl transition [--anchor-gap:--spacing(2)] data-closed:opacity-0 dark:bg-zinc-800/95 dark:ring-white/10"

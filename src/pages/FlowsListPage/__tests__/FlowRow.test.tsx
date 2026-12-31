@@ -347,4 +347,25 @@ describe('FlowRow', () => {
     expect(title).toHaveAttribute('title', longName);
     expect(title.parentElement).toHaveClass('min-w-0');
   });
+
+  it('supports Enter, ArrowDown, and Escape on the row menu without navigating', async () => {
+    const userEvent = (await import('@testing-library/user-event')).default;
+    const user = userEvent.setup();
+    mockNavigate.mockClear();
+    renderRow(activeRow);
+
+    const menuBtn = screen.getByRole('button', { name: /open menu/i });
+    menuBtn.focus();
+    await user.keyboard('{Enter}');
+    const menu = await screen.findByRole('menu');
+    expect(menu).toBeInTheDocument();
+
+    await user.keyboard('{ArrowDown}');
+    await user.keyboard('{Escape}');
+    await waitFor(() => {
+      expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+    });
+    expect(menuBtn).toHaveFocus();
+    expect(mockNavigate).not.toHaveBeenCalled();
+  });
 });

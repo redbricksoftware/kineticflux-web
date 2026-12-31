@@ -1,3 +1,4 @@
+import { Radio, RadioGroup } from '@headlessui/react';
 import { Sun, Moon, Monitor } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useThemeStore, type ThemePref } from '@/stores/themeStore';
@@ -33,10 +34,11 @@ export function ThemeToggle({ className, value, onChange }: ThemeToggleProps) {
   const selectedIndex = OPTIONS.findIndex((o) => o.value === pref);
 
   return (
-    <div
-      className={cn('relative inline-flex rounded-full border border-border bg-muted p-0.5', className)}
-      role="radiogroup"
+    <RadioGroup
+      value={pref}
+      onChange={handleSelect}
       aria-label={t('theme.toggle')}
+      className={cn('relative inline-flex rounded-full border border-border bg-muted p-0.5', className)}
     >
       <div
         className="absolute inset-y-0.5 w-[calc(33.333%-2px)] rounded-full bg-card-bg shadow transition-transform duration-200"
@@ -47,23 +49,23 @@ export function ThemeToggle({ className, value, onChange }: ThemeToggleProps) {
       {OPTIONS.map(({ value: optValue, icon: Icon, labelKey }) => {
         const label = t(labelKey);
         return (
-          <button
+          <Radio
             key={optValue}
-            type="button"
-            role="radio"
-            aria-checked={pref === optValue}
+            value={optValue}
             aria-label={label}
             title={label}
-            onClick={() => handleSelect(optValue)}
-            className={cn(
-              'relative z-10 flex h-7 w-7 items-center justify-center rounded-full transition-colors',
-              pref === optValue ? 'text-fg' : 'text-muted-fg hover:text-fg',
-            )}
+            className={({ checked, focus }) =>
+              cn(
+                'relative z-10 flex h-7 w-7 cursor-pointer items-center justify-center rounded-full transition-colors focus:outline-none',
+                checked ? 'text-fg' : 'text-muted-fg hover:text-fg',
+                focus && 'ring-2 ring-ring',
+              )
+            }
           >
             <Icon size={14} />
-          </button>
+          </Radio>
         );
       })}
-    </div>
+    </RadioGroup>
   );
 }

@@ -45,6 +45,7 @@
   "home.noFlowsHint": "Aucun flux pour l'instant — cliquez sur « + Nouveau flux » pour créer votre premier flux.",
   "home.noFlowsShort": "Aucun flux pour l'instant.",
   "nav.home": "Accueil",
+  "nav.skipToContent": "Aller au contenu",
   "nav.flows": "Flux",
   "nav.runsAndLogs": "Exécutions et journaux",
   "nav.admin": "Admin",

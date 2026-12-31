@@ -35,6 +35,12 @@ export function AppShell() {
     // fallback label itself cannot suspend.
     <Suspense fallback={<LoadingState label={t('status.loading')} />}>
       <div className="flex h-screen flex-col">
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-[100] focus:rounded-md focus:bg-primary focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:text-primary-fg focus:shadow-lg"
+        >
+          {t('nav.skipToContent')}
+        </a>
         <Topbar />
         <OfflineBanner />
         <ImpersonationBanner />
@@ -42,7 +48,7 @@ export function AppShell() {
         <RefusedBanner />
         <div className="flex min-h-0 flex-1">
           <Sidebar />
-          <main className="flex-1 overflow-auto bg-bg">
+          <main id="main-content" tabIndex={-1} className="flex-1 overflow-auto bg-bg focus:outline-none">
             {/* Catch-all readiness boundary (WEB-PERF-002): any authenticated page —
                 eager or lazy — suspends here while its i18n namespace chunk (or its
                 route chunk, for lazy routes without an inner boundary) loads. */}

@@ -45,6 +45,7 @@
   "home.noFlowsHint": "Aún no hay flujos — haz clic en «+ Nuevo flujo» para crear el primero.",
   "home.noFlowsShort": "Aún no hay flujos.",
   "nav.home": "Inicio",
+  "nav.skipToContent": "Saltar al contenido",
   "nav.flows": "Flujos",
   "nav.runsAndLogs": "Ejecuciones y registros",
   "nav.admin": "Admin",
