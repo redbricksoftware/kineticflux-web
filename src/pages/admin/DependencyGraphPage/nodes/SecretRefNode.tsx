@@ -7,13 +7,13 @@ export function SecretRefNode({ data }: NodeProps) {
   const id = typeof data?.id === 'string' ? data.id : '';
   const isDeleted = name === null;
   return (
-    <div className="rounded-md border border-red-300 bg-red-50 px-3 py-2 shadow-sm">
-      <div className="text-[10px] font-medium uppercase tracking-wide text-red-700">
+    <div className="rounded-md border border-red-300 bg-red-50 px-3 py-2 shadow-sm dark:border-red-700/70 dark:bg-red-950/70">
+      <div className="text-[10px] font-medium uppercase tracking-wide text-red-700 dark:text-red-300">
         {t('dependencyGraph.nodeLabels.secretRef')}
       </div>
       {isDeleted ? (
         <div
-          className="truncate text-sm italic text-gray-400"
+          className="truncate text-sm italic text-gray-400 dark:text-gray-400"
           style={{ maxWidth: 160 }}
           title={t('dependencyGraph.nodeLabels.deletedTargetHint')}
         >
@@ -21,7 +21,7 @@ export function SecretRefNode({ data }: NodeProps) {
         </div>
       ) : (
         <div
-          className="truncate text-sm font-semibold text-gray-900"
+          className="truncate text-sm font-semibold text-gray-900 dark:text-gray-100"
           style={{ maxWidth: 160 }}
           title={id}
         >

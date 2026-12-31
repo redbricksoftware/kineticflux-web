@@ -7,13 +7,13 @@ export function FlowNode({ data }: NodeProps) {
   const id = typeof data?.id === 'string' ? data.id : '';
   const isDeleted = name === null;
   return (
-    <div className="rounded-md border border-blue-300 bg-blue-50 px-3 py-2 shadow-sm">
-      <div className="text-[10px] font-medium uppercase tracking-wide text-blue-700">
+    <div className="rounded-md border border-blue-300 bg-blue-50 px-3 py-2 shadow-sm dark:border-blue-700/70 dark:bg-blue-950/70">
+      <div className="text-[10px] font-medium uppercase tracking-wide text-blue-700 dark:text-blue-300">
         {t('dependencyGraph.nodeLabels.flow')}
       </div>
       {isDeleted ? (
         <div
-          className="truncate text-sm italic text-gray-400"
+          className="truncate text-sm italic text-gray-400 dark:text-gray-400"
           style={{ maxWidth: 160 }}
           title={t('dependencyGraph.nodeLabels.deletedTargetHint')}
         >
@@ -21,7 +21,7 @@ export function FlowNode({ data }: NodeProps) {
         </div>
       ) : (
         <div
-          className="truncate text-sm font-semibold text-gray-900"
+          className="truncate text-sm font-semibold text-gray-900 dark:text-gray-100"
           style={{ maxWidth: 160 }}
           title={id}
         >

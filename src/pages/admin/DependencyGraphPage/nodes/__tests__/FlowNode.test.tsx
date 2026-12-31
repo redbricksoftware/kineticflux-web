@@ -60,4 +60,11 @@ describe('FlowNode', () => {
     expect(screen.getByText('Flow')).toBeInTheDocument();
     expect(screen.getByText('(deleted)')).toBeInTheDocument();
   });
+
+  it('includes dark mode surface and text classes', () => {
+    const { container } = renderNode({ label: 'My Flow', name: 'My Flow', id: 'flow-1', nodeType: 'FLOW' });
+    expect(container.firstElementChild?.className).toContain('dark:bg-blue-950/70');
+    expect(screen.getByText('Flow').className).toContain('dark:text-blue-300');
+    expect(screen.getByText('My Flow').className).toContain('dark:text-gray-100');
+  });
 });

@@ -60,4 +60,16 @@ describe('ConnectorInstanceNode', () => {
     expect(screen.getByText('Connector instance')).toBeInTheDocument();
     expect(screen.getByText('(deleted)')).toBeInTheDocument();
   });
+
+  it('includes dark mode surface and text classes', () => {
+    const { container } = renderNode({
+      label: 'My Connector',
+      name: 'My Connector',
+      id: 'ci-1',
+      nodeType: 'CONNECTOR_INSTANCE',
+    });
+    expect(container.firstElementChild?.className).toContain('dark:bg-amber-950/70');
+    expect(screen.getByText('Connector instance').className).toContain('dark:text-amber-300');
+    expect(screen.getByText('My Connector').className).toContain('dark:text-gray-100');
+  });
 });

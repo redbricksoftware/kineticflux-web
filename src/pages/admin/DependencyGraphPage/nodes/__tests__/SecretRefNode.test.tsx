@@ -60,4 +60,11 @@ describe('SecretRefNode', () => {
     expect(screen.getByText('Secret')).toBeInTheDocument();
     expect(screen.getByText('(deleted)')).toBeInTheDocument();
   });
+
+  it('includes dark mode surface and text classes', () => {
+    const { container } = renderNode({ label: 'My Secret', name: 'My Secret', id: 'sr-1', nodeType: 'SECRET_REF' });
+    expect(container.firstElementChild?.className).toContain('dark:bg-red-950/70');
+    expect(screen.getByText('Secret').className).toContain('dark:text-red-300');
+    expect(screen.getByText('My Secret').className).toContain('dark:text-gray-100');
+  });
 });
