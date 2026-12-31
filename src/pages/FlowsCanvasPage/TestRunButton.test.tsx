@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor, act } from '@testing-library/react';
+import { render, screen, waitFor, act, fireEvent, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { TestRunButton } from './TestRunButton';
 import { RunNodeStatusContext } from './runs/RunEventsContext';
@@ -86,6 +86,7 @@ describe('TestRunButton', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockNodes = [];
+    localStorage.clear();
   });
 
   it('renders "Run test" when clean and "Save and test" when dirty', () => {
@@ -117,6 +118,10 @@ describe('TestRunButton', () => {
     expect(button).toBeDisabled();
     await act(async () => { button.click(); });
     await act(async () => { saved(true); await Promise.resolve(); });
+    const dialog = await screen.findByRole('dialog');
+    await act(async () => {
+      within(dialog).getByRole('button', { name: /run test/i }).click();
+    });
     await waitFor(() => expect(postMock).toHaveBeenCalledTimes(1));
     expect(onSave).toHaveBeenCalledTimes(1);
   });
@@ -128,7 +133,7 @@ describe('TestRunButton', () => {
     expect(postMock).not.toHaveBeenCalled();
   });
 
-  it('click POSTs mode=test and calls onStarted with the returned flowRunId', async () => {
+  it('opens the JSON test dialog seeded with {} and POSTs mode=test with triggeredBy=MANUAL_UI', async () => {
     postMock.mockResolvedValueOnce({ data: { flowRunId: 'run-abc' } });
     const onStarted = vi.fn();
 
@@ -141,11 +146,73 @@ describe('TestRunButton', () => {
       btn.click();
     });
 
+    const dialog = screen.getByRole('dialog');
+    const textarea = within(dialog).getByLabelText(/input \(json\)/i) as HTMLTextAreaElement;
+    expect(textarea.value).toBe('{}');
+    expect(postMock).not.toHaveBeenCalled();
+
+    // Pressing Enter inside the JSON box must not start the run.
+    fireEvent.keyDown(textarea, { key: 'Enter' });
+    expect(postMock).not.toHaveBeenCalled();
+
+    fireEvent.change(textarea, { target: { value: '{"hello":"world"}' } });
+    await act(async () => {
+      within(dialog).getByRole('button', { name: /run test/i }).click();
+    });
+
     await waitFor(() => expect(onStarted).toHaveBeenCalledWith('run-abc'));
     expect(postMock).toHaveBeenCalledWith(
       `/organizations/${defaultOrgId}/flows/${defaultFlow.flowId}/runs`,
-      { inputs: {}, mode: 'test' },
+      { inputs: { hello: 'world' }, mode: 'test', triggeredBy: 'MANUAL_UI' },
     );
+    expect(localStorage.getItem(`kf_test_run_input:${defaultFlow.flowId}`)).toBe('{"hello":"world"}');
+  });
+
+  it('seeds the JSON dialog from a Data Mapper sample, falling back to last used input', async () => {
+    localStorage.setItem(`kf_test_run_input:${defaultFlow.flowId}`, '{"from":"storage"}');
+    mockNodes = [
+      {
+        id: 'dm-1',
+        data: {
+          componentId: 'core.data-mapper',
+          config: { source: { kind: 'sample', data: { name: 'World', amount: 42 } } },
+        },
+      },
+    ];
+
+    const { unmount } = renderBtn();
+    await act(async () => {
+      screen.getByTestId('test-run-button').click();
+    });
+    expect((screen.getByLabelText(/input \(json\)/i) as HTMLTextAreaElement).value).toBe(
+      JSON.stringify({ name: 'World', amount: 42 }, null, 2),
+    );
+    unmount();
+
+    mockNodes = [];
+    renderBtn();
+    await act(async () => {
+      screen.getByTestId('test-run-button').click();
+    });
+    expect((screen.getByLabelText(/input \(json\)/i) as HTMLTextAreaElement).value).toBe('{"from":"storage"}');
+  });
+
+  it('validates JSON and requires an object before enabling Run test', async () => {
+    renderBtn();
+    await act(async () => {
+      screen.getByTestId('test-run-button').click();
+    });
+    const dialog = screen.getByRole('dialog');
+    const textarea = within(dialog).getByLabelText(/input \(json\)/i);
+    const submit = within(dialog).getByRole('button', { name: /run test/i });
+
+    fireEvent.change(textarea, { target: { value: '{bad' } });
+    expect(submit).toBeDisabled();
+    expect(within(dialog).getByRole('alert')).toHaveTextContent(/valid json/i);
+
+    fireEvent.change(textarea, { target: { value: '[1,2]' } });
+    expect(submit).toBeDisabled();
+    expect(within(dialog).getByRole('alert')).toHaveTextContent(/object/i);
   });
 
   it('is disabled when flow.isActive is false', () => {
@@ -172,7 +239,7 @@ describe('TestRunButton', () => {
     expect(btn.getAttribute('title')).toMatch(/in flight/i);
   });
 
-  it('dirty: saves first, then starts a test run, without a dialog', async () => {
+  it('dirty: saves first, then opens the test input dialog before starting the run', async () => {
     postMock.mockResolvedValueOnce({ data: { flowRunId: 'run-xyz' } });
     const onSave = vi.fn().mockResolvedValue(true);
     const onStarted = vi.fn();
@@ -184,10 +251,16 @@ describe('TestRunButton', () => {
     });
 
     expect(onSave).toHaveBeenCalledTimes(1);
-    await waitFor(() => expect(postMock).toHaveBeenCalled());
+    const dialog = screen.getByRole('dialog');
+    expect(postMock).not.toHaveBeenCalled();
+    await act(async () => {
+      within(dialog).getByRole('button', { name: /run test/i }).click();
+    });
     await waitFor(() => expect(onStarted).toHaveBeenCalledWith('run-xyz'));
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(screen.queryByText(/unsaved/i)).not.toBeInTheDocument();
+    expect(postMock).toHaveBeenCalledWith(
+      `/organizations/${defaultOrgId}/flows/${defaultFlow.flowId}/runs`,
+      { inputs: {}, mode: 'test', triggeredBy: 'MANUAL_UI' },
+    );
   });
 
   // WEB-BUG-003 regression guard: a failed save must block the run — the
@@ -214,7 +287,7 @@ describe('TestRunButton', () => {
   // WEB-BUG-003: the already-clean path never calls onSave — nothing to
   // save, so the run must proceed directly (not conflated with a save
   // failure).
-  it('clean (dirty=false): run fires directly without calling onSave', async () => {
+  it('clean (dirty=false): run dialog submits without calling onSave', async () => {
     postMock.mockResolvedValueOnce({ data: { flowRunId: 'run-clean' } });
     const onSave = vi.fn().mockResolvedValue(true);
     const onStarted = vi.fn();
@@ -223,6 +296,9 @@ describe('TestRunButton', () => {
 
     await act(async () => {
       screen.getByTestId('test-run-button').click();
+    });
+    await act(async () => {
+      within(screen.getByRole('dialog')).getByRole('button', { name: /run test/i }).click();
     });
 
     await waitFor(() => expect(onStarted).toHaveBeenCalledWith('run-clean'));
@@ -279,7 +355,7 @@ describe('TestRunButton', () => {
     await waitFor(() => expect(onStarted).toHaveBeenCalledWith('run-typed'));
     expect(postMock).toHaveBeenCalledWith(
       `/organizations/${defaultOrgId}/flows/${defaultFlow.flowId}/runs`,
-      expect.objectContaining({ mode: 'test' }),
+      expect.objectContaining({ mode: 'test', triggeredBy: 'MANUAL_UI' }),
     );
   });
 });

@@ -22,7 +22,7 @@
   "status.failed": "Error",
   "status.cancelled": "Cancelado",
   "status.timedOut": "Tiempo agotado",
-  "trigger.manual": "Manual",
+  "trigger.manual": "Prueba",
   "trigger.manualRerun": "Reejecución",
   "trigger.scheduled": "Programado",
   "trigger.schedule": "Programación",

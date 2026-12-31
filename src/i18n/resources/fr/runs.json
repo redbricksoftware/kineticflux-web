@@ -22,7 +22,7 @@
   "status.failed": "Erreur",
   "status.cancelled": "Annulé",
   "status.timedOut": "Délai dépassé",
-  "trigger.manual": "Manuel",
+  "trigger.manual": "Test",
   "trigger.manualRerun": "Réexécution",
   "trigger.scheduled": "Planifié",
   "trigger.schedule": "Planification",

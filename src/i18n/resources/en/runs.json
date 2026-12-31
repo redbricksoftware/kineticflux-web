@@ -13,7 +13,7 @@
   "status.failed": "Error",
   "status.cancelled": "Cancelled",
   "status.timedOut": "Timed out",
-  "trigger.manual": "Manual",
+  "trigger.manual": "Test",
   "trigger.manualRerun": "Rerun",
   "trigger.scheduled": "Scheduled",
   "trigger.schedule": "Schedule",

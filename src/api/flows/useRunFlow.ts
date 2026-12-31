@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { AxiosError } from 'axios';
+import type { RunTriggerENUM } from '@kineticflux/shared-dto/enums/flowRun.enum';
 import { useTranslation } from 'react-i18next';
 import { client } from '@/api/client';
 import { runListsFilter } from '@/api/runs/useListRuns';
@@ -10,6 +11,7 @@ export interface RunFlowInput {
   inputs?: Record<string, unknown>;
   priorityTier?: string;
   mode?: 'test' | 'prod';
+  triggeredBy?: RunTriggerENUM;
 }
 
 export interface RunFlowResult {

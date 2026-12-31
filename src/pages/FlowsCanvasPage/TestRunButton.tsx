@@ -1,11 +1,14 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Play } from 'lucide-react';
+import { useNodes } from '@xyflow/react';
+import { RunTriggerENUM } from '@kineticflux/shared-dto/enums/flowRun.enum';
 import { canBeSaved } from '@/canvas/stepsAreSaved';
 import { useAlertStore } from '@/stores/alertStore';
 import { useRunFlow } from '@/api/flows/useRunFlow';
 import { useRunNodeStatusContext } from './runs/RunEventsContext';
 import { RunWithInputsDialog } from './RunWithInputsDialog';
+import { RunTestDataDialog, findMapperSampleJson, readLastTestRunInput } from './RunTestDataDialog';
 import { useFlowTypedInputs } from './hooks/useFlowTypedInputs';
 import { PillQuietButton } from './toolbar/pill/pillAtoms';
 
@@ -25,8 +28,12 @@ export function TestRunButton({ flow, orgId, canExecute, canEdit, dirty, onSave,
   const { t } = useTranslation('canvas');
   const { runStatus } = useRunNodeStatusContext();
   const push = useAlertStore((s) => s.push);
+  const nodes = useNodes();
   const mutation = useRunFlow(orgId, flow.flowId);
   const [inputsDialogOpen, setInputsDialogOpen] = useState(false);
+  const [jsonDialogOpen, setJsonDialogOpen] = useState(false);
+  const [jsonSeed, setJsonSeed] = useState('{}');
+  const [jsonDialogKey, setJsonDialogKey] = useState(0);
   const [saving, setSaving] = useState(false);
 
   const isInFlight = runStatus === 'running';
@@ -50,7 +57,11 @@ export function TestRunButton({ flow, orgId, canExecute, canEdit, dirty, onSave,
   const { inputFields, hasTypedInputs } = useFlowTypedInputs();
 
   async function executeTestRun(inputs: Record<string, unknown> = {}): Promise<void> {
-    const result = await mutation.mutateAsync({ inputs, mode: 'test' });
+    const result = await mutation.mutateAsync({
+      inputs,
+      mode: 'test',
+      triggeredBy: RunTriggerENUM.MANUAL_UI,
+    });
     onStarted(result.flowRunId);
   }
 
@@ -70,7 +81,11 @@ export function TestRunButton({ flow, orgId, canExecute, canEdit, dirty, onSave,
     if (hasTypedInputs) {
       setInputsDialogOpen(true);
     } else {
-      await executeTestRun();
+      const sample = findMapperSampleJson(nodes as Array<{ data?: Record<string, unknown> }>);
+      const last = sample ?? readLastTestRunInput(flow.flowId) ?? '{}';
+      setJsonSeed(last);
+      setJsonDialogKey((k) => k + 1);
+      setJsonDialogOpen(true);
     }
   }
 
@@ -96,6 +111,20 @@ export function TestRunButton({ flow, orgId, canExecute, canEdit, dirty, onSave,
             void executeTestRun(values);
           }}
           onClose={() => setInputsDialogOpen(false)}
+        />
+      )}
+
+      {!hasTypedInputs && jsonDialogOpen && (
+        <RunTestDataDialog
+          key={jsonDialogKey}
+          open={jsonDialogOpen}
+          flowId={flow.flowId}
+          initialJson={jsonSeed}
+          onSubmit={(values) => {
+            setJsonDialogOpen(false);
+            void executeTestRun(values);
+          }}
+          onClose={() => setJsonDialogOpen(false)}
         />
       )}
     </>
