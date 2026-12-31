@@ -12,11 +12,12 @@ export interface BulkSetEntry {
 }
 
 export interface WebhookSecretCacheApi {
-  /** Whether there is something here that is lost when the canvas is left. */
+  /** Whether there is an unseen/uncopied secret here that is lost when the canvas is left. */
   hasAny: boolean;
   get(vertexId: string): TriggerCredentials | undefined;
   setSigning(vertexId: string, plaintext: string): void;
   setPolling(vertexId: string, plaintext: string): void;
+  markSeen(vertexId: string, kind: 'signing' | 'polling'): void;
   bulkSet(entries: BulkSetEntry[]): void;
 }
 

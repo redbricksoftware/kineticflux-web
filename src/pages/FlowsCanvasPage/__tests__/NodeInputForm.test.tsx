@@ -146,7 +146,11 @@ describe('NodeInputForm — signing-secret reveal block', () => {
     // Use getByRole('textbox') to target the textarea specifically — InputRow also
     // has an accessible name "Signing secret" via aria-labelledby, so getByLabelText
     // would find two elements (the group div + the textarea).
-    expect(await screen.findByRole('textbox', { name: /signing secret/i })).toHaveValue('sig-123');
+    expect(await screen.findByRole('textbox', { name: /signing secret/i })).toHaveValue('•••••••');
+    await act(async () => {
+      screen.getByRole('button', { name: /show secret/i }).click();
+    });
+    expect(screen.getByRole('textbox', { name: /signing secret/i })).toHaveValue('sig-123');
     expect(screen.getByRole('button', { name: /rotate/i })).toBeInTheDocument();
   });
 

@@ -8,9 +8,10 @@ import { InputTypeENUM } from '@kineticflux/shared-dto/enums/index';
 import { InputRow } from './inputs/InputRow';
 import { unevenIntervalOf } from './unevenInterval';
 import { renderInput } from './inputs/inputRenderer';
+import { MultilineStringInput } from './inputs/MultilineStringInput';
 import { RecentDeliveries } from './RecentDeliveries';
 import { SigningSecretBlock } from './SigningSecretBlock';
-import { useWebhookSecret, useWebhookPollingKey } from '@/canvas/WebhookSecretCacheContext';
+import { useWebhookSecret, useWebhookPollingKey, useWebhookSecretCacheOptional } from '@/canvas/WebhookSecretCacheContext';
 import { RotateApiKeyButton } from '../RotateApiKeyButton';
 import { RotatePollingKeyButton } from '../RotatePollingKeyButton';
 import { mayBecomeActive, openConditionsOf, withDefaults } from '../canvasHelpers';
@@ -129,6 +130,7 @@ export function NodeInputForm({ manifest, data, organizationId, errors, incoming
   const isWebhookTrigger = manifest.componentId === 'generic.webhook_trigger';
   const isScheduleTrigger = manifest.componentId === 'generic.schedule_trigger';
   const isManualTrigger = manifest.componentId === 'generic.manual_trigger';
+  const webhookSecretCache = useWebhookSecretCacheOptional();
   const webhookSecret = useWebhookSecret(nodeId ?? '');
   const webhookPollingKey = useWebhookPollingKey(nodeId ?? '');
 
@@ -239,6 +241,7 @@ export function NodeInputForm({ manifest, data, organizationId, errors, incoming
                 placeholders,
                 webhookSecret: isApiKey ? webhookSecret : undefined,
                 webhookSecretPlaceholder: isApiKey ? t('input.webhookSecret.masked') : undefined,
+                onWebhookSecretSeen: isApiKey && nodeId ? () => webhookSecretCache?.markSeen(nodeId, 'signing') : undefined,
                 rotateSlot,
                 onNormalize: onNormalize ? (v) => onNormalize(input.name, v) : undefined,
                 readOnly,
@@ -258,9 +261,14 @@ export function NodeInputForm({ manifest, data, organizationId, errors, incoming
           >
             <div className="flex items-start gap-2">
               {webhookPollingKey ? (
-                <textarea
-                  readOnly
+                <MultilineStringInput
                   value={webhookPollingKey}
+                  onChange={() => {}}
+                  readOnly
+                  copyButton
+                  maskedSecret
+                  onReveal={() => webhookSecretCache?.markSeen(nodeId, 'polling')}
+                  onCopy={() => webhookSecretCache?.markSeen(nodeId, 'polling')}
                   rows={2}
                   className="min-w-0 flex-1 resize-none rounded border border-input bg-muted px-2 py-1 text-xs font-mono"
                   aria-label={t('input.pollingKey.ariaLabel')}

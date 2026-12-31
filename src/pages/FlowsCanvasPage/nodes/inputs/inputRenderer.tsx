@@ -64,6 +64,8 @@ interface RenderContext {
   /** Translated placeholder for the masked webhook secret field. Callers
    *  resolve this via useTranslation so renderInput stays hook-free. */
   webhookSecretPlaceholder?: string;
+  /** Called when a masked webhook secret is revealed or copied. */
+  onWebhookSecretSeen?: () => void;
   /**
    * When provided, DROPDOWN inputs use this callback for auto-corrections
    * (value not in option list → reset to the default) instead of `onChange`.
@@ -151,6 +153,9 @@ function renderEditor(
                 onChange={onChange as (v: string) => void}
                 readOnly
                 copyButton={!!cached}
+                maskedSecret={!!cached}
+                onReveal={ctx?.onWebhookSecretSeen}
+                onCopy={ctx?.onWebhookSecretSeen}
               />
             </div>
             {ctx?.rotateSlot}

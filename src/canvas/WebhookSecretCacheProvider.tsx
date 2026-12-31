@@ -31,16 +31,29 @@ function withEntries(prev: Map<string, TriggerCredentials>, entries: BulkSetEntr
  * instead of a bare string. setSigning / setPolling update each credential
  * independently without touching the other.
  */
+function keyOf(vertexId: string, kind: 'signing' | 'polling'): string {
+  return `${vertexId}:${kind}`;
+}
+
 export function WebhookSecretCacheProvider({ flowId, children }: { flowId?: string; children: ReactNode }) {
   const [store, setStore] = useState<Map<string, TriggerCredentials>>(() => withEntries(new Map(), waitingFor(flowId)));
+  const [seen, setSeen] = useState<Set<string>>(() => new Set());
   // Not in the initializer, which React runs twice in development.
   useEffect(() => forget(flowId), [flowId]);
 
-  // Shown once, and only in the panels of the canvas.
-  useUnsavedWork(store.size > 0);
+  const hasUnseen = useMemo(() => {
+    for (const [vertexId, creds] of store.entries()) {
+      if (creds.signing !== undefined && !seen.has(keyOf(vertexId, 'signing'))) return true;
+      if (creds.polling !== undefined && !seen.has(keyOf(vertexId, 'polling'))) return true;
+    }
+    return false;
+  }, [store, seen]);
+
+  // Shown once, and only while a secret has been neither shown nor copied.
+  useUnsavedWork(hasUnseen);
 
   const api = useMemo<WebhookSecretCacheApi>(() => ({
-    hasAny: store.size > 0,
+    hasAny: hasUnseen,
     get(vertexId) {
       return store.get(vertexId);
     },
@@ -50,6 +63,12 @@ export function WebhookSecretCacheProvider({ flowId, children }: { flowId?: stri
         next.set(vertexId, { ...next.get(vertexId), signing: plaintext });
         return next;
       });
+      setSeen((prev) => {
+        if (!prev.has(keyOf(vertexId, 'signing'))) return prev;
+        const next = new Set(prev);
+        next.delete(keyOf(vertexId, 'signing'));
+        return next;
+      });
     },
     setPolling(vertexId, plaintext) {
       setStore((prev) => {
@@ -57,11 +76,41 @@ export function WebhookSecretCacheProvider({ flowId, children }: { flowId?: stri
         next.set(vertexId, { ...next.get(vertexId), polling: plaintext });
         return next;
       });
+      setSeen((prev) => {
+        if (!prev.has(keyOf(vertexId, 'polling'))) return prev;
+        const next = new Set(prev);
+        next.delete(keyOf(vertexId, 'polling'));
+        return next;
+      });
+    },
+    markSeen(vertexId, kind) {
+      const k = keyOf(vertexId, kind);
+      setSeen((prev) => {
+        if (prev.has(k)) return prev;
+        const next = new Set(prev);
+        next.add(k);
+        return next;
+      });
     },
     bulkSet(entries) {
-      setStore((prev) => withEntries(prev, entries ?? []));
+      const list = entries ?? [];
+      setStore((prev) => withEntries(prev, list));
+      setSeen((prev) => {
+        let next: Set<string> | null = null;
+        for (const { vertexId, signingSecret, pollingSecret } of list) {
+          if (signingSecret !== undefined && prev.has(keyOf(vertexId, 'signing'))) {
+            next ??= new Set(prev);
+            next.delete(keyOf(vertexId, 'signing'));
+          }
+          if (pollingSecret !== undefined && prev.has(keyOf(vertexId, 'polling'))) {
+            next ??= new Set(prev);
+            next.delete(keyOf(vertexId, 'polling'));
+          }
+        }
+        return next ?? prev;
+      });
     },
-  }), [store]);
+  }), [store, hasUnseen]);
 
   return <cacheCtx.Provider value={api}>{children}</cacheCtx.Provider>;
 }

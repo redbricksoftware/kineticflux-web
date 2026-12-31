@@ -82,6 +82,8 @@
   "input.wiredFrom": "Wired from {{label}}.{{handle}}",
   "input.copyToClipboard": "Copy to clipboard",
   "input.copied": "Copied",
+  "input.showSecret": "Show secret",
+  "input.hideSecret": "Hide secret",
   "input.refreshOptions": "Refresh options",
   "input.failedToLoad": "Failed to load.",
   "input.notSet": "Not set",

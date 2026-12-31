@@ -78,7 +78,9 @@ describe('NodeInputForm — webhook trigger apiKey', () => {
     expect((apiKeyEl as HTMLTextAreaElement).value).toBe('');
   });
 
-  it('shows plaintext when cache has the value', () => {
+  it('masks cached secrets behind bullets with Show and Copy, clearing the leave warning once shown or copied', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.assign(navigator, { clipboard: { writeText } });
     let cacheApi: ReturnType<typeof useWebhookSecretCache> | null = null;
     const { rerender } = render(wrap(
       <>
@@ -93,7 +95,10 @@ describe('NodeInputForm — webhook trigger apiKey', () => {
         />
       </>,
     ));
-    act(() => { cacheApi!.setSigning('wh1', 'plaintext-abc'); });
+    act(() => {
+      cacheApi!.setSigning('wh1', 'plaintext-abc');
+      cacheApi!.setPolling('wh1', 'polling-xyz');
+    });
     rerender(wrap(
       <>
         <Setter cb={(api) => { cacheApi = api; }} />
@@ -107,8 +112,26 @@ describe('NodeInputForm — webhook trigger apiKey', () => {
         />
       </>,
     ));
-    const ta = screen.getByDisplayValue('plaintext-abc') as HTMLTextAreaElement;
-    expect(ta).toBeInTheDocument();
+    expect(screen.queryByDisplayValue('plaintext-abc')).not.toBeInTheDocument();
+    expect(screen.queryByDisplayValue('polling-xyz')).not.toBeInTheDocument();
+    expect(cacheApi!.hasAny).toBe(true);
+
+    // Copy copies plaintext without showing it, and marks signing key seen.
+    const copyButtons = screen.getAllByRole('button', { name: /copy to clipboard/i });
+    await act(async () => { copyButtons[0]!.click(); });
+    expect(writeText).toHaveBeenCalledWith('plaintext-abc');
+    expect(screen.queryByDisplayValue('plaintext-abc')).not.toBeInTheDocument();
+    expect(cacheApi!.hasAny).toBe(true); // polling key still unseen
+
+    // Show reveals polling key and clears the leave warning once both are handled.
+    const showButtons = screen.getAllByRole('button', { name: /show secret/i });
+    await act(async () => { showButtons[1]!.click(); });
+    expect(screen.getByDisplayValue('polling-xyz')).toBeInTheDocument();
+    expect(cacheApi!.hasAny).toBe(false);
+
+    // Rotating restores the leave warning until the new key is shown or copied.
+    act(() => { cacheApi!.setSigning('wh1', 'plaintext-rotated'); });
+    expect(cacheApi!.hasAny).toBe(true);
   });
 
   it('renders both signing and polling rotate buttons for webhook trigger', () => {

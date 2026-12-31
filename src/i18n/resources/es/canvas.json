@@ -81,6 +81,8 @@
   "input.wiredFrom": "Conectado desde {{label}}.{{handle}}",
   "input.copyToClipboard": "Copiar al portapapeles",
   "input.copied": "Copiado",
+  "input.showSecret": "Mostrar secreto",
+  "input.hideSecret": "Ocultar secreto",
   "input.refreshOptions": "Actualizar opciones",
   "input.failedToLoad": "Error al cargar.",
   "input.notSet": "Sin definir",

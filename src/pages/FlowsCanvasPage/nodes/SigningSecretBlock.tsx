@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { isElevationCanceled } from '@/api/queryClient';
 import { isSigningSecret, useFlowTriggers, takesTokens, useSetTriggerSigningSecret, useWebhookHandshakes, vendorSecretOf } from '@/api/triggers';
 import { dateTimeOrNull } from '@/lib/format/dateTime';
-import { useWebhookSecret } from '@/canvas/WebhookSecretCacheContext';
+import { useWebhookSecret, useWebhookSecretCacheOptional } from '@/canvas/WebhookSecretCacheContext';
 import { Banner, CompactDescription, CompactField, CompactLabel, ConfirmDialog, Input, LoadFailed, RefreshFailed, SecondaryButton, UnsavedWork } from '@/components/ui';
 import { isRefusal, messageFor } from '@/lib/httpError';
 import { RotateApiKeyButton } from '../RotateApiKeyButton';
@@ -28,6 +28,7 @@ const VENDORS = ['airtable', 'clickup', 'hubspot', 'intercom', 'linear', 'monday
  */
 export function SigningSecretBlock({ orgId, flowId, vertexId, componentId, readOnly }: Props) {
   const { t } = useTranslation('canvas');
+  const webhookSecretCache = useWebhookSecretCacheOptional();
   const madeHere = useWebhookSecret(vertexId);
   const triggers = useFlowTriggers(orgId, flowId);
   const trigger = triggers.data?.find((row) => row.vertexId === vertexId);
@@ -47,6 +48,9 @@ export function SigningSecretBlock({ orgId, flowId, vertexId, componentId, readO
               onChange={() => {}}
               readOnly
               copyButton={!!madeHere}
+              maskedSecret={!!madeHere}
+              onReveal={() => webhookSecretCache?.markSeen(vertexId, 'signing')}
+              onCopy={() => webhookSecretCache?.markSeen(vertexId, 'signing')}
               aria-label={t('input.signingSecret.label')}
             />
           </div>
