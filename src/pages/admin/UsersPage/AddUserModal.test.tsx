@@ -31,7 +31,7 @@ async function addUser(answer: () => Response, email = 'jane@acme.com') {
   return { bodies, onOpenChange };
 }
 
-const created = (setPasswordLinkSent: boolean) => () => HttpResponse.json({ userId: 'u-1', setPasswordLinkSent }, { status: 201 });
+const created = (setPasswordLinkSent: boolean, mailSetUp = true) => () => HttpResponse.json({ userId: 'u-1', setPasswordLinkSent, mailSetUp }, { status: 201 });
 
 // D35: staff no longer choose, or know, the password of another person.
 describe('AddUserModal', () => {
@@ -52,6 +52,12 @@ describe('AddUserModal', () => {
     await addUser(created(false));
     await waitFor(() => expect(alerts()).toHaveLength(1));
     expect(alerts()[0]).toMatchObject({ variant: 'warning', ttl: null, description: expect.stringMatching(/could not be sent.*send the link again/i) });
+  });
+
+  it('says so when the server cannot send email at all', async () => {
+    await addUser(created(false, false));
+    await waitFor(() => expect(alerts()).toHaveLength(1));
+    expect(alerts()[0]).toMatchObject({ variant: 'warning', ttl: null, description: expect.stringMatching(/email isn't set up on this server/i) });
   });
 
   // The browser does it, because the field is of type email; the trim in the form only repeats it.

@@ -55,6 +55,8 @@ export interface CreateUserPayload {
 /** Whether the email with the link to set a password went out (D35). */
 export interface SetPasswordLinkResult {
   setPasswordLinkSent: boolean;
+  /** False where the server only logs its emails: sending again does not help until that is changed. */
+  mailSetUp: boolean;
 }
 
 export type CreatedUser = AdminUserSummary & SetPasswordLinkResult;

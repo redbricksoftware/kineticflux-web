@@ -52,7 +52,7 @@ function AddUserModalInner({ open, onOpenChange }: AddUserModalProps) {
       pushAlert(
         created.setPasswordLinkSent
           ? { variant: 'success', title: t('users.addUser.created'), description: t('users.addUser.linkSent', { email }) }
-          : { variant: 'warning', title: t('users.addUser.created'), description: t('users.addUser.linkNotSent'), ttl: null },
+          : { variant: 'warning', title: t('users.addUser.created'), description: t(created.mailSetUp ? 'users.addUser.linkNotSent' : 'users.addUser.mailNotSetUp'), ttl: null },
       );
       onOpenChange(false);
     } catch (e: unknown) {

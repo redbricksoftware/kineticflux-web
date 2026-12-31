@@ -61,8 +61,9 @@ describe('UserDetailPage', () => {
   });
 
   it.each([
-    ['sent', () => HttpResponse.json({ setPasswordLinkSent: true }), 'success', 'Link sent to jane@acme.com'],
-    ['not sent', () => HttpResponse.json({ setPasswordLinkSent: false }), 'error', /could not be sent/i],
+    ['sent', () => HttpResponse.json({ setPasswordLinkSent: true, mailSetUp: true }), 'success', 'Link sent to jane@acme.com'],
+    ['not sent', () => HttpResponse.json({ setPasswordLinkSent: false, mailSetUp: true }), 'error', /could not be sent/i],
+    ['no email on this server', () => HttpResponse.json({ setPasswordLinkSent: false, mailSetUp: false }), 'error', /email isn't set up on this server/i],
     [
       'not needed',
       () => HttpResponse.json({ code: 'PASSWORD_ALREADY_SET', message: 'raw' }, { status: 409 }),

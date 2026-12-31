@@ -195,7 +195,7 @@ export const adminUsersHandlers = [
       password: null,
     };
     mockUsers.push(newUser);
-    return HttpResponse.json({ ...toUserSummary(newUser), setPasswordLinkSent: true }, { status: 201 });
+    return HttpResponse.json({ ...toUserSummary(newUser), setPasswordLinkSent: true, mailSetUp: true }, { status: 201 });
   }),
 
   http.post('/admin/users/:userId/set-password-link', ({ request, params }) => {
@@ -209,7 +209,7 @@ export const adminUsersHandlers = [
     if (u.password !== null) {
       return HttpResponse.json({ code: 'PASSWORD_ALREADY_SET', message: 'This person has set a password.' }, { status: 409 });
     }
-    return HttpResponse.json({ setPasswordLinkSent: true });
+    return HttpResponse.json({ setPasswordLinkSent: true, mailSetUp: true });
   }),
 
   http.patch('/admin/users/:userId', async ({ request, params }) => {

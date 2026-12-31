@@ -80,11 +80,13 @@ export function UserDetailPage() {
   async function onSendLink() {
     if (!user) return;
     try {
-      const { setPasswordLinkSent } = await sendLink.mutateAsync();
+      const { setPasswordLinkSent, mailSetUp } = await sendLink.mutateAsync();
       pushAlert(
         setPasswordLinkSent
           ? { variant: 'success', title: t('userDetail.passwordLink.sent', { email: user.emailOrUserName }) }
-          : { variant: 'error', title: t('userDetail.passwordLink.notSent') },
+          : mailSetUp
+            ? { variant: 'error', title: t('userDetail.passwordLink.notSent') }
+            : { variant: 'error', title: t('userDetail.passwordLink.mailNotSetUp'), ttl: null },
       );
     } catch {
       // The global MutationCache.onError sink says why.
