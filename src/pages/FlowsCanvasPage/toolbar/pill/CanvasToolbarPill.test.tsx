@@ -332,4 +332,17 @@ describe('CanvasToolbarPill', () => {
     expect(screen.queryByTestId('canvas-undo-button')).not.toBeInTheDocument();
     expect(screen.queryByTestId('canvas-redo-button')).not.toBeInTheDocument();
   });
+
+  it('renders Tidy up button when editing and calls onTidyUp', async () => {
+    const onTidyUp = vi.fn();
+    const { rerender } = render(pill({ ...baseProps, onTidyUp, canTidyUp: false }));
+    expect(screen.getByTestId('canvas-tidy-up-button')).toBeDisabled();
+
+    rerender(pill({ ...baseProps, onTidyUp, canTidyUp: true }));
+    await userEvent.click(screen.getByTestId('canvas-tidy-up-button'));
+    expect(onTidyUp).toHaveBeenCalledTimes(1);
+
+    rerender(pill({ ...baseProps, isReadOnly: true, onTidyUp, canTidyUp: true }));
+    expect(screen.queryByTestId('canvas-tidy-up-button')).not.toBeInTheDocument();
+  });
 });

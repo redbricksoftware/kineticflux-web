@@ -1,4 +1,5 @@
 import type { DragEvent } from 'react';
+import dagre from 'dagre';
 import type { Connection, Edge, Node, ReactFlowInstance } from '@xyflow/react';
 import type { ComponentNodeData } from '@kineticflux/shared-dto/components/component-node.dto';
 import type { ComponentManifestDTO, InputDefinitionDTO } from '@kineticflux/shared-dto/components/component.dto';
@@ -326,31 +327,110 @@ interface DropDeps {
   onBeforeInsert?: () => void;
 }
 
+export const DEFAULT_NODE_WIDTH = 280;
+export const DEFAULT_NODE_HEIGHT = 360;
+export const NODE_GAP_X = 60;
+export const NODE_GAP_Y = 48;
+
+interface SizedNode {
+  position: { x: number; y: number };
+  measured?: { width?: number; height?: number };
+  width?: number;
+  height?: number;
+}
+
+function nodeDimensions(n: Pick<SizedNode, 'measured' | 'width' | 'height'>): { width: number; height: number } {
+  return {
+    width: n.measured?.width ?? n.width ?? DEFAULT_NODE_WIDTH,
+    height: n.measured?.height ?? n.height ?? DEFAULT_NODE_HEIGHT,
+  };
+}
+
+function rectsOverlap(
+  ax: number,
+  ay: number,
+  aw: number,
+  ah: number,
+  bx: number,
+  by: number,
+  bw: number,
+  bh: number,
+): boolean {
+  return !(
+    ax + aw + NODE_GAP_X <= bx ||
+    bx + bw + NODE_GAP_X <= ax ||
+    ay + ah + NODE_GAP_Y <= by ||
+    by + bh + NODE_GAP_Y <= ay
+  );
+}
+
 /**
- * Finds the nearest grid-stepped slot starting at `basePosition` that does not
- * overlap any existing node (within 260×120 flow-space units).
+ * Finds the nearest grid slot starting at `basePosition` that does not overlap
+ * any existing node, using measured dimensions (with safe defaults for unmeasured
+ * nodes) so tall cards push subsequent rows cleanly below them.
  */
 export function findNonOverlappingPosition(
   basePosition: { x: number; y: number },
-  existingNodes: ReadonlyArray<{ position: { x: number; y: number } }>,
+  existingNodes: ReadonlyArray<SizedNode>,
+  newNodeSize?: { width?: number; height?: number },
 ): { x: number; y: number } {
-  const dx = 320;
-  const dy = 180;
-  const minClearX = 260;
-  const minClearY = 120;
+  const candW = newNodeSize?.width ?? DEFAULT_NODE_WIDTH;
+  const candH = newNodeSize?.height ?? DEFAULT_NODE_HEIGHT;
+  const colStep = Math.max(candW, DEFAULT_NODE_WIDTH) + NODE_GAP_X;
   const maxCols = 4;
 
-  for (let i = 0; i < Math.max(16, existingNodes.length * 4 + 4); i += 1) {
-    const col = i % maxCols;
-    const row = Math.floor(i / maxCols);
-    const candidate = { x: basePosition.x + col * dx, y: basePosition.y + row * dy };
-    const overlaps = existingNodes.some(
-      (n) => Math.abs(candidate.x - n.position.x) < minClearX && Math.abs(candidate.y - n.position.y) < minClearY,
-    );
-    if (!overlaps) return candidate;
+  let rowY = basePosition.y;
+  for (let row = 0; row < Math.max(8, existingNodes.length + 2); row += 1) {
+    let nextRowY = rowY + candH + NODE_GAP_Y;
+    for (let col = 0; col < maxCols; col += 1) {
+      const candidate = { x: basePosition.x + col * colStep, y: rowY };
+      const blockers = existingNodes.filter((n) => {
+        const dim = nodeDimensions(n);
+        return rectsOverlap(candidate.x, candidate.y, candW, candH, n.position.x, n.position.y, dim.width, dim.height);
+      });
+      if (blockers.length === 0) return candidate;
+      for (const b of blockers) {
+        const bBottom = b.position.y + nodeDimensions(b).height + NODE_GAP_Y;
+        if (bBottom > nextRowY) nextRowY = bBottom;
+      }
+    }
+    rowY = nextRowY;
   }
 
-  return { x: basePosition.x + existingNodes.length * dx, y: basePosition.y };
+  return { x: basePosition.x, y: rowY };
+}
+
+/**
+ * Computes a left-to-right dagre layout using each node's measured dimensions
+ * (falling back to default card dimensions). Called only when the user clicks
+ * Tidy up.
+ */
+export function layoutCanvasNodes(nodes: Node[], edges: Edge[]): Node[] {
+  if (nodes.length === 0) return nodes;
+  const g = new dagre.graphlib.Graph().setDefaultEdgeLabel(() => ({}));
+  g.setGraph({ rankdir: 'LR', nodesep: 60, ranksep: 100, marginx: 24, marginy: 24 });
+  const nodeIds = new Set(nodes.map((n) => n.id));
+  for (const n of nodes) {
+    const { width, height } = nodeDimensions(n);
+    g.setNode(n.id, { width, height });
+  }
+  for (const e of edges) {
+    if (nodeIds.has(e.source) && nodeIds.has(e.target)) {
+      g.setEdge(e.source, e.target);
+    }
+  }
+  dagre.layout(g);
+  return nodes.map((n) => {
+    const pos = g.node(n.id);
+    const { width, height } = nodeDimensions(n);
+    return {
+      ...n,
+      position: {
+        x: Math.round(pos.x - width / 2),
+        y: Math.round(pos.y - height / 2),
+      },
+    };
+  });
 }
 
 /**

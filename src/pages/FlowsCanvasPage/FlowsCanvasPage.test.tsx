@@ -2024,4 +2024,58 @@ describe('FlowsCanvasPage', () => {
       expect(screen.getAllByTestId(/^mock-node-/)).toHaveLength(2);
     });
   });
+
+  describe('canvas layout and zoom bounds', () => {
+    beforeEach(() => {
+      setPermissions(['FLOW_EDIT']);
+      (getFlow as ReturnType<typeof vi.fn>).mockResolvedValue({
+        ...flowWithNode,
+        draftVersion: {
+          ...flowWithNode.draftVersion,
+          data: {
+            ...flowWithNode.draftVersion.data,
+            nodes: [
+              { ...flowWithNode.draftVersion.data.nodes[0]!, id: 'n1', position: { x: 17, y: 23 } },
+              { ...flowWithNode.draftVersion.data.nodes[0]!, id: 'n2', position: { x: 19, y: 29 } },
+            ],
+          },
+        },
+      });
+    });
+
+    it('configures lower minZoom, toolbar-padded fitViewOptions, and undoable Tidy up', async () => {
+      render(wrap(<FlowsCanvasPage />));
+      expect(await screen.findByTestId('mock-node-n1')).toBeInTheDocument();
+
+      expect(lastReactFlowProps['minZoom']).toBe(0.15);
+      expect(lastReactFlowProps['fitViewOptions']).toEqual({
+        padding: { top: '96px', right: '24px', bottom: '24px', left: '24px' },
+      });
+
+      const beforeNodes = (lastReactFlowProps['nodes'] as Array<{ id: string; position: { x: number; y: number } }>).map((n) => ({
+        id: n.id,
+        position: n.position,
+      }));
+      expect(beforeNodes).toEqual([
+        { id: 'n1', position: { x: 17, y: 23 } },
+        { id: 'n2', position: { x: 19, y: 29 } },
+      ]);
+
+      fireEvent.click(screen.getByTestId('canvas-tidy-up-button'));
+      await waitFor(() => {
+        const after = (lastReactFlowProps['nodes'] as Array<{ id: string; position: { x: number; y: number } }>).map((n) => n.position);
+        expect(after).not.toEqual(beforeNodes.map((n) => n.position));
+      });
+
+      // Undo restores the exact positions from before Tidy up.
+      fireEvent.click(screen.getByTestId('canvas-undo-button'));
+      await waitFor(() => {
+        const restored = (lastReactFlowProps['nodes'] as Array<{ id: string; position: { x: number; y: number } }>).map((n) => ({
+          id: n.id,
+          position: n.position,
+        }));
+        expect(restored).toEqual(beforeNodes);
+      });
+    });
+  });
 });

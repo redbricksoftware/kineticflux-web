@@ -1,6 +1,7 @@
 {
   "canvas.undo": "Deshacer",
   "canvas.redo": "Rehacer",
+  "canvas.tidyUp": "Ordenar",
   "canvas.stepDeleted_one": "Paso eliminado",
   "canvas.stepDeleted_other": "{{count}} pasos eliminados",
   "input.manualTrigger.info": "Este flujo se activa manualmente. Haz clic en Ejecutar para iniciarlo.",

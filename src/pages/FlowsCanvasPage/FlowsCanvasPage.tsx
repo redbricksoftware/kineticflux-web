@@ -42,7 +42,19 @@ import { CanvasRunControlsProvider } from './nodes/CanvasRunControlsContext';
 import type { RunStartedOptions } from './nodes/CanvasRunControlsContext';
 import { Palette } from './Palette/Palette';
 import { useComponentManifests } from '@/hooks/useComponentManifests';
-import { buildIsValidConnection, buildOnDrop, explainRejectedConnection, findNonOverlappingPosition, insertComponentAtPosition, onDragOver, sanitizeGraphEdges } from './canvasHelpers';
+import {
+  buildIsValidConnection,
+  buildOnDrop,
+  DEFAULT_NODE_HEIGHT,
+  DEFAULT_NODE_WIDTH,
+  explainRejectedConnection,
+  findNonOverlappingPosition,
+  insertComponentAtPosition,
+  layoutCanvasNodes,
+  NODE_GAP_X,
+  onDragOver,
+  sanitizeGraphEdges,
+} from './canvasHelpers';
 import { countLoopBodyVertices, missingLoopPartners } from './loopHelpers';
 import { applyUpstreamFlipOnConnect } from './data-mapper/applyUpstreamFlipOnConnect';
 import { applyUpstreamFlipOnLoad } from './data-mapper/applyUpstreamFlipOnLoad';
@@ -836,6 +848,10 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
   // own transform); a small random jitter keeps repeated adds from stacking
   // exactly on top of each other. Precise placement isn't required — the
   // user can drag the new node afterward.
+const CANVAS_FIT_VIEW_OPTIONS = {
+  padding: { top: '96px', right: '24px', bottom: '24px', left: '24px' },
+} as const;
+
   const onAddComponentViaPalette = useCallback(
     (componentId: string) => {
       if (!rfInstance) return;
@@ -843,12 +859,26 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
         x: window.innerWidth / 2,
         y: window.innerHeight / 2,
       });
-      const position = findNonOverlappingPosition(basePosition, rfInstance.getNodes());
+      const size =
+        componentId === 'core.loop'
+          ? { width: DEFAULT_NODE_WIDTH * 2 + NODE_GAP_X, height: DEFAULT_NODE_HEIGHT }
+          : undefined;
+      const position = findNonOverlappingPosition(basePosition, rfInstance.getNodes(), size);
       history.pushSnapshot(nodesRef.current, edgesRef.current);
       insertComponentAtPosition(componentId, position, { setNodes, setEdges, setDirty, manifestsById });
     },
     [rfInstance, setNodes, setEdges, setDirty, manifestsById, history],
   );
+
+  const handleTidyUp = useCallback(() => {
+    if (isReadOnly || nodesRef.current.length === 0) return;
+    history.pushSnapshot(nodesRef.current, edgesRef.current);
+    setNodes((nds) => layoutCanvasNodes(nds, edgesRef.current));
+    setDirty(true);
+    requestAnimationFrame(() => {
+      void rfInstance?.fitView(CANVAS_FIT_VIEW_OPTIONS);
+    });
+  }, [isReadOnly, history, setNodes, setDirty, rfInstance]);
 
   const isSecretInput = (vertexId: string, name: string): boolean | undefined => {
     const componentId = (nodes.find((n) => n.id === vertexId)?.data as { componentId?: string } | undefined)?.componentId;
@@ -972,7 +1002,7 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
       setRightPanel({ nodeId: vid, initialTab: 'output' });
       if (rfInstance) {
         requestAnimationFrame(() => {
-          void rfInstance.fitView({ nodes: [{ id: vid }], padding: 0.45, maxZoom: 1.0, duration: 300 });
+          void rfInstance.fitView({ ...CANVAS_FIT_VIEW_OPTIONS, nodes: [{ id: vid }], maxZoom: 1.0, duration: 300 });
         });
       }
     },
@@ -1126,10 +1156,13 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
                   nodesConnectable={!isReadOnly}
                   edgesReconnectable={!isReadOnly}
                   onInit={setRfInstance}
+                  minZoom={0.15}
+                  maxZoom={2}
                   fitView
+                  fitViewOptions={CANVAS_FIT_VIEW_OPTIONS}
                 >
                   <Background color="var(--color-border)" />
-                  <Controls />
+                  <Controls fitViewOptions={CANVAS_FIT_VIEW_OPTIONS} />
                   <MiniMap nodeColor="var(--color-muted)" maskColor="var(--color-bg)" />
                 </ReactFlow>
               )}
@@ -1201,6 +1234,8 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
               canRedo={history.canRedo}
               onUndo={handleUndo}
               onRedo={handleRedo}
+              onTidyUp={handleTidyUp}
+              canTidyUp={nodes.length > 0}
               onCreateTemplate={() => setSaveTemplateOpen(true)}
               onRequestProServices={() => setProServiceQuoteOpen(true)}
               settingsProps={{

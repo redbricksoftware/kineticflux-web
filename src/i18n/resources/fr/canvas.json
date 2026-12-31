@@ -1,6 +1,7 @@
 {
   "canvas.undo": "Annuler",
   "canvas.redo": "Rétablir",
+  "canvas.tidyUp": "Réorganiser",
   "canvas.stepDeleted_one": "Étape supprimée",
   "canvas.stepDeleted_other": "{{count}} étapes supprimées",
   "input.manualTrigger.info": "Ce flux est déclenché manuellement. Cliquez sur Exécuter pour le lancer.",

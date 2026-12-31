@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Ellipsis, Check, KeyRound, Undo2, Redo2 } from 'lucide-react';
+import { Ellipsis, Check, KeyRound, Undo2, Redo2, LayoutGrid } from 'lucide-react';
 import { Dropdown, DropdownButton, DropdownMenu, DropdownItem } from '@/components/ui';
 import { useRunFlow } from '@/api/flows/useRunFlow';
 import { useRunNodeStatusContext } from '../../runs/RunEventsContext';
@@ -71,6 +71,8 @@ export interface CanvasToolbarPillProps {
   canRedo?: boolean;
   onUndo?: () => void;
   onRedo?: () => void;
+  onTidyUp?: () => void;
+  canTidyUp?: boolean;
   settingsProps: React.ComponentProps<typeof SettingsDrawerTrigger>;
 }
 
@@ -121,6 +123,8 @@ export function CanvasToolbarPill(props: CanvasToolbarPillProps) {
     canRedo = false,
     onUndo,
     onRedo,
+    onTidyUp,
+    canTidyUp = false,
     settingsProps,
   } = props;
 
@@ -336,6 +340,18 @@ export function CanvasToolbarPill(props: CanvasToolbarPillProps) {
             <Redo2 className="h-4 w-4" />
           </PillQuietButton>
         </>
+      )}
+      {!isReadOnly && canEdit && onTidyUp && (
+        <PillQuietButton
+          iconOnly
+          disabled={!canTidyUp}
+          aria-label={t('canvas.tidyUp')}
+          title={t('canvas.tidyUp')}
+          data-testid="canvas-tidy-up-button"
+          onClick={onTidyUp}
+        >
+          <LayoutGrid className="h-4 w-4" />
+        </PillQuietButton>
       )}
       {model.showTodos && <FlowTodosButton orgId={orgId} flowId={flowId} canEdit={canEdit} />}
       {model.showAssist && <AssistToggleButton />}

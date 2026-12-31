@@ -1,10 +1,26 @@
 import { describe, it, expect, vi } from 'vitest';
 import type React from 'react';
-import type { Edge } from '@xyflow/react';
+import type { Edge, Node } from '@xyflow/react';
 import { COMPONENT_NODE_TYPE } from '@kineticflux/shared-dto/components/component-node.dto';
 import { ComponentCategoryENUM, ComponentKindENUM, InputTypeENUM } from '@kineticflux/shared-dto/enums/index';
 import type { ComponentManifestDTO, InputDefinitionDTO } from '@kineticflux/shared-dto/components/component.dto';
-import { buildIsValidConnection, buildOnDrop, explainRejectedConnection, findNonOverlappingPosition, insertComponentAtPosition, isInputActive, findEnclosingLoopId, mayBecomeActive, openConditionsOf, sanitizeGraphEdges } from './canvasHelpers';
+import {
+  buildIsValidConnection,
+  buildOnDrop,
+  DEFAULT_NODE_HEIGHT,
+  DEFAULT_NODE_WIDTH,
+  explainRejectedConnection,
+  findNonOverlappingPosition,
+  insertComponentAtPosition,
+  isInputActive,
+  findEnclosingLoopId,
+  layoutCanvasNodes,
+  mayBecomeActive,
+  NODE_GAP_X,
+  NODE_GAP_Y,
+  openConditionsOf,
+  sanitizeGraphEdges,
+} from './canvasHelpers';
 
 const PRODUCER: ComponentManifestDTO = {
   componentId: 'p', vendor: 'v', name: 'p', displayName: 'P', description: '', icon: '',
@@ -686,23 +702,76 @@ describe('mayBecomeActive: a choice that another step supplies (svc-940-01)', ()
 });
 
 describe('findNonOverlappingPosition', () => {
-  it('places consecutive inserted nodes without overlapping existing ones', () => {
-    const base = { x: 100, y: 100 };
-    const placed: Array<{ position: { x: number; y: number } }> = [];
+  const overlaps = (
+    a: { position: { x: number; y: number }; measured?: { width?: number; height?: number } },
+    b: { position: { x: number; y: number }; measured?: { width?: number; height?: number } },
+  ) => {
+    const aw = a.measured?.width ?? DEFAULT_NODE_WIDTH;
+    const ah = a.measured?.height ?? DEFAULT_NODE_HEIGHT;
+    const bw = b.measured?.width ?? DEFAULT_NODE_WIDTH;
+    const bh = b.measured?.height ?? DEFAULT_NODE_HEIGHT;
+    return !(
+      a.position.x + aw + NODE_GAP_X <= b.position.x ||
+      b.position.x + bw + NODE_GAP_X <= a.position.x ||
+      a.position.y + ah + NODE_GAP_Y <= b.position.y ||
+      b.position.y + bh + NODE_GAP_Y <= a.position.y
+    );
+  };
 
-    for (let i = 0; i < 6; i += 1) {
-      const next = findNonOverlappingPosition(base, placed);
+  it('places 25 nodes with tall measured heights without overlapping existing ones', () => {
+    const base = { x: 100, y: 100 };
+    const heights = [320, 600, 1000, 420];
+    const placed: Array<{ position: { x: number; y: number }; measured?: { width?: number; height?: number } }> = [];
+
+    for (let i = 0; i < 25; i += 1) {
+      const h = heights[i % heights.length]!;
+      const next = findNonOverlappingPosition(base, placed, { width: DEFAULT_NODE_WIDTH, height: h });
+      const candidate = { position: next, measured: { width: DEFAULT_NODE_WIDTH, height: h } };
       for (const existing of placed) {
-        const overlaps =
-          Math.abs(next.x - existing.position.x) < 260 &&
-          Math.abs(next.y - existing.position.y) < 120;
-        expect(overlaps).toBe(false);
+        expect(overlaps(candidate, existing)).toBe(false);
       }
-      placed.push({ position: next });
+      placed.push(candidate);
     }
 
     expect(placed[0]!.position).toEqual({ x: 100, y: 100 });
-    expect(placed[1]!.position).toEqual({ x: 420, y: 100 });
-    expect(placed[4]!.position).toEqual({ x: 100, y: 280 });
+    expect(placed[1]!.position).toEqual({ x: 100 + DEFAULT_NODE_WIDTH + NODE_GAP_X, y: 100 });
+    // Second row must clear the 1000px card in row 1.
+    expect(placed[4]!.position.y).toBeGreaterThanOrEqual(100 + 1000 + NODE_GAP_Y);
+  });
+});
+
+describe('layoutCanvasNodes', () => {
+  it('lays out branching and disconnected nodes of varying heights without overlap and preserves data', () => {
+    const input: Node[] = [
+      { id: 'a', position: { x: 0, y: 0 }, data: { label: 'A' }, measured: { width: 280, height: 180 } },
+      { id: 'b', position: { x: 0, y: 0 }, data: { label: 'B' }, measured: { width: 280, height: 550 } },
+      { id: 'c', position: { x: 0, y: 0 }, data: { label: 'C' }, measured: { width: 280, height: 900 } },
+      { id: 'd', position: { x: 0, y: 0 }, data: { label: 'D' }, measured: { width: 280, height: 240 } },
+    ];
+    const edgeList: Edge[] = [
+      { id: 'e1', source: 'a', target: 'b' },
+      { id: 'e2', source: 'a', target: 'c' },
+    ];
+
+    const laidOut = layoutCanvasNodes(input, edgeList);
+    expect(laidOut.map((n) => ({ id: n.id, data: n.data }))).toEqual(input.map((n) => ({ id: n.id, data: n.data })));
+
+    for (let i = 0; i < laidOut.length; i += 1) {
+      for (let j = i + 1; j < laidOut.length; j += 1) {
+        const a = laidOut[i]!;
+        const b = laidOut[j]!;
+        const aw = a.measured?.width ?? DEFAULT_NODE_WIDTH;
+        const ah = a.measured?.height ?? DEFAULT_NODE_HEIGHT;
+        const bw = b.measured?.width ?? DEFAULT_NODE_WIDTH;
+        const bh = b.measured?.height ?? DEFAULT_NODE_HEIGHT;
+        const collides = !(
+          a.position.x + aw <= b.position.x ||
+          b.position.x + bw <= a.position.x ||
+          a.position.y + ah <= b.position.y ||
+          b.position.y + bh <= a.position.y
+        );
+        expect(collides).toBe(false);
+      }
+    }
   });
 });
