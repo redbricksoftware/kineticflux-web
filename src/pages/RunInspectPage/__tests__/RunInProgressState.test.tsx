@@ -27,6 +27,8 @@ function makeRun(overrides: Partial<{ status: RunStatusENUM; startedAt: string |
   } as unknown as Parameters<typeof RunInProgressState>[0]['flowRun'];
 }
 
+const MANIFESTS = new Map([['slack-send', { displayName: 'Send a message' }]]);
+
 function asWrapper(children: ReactNode) {
   return <>{children}</>;
 }
@@ -41,12 +43,12 @@ describe('RunInProgressState', () => {
   });
 
   it('renders the elapsed counter computed from startedAt', () => {
-    render(asWrapper(<RunInProgressState flowRun={makeRun()} onRefresh={() => {}} />));
+    render(asWrapper(<RunInProgressState flowRun={makeRun()} manifests={MANIFESTS} onRefresh={() => {}} />));
     expect(screen.getByText(/0:07/)).toBeTruthy();
   });
 
   it('ticks the elapsed counter every second without prop changes', () => {
-    render(asWrapper(<RunInProgressState flowRun={makeRun()} onRefresh={() => {}} />));
+    render(asWrapper(<RunInProgressState flowRun={makeRun()} manifests={MANIFESTS} onRefresh={() => {}} />));
     expect(screen.getByText(/0:07/)).toBeTruthy();
 
     act(() => {
@@ -58,10 +60,23 @@ describe('RunInProgressState', () => {
 
   it('clears its interval on unmount', () => {
     const { unmount } = render(
-      asWrapper(<RunInProgressState flowRun={makeRun()} onRefresh={() => {}} />),
+      asWrapper(<RunInProgressState flowRun={makeRun()} manifests={MANIFESTS} onRefresh={() => {}} />),
     );
     const clearSpy = vi.spyOn(globalThis, 'clearInterval');
     unmount();
     expect(clearSpy).toHaveBeenCalled();
+  });
+
+  it('says which steps a waiting run waits for, and in which version', () => {
+    const run = {
+      ...makeRun({ status: RunStatusENUM.QUEUED, startedAt: null }),
+      flowSnapshot: { nodes: [{ id: 'n1', data: { componentId: 'slack-send' } }], edges: [], viewport: { x: 0, y: 0, zoom: 1 } },
+      waitingForSteps: [{ nodeId: 'n1', componentId: 'slack-send', version: 3 }],
+    } as unknown as Parameters<typeof RunInProgressState>[0]['flowRun'];
+    const { rerender } = render(<RunInProgressState flowRun={run} manifests={MANIFESTS} onRefresh={() => {}} />);
+    expect(screen.getByRole('status').textContent).toContain('"name":"Send a message","component":"slack-send","version":3');
+
+    rerender(<RunInProgressState flowRun={makeRun()} manifests={MANIFESTS} onRefresh={() => {}} />);
+    expect(screen.queryByRole('status')).toBeNull();
   });
 });

@@ -125,6 +125,8 @@
   "snapshotToolbar.settings": "Settings",
   "inspect.inProgress.title": "Run still in progress",
   "inspect.inProgress.status": "Status: {{status}}",
+  "inspect.inProgress.waitingForSteps": "This run starts as soon as a worker is there that can execute these steps:",
+  "inspect.inProgress.waitingStep": "{{name}} ({{component}}, version {{version}})",
   "inspect.inProgress.refreshNow": "Refresh now",
   "inspect.flowDeleted": "Flow deleted",
   "snapshotInspector.column.actualCost.label": "Actual cost",

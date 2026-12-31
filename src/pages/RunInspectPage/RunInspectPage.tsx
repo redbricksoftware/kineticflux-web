@@ -177,7 +177,7 @@ export function RunInspectPage() {
         {refreshFailed}
         <RunInspectHeader run={flowRun} orgId={orgId} flowName={flowName} flowDeleted={flowDeleted} />
         <RunChainStrip orgId={orgId} run={flowRun} />
-        <RunInProgressState flowRun={flowRun} onRefresh={() => void refetch()} />
+        <RunInProgressState flowRun={flowRun} manifests={manifests} onRefresh={() => void refetch()} />
       </div>
     );
   }
