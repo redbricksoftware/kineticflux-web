@@ -7,7 +7,7 @@ import { useChangePassword } from '@/api/auth/useChangePassword';
 import { useAuthStore } from '@/auth/authStore';
 import { useAlertStore } from '@/stores/alertStore';
 import { httpStatusOf, messageFor } from '@/lib/httpError';
-import { useThemeStore, type ThemePref } from '@/stores/themeStore';
+import { useThemeStore } from '@/stores/themeStore';
 import {
   SaveButton,
   Input,
