@@ -379,6 +379,17 @@ describe('LogsPage', () => {
     expect(navigateMock).toHaveBeenCalledWith('/organizations/org-1/runs/run-bbb/inspect');
   });
 
+  it('shows a visible Actions column header and keeps Export CSV grouped with the run count', () => {
+    render(wrapper({ children: <LogsPage /> }));
+    const headers = within(screen.getByRole('table')).getAllByRole('columnheader');
+    expect(headers[headers.length - 1]).toHaveTextContent('Actions');
+    const exportBtn = screen.getByRole('button', { name: /export csv/i });
+    const countLabel = screen.getByText(/^\d+ runs?$/i);
+    expect(exportBtn.parentElement).toBe(countLabel.parentElement);
+    const searchInput = screen.getByRole('searchbox');
+    expect(searchInput.closest('[data-slot="control"]')?.parentElement?.querySelector('svg')).toBeTruthy();
+  });
+
   // WEB-XUX-008: sortable headers previously had onClick on a bare <th> with
   // no tabIndex/onKeyDown/role=button and no aria-sort — keyboard/AT users
   // could not sort, and screen readers got no indication which column/direction

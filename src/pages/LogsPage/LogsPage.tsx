@@ -185,7 +185,7 @@ function FailureLine({ error }: { error: FlowRun['error'] | undefined }) {
   const { t } = useTranslation(RUN_FAILURE_NAMESPACES);
   const failure = runFailureOf(error, t);
   if (!failure) return null;
-  return <p className="mt-0.5 max-w-64 truncate text-xs text-muted-fg" title={[failure.text, ...failure.details].join('\n')}>{failure.text}</p>;
+  return <p className="mt-0.5 max-w-md line-clamp-2 text-xs text-muted-fg" title={[failure.text, ...failure.details].join('\n')}>{failure.text}</p>;
 }
 
 export function LogsPage() {
@@ -475,17 +475,17 @@ export function LogsPage() {
   return (
     <div className="flex h-full flex-col overflow-hidden">
       <div role="search" className="flex shrink-0 flex-wrap items-center gap-2 border-b border-border bg-sidebar-bg px-4 py-2.5">
-        <h1 className="mr-2 text-sm font-semibold text-fg">{t('runs:page.title')}</h1>
+        <h1 className="mr-1 shrink-0 text-sm font-semibold text-fg">{t('runs:page.title')}</h1>
 
-        <div className="flex items-center gap-1.5">
-          <Search size={12} className="text-muted-fg" />
+        <div className="relative flex w-44 items-center">
+          <Search size={12} aria-hidden="true" className="pointer-events-none absolute left-2.5 z-10 text-muted-fg" />
           <Input
             type="search"
             aria-label={t('common:actions.search')}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder={t('common:search.placeholder')}
-            className="w-36"
+            className="w-full [&_input]:pl-7"
           />
         </div>
 
@@ -512,7 +512,7 @@ export function LogsPage() {
           })}
         </div>
 
-        <div className="w-full sm:w-44">
+        <div className="w-full sm:w-36">
         <Select
           value={filterTrigger}
           onChange={(e) => setFilterTrigger(e.target.value as RunTriggerENUM | '')}
@@ -524,7 +524,7 @@ export function LogsPage() {
         </Select>
         </div>
 
-        <div className="w-full sm:w-56">
+        <div className="w-full sm:w-44">
         <Select
           value={filterFlowId}
           onChange={(e) => setFilterFlowId(e.target.value)}
@@ -557,24 +557,28 @@ export function LogsPage() {
           </CancelButton>
         )}
 
-        <span className="ml-auto text-xs text-muted-fg">
-          {t('runs:runCount', { count: filtered.length })}
-        </span>
+        <div className="ml-auto flex shrink-0 items-center gap-2">
+          <span className="whitespace-nowrap text-xs text-muted-fg">
+            {t('runs:runCount', { count: filtered.length })}
+          </span>
 
-        {filterFlowId && canExecute && (
+          {filterFlowId && canExecute && (
+            <SecondaryButton
+              onClick={askRerunFailed}
+              disabled={rerunPending}
+              className="whitespace-nowrap"
+            >
+              <RotateCcw size={12} /> {t('runs:rerunAllFailed.button')}
+            </SecondaryButton>
+          )}
+
           <SecondaryButton
-            onClick={askRerunFailed}
-            disabled={rerunPending}
+            onClick={() => exportCsv(filtered)}
+            className="whitespace-nowrap"
           >
-            <RotateCcw size={12} /> {t('runs:rerunAllFailed.button')}
+            <Download size={12} /> {t('runs:exportCsv')}
           </SecondaryButton>
-        )}
-
-        <SecondaryButton
-          onClick={() => exportCsv(filtered)}
-        >
-          <Download size={12} /> {t('runs:exportCsv')}
-        </SecondaryButton>
+        </div>
       </div>
 
       {atRunCap && (
@@ -639,7 +643,7 @@ export function LogsPage() {
                   </th>
                   <th className="px-4 py-2.5">{t('runs:list.column.cost')}</th>
                   <th className="px-4 py-2.5 text-right">{t('runs:list.column.duration')}</th>
-                  <th className="px-2 py-2.5" aria-label={t('common:label.actions')} />
+                  <th className="px-2 py-2.5 text-right">{t('common:label.actions')}</th>
                 </tr>
               </thead>
               <tbody>
