@@ -302,6 +302,7 @@
   "orgs.couldNotLoad": "Could not load organizations.",
   "orgs.noMatch": "No organizations match these filters.",
   "orgs.createButton": "+ Create org",
+  "orgs.onlyOne": "This installation is set up for one organization, so you can't create another. To allow more, set ALLOW_MULTIPLE_ORGANIZATIONS=true for svc and restart it. This is meant for development.",
   "orgs.pageSubtitle": "Manage tenant organizations across the platform.",
   "orgs.column.name": "Name",
   "orgs.column.slug": "Slug",

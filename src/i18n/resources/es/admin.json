@@ -302,6 +302,7 @@
   "orgs.couldNotLoad": "No se pudieron cargar las organizaciones.",
   "orgs.noMatch": "Ninguna organización coincide con estos filtros.",
   "orgs.createButton": "+ Crear org",
+  "orgs.onlyOne": "Esta instalación está configurada para una sola organización, por lo que no se puede crear otra. Para permitir más, define ALLOW_MULTIPLE_ORGANIZATIONS=true en svc y reinícialo. Está pensado para desarrollo.",
   "orgs.pageSubtitle": "Administra las organizaciones inquilinas de la plataforma.",
   "orgs.column.name": "Nombre",
   "orgs.column.slug": "Identificador",

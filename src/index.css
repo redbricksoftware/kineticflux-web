@@ -129,6 +129,11 @@ body {
   --ts-chart-tooltip-border: 1px solid var(--color-border);
 }
 
+/* Our selects draw their own arrow. Some browsers put theirs below the text as well, which makes the field two lines high. */
+select:not([multiple])::picker-icon {
+  display: none;
+}
+
 /* ── token-svc-ui AdminConsole select caret, table spacing & dark mode ─ */
 .tsui-console select:not([multiple]) {
   display: inline-block;
@@ -142,9 +147,6 @@ body {
   background-position: right 0.5rem center;
   background-repeat: no-repeat;
   background-size: 1rem 1rem;
-}
-.tsui-console select:not([multiple])::picker-icon {
-  display: none;
 }
 .tsui-console table th,
 .tsui-console table td {

@@ -141,6 +141,10 @@ export function OrganizationsPage() {
         }
       />
 
+      {mayCreate && creation.data?.available === false && (
+        <p className="text-sm text-muted-fg">{t('orgs.onlyOne')}</p>
+      )}
+
       <div role="search" className="flex flex-wrap items-center gap-2">
         <Input
           aria-label={t('orgs.searchAriaLabel')}

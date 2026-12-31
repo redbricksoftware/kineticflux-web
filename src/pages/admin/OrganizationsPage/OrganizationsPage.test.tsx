@@ -49,6 +49,7 @@ describe('OrganizationsPage: the button to create an organization', () => {
     await waitFor(() => expect(queryClient.getQueryState(['organizations', 'creation'])?.status).toBe('success'));
     expect(asked).toHaveBeenCalled();
     expect(button()).not.toBeInTheDocument();
+    expect(await screen.findByText(/set up for one organization/)).toBeInTheDocument();
   });
 
   it('stays when svc cannot say, since svc itself refuses', async () => {

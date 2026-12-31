@@ -302,6 +302,7 @@
   "orgs.couldNotLoad": "Impossible de charger les organisations.",
   "orgs.noMatch": "Aucune organisation ne correspond à ces filtres.",
   "orgs.createButton": "+ Créer une org",
+  "orgs.onlyOne": "Cette installation est configurée pour une seule organisation : vous ne pouvez pas en créer d’autre. Pour en autoriser plusieurs, définissez ALLOW_MULTIPLE_ORGANIZATIONS=true pour svc, puis redémarrez-le. Cette option est destinée au développement.",
   "orgs.pageSubtitle": "Gérez les organisations locataires de la plateforme.",
   "orgs.column.name": "Nom",
   "orgs.column.slug": "Identifiant",
