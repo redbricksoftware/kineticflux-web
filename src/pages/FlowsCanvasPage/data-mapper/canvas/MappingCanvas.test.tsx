@@ -94,6 +94,27 @@ describe('MappingCanvas', () => {
     expect(onOpenTransformEditor).toHaveBeenCalledWith('m1');
   });
 
+  it('clicking the remove button next to the empty or filled pill calls onRemoveMapping without opening transforms', () => {
+    const onRemoveMapping = vi.fn();
+    const onOpenTransformEditor = vi.fn();
+    const { rerender } = render(
+      <Harness mappings={[makeMapping()]} onRemoveMapping={onRemoveMapping} onOpenTransformEditor={onOpenTransformEditor} />,
+    );
+    fireEvent.click(screen.getByTestId('pillchain-remove'));
+    expect(onRemoveMapping).toHaveBeenCalledWith('m1');
+    expect(onOpenTransformEditor).not.toHaveBeenCalled();
+
+    const withTransform = makeMapping({
+      transforms: [{ kind: 'builtin', op: 'UPPERCASE' } as FieldMappingDTO['transforms'][number]],
+    });
+    rerender(
+      <Harness mappings={[withTransform]} onRemoveMapping={onRemoveMapping} onOpenTransformEditor={onOpenTransformEditor} />,
+    );
+    fireEvent.click(screen.getByTestId('pillchain-remove'));
+    expect(onRemoveMapping).toHaveBeenCalledTimes(2);
+    expect(onOpenTransformEditor).not.toHaveBeenCalled();
+  });
+
   it('clicking a filled transform pill also calls onOpenTransformEditor with the mapping id', () => {
     const onOpenTransformEditor = vi.fn();
     const mapping = makeMapping({

@@ -220,4 +220,41 @@ describe('useMapperConfig', () => {
       expect(result.current.isDirty).toBe(true);
     });
   });
+
+  it('replaces an existing mapping when adding another to the same target path and supports undo/redo', () => {
+    const initial = makeConfig({
+      mappings: [makeMapping({ id: 'm1', sourcePath: '$.firstName', targetPath: '$.FirstName' })],
+    });
+    const { result } = renderHook(() => useMapperConfig(initial));
+
+    expect(result.current.canUndo).toBe(false);
+    act(() => result.current.addMapping(makeMapping({ id: 'm2', sourcePath: '$.lastName', targetPath: '$.FirstName' })));
+    expect(result.current.draft.mappings).toHaveLength(1);
+    expect(result.current.draft.mappings[0]?.sourcePath).toBe('$.lastName');
+    expect(result.current.canUndo).toBe(true);
+
+    act(() => result.current.undo());
+    expect(result.current.draft.mappings).toHaveLength(1);
+    expect(result.current.draft.mappings[0]?.sourcePath).toBe('$.firstName');
+    expect(result.current.canRedo).toBe(true);
+
+    act(() => result.current.redo());
+    expect(result.current.draft.mappings[0]?.sourcePath).toBe('$.lastName');
+  });
+
+  it('setTargetAndAddMapping is a single atomic undo step', () => {
+    const initial = makeConfig();
+    const { result } = renderHook(() => useMapperConfig(initial));
+    const nextTarget = makeSchema('FullName');
+
+    act(() =>
+      result.current.setTargetAndAddMapping(nextTarget, makeMapping({ id: 'm2', sourcePath: '$.firstName', targetPath: '$.FullName' })),
+    );
+    expect(result.current.draft.target).toBe(nextTarget);
+    expect(result.current.draft.mappings).toHaveLength(1);
+
+    act(() => result.current.undo());
+    expect(result.current.draft.target).toBe(initial.target);
+    expect(result.current.draft.mappings).toHaveLength(0);
+  });
 });

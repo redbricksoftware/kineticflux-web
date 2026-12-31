@@ -1,4 +1,4 @@
-import { Plus } from 'lucide-react';
+import { Plus, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { IconButton, SecondaryButton, CancelButton } from '@/components/ui';
 import type { TransformStepDTO } from '@kineticflux/shared-dto/components/data-mapper/transform-step.dto';
@@ -8,21 +8,40 @@ interface Props {
   steps: TransformStepDTO[];
   onClick: () => void;
   onAddClick: () => void;
+  onRemove?: () => void;
 }
 
-export function PillChain({ steps, onClick, onAddClick }: Props) {
+export function PillChain({ steps, onClick, onAddClick, onRemove }: Props) {
   const { t } = useTranslation('canvas');
+  const removeButton = onRemove ? (
+    <IconButton
+      type="button"
+      onClick={(e) => {
+        e.stopPropagation();
+        onRemove();
+      }}
+      aria-label={t('dataMapper.mapping.remove')}
+      title={t('dataMapper.mapping.remove')}
+      data-testid="pillchain-remove"
+      className="size-5! min-h-0! rounded-full! bg-card-bg! p-0! text-muted-fg ring-1 ring-border hover:text-destructive"
+    >
+      <X data-slot="icon" size={10} />
+    </IconButton>
+  ) : null;
   if (steps.length === 0) {
     return (
-      <IconButton
-        type="button"
-        onClick={onAddClick}
-        aria-label={t('dataMapper.transform.addTransform')}
-        data-testid="pillchain-empty"
-        className="size-6! min-h-0! rounded-full! bg-card-bg! p-0! ring-1 ring-border"
-      >
-        <Plus data-slot="icon" size={11} />
-      </IconButton>
+      <div className="flex items-center gap-1">
+        <IconButton
+          type="button"
+          onClick={onAddClick}
+          aria-label={t('dataMapper.transform.addTransform')}
+          data-testid="pillchain-empty"
+          className="size-6! min-h-0! rounded-full! bg-card-bg! p-0! ring-1 ring-border"
+        >
+          <Plus data-slot="icon" size={11} />
+        </IconButton>
+        {removeButton}
+      </div>
     );
   }
   return (
@@ -49,6 +68,7 @@ export function PillChain({ steps, onClick, onAddClick }: Props) {
       >
         {t('dataMapper.transform.addGlyph')}
       </CancelButton>
+      {removeButton}
     </div>
   );
 }

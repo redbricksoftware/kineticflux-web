@@ -14,9 +14,11 @@ interface Props {
   onPipKeyboardActivate?: (path: string) => void;
   hasPickedSource?: boolean;
   onAddForPicked?: () => void;
+  mappingByTargetPath?: ReadonlyMap<string, string>;
+  onRemoveMapping?: (mappingId: string) => void;
 }
 
-export function TargetPane({ target, computedOutput, onSchemaChange, onPipKeyboardActivate, hasPickedSource, onAddForPicked }: Props) {
+export function TargetPane({ target, computedOutput, onSchemaChange, onPipKeyboardActivate, hasPickedSource, onAddForPicked, mappingByTargetPath, onRemoveMapping }: Props) {
   const { t } = useTranslation('canvas');
   const [selectedTab, setSelectedTab] = useState(0);
   const fieldCount = target.inferred.kind === 'object' ? Object.keys(target.inferred.fields).length : 0;
@@ -40,6 +42,8 @@ export function TargetPane({ target, computedOutput, onSchemaChange, onPipKeyboa
               onPipKeyboardActivate={onPipKeyboardActivate}
               hasPickedSource={hasPickedSource}
               onAddForPicked={onAddForPicked}
+              mappingByTargetPath={mappingByTargetPath}
+              onRemoveMapping={onRemoveMapping}
             />
           </TabPanel>
           <TabPanel className="flex-1 overflow-auto">

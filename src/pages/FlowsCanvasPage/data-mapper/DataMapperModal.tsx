@@ -29,6 +29,7 @@ import { AiModeCenterPane } from './modal/AiModeCenterPane';
 import { DynamicFieldEditor } from './dynamic/DynamicFieldEditor';
 import { DEFAULT_AI_CONFIG } from './defaults';
 import { useIsCanvasReadOnly } from '@/canvas/CanvasModeContext';
+import { isEditableKeyboardTarget } from '../useCanvasHistory';
 import { KeyboardMappingProvider } from './canvas/KeyboardMappingContext';
 import { useKeyboardMapping } from './canvas/useKeyboardMapping';
 // R3 finding #20: centralized utilities — no duplicate cryptoRandomId/readPathUi
@@ -93,7 +94,7 @@ function DataMapperModalContent({ open, onOpenChange, initial, onSave, title, wi
   // locals (not `cfg.addMapping` member access) so the MappingCanvas callback
   // wrappers below stay stable across renders WITHOUT an exhaustive-deps
   // suppression — the whole `cfg` object literal is recreated every render.
-  const { addMapping, removeMapping, updateMapping } = cfg;
+  const { addMapping, removeMapping, updateMapping, undo, redo } = cfg;
   const sourcePaneRef = useRef<HTMLDivElement>(null);
   const targetPaneRef = useRef<HTMLDivElement>(null);
   const [recordIndex, setRecordIndex] = useState(0);
@@ -249,9 +250,45 @@ function DataMapperModalContent({ open, onOpenChange, initial, onSave, title, wi
     if (target.inferred.kind !== 'object') return;
     const added = withFieldFor(sourcePath, source.inferred, dynamicFields, target.inferred);
     if (!added) return;
-    cfg.setTarget({ kind: 'manual', inferred: added.target });
-    handleCreateMapping(sourcePath, fieldPath(added.name));
+    cfg.setTargetAndAddMapping(
+      { kind: 'manual', inferred: added.target },
+      {
+        id: cryptoRandomId(),
+        scope: '$',
+        sourcePath,
+        targetPath: fieldPath(added.name),
+        transforms: [],
+      },
+    );
   };
+
+  const mappingByTargetPath = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const m of cfg.draft.mappings) {
+      if (m.scope === '$') map.set(m.targetPath, m.id);
+    }
+    return map;
+  }, [cfg.draft.mappings]);
+
+  useEffect(() => {
+    if (!open || readOnly) return;
+    const hasNestedDialog = pasteOpen || swaggerOpen || editingMapping !== null || editingDynamicId !== null || discardOpen;
+    if (hasNestedDialog) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (isEditableKeyboardTarget(e.target)) return;
+      if (!(e.metaKey || e.ctrlKey) || e.altKey) return;
+      const key = e.key.toLowerCase();
+      if (key === 'z' && !e.shiftKey) {
+        e.preventDefault();
+        undo();
+      } else if ((key === 'z' && e.shiftKey) || (key === 'y' && e.ctrlKey && !e.metaKey)) {
+        e.preventDefault();
+        redo();
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [open, readOnly, pasteOpen, swaggerOpen, editingMapping, editingDynamicId, discardOpen, undo, redo]);
 
   const handleRemoveMapping = useCallback(
     (id: string) => {
@@ -338,6 +375,11 @@ function DataMapperModalContent({ open, onOpenChange, initial, onSave, title, wi
           onRecordIndexChange={setRecordIndex}
           previewOpen={previewOpen}
           onTogglePreview={() => setPreviewOpen((o) => !o)}
+          canUndo={cfg.canUndo}
+          canRedo={cfg.canRedo}
+          onUndo={undo}
+          onRedo={redo}
+          readOnly={readOnly}
         />
 
         <ScopeBreadcrumb scope={scope} onNavigate={setScope} />
@@ -412,6 +454,8 @@ function DataMapperModalContent({ open, onOpenChange, initial, onSave, title, wi
               onPipKeyboardActivate={handleTargetPipKeyboard}
               hasPickedSource={kbd.pickedSourcePath !== null}
               onAddForPicked={() => kbd.mapTo('', handleCreateField)}
+              mappingByTargetPath={mappingByTargetPath}
+              onRemoveMapping={handleRemoveMapping}
             />
           </div>
         </div>

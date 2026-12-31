@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
-import { Plus, Trash2 } from 'lucide-react';
+import { Plus, Trash2, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { Input, Select, Checkbox, Field, Label, DeleteButton, CancelButton } from '@/components/ui';
+import { Input, Select, Checkbox, Field, Label, DeleteButton, CancelButton, IconButton } from '@/components/ui';
 import type { SchemaTreeDTO } from '@kineticflux/shared-dto/components/data-mapper/schema-tree.dto';
 import { fieldPath, isFieldName } from '../dmUtils';
 import { ofType, TARGET_TYPES, typeNameOf } from '../targetField';
@@ -17,9 +17,11 @@ interface Props {
   hasPickedSource?: boolean;
   /** Adds a field for the source field that is picked up. */
   onAddForPicked?: () => void;
+  mappingByTargetPath?: ReadonlyMap<string, string>;
+  onRemoveMapping?: (mappingId: string) => void;
 }
 
-export function TargetSchemaEditor({ schema, onChange, onPipKeyboardActivate, hasPickedSource, onAddForPicked }: Props) {
+export function TargetSchemaEditor({ schema, onChange, onPipKeyboardActivate, hasPickedSource, onAddForPicked, mappingByTargetPath, onRemoveMapping }: Props) {
   const { t } = useTranslation('canvas');
   // Keep a stable React key per field slot so live renames do not unmount the input or drop focus.
   const nextRowIdRef = useRef(0);
@@ -122,6 +124,7 @@ export function TargetSchemaEditor({ schema, onChange, onPipKeyboardActivate, ha
       {Object.entries(fields).map(([name, field]) => {
         const rowKey = rowKeyOf(name);
         const inputValue = drafts[rowKey] ?? name;
+        const mappedId = mappingByTargetPath?.get(fieldPath(name));
         return (
           <div key={rowKey} data-mapper-row="true" className="flex flex-col gap-1.5 border-b border-border/40 px-2 py-1.5 text-xs hover:bg-muted">
             <div className="flex items-center gap-2">
@@ -142,6 +145,17 @@ export function TargetSchemaEditor({ schema, onChange, onPipKeyboardActivate, ha
                 className="min-w-[8rem] flex-1"
                 data-testid={`field-name-${name}`}
               />
+              {mappedId && onRemoveMapping && (
+                <IconButton
+                  type="button"
+                  onClick={() => onRemoveMapping(mappedId)}
+                  aria-label={t('dataMapper.mapping.removeForField', { name })}
+                  title={t('dataMapper.mapping.removeForField', { name })}
+                  data-testid={`disconnect-field-${name}`}
+                >
+                  <X data-slot="icon" size={12} />
+                </IconButton>
+              )}
               <DeleteButton
                 type="button"
                 onClick={() => removeField(name)}

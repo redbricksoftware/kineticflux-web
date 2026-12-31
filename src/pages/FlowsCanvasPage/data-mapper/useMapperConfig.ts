@@ -17,6 +17,10 @@ export interface UseMapperConfigResult {
    */
   snapshot: DataMapperConfigDTO;
   isDirty: boolean;
+  canUndo: boolean;
+  canRedo: boolean;
+  undo: () => void;
+  redo: () => void;
   setSource: (s: SchemaConfigDTO) => void;
   /**
    * Update `source` without marking the modal dirty. Use for refreshed
@@ -27,6 +31,8 @@ export interface UseMapperConfigResult {
   syncSourceSilently: (s: SchemaConfigDTO) => void;
   /** `moved`: the field that got another path, or none any more. Its mappings follow. */
   setTarget: (t: SchemaConfigDTO, moved?: { from: string; to: string | null }) => void;
+  /** Atomically adds/updates target schema and adds (or replaces) a mapping as one undo step. */
+  setTargetAndAddMapping: (t: SchemaConfigDTO, m: FieldMappingDTO) => void;
   addMapping: (m: FieldMappingDTO) => void;
   removeMapping: (id: string) => void;
   updateMapping: (id: string, patch: Partial<FieldMappingDTO>) => void;
@@ -64,16 +70,78 @@ export interface UseMapperConfigResult {
  * incorrectly flip true) purely as an artifact of two independent updates,
  * never an actual edit. A single state object rules that out structurally.
  */
+const MAX_MAPPER_HISTORY = 50;
+const RENAME_COALESCE_WINDOW_MS = 500;
+
 interface MapperConfigPair {
   draft: DataMapperConfigDTO;
   snapshot: DataMapperConfigDTO;
+  past: DataMapperConfigDTO[];
+  future: DataMapperConfigDTO[];
+  coalesceKey: string | null;
+  coalesceAt: number;
+}
+
+function pushDraft(
+  p: MapperConfigPair,
+  nextDraft: DataMapperConfigDTO,
+  coalesceKey: string | null = null,
+): MapperConfigPair {
+  const now = Date.now();
+  if (coalesceKey !== null && p.coalesceKey === coalesceKey && now - p.coalesceAt < RENAME_COALESCE_WINDOW_MS) {
+    return { ...p, draft: nextDraft, future: [], coalesceAt: now };
+  }
+  const past = [...p.past, p.draft];
+  if (past.length > MAX_MAPPER_HISTORY) past.splice(0, past.length - MAX_MAPPER_HISTORY);
+  return { ...p, draft: nextDraft, past, future: [], coalesceKey, coalesceAt: now };
+}
+
+function withMappingReplaced(mappings: FieldMappingDTO[], next: FieldMappingDTO): FieldMappingDTO[] {
+  return [...mappings.filter((x) => !(x.scope === next.scope && x.targetPath === next.targetPath)), next];
 }
 
 export function useMapperConfig(initial: DataMapperConfigDTO): UseMapperConfigResult {
-  const [{ draft, snapshot }, setPair] = useState<MapperConfigPair>({ draft: initial, snapshot: initial });
+  const [{ draft, snapshot, past, future }, setPair] = useState<MapperConfigPair>({
+    draft: initial,
+    snapshot: initial,
+    past: [],
+    future: [],
+    coalesceKey: null,
+    coalesceAt: 0,
+  });
+
+  const undo = useCallback(() => {
+    setPair((p) => {
+      if (p.past.length === 0) return p;
+      const prev = p.past[p.past.length - 1]!;
+      return {
+        ...p,
+        draft: prev,
+        past: p.past.slice(0, -1),
+        future: [...p.future, p.draft],
+        coalesceKey: null,
+        coalesceAt: 0,
+      };
+    });
+  }, []);
+
+  const redo = useCallback(() => {
+    setPair((p) => {
+      if (p.future.length === 0) return p;
+      const next = p.future[p.future.length - 1]!;
+      return {
+        ...p,
+        draft: next,
+        past: [...p.past, p.draft],
+        future: p.future.slice(0, -1),
+        coalesceKey: null,
+        coalesceAt: 0,
+      };
+    });
+  }, []);
 
   const setSource = useCallback(
-    (s: SchemaConfigDTO) => setPair((p) => ({ ...p, draft: { ...p.draft, source: s } })),
+    (s: SchemaConfigDTO) => setPair((p) => pushDraft(p, { ...p.draft, source: s })),
     [],
   );
   const syncSourceSilently = useCallback((s: SchemaConfigDTO) => {
@@ -84,76 +152,92 @@ export function useMapperConfig(initial: DataMapperConfigDTO): UseMapperConfigRe
       // so isDirty (reference equality) correctly stays false. Dirty modal:
       // keep the pending edit in draft, just refresh its source field.
       const nextDraft = wasClean ? nextSnapshot : { ...p.draft, source: s };
-      return { draft: nextDraft, snapshot: nextSnapshot };
+      return { ...p, draft: nextDraft, snapshot: nextSnapshot };
     });
   }, []);
   const setTarget = useCallback(
     (t: SchemaConfigDTO, moved?: { from: string; to: string | null }) =>
-      setPair((p) => ({
-        ...p,
-        draft: {
+      setPair((p) =>
+        pushDraft(
+          p,
+          {
+            ...p.draft,
+            target: t,
+            mappings: moved
+              ? p.draft.mappings.flatMap((m) => {
+                  const targetPath = m.scope === '$' ? movedPath(m.targetPath, moved.from, moved.to) : m.targetPath;
+                  return targetPath === null ? [] : [{ ...m, targetPath }];
+                })
+              : p.draft.mappings,
+          },
+          moved && moved.to !== null ? 'target-rename' : null,
+        ),
+      ),
+    [],
+  );
+  const setTargetAndAddMapping = useCallback(
+    (t: SchemaConfigDTO, m: FieldMappingDTO) =>
+      setPair((p) =>
+        pushDraft(p, {
           ...p.draft,
           target: t,
-          mappings: moved
-            ? p.draft.mappings.flatMap((m) => {
-                const targetPath = m.scope === '$' ? movedPath(m.targetPath, moved.from, moved.to) : m.targetPath;
-                return targetPath === null ? [] : [{ ...m, targetPath }];
-              })
-            : p.draft.mappings,
-        },
-      })),
+          mappings: withMappingReplaced(p.draft.mappings, m),
+        }),
+      ),
     [],
   );
   const addMapping = useCallback(
     (m: FieldMappingDTO) =>
-      setPair((p) => ({ ...p, draft: { ...p.draft, mappings: [...p.draft.mappings, m] } })),
+      setPair((p) =>
+        pushDraft(p, {
+          ...p.draft,
+          mappings: withMappingReplaced(p.draft.mappings, m),
+        }),
+      ),
     [],
   );
   const removeMapping = useCallback(
     (id: string) =>
-      setPair((p) => ({
-        ...p,
-        draft: { ...p.draft, mappings: p.draft.mappings.filter((x) => x.id !== id) },
-      })),
+      setPair((p) => {
+        const nextMappings = p.draft.mappings.filter((x) => x.id !== id);
+        if (nextMappings.length === p.draft.mappings.length) return p;
+        return pushDraft(p, { ...p.draft, mappings: nextMappings });
+      }),
     [],
   );
   const updateMapping = useCallback(
     (id: string, patch: Partial<FieldMappingDTO>) =>
-      setPair((p) => ({
-        ...p,
-        draft: {
+      setPair((p) =>
+        pushDraft(p, {
           ...p.draft,
           mappings: p.draft.mappings.map((x) => (x.id === id ? { ...x, ...patch } : x)),
-        },
-      })),
+        }),
+      ),
     [],
   );
   const reset = useCallback((next: DataMapperConfigDTO) => {
-    setPair({ draft: next, snapshot: next });
+    setPair({ draft: next, snapshot: next, past: [], future: [], coalesceKey: null, coalesceAt: 0 });
   }, []);
   /** Snapshots the current draft; returns it for the caller to persist. `isDirty` clears on the next render. */
   const commit = useCallback(() => {
-    setPair((p) => ({ draft: p.draft, snapshot: p.draft }));
+    setPair((p) => ({ ...p, draft: p.draft, snapshot: p.draft }));
     return draft;
   }, [draft]);
 
   const addDynamicField = useCallback(
     (f: DynamicFieldDTO) =>
-      setPair((p) => ({ ...p, draft: { ...p.draft, dynamicFields: [...p.draft.dynamicFields, f] } })),
+      setPair((p) => pushDraft(p, { ...p.draft, dynamicFields: [...p.draft.dynamicFields, f] })),
     [],
   );
   const removeDynamicField = useCallback(
     (id: string) =>
       setPair((p) => {
         const name = p.draft.dynamicFields.find((x) => x.id === id)?.name;
-        return {
-          ...p,
-          draft: {
-            ...p.draft,
-            dynamicFields: p.draft.dynamicFields.filter((x) => x.id !== id),
-            mappings: name === undefined ? p.draft.mappings : p.draft.mappings.filter((m) => movedPath(m.sourcePath, dynamicPath(name), null) !== null),
-          },
-        };
+        return pushDraft(p, {
+          ...p.draft,
+          dynamicFields: p.draft.dynamicFields.filter((x) => x.id !== id),
+          mappings: name === undefined ? p.draft.mappings : p.draft.mappings.filter((m) => movedPath(m.sourcePath, dynamicPath(name), null) !== null),
+        });
       }),
     [],
   );
@@ -163,21 +247,22 @@ export function useMapperConfig(initial: DataMapperConfigDTO): UseMapperConfigRe
         const from = p.draft.dynamicFields.find((x) => x.id === id)?.name;
         const to = patch.name;
         const isRename = from !== undefined && to !== undefined && from !== to;
-        const draft = isRename ? withDynamicFieldRenamed(p.draft, from, to) : p.draft;
-        return {
-          ...p,
-          draft: { ...draft, dynamicFields: draft.dynamicFields.map((x: DynamicFieldDTO) => (x.id === id ? { ...x, ...patch } : x)) },
-        };
+        const nextBase = isRename ? withDynamicFieldRenamed(p.draft, from, to) : p.draft;
+        return pushDraft(
+          p,
+          { ...nextBase, dynamicFields: nextBase.dynamicFields.map((x: DynamicFieldDTO) => (x.id === id ? { ...x, ...patch } : x)) },
+          isRename ? `dynamic-rename:${id}` : null,
+        );
       }),
     [],
   );
   const setMode = useCallback(
     (mode: 'manual' | 'ai') =>
-      setPair((p) => ({ ...p, draft: { ...p.draft, mode, ...(mode === 'ai' && !p.draft.ai && { ai: DEFAULT_AI_CONFIG }) } })),
+      setPair((p) => pushDraft(p, { ...p.draft, mode, ...(mode === 'ai' && !p.draft.ai && { ai: DEFAULT_AI_CONFIG }) })),
     [],
   );
   const setAiConfig = useCallback(
-    (ai: AiConfigDTO) => setPair((p) => ({ ...p, draft: { ...p.draft, ai } })),
+    (ai: AiConfigDTO) => setPair((p) => pushDraft(p, { ...p.draft, ai })),
     [],
   );
 
@@ -188,9 +273,14 @@ export function useMapperConfig(initial: DataMapperConfigDTO): UseMapperConfigRe
     draft,
     snapshot,
     isDirty,
+    canUndo: past.length > 0,
+    canRedo: future.length > 0,
+    undo,
+    redo,
     setSource,
     syncSourceSilently,
     setTarget,
+    setTargetAndAddMapping,
     addMapping,
     removeMapping,
     updateMapping,

@@ -195,6 +195,7 @@ export function MappingCanvas({
                 steps={m.transforms}
                 onClick={() => onOpenTransformEditor(m.id)}
                 onAddClick={() => onOpenTransformEditor(m.id)}
+                onRemove={() => onRemoveMapping(m.id)}
               />
             </div>
           </div>

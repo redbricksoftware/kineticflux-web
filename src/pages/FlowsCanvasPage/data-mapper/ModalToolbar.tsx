@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Redo2, Undo2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { IconButton, SecondaryButton } from '@/components/ui';
 
@@ -8,15 +8,53 @@ interface Props {
   onRecordIndexChange: (i: number) => void;
   previewOpen: boolean;
   onTogglePreview: () => void;
+  canUndo?: boolean;
+  canRedo?: boolean;
+  onUndo?: () => void;
+  onRedo?: () => void;
+  readOnly?: boolean;
 }
 
 export function ModalToolbar({
-  recordCount, recordIndex, onRecordIndexChange, previewOpen, onTogglePreview,
+  recordCount,
+  recordIndex,
+  onRecordIndexChange,
+  previewOpen,
+  onTogglePreview,
+  canUndo = false,
+  canRedo = false,
+  onUndo,
+  onRedo,
+  readOnly = false,
 }: Props) {
   const { t } = useTranslation('canvas');
   const hasMultipleRecords = recordCount > 1;
   return (
     <div className="flex items-center gap-3 px-3 py-1.5 bg-muted border-b border-border text-[11px] text-muted-fg">
+      {!readOnly && onUndo && onRedo && (
+        <div className="flex items-center gap-1">
+          <IconButton
+            type="button"
+            onClick={onUndo}
+            disabled={!canUndo}
+            aria-label={t('dataMapper.toolbar.undo')}
+            title={t('dataMapper.toolbar.undo')}
+            data-testid="mapper-undo"
+          >
+            <Undo2 data-slot="icon" size={13} />
+          </IconButton>
+          <IconButton
+            type="button"
+            onClick={onRedo}
+            disabled={!canRedo}
+            aria-label={t('dataMapper.toolbar.redo')}
+            title={t('dataMapper.toolbar.redo')}
+            data-testid="mapper-redo"
+          >
+            <Redo2 data-slot="icon" size={13} />
+          </IconButton>
+        </div>
+      )}
       {hasMultipleRecords && (
         <div className="ml-auto flex items-center gap-1">
           <span>{t('dataMapper.toolbar.record')}</span>

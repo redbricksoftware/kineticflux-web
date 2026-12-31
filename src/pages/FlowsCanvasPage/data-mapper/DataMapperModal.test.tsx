@@ -408,7 +408,7 @@ describe('DataMapperModal', () => {
     it('lists a mapping whose field is gone, so that it can be removed (web-039-02)', () => {
       const lost = { ...initialWithMappings.mappings[0]!, id: 'm2', targetPath: '$.Gone' };
       const saved = opened({ ...initialWithMappings, mappings: [initialWithMappings.mappings[0]!, lost] });
-      expect(screen.getAllByRole('button', { name: /^remove mapping/i })).toHaveLength(1);
+      expect(within(screen.getByRole('list')).getAllByRole('button', { name: /^remove mapping/i })).toHaveLength(1);
       fireEvent.click(screen.getByRole('button', { name: 'Remove mapping $.firstName → $.Gone' }));
       expect(saved().mappings).toEqual(initialWithMappings.mappings);
     });
@@ -595,5 +595,65 @@ describe('DataMapperModal', () => {
     fireEvent.click(screen.getByTestId('modal-save'));
     const saved = onSave.mock.calls[0]![0] as DataMapperConfigDTO;
     expect(Object.keys((saved.target.inferred as { fields: object }).fields)).toEqual(['greeting']);
+  });
+
+  it('removes a mapping from the target field without deleting the field and supports Undo/Redo', () => {
+    const onSave = vi.fn();
+    render(<DataMapperModal open onOpenChange={vi.fn()} initial={initialWithMappings} onSave={onSave} />);
+    expect(screen.getByTestId('mapper-undo')).toBeDisabled();
+
+    fireEvent.click(screen.getByTestId('disconnect-field-FirstName'));
+    expect(screen.getByTestId('field-name-FirstName')).toBeInTheDocument();
+    expect(screen.queryByTestId('disconnect-field-FirstName')).not.toBeInTheDocument();
+    expect(screen.getByTestId('mapper-undo')).toBeEnabled();
+
+    // Typing inside a text field ignores modal Undo shortcut.
+    const nameInput = screen.getByTestId('field-name-FirstName');
+    nameInput.focus();
+    fireEvent.keyDown(nameInput, { key: 'z', metaKey: true });
+    expect(screen.queryByTestId('disconnect-field-FirstName')).not.toBeInTheDocument();
+
+    // Pressing Meta+Z outside inputs restores the mapping.
+    fireEvent.keyDown(document, { key: 'z', metaKey: true });
+    expect(screen.getByTestId('disconnect-field-FirstName')).toBeInTheDocument();
+    expect(screen.getByTestId('mapper-redo')).toBeEnabled();
+
+    // Redo button removes it again.
+    fireEvent.click(screen.getByTestId('mapper-redo'));
+    expect(screen.queryByTestId('disconnect-field-FirstName')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId('modal-save'));
+    const saved = onSave.mock.calls[0]![0] as DataMapperConfigDTO;
+    expect(saved.mappings).toEqual([]);
+    expect(Object.keys((saved.target.inferred as { fields: object }).fields)).toEqual(['FirstName']);
+  });
+
+  it('replaces an existing wire when another source is dropped onto an occupied target field', () => {
+    const twoSource: DataMapperConfigDTO = {
+      ...initialWithMappings,
+      source: {
+        kind: 'sample',
+        data: { firstName: 'John', lastName: 'Doe' },
+        inferred: {
+          kind: 'object',
+          optional: false,
+          fields: {
+            firstName: { kind: 'scalar', scalarType: 'string', optional: false },
+            lastName: { kind: 'scalar', scalarType: 'string', optional: false },
+          },
+        },
+      },
+    };
+    const onSave = vi.fn();
+    render(<DataMapperModal open onOpenChange={vi.fn()} initial={twoSource} onSave={onSave} />);
+    const src = document.querySelector('[data-side="right"][data-field-path="$.lastName"]')!;
+    const tgt = document.querySelector('[data-side="left"][data-field-path="$.FirstName"]')!;
+    fireEvent.mouseDown(src);
+    fireEvent.mouseUp(tgt);
+
+    fireEvent.click(screen.getByTestId('modal-save'));
+    const saved = onSave.mock.calls[0]![0] as DataMapperConfigDTO;
+    expect(saved.mappings).toHaveLength(1);
+    expect(saved.mappings[0]).toMatchObject({ sourcePath: '$.lastName', targetPath: '$.FirstName' });
   });
 });
