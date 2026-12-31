@@ -1,7 +1,8 @@
+import { X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { RUN_FAILURE_NAMESPACES, runFailureOf } from '@/modals/shared/runErrors';
 import { useRunError } from '@/api/runs/useRunError';
-import { Dialog, DialogTitle, DialogBody, PrimaryButton, CancelButton } from '@/components/ui';
+import { Dialog, DialogTitle, DialogBody, PrimaryButton, CancelButton, IconButton } from '@/components/ui';
 import { useRunNodeStatusContext } from './RunEventsContext';
 import { JsonTree } from './JsonTree';
 
@@ -13,7 +14,7 @@ interface Props {
 }
 
 export function RunErrorModal({ orgId, flowRunId, onClose, onJumpToVertex }: Props) {
-  const { t } = useTranslation(['canvas', ...RUN_FAILURE_NAMESPACES]);
+  const { t } = useTranslation(['canvas', 'common', ...RUN_FAILURE_NAMESPACES]);
   const { runStatus } = useRunNodeStatusContext();
   const { data, isLoading, isError, refetch } = useRunError({
     orgId,
@@ -27,7 +28,16 @@ export function RunErrorModal({ orgId, flowRunId, onClose, onJumpToVertex }: Pro
   const text = failure?.translated ? failure.text : undefined;
   return (
     <Dialog open onClose={onClose} size="3xl">
-      <DialogTitle>{t('run.errorModal.title')}</DialogTitle>
+      <div className="flex items-start justify-between gap-2">
+        <DialogTitle>{t('run.errorModal.title')}</DialogTitle>
+        <IconButton
+          type="button"
+          onClick={onClose}
+          aria-label={t('common:actions.close')}
+        >
+          <X data-slot="icon" size={16} aria-hidden="true" />
+        </IconButton>
+      </div>
       <DialogBody className="max-h-[60vh] overflow-auto">
         {isLoading && <div className="mt-3 text-sm text-muted-fg">{t('run.errorModal.loading')}</div>}
         {isError && (
@@ -40,7 +50,7 @@ export function RunErrorModal({ orgId, flowRunId, onClose, onJumpToVertex }: Pro
           <>
             {text && <p role="alert" className="mt-3 text-sm text-red-600 dark:text-red-400">{text}</p>}
             <div className="mt-3">
-              <JsonTree value={err} rootLabel="FlowRuns.error" />
+              <JsonTree value={err} rootLabel={t('run.errorModal.errorDetails')} />
             </div>
             {err.details?.vertexId && (
               <div className="mt-3 flex justify-end">

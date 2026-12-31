@@ -191,6 +191,7 @@
   "run.timedOut": "Tiempo agotado",
   "run.clear": "Quitar los resultados de la ejecución",
   "run.errorModal.title": "Error de ejecución",
+  "run.errorModal.errorDetails": "Detalles del error",
   "run.errorModal.loading": "Cargando…",
   "run.errorModal.failedToLoad": "Error al cargar el error.",
   "run.errorModal.jumpToVertex": "Ir al nodo fallido",

@@ -134,4 +134,17 @@ describe('RunErrorModal', () => {
     // The error object renders as a JsonTree — "stack" key should be present
     expect(screen.getByText('stack')).toBeInTheDocument();
   });
+
+  it('shows a translated root label and a close button', async () => {
+    vi.mocked(client.get).mockResolvedValueOnce(
+      axiosResponse({
+        error: { type: 'ComponentExecutionError', message: 'boom' },
+      }),
+    );
+    const { onClose } = renderModal();
+    expect(await screen.findByText('Error details')).toBeInTheDocument();
+    expect(screen.queryByText('FlowRuns.error')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /close/i }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
 });

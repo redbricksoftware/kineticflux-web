@@ -53,7 +53,7 @@ export function TierRateDrafts({ editingId, disabled, onEdit, onDeleted }: Props
     <section aria-label={t('pricing.drafts.title')} className="space-y-3">
       <Text className="font-medium text-fg">{t('pricing.drafts.title')}</Text>
       <RefreshFailed query={drafts} />
-      {drafts.isPending && <LoadingState label={t('common:state.loading')} />}
+      {drafts.isPending && <LoadingState label={t('common:status.loading')} />}
       {drafts.isError && !drafts.data && <LoadFailed query={drafts} title={t('pricing.drafts.couldNotLoad')} />}
       {drafts.data?.length === 0 && <Text className="text-sm text-muted-fg">{t('pricing.drafts.empty')}</Text>}
       {!!drafts.data?.length && (

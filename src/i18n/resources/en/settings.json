@@ -3,6 +3,7 @@
   "state.networkError": "Failed to load. Please try again.",
   "state.retry": "Retry",
   "nav.profile": "Profile",
+  "navigationAriaLabel": "Settings navigation",
   "nav.assist": "Assist",
   "nav.myAssistKey": "My Assist Key",
   "nav.usage": "Token usage",
