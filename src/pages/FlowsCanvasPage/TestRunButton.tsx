@@ -8,7 +8,8 @@ import { useAlertStore } from '@/stores/alertStore';
 import { useRunFlow } from '@/api/flows/useRunFlow';
 import { useRunNodeStatusContext } from './runs/RunEventsContext';
 import { RunWithInputsDialog } from './RunWithInputsDialog';
-import { RunTestDataDialog, findMapperSampleJson, readLastTestRunInput } from './RunTestDataDialog';
+import { RunTestDataDialog } from './RunTestDataDialog';
+import { findMapperSampleJson, readLastTestRunInput } from './runTestInput';
 import { useFlowTypedInputs } from './hooks/useFlowTypedInputs';
 import { PillQuietButton } from './toolbar/pill/pillAtoms';
 
