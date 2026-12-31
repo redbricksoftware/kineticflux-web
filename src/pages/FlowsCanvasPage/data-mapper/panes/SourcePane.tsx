@@ -60,6 +60,9 @@ export function SourcePane({
 }: Props) {
   const { t } = useTranslation('canvas');
   const [selectedTab, setSelectedTab] = useState(0);
+  const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
+  const toggle = (path: string) =>
+    setCollapsed((before) => (before.has(path) ? new Set([...before].filter((p) => p !== path)) : new Set([...before, path])));
   const sampleData =
     source.kind === 'sample'
       ? source.data
@@ -126,6 +129,8 @@ export function SourcePane({
             <SchemaTree
               schema={source.inferred}
               side="source"
+              collapsed={collapsed}
+              onToggle={toggle}
               values={asValueRecord(currentRecord)}
               onPipKeyboardActivate={onPipKeyboardActivate}
               keyboardPickedPath={keyboardPickedPath}

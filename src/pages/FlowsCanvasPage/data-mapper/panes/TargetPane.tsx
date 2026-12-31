@@ -13,9 +13,10 @@ interface Props {
   /** R3 finding #19: keyboard mapping callbacks. */
   onPipKeyboardActivate?: (path: string) => void;
   hasPickedSource?: boolean;
+  onAddForPicked?: () => void;
 }
 
-export function TargetPane({ target, computedOutput, onSchemaChange, onPipKeyboardActivate, hasPickedSource }: Props) {
+export function TargetPane({ target, computedOutput, onSchemaChange, onPipKeyboardActivate, hasPickedSource, onAddForPicked }: Props) {
   const { t } = useTranslation('canvas');
   const [selectedTab, setSelectedTab] = useState(0);
   const fieldCount = target.inferred.kind === 'object' ? Object.keys(target.inferred.fields).length : 0;
@@ -38,6 +39,7 @@ export function TargetPane({ target, computedOutput, onSchemaChange, onPipKeyboa
               onChange={onSchemaChange}
               onPipKeyboardActivate={onPipKeyboardActivate}
               hasPickedSource={hasPickedSource}
+              onAddForPicked={onAddForPicked}
             />
           </TabPanel>
           <TabPanel className="flex-1 overflow-auto">

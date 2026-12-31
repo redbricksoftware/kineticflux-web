@@ -2,6 +2,8 @@ export interface PipAnchor {
   path: string;
   x: number;
   y: number;
+  /** It stands for the fields inside of it too, which have no pip while their object is collapsed. */
+  isCollapsed?: boolean;
 }
 
 const rowCenter = (pip: Element, canvas: SVGSVGElement): number => {
@@ -37,10 +39,15 @@ export function collectPipAnchors(
       path: el.dataset['fieldPath']!,
       x: side === 'source' ? 0 : canvasRect.width,
       y: rowCenter(el, canvasEl),
+      ...(el.dataset['collapsed'] && { isCollapsed: true }),
     });
   });
   return out;
 }
+
+/** Where the line of a source path starts: at its pip, or at that of the collapsed object it is in. */
+export const anchorFor = (path: string, anchors: ReadonlyMap<string, PipAnchor>): PipAnchor | undefined =>
+  anchors.get(path) ?? [...anchors.values()].find((a) => a.isCollapsed && (path.startsWith(`${a.path}.`) || path.startsWith(`${a.path}[`)));
 
 export function bezierPath(x1: number, y1: number, x2: number, y2: number): string {
   const mid = (x1 + x2) / 2;

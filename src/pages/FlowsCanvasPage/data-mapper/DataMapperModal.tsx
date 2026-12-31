@@ -18,6 +18,7 @@ import { UndrawnMappings } from './canvas/UndrawnMappings';
 import { ModalToolbar } from './ModalToolbar';
 import { PasteSampleDialog } from './schema/PasteSampleDialog';
 import { SwaggerImportDialog } from './schema/SwaggerImportDialog';
+import { withFieldFor } from './targetField';
 import { jsScopeOf } from './transforms/jsScope';
 import { TransformEditor } from './transforms/TransformEditor';
 import { previewMapping } from './runtimePreview';
@@ -31,7 +32,7 @@ import { useIsCanvasReadOnly } from '@/canvas/CanvasModeContext';
 import { KeyboardMappingProvider } from './canvas/KeyboardMappingContext';
 import { useKeyboardMapping } from './canvas/useKeyboardMapping';
 // R3 finding #20: centralized utilities — no duplicate cryptoRandomId/readPathUi
-import { cryptoRandomId, dynamicPath, fieldPaths, sourceFields, readPathUi } from './dmUtils';
+import { cryptoRandomId, dynamicPath, fieldPath, fieldPaths, sourceFields, readPathUi } from './dmUtils';
 
 interface Props {
   open: boolean;
@@ -240,6 +241,16 @@ function DataMapperModalContent({ open, onOpenChange, initial, onSave, title, wi
     [addMapping],
   );
 
+  /** A source field that was dropped beside the target fields gets one of its own. */
+  const handleCreateField = (sourcePath: string) => {
+    const { source, target } = cfg.draft;
+    if (target.inferred.kind !== 'object') return;
+    const added = withFieldFor(sourcePath, source.inferred, dynamicFields, target.inferred);
+    if (!added) return;
+    cfg.setTarget({ kind: 'manual', inferred: added.target });
+    handleCreateMapping(sourcePath, fieldPath(added.name));
+  };
+
   const handleRemoveMapping = useCallback(
     (id: string) => {
       removeMapping(id);
@@ -329,7 +340,7 @@ function DataMapperModalContent({ open, onOpenChange, initial, onSave, title, wi
 
         <ScopeBreadcrumb scope={scope} onNavigate={setScope} />
 
-        <div className="flex-1 grid grid-cols-[1.1fr_1fr_1.1fr] overflow-hidden bg-muted">
+        <div className="min-h-0 flex-1 grid grid-rows-[minmax(0,1fr)] grid-cols-[1.1fr_1fr_1.1fr] overflow-hidden bg-muted">
           <div ref={sourcePaneRef} className="border-r border-border overflow-hidden flex flex-col">
             <SourcePane
               source={cfg.draft.source}
@@ -377,6 +388,7 @@ function DataMapperModalContent({ open, onOpenChange, initial, onSave, title, wi
                   targetPaneRef={targetPaneRef}
                   mappings={cfg.draft.mappings}
                   onCreateMapping={handleCreateMapping}
+                  onCreateField={handleCreateField}
                   onRemoveMapping={handleRemoveMapping}
                   onOpenTransformEditor={setEditingMappingId}
                 />
@@ -389,13 +401,14 @@ function DataMapperModalContent({ open, onOpenChange, initial, onSave, title, wi
               </>
             )}
           </div>
-          <div ref={targetPaneRef} className="border-l border-border overflow-hidden flex flex-col">
+          <div ref={targetPaneRef} className="border-l border-border overflow-hidden flex flex-col data-dropping:outline-2 data-dropping:-outline-offset-2 data-dropping:outline-indigo-400">
             <TargetPane
               target={cfg.draft.target}
               computedOutput={computedOutput}
               onSchemaChange={(next: SchemaTreeDTO, moved) => cfg.setTarget({ kind: 'manual', inferred: next }, moved)}
               onPipKeyboardActivate={handleTargetPipKeyboard}
               hasPickedSource={kbd.pickedSourcePath !== null}
+              onAddForPicked={() => kbd.mapTo('', handleCreateField)}
             />
           </div>
         </div>

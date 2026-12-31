@@ -1,8 +1,9 @@
 import { Plus, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Input, Select, Checkbox, Field, Label, DeleteButton, CancelButton } from '@/components/ui';
-import type { SchemaTreeDTO, SchemaScalarType } from '@kineticflux/shared-dto/components/data-mapper/schema-tree.dto';
+import type { SchemaTreeDTO } from '@kineticflux/shared-dto/components/data-mapper/schema-tree.dto';
 import { fieldPath, isFieldName } from '../dmUtils';
+import { ofType, TARGET_TYPES, typeNameOf } from '../targetField';
 import { UnusableFields } from './UnusableFields';
 
 interface Props {
@@ -13,11 +14,11 @@ interface Props {
   onPipKeyboardActivate?: (path: string) => void;
   /** Whether a source field is currently "picked up" — highlights available targets. */
   hasPickedSource?: boolean;
+  /** Adds a field for the source field that is picked up. */
+  onAddForPicked?: () => void;
 }
 
-const SCALAR_TYPES: SchemaScalarType[] = ['string', 'number', 'boolean', 'null'];
-
-export function TargetSchemaEditor({ schema, onChange, onPipKeyboardActivate, hasPickedSource }: Props) {
+export function TargetSchemaEditor({ schema, onChange, onPipKeyboardActivate, hasPickedSource, onAddForPicked }: Props) {
   const { t } = useTranslation('canvas');
   // Phase 1: target is always a flat object. Nested objects/arrays land in Phase 2.
   if (schema.kind !== 'object') {
@@ -48,10 +49,8 @@ export function TargetSchemaEditor({ schema, onChange, onPipKeyboardActivate, ha
     onChange({ ...schema, fields: next }, { from: fieldPath(oldName), to: fieldPath(trimmed) });
   };
 
-  const setFieldType = (name: string, scalarType: SchemaScalarType) => {
-    const cur = fields[name]!;
-    if (cur.kind !== 'scalar') return;
-    onChange({ ...schema, fields: { ...fields, [name]: { ...cur, scalarType } } });
+  const setFieldType = (name: string, typeName: string) => {
+    onChange({ ...schema, fields: { ...fields, [name]: ofType(typeName, fields[name]!.optional) } });
   };
 
   const setFieldOptional = (name: string, optional: boolean) => {
@@ -68,7 +67,7 @@ export function TargetSchemaEditor({ schema, onChange, onPipKeyboardActivate, ha
   return (
     <div className="flex flex-col">
       {Object.entries(fields).map(([name, field]) => (
-        <div key={name} className="flex items-center gap-2 px-2 py-1 text-xs hover:bg-muted">
+        <div key={name} data-mapper-row="true" className="flex items-center gap-2 px-2 py-1 text-xs hover:bg-muted">
           {/* Drag interaction is owned by MappingCanvas (Task 9) — this is a positioning anchor only. */}
           {isFieldName(name) && (
             <Pip
@@ -85,18 +84,17 @@ export function TargetSchemaEditor({ schema, onChange, onPipKeyboardActivate, ha
             className="min-w-0 flex-1"
             data-testid={`field-name-${name}`}
           />
-          {field.kind === 'scalar' && (
-            // Select is as wide as its parent: without a width here it leaves the name no room.
-            <div className="w-28 shrink-0">
-              <Select
-                value={field.scalarType}
-                onChange={(e) => setFieldType(name, e.target.value as SchemaScalarType)}
-                className="text-[10px]"
-              >
-                {SCALAR_TYPES.map(t => <option key={t} value={t}>{t}</option>)}
-              </Select>
-            </div>
-          )}
+          {/* Select is as wide as its parent: without a width here it leaves the name no room. */}
+          <div className="w-28 shrink-0">
+            <Select
+              value={typeNameOf(field)}
+              onChange={(e) => setFieldType(name, e.target.value)}
+              className="text-[10px]"
+              aria-label={t('dataMapper.schema.typeOf', { name })}
+            >
+              {[...new Set([...TARGET_TYPES, typeNameOf(field)])].map((type) => <option key={type} value={type}>{type}</option>)}
+            </Select>
+          </div>
           {/* WEB-XUX-006: Checkbox is a Headless UI ARIA widget, not a native
               <input> — wrapping it in a bare <label> gives no real
               association (native label semantics only recognize actual form
@@ -121,11 +119,12 @@ export function TargetSchemaEditor({ schema, onChange, onPipKeyboardActivate, ha
       <UnusableFields names={Object.keys(fields).filter((name) => !isFieldName(name))} />
       <CancelButton
         type="button"
-        onClick={addField}
+        onClick={hasPickedSource && onAddForPicked ? onAddForPicked : addField}
         className="self-start mt-2 mx-2 text-[11px]"
       >
         <Plus data-slot="icon" size={12} /> {t('dataMapper.schema.addField')}
       </CancelButton>
+      <p className="mx-2 mt-1 text-[11px] text-muted-fg">{t('dataMapper.schema.dropHint')}</p>
     </div>
   );
 }

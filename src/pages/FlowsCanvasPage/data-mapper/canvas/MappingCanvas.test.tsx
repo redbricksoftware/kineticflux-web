@@ -44,6 +44,7 @@ function Harness({
         sourcePaneRef={sourceRef}
         targetPaneRef={targetRef}
         mappings={mappings}
+        onCreateField={() => {}}
         onCreateMapping={onCreateMapping}
         onRemoveMapping={onRemoveMapping}
         onOpenTransformEditor={onOpenTransformEditor}

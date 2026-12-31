@@ -528,4 +528,62 @@ describe('DataMapperModal', () => {
       expect(onSave).toHaveBeenCalledTimes(1);
     });
   });
+
+  it('hides the fields of an object on request, and keeps their line at the object, also after a look at the sample', () => {
+    const data = { totals: { subtotal: 880 } };
+    const inferred = {
+      kind: 'object', optional: false,
+      fields: { totals: { kind: 'object', optional: false, fields: { subtotal: { kind: 'scalar', scalarType: 'number', optional: false } } } },
+    } as const;
+    const config: DataMapperConfigDTO = {
+      ...initial,
+      source: { kind: 'sample', data, inferred },
+      mappings: [{ id: 'm1', scope: '$', sourcePath: '$.totals.subtotal', targetPath: '$.FirstName', transforms: [] }],
+    };
+    render(<DataMapperModal open onOpenChange={vi.fn()} initial={config} onSave={vi.fn()} />);
+    const toggle = () => screen.getByRole('button', { name: 'Fields of totals' });
+    expect(toggle()).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByText('subtotal')).toBeInTheDocument();
+    fireEvent.click(toggle());
+    expect(toggle()).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByText('subtotal')).not.toBeInTheDocument();
+    expect(screen.getByText('{"subtotal":880}')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('tab', { name: 'Sample' }));
+    fireEvent.click(screen.getAllByRole('tab', { name: 'Schema' })[0]!);
+    expect(screen.queryByText('subtotal')).not.toBeInTheDocument();
+    fireEvent.click(toggle());
+    expect(screen.getByText('subtotal')).toBeInTheDocument();
+  });
+
+  it('makes a target field for a source field that is dropped beside the others, by mouse and by keyboard', () => {
+    const onSave = vi.fn();
+    render(<DataMapperModal open onOpenChange={vi.fn()} initial={initial} onSave={onSave} />);
+    const drop = (to: Element) => {
+      fireEvent.mouseDown(screen.getByText('firstName')); // anywhere on the row
+      fireEvent.mouseUp(to);
+    };
+    drop(screen.getByText(/drag a field here/));
+    drop(screen.getByTestId('field-name-FirstName')); // the row of a field: that field
+    drop(screen.getByTestId('mapping-canvas')); // neither
+    fireEvent.keyDown(document.querySelector('[data-side="right"]')!, { key: 'Enter' });
+    fireEvent.click(screen.getByText('Add field'));
+    fireEvent.click(screen.getByTestId('modal-save'));
+    const saved = onSave.mock.calls[0]![0] as DataMapperConfigDTO;
+    expect(saved.mappings.map((m) => [m.sourcePath, m.targetPath])).toEqual([
+      ['$.firstName', '$.firstName'], ['$.firstName', '$.FirstName'], ['$.firstName', '$.firstName_2'],
+    ]);
+    expect(Object.keys((saved.target.inferred as { fields: object }).fields)).toEqual(['FirstName', 'firstName', 'firstName_2']);
+  });
+
+  it('can say that a target field is an object or a list', () => {
+    const onSave = vi.fn();
+    render(<DataMapperModal open onOpenChange={vi.fn()} initial={initial} onSave={onSave} />);
+    const type = () => screen.getByLabelText('Type of FirstName');
+    fireEvent.change(type(), { target: { value: 'object[]' } });
+    expect(type()).toHaveValue('object[]');
+    fireEvent.change(type(), { target: { value: 'object' } });
+    fireEvent.click(screen.getByTestId('modal-save'));
+    const saved = onSave.mock.calls[0]![0] as DataMapperConfigDTO;
+    expect(saved.target.inferred).toMatchObject({ fields: { FirstName: { kind: 'object', fields: {}, optional: false } } });
+  });
 });

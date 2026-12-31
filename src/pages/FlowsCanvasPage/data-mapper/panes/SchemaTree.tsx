@@ -1,11 +1,16 @@
+import { ChevronDown, ChevronRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { IconButton } from '@/components/ui';
 import type { SchemaTreeDTO } from '@kineticflux/shared-dto/components/data-mapper/schema-tree.dto';
-import { isReadablePath, sourceFields, type SourceField } from '../dmUtils';
+import { fieldPath, isReadablePath, sourceFields, type SourceField } from '../dmUtils';
 import { UnusableFields } from './UnusableFields';
 
 interface Props {
   schema: SchemaTreeDTO;
   side: 'source' | 'target';
+  /** The paths of the objects whose fields are hidden. */
+  collapsed?: ReadonlySet<string>;
+  onToggle?: (path: string) => void;
   /** The record of the sample. */
   values?: Record<string, unknown>;
   /**
@@ -19,9 +24,10 @@ interface Props {
   keyboardPickedPath?: string | null;
 }
 
-/** What the sample has at these names. An object whose fields have rows of their own needs none here. */
-function sampleAt({ names, type }: SourceField, values: Record<string, unknown> | undefined): unknown {
-  if (type.kind === 'object' && Object.keys(type.fields).length > 0) return undefined;
+const hasFields = ({ type }: SourceField): boolean => type.kind === 'object' && Object.keys(type.fields).length > 0;
+
+/** What the sample has at these names. */
+function sampleAt({ names }: SourceField, values: Record<string, unknown> | undefined): unknown {
   let value: unknown = values;
   for (const name of names) {
     if (typeof value !== 'object' || value === null || !Object.hasOwn(value, name)) return undefined;
@@ -30,53 +36,73 @@ function sampleAt({ names, type }: SourceField, values: Record<string, unknown> 
   return value;
 }
 
-export function SchemaTree({ schema, side, values, onPipKeyboardActivate, keyboardPickedPath }: Props) {
-  const fields = sourceFields(schema).map((field) => ({
-    ...field,
-    name: field.names.at(-1)!,
-    canBeMapped: isReadablePath(field.path),
-    typeName: field.type.kind === 'scalar' ? field.type.scalarType : field.type.kind,
-    value: sampleAt(field, values),
-  }));
+const NONE: ReadonlySet<string> = new Set();
+
+export function SchemaTree({ schema, side, collapsed = NONE, onToggle, values, onPipKeyboardActivate, keyboardPickedPath }: Props) {
+  const { t } = useTranslation('canvas');
+  const all = sourceFields(schema);
+  const isHidden = ({ names }: SourceField) => names.some((_, i) => i > 0 && collapsed.has(fieldPath(...names.slice(0, i))));
 
   return (
     <div className="flex flex-col text-xs" data-testid={`schema-tree-${side}`}>
-      {fields.map((f) => (
-        <div
-          key={f.path}
-          className="flex items-center gap-2 px-2 py-1 hover:bg-muted"
-          title={f.names.join('.')}
-          style={{ paddingInlineStart: `${0.5 + (f.names.length - 1)}rem` }}
-        >
-          {side === 'target' && f.canBeMapped && (
-            <Pip
-              side="left"
-              path={f.path}
-              onKeyboardActivate={onPipKeyboardActivate}
-              isPickedSource={keyboardPickedPath !== undefined && keyboardPickedPath !== null}
-            />
-          )}
-          <span className="text-fg">{f.name}</span>
-          <span className="text-muted-fg italic text-[10px]">
-            {f.typeName}
-            {f.type.optional ? '?' : ''}
-          </span>
-          {f.value !== undefined && (
-            <span className="ml-auto font-mono text-[10px] text-indigo-600 truncate max-w-[40%]">
-              {JSON.stringify(f.value)}
+      {all.filter((f) => !isHidden(f)).map((f) => {
+        const name = f.names.at(-1)!;
+        const canBeMapped = isReadablePath(f.path);
+        const canCollapse = canBeMapped && onToggle !== undefined && hasFields(f);
+        const isCollapsed = canCollapse && collapsed.has(f.path);
+        // An object whose fields are shown below it needs no sample of its own.
+        const value = hasFields(f) && !isCollapsed ? undefined : sampleAt(f, values);
+        return (
+          <div
+            key={f.path}
+            data-mapper-row="true"
+            className={`${side === 'source' && canBeMapped ? 'cursor-grab select-none ' : ''}grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-center gap-2 px-2 py-1 hover:bg-muted`}
+            title={f.names.join('.')}
+          >
+            <div className="flex min-w-0 items-center gap-1.5" style={{ paddingInlineStart: `${f.names.length - 1}rem` }}>
+              {side === 'target' && canBeMapped && (
+                <Pip
+                  side="left"
+                  path={f.path}
+                  onKeyboardActivate={onPipKeyboardActivate}
+                  isPickedSource={keyboardPickedPath !== undefined && keyboardPickedPath !== null}
+                />
+              )}
+              {canCollapse ? (
+                <IconButton
+                  type="button"
+                  onClick={() => onToggle(f.path)}
+                  aria-expanded={!isCollapsed}
+                  aria-label={t('dataMapper.schema.fieldsOf', { name })}
+                  className="-my-1 w-4 shrink-0 p-0.5!"
+                >
+                  {isCollapsed ? <ChevronRight size={12} aria-hidden="true" /> : <ChevronDown size={12} aria-hidden="true" />}
+                </IconButton>
+              ) : (
+                onToggle && <span className="w-4 shrink-0" />
+              )}
+              <span className="truncate text-fg">{name}</span>
+              <span className="shrink-0 text-muted-fg italic text-[10px]">
+                {f.type.kind === 'scalar' ? f.type.scalarType : f.type.kind}
+                {f.type.optional ? '?' : ''}
+              </span>
+            </div>
+            <span className="truncate font-mono text-[10px] text-indigo-600 dark:text-indigo-400">
+              {value !== undefined && JSON.stringify(value)}
             </span>
-          )}
-          {side === 'source' && f.canBeMapped && (
-            <Pip
-              side="right"
-              path={f.path}
-              onKeyboardActivate={onPipKeyboardActivate}
-              isPickedSource={keyboardPickedPath === f.path}
-            />
-          )}
-        </div>
-      ))}
-      <UnusableFields names={fields.filter((f) => !f.canBeMapped).map((f) => f.names.join('.'))} />
+            {side === 'source' && canBeMapped && (
+              <Pip
+                side="right"
+                path={f.path}
+                isCollapsed={isCollapsed}
+                onKeyboardActivate={onPipKeyboardActivate}
+                isPickedSource={keyboardPickedPath === f.path}
+              />
+            )}
+          </div>
+        );
+      })}
+      <UnusableFields names={all.filter((f) => !isReadablePath(f.path)).map((f) => f.names.join('.'))} />
     </div>
   );
 }
@@ -87,9 +113,11 @@ interface PipProps {
   onKeyboardActivate?: (path: string) => void;
   /** Whether this pip is the currently "picked up" source field. */
   isPickedSource?: boolean;
+  /** Whether it stands for the hidden fields of its object too. */
+  isCollapsed?: boolean;
 }
 
-export function Pip({ side, path, onKeyboardActivate, isPickedSource }: PipProps) {
+export function Pip({ side, path, onKeyboardActivate, isPickedSource, isCollapsed }: PipProps) {
   const { t } = useTranslation('canvas');
   const handleKeyDown = onKeyboardActivate
     ? (e: React.KeyboardEvent) => {
@@ -120,6 +148,7 @@ export function Pip({ side, path, onKeyboardActivate, isPickedSource }: PipProps
       data-mapper-pip="true"
       data-field-path={path}
       data-side={side}
+      data-collapsed={isCollapsed || undefined}
       aria-label={ariaLabel}
       aria-pressed={isPickedSource}
       onKeyDown={handleKeyDown}

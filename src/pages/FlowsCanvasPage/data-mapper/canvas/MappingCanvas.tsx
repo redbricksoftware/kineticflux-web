@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState, useCallback, type RefObject } from 'react';
 import type { FieldMappingDTO } from '@kineticflux/shared-dto/components/data-mapper/field-mapping.dto';
-import { collectPipAnchors, bezierPath, sourceAnchor, type PipAnchor } from './handlePositions';
+import { anchorFor, collectPipAnchors, bezierPath, sourceAnchor, type PipAnchor } from './handlePositions';
 import { PillChain } from '../transforms/PillChain';
 
 function anchorsEqual(a: PipAnchor[], b: PipAnchor[]): boolean {
   if (a.length !== b.length) return false;
   for (let i = 0; i < a.length; i++) {
-    if (a[i]!.path !== b[i]!.path || a[i]!.x !== b[i]!.x || a[i]!.y !== b[i]!.y) return false;
+    if (a[i]!.path !== b[i]!.path || a[i]!.x !== b[i]!.x || a[i]!.y !== b[i]!.y || a[i]!.isCollapsed !== b[i]!.isCollapsed) return false;
   }
   return true;
 }
@@ -16,12 +16,14 @@ interface Props {
   targetPaneRef: RefObject<HTMLDivElement | null>;
   mappings: FieldMappingDTO[];
   onCreateMapping: (sourcePath: string, targetPath: string) => void;
+  /** A source field was dropped beside the target fields. */
+  onCreateField: (sourcePath: string) => void;
   onRemoveMapping: (id: string) => void;
   onOpenTransformEditor: (mappingId: string) => void;
 }
 
 export function MappingCanvas({
-  sourcePaneRef, targetPaneRef, mappings, onCreateMapping, onRemoveMapping, onOpenTransformEditor,
+  sourcePaneRef, targetPaneRef, mappings, onCreateMapping, onCreateField, onRemoveMapping, onOpenTransformEditor,
 }: Props) {
   const svgRef = useRef<SVGSVGElement>(null);
   const [sources, setSources] = useState<PipAnchor[]>([]);
@@ -75,7 +77,10 @@ export function MappingCanvas({
     if (!sourcePane) return;
 
     const onMouseDown = (e: MouseEvent) => {
-      const el = (e.target as HTMLElement).closest<HTMLElement>(
+      const at = e.target as HTMLElement;
+      if (e.button !== 0 || at.closest('button')) return;
+      // The whole row of a field is a handle, not only its pip.
+      const el = (at.closest('[data-mapper-row]') ?? at.closest('[data-mapper-pip]')?.parentElement)?.querySelector<HTMLElement>(
         '[data-mapper-pip="true"][data-side="right"]',
       );
       if (!el) return;
@@ -102,7 +107,10 @@ export function MappingCanvas({
       setDrag(d => d ? { ...d, to: { x: e.clientX - rect.left, y: e.clientY - rect.top } } : d);
     };
     const onMouseUp = (e: MouseEvent) => {
-      const targetEl = (e.target as HTMLElement).closest<HTMLElement>(
+      const at = e.target as HTMLElement;
+      const row = at.closest('[data-mapper-row]');
+      const isInTarget = targetPaneRef.current?.contains(at) ?? false;
+      const targetEl = (row ?? at.closest('[data-mapper-pip]')?.parentElement)?.querySelector<HTMLElement>(
         '[data-mapper-pip="true"][data-side="left"]',
       );
       if (targetEl) {
@@ -111,16 +119,21 @@ export function MappingCanvas({
         if (targetPath) {
           onCreateMapping(drag.from.path, targetPath);
         }
+      } else if (isInTarget && !row) {
+        onCreateField(drag.from.path);
       }
       setDrag(null);
     };
+    const target = targetPaneRef.current;
+    target?.setAttribute('data-dropping', '');
     window.addEventListener('mousemove', onMouseMove);
     window.addEventListener('mouseup', onMouseUp);
     return () => {
+      target?.removeAttribute('data-dropping');
       window.removeEventListener('mousemove', onMouseMove);
       window.removeEventListener('mouseup', onMouseUp);
     };
-  }, [drag, onCreateMapping]);
+  }, [drag, onCreateMapping, onCreateField, targetPaneRef]);
 
   // R3 finding #9: build a Map<path, anchor> once per render instead of O(n·m)
   // find() per mapping per render.
@@ -130,7 +143,7 @@ export function MappingCanvas({
   return (
     <svg ref={svgRef} className="absolute inset-0 w-full h-full" data-testid="mapping-canvas">
       {mappings.map((m) => {
-        const s = sourceMap.get(m.sourcePath);
+        const s = anchorFor(m.sourcePath, sourceMap);
         const t = targetMap.get(m.targetPath);
         if (!s || !t) return null;
         const hasTransforms = (m.transforms?.length ?? 0) > 0;
