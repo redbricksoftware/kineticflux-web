@@ -325,6 +325,33 @@ interface DropDeps {
 }
 
 /**
+ * Finds the nearest grid-stepped slot starting at `basePosition` that does not
+ * overlap any existing node (within 260×120 flow-space units).
+ */
+export function findNonOverlappingPosition(
+  basePosition: { x: number; y: number },
+  existingNodes: ReadonlyArray<{ position: { x: number; y: number } }>,
+): { x: number; y: number } {
+  const dx = 320;
+  const dy = 180;
+  const minClearX = 260;
+  const minClearY = 120;
+  const maxCols = 4;
+
+  for (let i = 0; i < Math.max(16, existingNodes.length * 4 + 4); i += 1) {
+    const col = i % maxCols;
+    const row = Math.floor(i / maxCols);
+    const candidate = { x: basePosition.x + col * dx, y: basePosition.y + row * dy };
+    const overlaps = existingNodes.some(
+      (n) => Math.abs(candidate.x - n.position.x) < minClearX && Math.abs(candidate.y - n.position.y) < minClearY,
+    );
+    if (!overlaps) return candidate;
+  }
+
+  return { x: basePosition.x + existingNodes.length * dx, y: basePosition.y };
+}
+
+/**
  * Inserts `componentId` as a new vertex at `position` (flow-space coordinates).
  * Position-agnostic so both the drag-and-drop drop handler (position from the
  * drop event) and the palette's keyboard/click "add" affordance (position

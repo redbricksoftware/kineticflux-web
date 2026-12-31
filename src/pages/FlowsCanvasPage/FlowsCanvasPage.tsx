@@ -42,7 +42,7 @@ import { CanvasRunControlsProvider } from './nodes/CanvasRunControlsContext';
 import type { RunStartedOptions } from './nodes/CanvasRunControlsContext';
 import { Palette } from './Palette/Palette';
 import { useComponentManifests } from '@/hooks/useComponentManifests';
-import { buildIsValidConnection, buildOnDrop, explainRejectedConnection, insertComponentAtPosition, onDragOver, sanitizeGraphEdges } from './canvasHelpers';
+import { buildIsValidConnection, buildOnDrop, explainRejectedConnection, findNonOverlappingPosition, insertComponentAtPosition, onDragOver, sanitizeGraphEdges } from './canvasHelpers';
 import { countLoopBodyVertices, missingLoopPartners } from './loopHelpers';
 import { applyUpstreamFlipOnConnect } from './data-mapper/applyUpstreamFlipOnConnect';
 import { applyUpstreamFlipOnLoad } from './data-mapper/applyUpstreamFlipOnLoad';
@@ -735,12 +735,11 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
   const onAddComponentViaPalette = useCallback(
     (componentId: string) => {
       if (!rfInstance) return;
-      const jitterX = (Math.random() - 0.5) * 80;
-      const jitterY = (Math.random() - 0.5) * 80;
-      const position = rfInstance.screenToFlowPosition({
-        x: window.innerWidth / 2 + jitterX,
-        y: window.innerHeight / 2 + jitterY,
+      const basePosition = rfInstance.screenToFlowPosition({
+        x: window.innerWidth / 2,
+        y: window.innerHeight / 2,
       });
+      const position = findNonOverlappingPosition(basePosition, rfInstance.getNodes());
       insertComponentAtPosition(componentId, position, { setNodes, setEdges, setDirty, manifestsById });
     },
     [rfInstance, setNodes, setEdges, setDirty, manifestsById],

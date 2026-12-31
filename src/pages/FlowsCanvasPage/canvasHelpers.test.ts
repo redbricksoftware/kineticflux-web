@@ -4,7 +4,7 @@ import type { Edge } from '@xyflow/react';
 import { COMPONENT_NODE_TYPE } from '@kineticflux/shared-dto/components/component-node.dto';
 import { ComponentCategoryENUM, ComponentKindENUM, InputTypeENUM } from '@kineticflux/shared-dto/enums/index';
 import type { ComponentManifestDTO, InputDefinitionDTO } from '@kineticflux/shared-dto/components/component.dto';
-import { buildIsValidConnection, buildOnDrop, explainRejectedConnection, insertComponentAtPosition, isInputActive, findEnclosingLoopId, mayBecomeActive, openConditionsOf, sanitizeGraphEdges } from './canvasHelpers';
+import { buildIsValidConnection, buildOnDrop, explainRejectedConnection, findNonOverlappingPosition, insertComponentAtPosition, isInputActive, findEnclosingLoopId, mayBecomeActive, openConditionsOf, sanitizeGraphEdges } from './canvasHelpers';
 
 const PRODUCER: ComponentManifestDTO = {
   componentId: 'p', vendor: 'v', name: 'p', displayName: 'P', description: '', icon: '',
@@ -682,5 +682,27 @@ describe('mayBecomeActive: a choice that another step supplies (svc-940-01)', ()
     const choice = { id: 'e', ...edge, targetHandle: 'mode' };
     expect(buildIsValidConnection(steps, gated, [])(edge)).toBe(false);
     expect(buildIsValidConnection(steps, gated, [choice])(edge)).toBe(true);
+  });
+});
+
+describe('findNonOverlappingPosition', () => {
+  it('places consecutive inserted nodes without overlapping existing ones', () => {
+    const base = { x: 100, y: 100 };
+    const placed: Array<{ position: { x: number; y: number } }> = [];
+
+    for (let i = 0; i < 6; i += 1) {
+      const next = findNonOverlappingPosition(base, placed);
+      for (const existing of placed) {
+        const overlaps =
+          Math.abs(next.x - existing.position.x) < 260 &&
+          Math.abs(next.y - existing.position.y) < 120;
+        expect(overlaps).toBe(false);
+      }
+      placed.push({ position: next });
+    }
+
+    expect(placed[0]!.position).toEqual({ x: 100, y: 100 });
+    expect(placed[1]!.position).toEqual({ x: 420, y: 100 });
+    expect(placed[4]!.position).toEqual({ x: 100, y: 280 });
   });
 });
