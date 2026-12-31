@@ -5,6 +5,7 @@ import type { SchemaConfigDTO } from '@kineticflux/shared-dto/components/data-ma
 import type { DynamicFieldDTO } from '@kineticflux/shared-dto/components/data-mapper/dynamic-field.dto';
 import { DEFAULT_AI_CONFIG } from './defaults';
 import { dynamicPath, movedPath, withDynamicFieldRenamed } from './dmUtils';
+import { isSameUpstream } from './useUpstreamSourceSync';
 import type { AiConfigDTO } from '@kineticflux/shared-dto/components/data-mapper/ai-config.dto';
 
 export interface UseMapperConfigResult {
@@ -29,6 +30,8 @@ export interface UseMapperConfigResult {
    * Both draft and snapshot move forward in lockstep.
    */
   syncSourceSilently: (s: SchemaConfigDTO) => void;
+  /** The fields of the upstream step chosen in the draft have arrived: not an edit of its own. */
+  fillSource: (s: SchemaConfigDTO) => void;
   /** `moved`: the field that got another path, or none any more. Its mappings follow. */
   setTarget: (t: SchemaConfigDTO, moved?: { from: string; to: string | null }) => void;
   /** Atomically adds/updates target schema and adds (or replaces) a mapping as one undo step. */
@@ -96,6 +99,14 @@ function pushDraft(
   return { ...p, draft: nextDraft, past, future: [], coalesceKey, coalesceAt: now };
 }
 
+/** An undo must not bring back the old fields of an upstream step. Keeps `before` one object, for `isDirty`. */
+function withSourceFilled(entries: DataMapperConfigDTO[], s: SchemaConfigDTO, before?: DataMapperConfigDTO, after?: DataMapperConfigDTO): DataMapperConfigDTO[] {
+  return entries.map((entry) => {
+    if (after && entry === before) return after;
+    return isSameUpstream(entry.source, s) ? { ...entry, source: s } : entry;
+  });
+}
+
 function withMappingReplaced(mappings: FieldMappingDTO[], next: FieldMappingDTO): FieldMappingDTO[] {
   return [...mappings.filter((x) => !(x.scope === next.scope && x.targetPath === next.targetPath)), next];
 }
@@ -152,9 +163,25 @@ export function useMapperConfig(initial: DataMapperConfigDTO): UseMapperConfigRe
       // so isDirty (reference equality) correctly stays false. Dirty modal:
       // keep the pending edit in draft, just refresh its source field.
       const nextDraft = wasClean ? nextSnapshot : { ...p.draft, source: s };
-      return { ...p, draft: nextDraft, snapshot: nextSnapshot };
+      return {
+        ...p,
+        draft: nextDraft,
+        snapshot: nextSnapshot,
+        past: withSourceFilled(p.past, s, p.snapshot, nextSnapshot),
+        future: withSourceFilled(p.future, s, p.snapshot, nextSnapshot),
+      };
     });
   }, []);
+  const fillSource = useCallback(
+    (s: SchemaConfigDTO) =>
+      setPair((p) => ({
+        ...p,
+        draft: { ...p.draft, source: s },
+        past: withSourceFilled(p.past, s),
+        future: withSourceFilled(p.future, s),
+      })),
+    [],
+  );
   const setTarget = useCallback(
     (t: SchemaConfigDTO, moved?: { from: string; to: string | null }) =>
       setPair((p) =>
@@ -279,6 +306,7 @@ export function useMapperConfig(initial: DataMapperConfigDTO): UseMapperConfigRe
     redo,
     setSource,
     syncSourceSilently,
+    fillSource,
     setTarget,
     setTargetAndAddMapping,
     addMapping,

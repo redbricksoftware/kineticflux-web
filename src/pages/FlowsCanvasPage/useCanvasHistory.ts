@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import type { Edge, Node } from '@xyflow/react';
 
 export const MAX_CANVAS_HISTORY = 50;
@@ -120,7 +120,7 @@ export function useCanvasHistory(): CanvasHistory {
   }, []);
 
   const endDrag = useCallback(
-    (nodes: ReadonlyArray<Node>, edges: ReadonlyArray<Edge>) => {
+    (nodes: ReadonlyArray<Node>, _edges: ReadonlyArray<Edge>) => {
       const start = dragStartRef.current;
       dragStartRef.current = null;
       if (!start || !positionsChanged(start.nodes, nodes)) return;
@@ -164,15 +164,9 @@ export function useCanvasHistory(): CanvasHistory {
     syncAvailability();
   }, [syncAvailability]);
 
-  return {
-    canUndo: availability.canUndo,
-    canRedo: availability.canRedo,
-    pushSnapshot,
-    recordInputEdit,
-    startDrag,
-    endDrag,
-    undo,
-    redo,
-    clear,
-  };
+  // One object as long as the two flags stay the same: callbacks that every step gets depend on it.
+  return useMemo(
+    () => ({ ...availability, pushSnapshot, recordInputEdit, startDrag, endDrag, undo, redo, clear }),
+    [availability, pushSnapshot, recordInputEdit, startDrag, endDrag, undo, redo, clear],
+  );
 }

@@ -257,4 +257,33 @@ describe('useMapperConfig', () => {
     expect(result.current.draft.target).toBe(initial.target);
     expect(result.current.draft.mappings).toHaveLength(0);
   });
+
+  describe('fields of an upstream step that arrive late', () => {
+    const upstream = (vertexId: string, field?: string): SchemaConfigDTO =>
+      ({ kind: 'upstream', vertexId, outputName: 'out', inferred: field ? makeSchema(field).inferred : { kind: 'object', optional: false, fields: {} } }) as SchemaConfigDTO;
+
+    it('are not a step to undo, and do not end what can be redone', () => {
+      const { result } = renderHook(() => useMapperConfig(makeConfig()));
+      act(() => result.current.setSource(upstream('v1')));
+      act(() => result.current.addMapping(makeMapping({ id: 'm1' })));
+      act(() => result.current.undo());
+      act(() => result.current.fillSource(upstream('v1', 'late')));
+      expect(result.current.canRedo).toBe(true);
+      act(() => result.current.redo());
+      expect(result.current.draft.source).toEqual(upstream('v1', 'late'));
+      act(() => result.current.undo());
+      act(() => result.current.undo());
+      expect(result.current.draft.source.kind).toBe('sample');
+      expect(result.current.canUndo).toBe(false);
+    });
+
+    it('stay when an edit from before is undone, and nothing is left to save then', () => {
+      const { result } = renderHook(() => useMapperConfig(makeConfig({ source: upstream('v1', 'old') })));
+      act(() => result.current.addMapping(makeMapping({ id: 'm1' })));
+      act(() => result.current.syncSourceSilently(upstream('v1', 'new')));
+      act(() => result.current.undo());
+      expect(result.current.draft.source).toEqual(upstream('v1', 'new'));
+      expect(result.current.isDirty).toBe(false);
+    });
+  });
 });

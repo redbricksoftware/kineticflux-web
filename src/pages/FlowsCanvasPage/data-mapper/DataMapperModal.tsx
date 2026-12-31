@@ -124,7 +124,7 @@ function DataMapperModalContent({ open, onOpenChange, initial, onSave, title, wi
     (next: SchemaConfigUpstreamDTO) => {
       // Chosen here and not saved yet: it stays an edit of the draft.
       if (!isSameUpstream(cfg.snapshot.source, next)) {
-        cfg.setSource(next);
+        cfg.fillSource(next);
         return;
       }
       cfg.syncSourceSilently(next);

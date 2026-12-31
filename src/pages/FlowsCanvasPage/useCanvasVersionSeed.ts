@@ -135,6 +135,8 @@ export interface UseCanvasVersionSeedArgs {
   setNodes: Dispatch<SetStateAction<Node[]>>;
   setEdges: Dispatch<SetStateAction<Edge[]>>;
   setDirty: (dirty: boolean) => void;
+  /** A saved graph has replaced the one on the canvas. */
+  onApplied?: () => void;
 }
 
 export interface UseCanvasVersionSeedResult {
@@ -170,6 +172,7 @@ export function useCanvasVersionSeed({
   setNodes,
   setEdges,
   setDirty,
+  onApplied,
 }: UseCanvasVersionSeedArgs): UseCanvasVersionSeedResult {
   // Sentinels start `undefined` — distinguishable from both a real version id
   // and from `null` (a flow with no version rows), so the first load seeds
@@ -221,12 +224,13 @@ export function useCanvasVersionSeed({
       // assistant live-apply snapshot, which IS sanitized.
       setEdges(graph.edges as Edge[]);
       setDirty(didFlip);
+      onApplied?.();
       // Keep the mirror honest immediately: the effect that syncs it runs after
       // this commit, and a second seed can be decided before then.
       dirtyRef.current = didFlip;
       setIncomingConflict(null);
     },
-    [setNodes, setEdges, setDirty],
+    [setNodes, setEdges, setDirty, onApplied],
   );
 
   const markSaved = useCallback((savedVersionId: string) => {

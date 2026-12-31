@@ -97,6 +97,9 @@ import { TranslatedManifestsProvider } from './nodes/TranslatedManifestsContext'
 // Module-scope: prevents xyflow remount on every render
 const nodeTypes = { [COMPONENT_NODE_TYPE]: ComponentNode } as const;
 const defaultEdgeOptions = { type: 'default' } as const; // bezier (ReactFlow default)
+const CANVAS_FIT_VIEW_OPTIONS = {
+  padding: { top: '96px', right: '24px', bottom: '24px', left: '24px' },
+} as const;
 
 type RightPanel = { nodeId: string; initialTab?: 'config' | 'advanced' | 'output' } | null;
 
@@ -141,9 +144,13 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
   const [edges, setEdges, onEdgesChangeRaw] = useEdgesState<Edge>([]);
   const nodesRef = useRef<Node[]>(nodes);
   const edgesRef = useRef<Edge[]>(edges);
-  nodesRef.current = nodes;
-  edgesRef.current = edges;
+  useEffect(() => {
+    nodesRef.current = nodes;
+    edgesRef.current = edges;
+  }, [nodes, edges]);
   const history = useCanvasHistory();
+  const clearHistory = history.clear;
+  // xyflow removes the edges of a step and then the step, one right after the other: one step to undo.
   const skipNextRemoveHistoryRef = useRef(false);
   const handleUndoRef = useRef<() => void>(() => {});
   const [rfInstance, setRfInstance] = useState<ReactFlowInstance<Node, Edge> | null>(null);
@@ -246,7 +253,6 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
 
   // Tell the assistant store which flow is active while this page is mounted
   const setActiveFlow = useAssistantStore((s) => s.setActiveFlow);
-  const clearHistory = history.clear;
   useEffect(() => {
     setActiveFlow(flowId);
     clearHistory();
@@ -348,6 +354,8 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
     setNodes,
     setEdges,
     setDirty: setDirtyOnLoad,
+    // Undo must not go back to before a version of somebody else: the next save would remove it.
+    onApplied: clearHistory,
   });
 
   const shownVersion = useCallback(() => savedVersionIdRef.current, [savedVersionIdRef]);
@@ -360,10 +368,11 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
     markShownUnsaved(latestFlowSnapshot);
     const snapshotNodes = latestFlowSnapshot.nodes as Node[];
     setNodes(snapshotNodes);
+    clearHistory();
     // Sanitize before handing to <ReactFlow>: an assistant snapshot can wire into
     // a non-wirable input (renders no Handle) and crash the canvas on render.
     setEdges(sanitizeGraphEdges(snapshotNodes, manifestsById, latestFlowSnapshot.edges as Edge[]));
-  }, [latestFlowSnapshot, manifestsById, setNodes, setEdges, markShownUnsaved]);
+  }, [latestFlowSnapshot, manifestsById, setNodes, setEdges, markShownUnsaved, clearHistory]);
 
   useEffect(() => {
     if (rfInstance && initialViewport) rfInstance.setViewport(initialViewport);
@@ -409,22 +418,12 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
     if (isReadOnly || hasOpenDialog()) return false;
     const ids = new Set(deleted.nodes.map((n) => n.id));
     const [first, ...others] = missingLoopPartners(ids, nodes);
-    if (!first) {
-      if (deleted.nodes.length > 0 || deleted.edges.length > 0) {
-        history.pushSnapshot(nodesRef.current, edgesRef.current);
-        skipNextRemoveHistoryRef.current = true;
-        queueMicrotask(() => { skipNextRemoveHistoryRef.current = false; });
-      }
-      return true;
-    }
+    if (!first) return true;
     const isLoop = (nodes.find((n) => n.id === first.of)?.data as ComponentNodeData | undefined)?.componentId === 'core.loop';
     const bodyCount = countLoopBodyVertices(isLoop ? first.of : first.id, nodes, edges);
     const isConfirmed = await new Promise<boolean>((answer) => setLoopDeletePending({ isLoop, bodyCount, answer }));
     setLoopDeletePending(null);
     if (!isConfirmed) return false;
-    history.pushSnapshot(nodesRef.current, edgesRef.current);
-    skipNextRemoveHistoryRef.current = true;
-    queueMicrotask(() => { skipNextRemoveHistoryRef.current = false; });
     for (const { id } of [first, ...others]) ids.add(id);
     const alsoDeleted = new Set(deleted.edges.map((e) => e.id));
     return {
@@ -848,10 +847,6 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
   // own transform); a small random jitter keeps repeated adds from stacking
   // exactly on top of each other. Precise placement isn't required — the
   // user can drag the new node afterward.
-const CANVAS_FIT_VIEW_OPTIONS = {
-  padding: { top: '96px', right: '24px', bottom: '24px', left: '24px' },
-} as const;
-
   const onAddComponentViaPalette = useCallback(
     (componentId: string) => {
       if (!rfInstance) return;
@@ -1147,6 +1142,8 @@ const CANVAS_FIT_VIEW_OPTIONS = {
                   onNodesDelete={!isReadOnly ? onNodesDelete : undefined}
                   onNodeDragStart={!isReadOnly ? onNodeDragStart : undefined}
                   onNodeDragStop={!isReadOnly ? onNodeDragStop : undefined}
+                  onSelectionDragStart={!isReadOnly ? onNodeDragStart : undefined}
+                  onSelectionDragStop={!isReadOnly ? onNodeDragStop : undefined}
                   deleteKeyCode={dialogOpen || isReadOnly ? null : ['Backspace', 'Delete']}
                   onEdgesChange={!isReadOnly ? onEdgesChange : undefined}
                   onConnect={!isReadOnly ? onConnect : undefined}
@@ -1229,7 +1226,10 @@ const CANVAS_FIT_VIEW_OPTIONS = {
                 setNeverRunNodes(new Set(neverRunIds));
               }}
               onPublishFailed={(ids) => setPublishFailedNodes(new Set(ids))}
-              onUpgraded={() => setDirty(true)}
+              onUpgraded={() => {
+                history.pushSnapshot(nodesRef.current, edgesRef.current);
+                setDirty(true);
+              }}
               canUndo={history.canUndo}
               canRedo={history.canRedo}
               onUndo={handleUndo}

@@ -62,7 +62,7 @@ export function DependentsDeleteDialog({
   function renderDeleteError() {
     if (!hasInUseError) return null;
     return (
-      <Banner intent="error" role="alert" className="mt-3">
+      <Banner intent="danger" role="alert" className="mt-3">
         <div className="flex flex-col gap-2">
           {deleteError && <span>{deleteError}</span>}
           {inUseFlows && inUseFlows.length > 0 && (

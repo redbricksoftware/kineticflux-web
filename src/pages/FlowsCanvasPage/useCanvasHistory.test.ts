@@ -135,16 +135,16 @@ describe('useCanvasHistory', () => {
     }
 
     let popped = 0;
-    let last: ReturnType<typeof result.current.undo> = null;
+    let last: { nodes: Node[]; edges: Edge[] } | null = null;
     while (result.current.canUndo) {
       act(() => {
         last = result.current.undo([makeNode('n1', 999, 0)], []);
       });
-      expect(last?.nodes[0]?.dragging).toBeUndefined();
+      expect((last as { nodes: Node[]; edges: Edge[] } | null)?.nodes[0]?.dragging).toBeUndefined();
       popped += 1;
     }
     expect(popped).toBe(MAX_CANVAS_HISTORY);
-    expect(last?.nodes[0]?.position.x).toBe(10);
+    expect((last as { nodes: Node[]; edges: Edge[] } | null)?.nodes[0]?.position.x).toBe(10);
   });
 
   it('identifies editable keyboard targets', () => {
@@ -161,5 +161,14 @@ describe('useCanvasHistory', () => {
     expect(isEditableKeyboardTarget(editable)).toBe(true);
     expect(isEditableKeyboardTarget(div)).toBe(false);
     expect(isEditableKeyboardTarget(null)).toBe(false);
+  });
+
+  it('stays one object while nothing about the two buttons changes', () => {
+    const { result, rerender } = renderHook(() => useCanvasHistory());
+    act(() => result.current.pushSnapshot([makeNode('n1', 0, 0)], []));
+    const before = result.current;
+    act(() => result.current.pushSnapshot([makeNode('n1', 1, 0)], []));
+    rerender();
+    expect(result.current).toBe(before);
   });
 });

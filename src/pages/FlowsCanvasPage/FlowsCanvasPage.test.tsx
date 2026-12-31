@@ -504,8 +504,7 @@ const flowWithConsensusTargets = {
   },
 };
 
-const wrap = (ui: React.ReactNode) => {
-  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+const wrap = (ui: React.ReactNode, qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })) => {
   return (
     <QueryClientProvider client={qc}>
       <MemoryRouter initialEntries={['/flows/f']}>
@@ -2007,8 +2006,12 @@ describe('FlowsCanvasPage', () => {
       const onNodesDelete = lastReactFlowProps['onNodesDelete'] as (deleted: { id: string }[]) => void;
 
       await act(async () => {
-        expect(await beforeDelete({ nodes: [{ id: 'n1' }], edges: [] })).toBe(true);
+        expect(await beforeDelete({ nodes: [{ id: 'n1' }], edges: [{ id: 'e1' }] })).toBe(true);
+        // What xyflow does then: first the edges, right after that the steps.
+        const removed = (id: string) => ({ toArray: () => [{ type: 'remove', id }] });
+        (lastReactFlowProps['onEdgesChange'] as (c: unknown) => void)(removed('e1'));
         onNodesDelete([{ id: 'n1' }]);
+        (lastReactFlowProps['onNodesChange'] as (c: unknown) => void)(removed('n1'));
       });
 
       const alerts = useAlertStore.getState().alerts;
@@ -2022,6 +2025,42 @@ describe('FlowsCanvasPage', () => {
       });
       expect(useAlertStore.getState().alerts.find((a) => a.title === 'Step deleted')).toBeUndefined();
       expect(screen.getAllByTestId(/^mock-node-/)).toHaveLength(2);
+
+      // The delete was one step to undo: the next one is the added step.
+      fireEvent.click(screen.getByTestId('canvas-undo-button'));
+      await waitFor(() => expect(screen.getAllByTestId(/^mock-node-/)).toHaveLength(1));
+    });
+
+    it('does not undo to before a graph that came from somebody else or from the assistant', async () => {
+      const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+      const tidyUpAndSave = async () => {
+        fireEvent.click(screen.getByTestId('canvas-tidy-up-button'));
+        await waitFor(() => expect(screen.getByTestId('canvas-undo-button')).toBeEnabled());
+        updateFlowMutateAsync.mockClear();
+        fireEvent.click(screen.getByTestId('save-button'));
+        await waitFor(() => expect(updateFlowMutateAsync).toHaveBeenCalledTimes(1));
+        await act(async () => {}); // the answer of svc: nothing is unsaved now
+        expect(screen.getByTestId('canvas-undo-button')).toBeEnabled();
+      };
+      // With its panel open, the canvas does not take over what the assistant did.
+      const [step] = flowWithNode.draftVersion.data.nodes;
+      const data = { ...flowWithNode.draftVersion.data, nodes: [{ ...step!, selected: false }] };
+      vi.mocked(getFlow).mockResolvedValue({ ...flowWithNode, draftVersion: { ...flowWithNode.draftVersion, data } } as never);
+      render(wrap(<FlowsCanvasPage />, qc));
+      expect(await screen.findByTestId('mock-node-n1')).toBeInTheDocument();
+
+      await tidyUpAndSave();
+      const byAssistant = { nodes: [{ id: 'n-ai', type: 'component', position: { x: 0, y: 0 }, data: { componentId: 'test.comp' } }], edges: [] };
+      act(() => useAssistantStore.getState().setLatestFlowSnapshot(byAssistant as never));
+      expect(await screen.findByTestId('mock-node-n-ai')).toBeInTheDocument();
+      expect(screen.getByTestId('canvas-undo-button')).toBeDisabled();
+
+      await tidyUpAndSave();
+      const [key, orgId, id] = qc.getQueryCache().find({ queryKey: ['flow'], exact: false })!.queryKey as string[];
+      const theirs = { nodes: [{ ...byAssistant.nodes[0]!, id: 'n-theirs' }], edges: [] };
+      act(() => { qc.setQueryData([key, orgId, id], { ...flowWithNode, draftVersion: { ...flowWithNode.draftVersion, flowVersionId: 'v-theirs', data: theirs } }); });
+      expect(await screen.findByTestId('mock-node-n-theirs')).toBeInTheDocument();
+      expect(screen.getByTestId('canvas-undo-button')).toBeDisabled();
     });
   });
 
