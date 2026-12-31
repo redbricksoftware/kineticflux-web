@@ -49,15 +49,9 @@ export function DeleteConnectorInstanceModal({ open, onClose, orgId, instance }:
     onClose();
   }
 
-  function showDeleteError(e: unknown) {
+  function deleteErrorOf(e: unknown): string {
     const blocking = inUseConnectorFlowsOf(e);
-    if (blocking) {
-      setInUseFlows(blocking);
-      setDeleteError(t('settings:connectors.delete.inUseError', { count: blocking.length }));
-      return;
-    }
-    setInUseFlows([]);
-    setDeleteError(messageFor(e, t));
+    return blocking ? t('settings:connectors.delete.inUseError', { count: blocking.length }) : messageFor(e, t);
   }
 
   function onStandardDelete() {
@@ -72,7 +66,8 @@ export function DeleteConnectorInstanceModal({ open, onClose, orgId, instance }:
         },
         onError: (e) => {
           if (dependentFlowsOf(e)) return; // the dialog shows them now
-          showDeleteError(e);
+          setInUseFlows(inUseConnectorFlowsOf(e) ?? []);
+          setDeleteError(deleteErrorOf(e));
         },
       },
     );
@@ -89,7 +84,8 @@ export function DeleteConnectorInstanceModal({ open, onClose, orgId, instance }:
           handleClose();
         },
         onError: (e) => {
-          showDeleteError(e);
+          setInUseFlows(inUseConnectorFlowsOf(e) ?? []);
+          setDeleteError(deleteErrorOf(e));
         },
       },
     );
