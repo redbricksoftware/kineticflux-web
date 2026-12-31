@@ -47,6 +47,7 @@ export function ProfilePage() {
   const changePassword = useChangePassword();
   const applySession = useAuthStore((s) => s.applySession);
   const pushAlert = useAlertStore((s) => s.push);
+  const themePref = useThemeStore((s) => s.pref);
   const setPref = useThemeStore((s) => s.setPref);
 
   const profileForm = useForm<ProfileForm>({
@@ -73,9 +74,10 @@ export function ProfilePage() {
   const [pwScore, setPwScore] = useState(0);
 
   const onSaveProfile = profileForm.handleSubmit(async (values) => {
-    await updateProfile.mutateAsync(values);
+    const nextTheme = themePref;
+    await updateProfile.mutateAsync({ ...values, preferredTheme: nextTheme });
     // Keep the local store in sync after a successful save
-    setPref(values.preferredTheme as ThemePref);
+    setPref(nextTheme);
     pushAlert({ variant: 'success', title: t('profile.toast.updated') });
   });
 
@@ -149,7 +151,7 @@ export function ProfilePage() {
                   name="preferredTheme"
                   render={({ field }) => (
                     <ThemeToggle
-                      value={field.value as ThemePref}
+                      value={themePref}
                       onChange={(pref) => {
                         field.onChange(pref);
                         setPref(pref);

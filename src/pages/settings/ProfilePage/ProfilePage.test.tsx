@@ -22,9 +22,9 @@ vi.mock('@/api/auth/useUpdateProfile', () => ({
 vi.mock('@/api/auth/useChangePassword', () => ({
   useChangePassword: vi.fn(),
 }));
+const mockThemeState = { pref: 'light' as 'light' | 'dark' | 'system', setPref: vi.fn() };
 vi.mock('@/stores/themeStore', () => ({
-  useThemeStore: (sel: (s: { setPref: () => void }) => unknown) =>
-    sel({ setPref: () => {} }),
+  useThemeStore: (sel: (s: typeof mockThemeState) => unknown) => sel(mockThemeState),
 }));
 vi.mock('@/components/ui/LanguageSwitcher', () => ({
   LanguageSwitcher: () => (
@@ -32,8 +32,8 @@ vi.mock('@/components/ui/LanguageSwitcher', () => ({
   ),
 }));
 vi.mock('@/components/ui/ThemeToggle', () => ({
-  ThemeToggle: ({ onChange }: { value: string; onChange: (v: string) => void }) => (
-    <button type="button" onClick={() => onChange('dark')}>Toggle theme</button>
+  ThemeToggle: ({ value, onChange }: { value: string; onChange: (v: string) => void }) => (
+    <button type="button" data-theme-value={value} onClick={() => onChange('dark')}>Toggle theme</button>
   ),
 }));
 
@@ -100,6 +100,26 @@ describe('ProfilePage render-sync', () => {
 
     const nameInput = screen.getByLabelText(/profile\.field\.name|^name$/i) as HTMLInputElement;
     expect(nameInput.value).toBe('');
+  });
+
+  it('reflects the live theme store value rather than a stale profile form value', () => {
+    mockThemeState.pref = 'dark';
+    mocks.useProfile.mockReturnValue({
+      data: { ...PROFILE_DATA, user: { ...PROFILE_DATA.user, preferredTheme: 'light' } },
+    } as never);
+    const { rerender } = renderPage();
+
+    const toggle = screen.getByRole('button', { name: /toggle theme/i });
+    expect(toggle).toHaveAttribute('data-theme-value', 'dark');
+
+    mockThemeState.pref = 'light';
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    rerender(
+      <QueryClientProvider client={qc}>
+        <ProfilePage />
+      </QueryClientProvider>,
+    );
+    expect(screen.getByRole('button', { name: /toggle theme/i })).toHaveAttribute('data-theme-value', 'light');
   });
 });
 
