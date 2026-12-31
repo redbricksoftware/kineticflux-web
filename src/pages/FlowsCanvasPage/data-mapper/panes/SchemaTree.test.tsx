@@ -63,6 +63,14 @@ describe('SchemaTree', () => {
       expect(onActivate).toHaveBeenCalledWith('$.firstName');
     });
 
+    it('activates on click, calling onPipKeyboardActivate with the field path', () => {
+      const onActivate = vi.fn();
+      render(<SchemaTree side="source" schema={schema} onPipKeyboardActivate={onActivate} />);
+      const pip = document.querySelector('[data-mapper-pip="true"]')!;
+      fireEvent.click(pip);
+      expect(onActivate).toHaveBeenCalledWith('$.firstName');
+    });
+
     it('signals cancel on Escape via the __cancel__ sentinel', () => {
       const onActivate = vi.fn();
       render(<SchemaTree side="source" schema={schema} onPipKeyboardActivate={onActivate} />);

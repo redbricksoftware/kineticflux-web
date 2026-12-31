@@ -28,7 +28,12 @@ export function MappingCanvas({
   const svgRef = useRef<SVGSVGElement>(null);
   const [sources, setSources] = useState<PipAnchor[]>([]);
   const [targets, setTargets] = useState<PipAnchor[]>([]);
-  const [drag, setDrag] = useState<{ from: PipAnchor; to: { x: number; y: number } } | null>(null);
+  const [drag, setDrag] = useState<{
+    from: PipAnchor;
+    to: { x: number; y: number };
+    startClientX: number;
+    startClientY: number;
+  } | null>(null);
 
   // R3 finding #6: measure pip positions on actual size changes (ResizeObserver)
   // rather than on every render. The depless useEffect called setSources/setTargets
@@ -90,7 +95,12 @@ export function MappingCanvas({
       if (!svgRef.current) return;
       const anchor = sourceAnchor(el, path, svgRef.current);
       e.preventDefault();
-      setDrag({ from: anchor, to: { x: anchor.x, y: anchor.y } });
+      setDrag({
+        from: anchor,
+        to: { x: anchor.x, y: anchor.y },
+        startClientX: e.clientX,
+        startClientY: e.clientY,
+      });
     };
     sourcePane.addEventListener('mousedown', onMouseDown);
     return () => { sourcePane.removeEventListener('mousedown', onMouseDown); };
@@ -107,6 +117,7 @@ export function MappingCanvas({
       setDrag(d => d ? { ...d, to: { x: e.clientX - rect.left, y: e.clientY - rect.top } } : d);
     };
     const onMouseUp = (e: MouseEvent) => {
+      const moved = Math.hypot(e.clientX - drag.startClientX, e.clientY - drag.startClientY) > 4;
       const at = e.target as HTMLElement;
       const row = at.closest('[data-mapper-row]');
       const isInTarget = targetPaneRef.current?.contains(at) ?? false;
@@ -121,6 +132,15 @@ export function MappingCanvas({
         }
       } else if (isInTarget && !row) {
         onCreateField(drag.from.path);
+      }
+      if (moved) {
+        // Suppress the trailing click after a real drag so Pip onClick doesn't also pick up the source.
+        const suppressClick = (clickEvent: Event) => {
+          clickEvent.stopPropagation();
+          clickEvent.preventDefault();
+        };
+        window.addEventListener('click', suppressClick, { capture: true, once: true });
+        setTimeout(() => window.removeEventListener('click', suppressClick, { capture: true }), 0);
       }
       setDrag(null);
     };

@@ -30,6 +30,8 @@ interface Props {
    * authored mappings).
    */
   onResetToUpstream?: () => void;
+  /** Human-readable name for the upstream step (falls back to vertexId). */
+  upstreamName?: string;
   /** Current scope path (e.g. '$', '$.items[*]'). Filters dynamic fields shown. */
   scope?: string;
   /** Dynamic fields authored in this data mapper config. */
@@ -51,6 +53,7 @@ export function SourcePane({
   onRefreshUpstream,
   isUpstreamTooLarge = false,
   onResetToUpstream,
+  upstreamName,
   scope,
   dynamicFields,
   onDynamicFieldClick,
@@ -115,6 +118,7 @@ export function SourcePane({
         {source.kind === 'upstream' ? (
           <UpstreamBanner
             source={source}
+            upstreamName={upstreamName}
             fieldCount={fieldCount}
             onRefresh={onRefreshUpstream}
             isTooLarge={isUpstreamTooLarge}
@@ -184,27 +188,29 @@ export function SourcePane({
 
 interface UpstreamBannerProps {
   source: Extract<SchemaConfigDTO, { kind: 'upstream' }>;
+  upstreamName?: string;
   fieldCount: number;
   onRefresh: (() => Promise<void> | void) | undefined;
   isTooLarge: boolean;
 }
 
-function UpstreamBanner({ source, fieldCount, onRefresh, isTooLarge }: UpstreamBannerProps) {
+function UpstreamBanner({ source, upstreamName, fieldCount, onRefresh, isTooLarge }: UpstreamBannerProps) {
   const { t } = useTranslation('canvas');
   const hasData = source.capturedAt !== null;
   const captured = hasData ? formatRelative(source.capturedAt!) : null;
+  const displayVertex = upstreamName ?? source.vertexId;
   return (
     <div className="flex items-center justify-between gap-2 text-[10px] text-muted-fg px-2.5 py-1 bg-indigo-50 dark:bg-indigo-950 border-b border-indigo-100 dark:border-indigo-900">
       <span>
         {hasData
           ? t('dataMapper.source.upstreamCaptured', {
-              vertexId: source.vertexId,
+              vertexId: displayVertex,
               outputName: source.outputName,
               when: captured,
               count: fieldCount,
             })
-          : isTooLarge ? t('dataMapper.source.upstreamOf', { vertexId: source.vertexId, outputName: source.outputName }) : t('dataMapper.source.upstreamNoRunYet', {
-              vertexId: source.vertexId,
+          : isTooLarge ? t('dataMapper.source.upstreamOf', { vertexId: displayVertex, outputName: source.outputName }) : t('dataMapper.source.upstreamNoRunYet', {
+              vertexId: displayVertex,
               outputName: source.outputName,
             })}
         {isTooLarge && <span role="status" className="block text-amber-700 dark:text-amber-400">{t('dataMapper.source.upstreamTooLarge')}</span>}

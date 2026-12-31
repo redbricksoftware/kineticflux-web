@@ -132,6 +132,13 @@ export function Pip({ side, path, onKeyboardActivate, isPickedSource, isCollapse
       }
     : undefined;
 
+  const handleClick = onKeyboardActivate
+    ? (e: React.MouseEvent) => {
+        e.stopPropagation();
+        onKeyboardActivate(path);
+      }
+    : undefined;
+
   // Aria label varies based on context:
   // - source pip: "Pick up field for keyboard mapping" (or shows it's picked)
   // - target pip with a source picked: "Map <picked> to this field"
@@ -151,6 +158,7 @@ export function Pip({ side, path, onKeyboardActivate, isPickedSource, isCollapse
       data-collapsed={isCollapsed || undefined}
       aria-label={ariaLabel}
       aria-pressed={isPickedSource}
+      onClick={handleClick}
       onKeyDown={handleKeyDown}
       className={[
         'w-2.5 h-2.5 rounded-full border-2 border-white shadow-[0_0_0_1px_#3b82f6]',

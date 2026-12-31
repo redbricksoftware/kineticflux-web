@@ -76,4 +76,18 @@ describe('SourcePane reset-to-upstream button', () => {
     fireEvent.click(screen.getByTestId('source-reset-to-upstream'));
     expect(onResetToUpstream).toHaveBeenCalledTimes(1);
   });
+
+  it('displays upstreamName instead of raw vertexId in the upstream banner', () => {
+    render(
+      <SourcePane
+        source={{ ...upstreamSource, vertexId: 'c36d1afc-dab8-4d4e-8890-bef6d94e55aa' }}
+        upstreamName="Webhook"
+        recordIndex={0}
+        onOpenPasteSample={vi.fn()}
+        onOpenSwagger={vi.fn()}
+      />,
+    );
+    expect(screen.getByText(/Webhook/)).toBeInTheDocument();
+    expect(screen.queryByText(/c36d1afc-dab8-4d4e-8890-bef6d94e55aa/)).not.toBeInTheDocument();
+  });
 });

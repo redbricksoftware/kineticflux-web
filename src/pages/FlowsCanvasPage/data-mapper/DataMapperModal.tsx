@@ -49,6 +49,8 @@ interface Props {
    * authored mappings).
    */
   wiredUpstream?: { vertexId: string; outputName: string } | null;
+  /** Human-readable name for the upstream vertex shown in the Source banner. */
+  upstreamName?: string;
 }
 
 /**
@@ -80,7 +82,7 @@ export function DataMapperModal(props: Props) {
   );
 }
 
-function DataMapperModalContent({ open, onOpenChange, initial, onSave, title, wiredUpstream }: Props) {
+function DataMapperModalContent({ open, onOpenChange, initial, onSave, title, wiredUpstream, upstreamName }: Props) {
   const { t } = useTranslation('canvas');
   const kbd = useKeyboardMapping();
   const readOnly = useIsCanvasReadOnly();
@@ -350,6 +352,7 @@ function DataMapperModalContent({ open, onOpenChange, initial, onSave, title, wi
               onRefreshUpstream={cfg.draft.source.kind === 'upstream' ? upstream.refresh : undefined}
               isUpstreamTooLarge={upstream.isTooLarge}
               onResetToUpstream={wiredUpstream ? handleResetToUpstream : undefined}
+              upstreamName={upstreamName}
               scope={scope}
               dynamicFields={cfg.draft.dynamicFields}
               onDynamicFieldClick={(id) => setEditingDynamicId(id)}

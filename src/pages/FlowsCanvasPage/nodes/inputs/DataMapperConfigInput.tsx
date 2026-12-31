@@ -1,9 +1,11 @@
 import { useMemo, useState } from 'react';
-import { useEdges, useNodeId } from '@xyflow/react';
+import { useEdges, useNodeId, useNodes } from '@xyflow/react';
+import type { ComponentNodeData } from '@kineticflux/shared-dto/components/component-node.dto';
 import type { DataMapperConfigDTO } from '@kineticflux/shared-dto/components/data-mapper/data-mapper-config.dto';
 import { DataMapperModal } from '../../data-mapper/DataMapperModal';
 import { DataMapperNodeBody } from '../../data-mapper/nodes/DataMapperNodeBody';
 import { EMPTY_DATA_MAPPER_CONFIG } from '../../data-mapper/defaults';
+import { useTranslatedManifestsCtx } from '../TranslatedManifestsContext';
 
 interface Props {
   value: DataMapperConfigDTO | undefined;
@@ -19,6 +21,8 @@ export function DataMapperConfigInput({ value, onChange }: Props) {
   const config: DataMapperConfigDTO = value ?? (JSON.parse(JSON.stringify(EMPTY_DATA_MAPPER_CONFIG)) as DataMapperConfigDTO);
   const nodeId = useNodeId();
   const edges = useEdges();
+  const nodes = useNodes();
+  const manifestsById = useTranslatedManifestsCtx();
 
   // Find the edge wired into this Data Mapper's `source` input so the modal
   // can offer a "Use upstream" affordance (spec §4.4) when source.kind isn't
@@ -30,6 +34,16 @@ export function DataMapperConfigInput({ value, onChange }: Props) {
     return { vertexId: edge.source, outputName: edge.sourceHandle };
   }, [edges, nodeId]);
 
+  const upstreamVertexId = config.source.kind === 'upstream' ? config.source.vertexId : wiredUpstream?.vertexId;
+  const upstreamName = useMemo(() => {
+    if (!upstreamVertexId) return undefined;
+    const upstreamNode = nodes.find((n) => n.id === upstreamVertexId);
+    if (!upstreamNode) return undefined;
+    const data = upstreamNode.data as ComponentNodeData | undefined;
+    if (!data?.componentId) return undefined;
+    return manifestsById.get(data.componentId)?.displayName ?? data.componentId;
+  }, [upstreamVertexId, nodes, manifestsById]);
+
   return (
     <>
       <DataMapperNodeBody config={config} onOpen={() => setOpen(true)} />
@@ -40,6 +54,7 @@ export function DataMapperConfigInput({ value, onChange }: Props) {
           initial={config}
           onSave={onChange}
           wiredUpstream={wiredUpstream}
+          upstreamName={upstreamName}
         />
       )}
     </>
