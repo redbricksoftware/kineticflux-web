@@ -15,7 +15,7 @@ import { VertexRunButton } from '../nodes/VertexRunButton';
 import { CanvasRunControlsContext } from '../nodes/CanvasRunControlsContext';
 import { DataInput } from '../nodes/inputs/DataInput';
 
-vi.mock('@xyflow/react', () => ({ useNodes: () => [] }));
+vi.mock('@xyflow/react', () => ({ useNodes: () => [], useEdges: () => [] }));
 vi.mock('../hooks/usePublishedRunInputFields', () => ({ usePublishedRunInputFields: () => ({ inputFields: [], hasTypedInputs: false }) }));
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
@@ -55,7 +55,7 @@ describe('text that is half typed in a step of a saved flow', () => {
 
     await userEvent.type(screen.getByRole('textbox'), '{backspace}');
     await userEvent.click(screen.getByTestId(button));
-    if (button === 'publish-button' || button === 'test-run-button') expect(await screen.findByRole('dialog')).toBeInTheDocument();
+    if (button === 'publish-button') expect(await screen.findByRole('dialog')).toBeInTheDocument();
     else await waitFor(() => expect(client.post).toHaveBeenCalledOnce());
   });
 

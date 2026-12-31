@@ -1,28 +1,64 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor, act, fireEvent, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { ComponentKindENUM } from '@kineticflux/shared-dto/enums/index';
+import type { ComponentManifestDTO } from '@kineticflux/shared-dto/components/component.dto';
 import { TestRunButton } from './TestRunButton';
 import { RunNodeStatusContext } from './runs/RunEventsContext';
 import type { RunStatus, VertexStatus } from '@/lib/runStatus';
 
-// WEB-TEST-005: TestRunButton gates a permission (FLOW_EXECUTE AND FLOW_EDIT
-// per spec §4.10). Since the adaptive pill toolbar (2026-07-10), the dirty
-// path no longer opens an "unsaved changes" confirm dialog — the button is
-// labeled "Save and test", and clicking it saves then runs directly.
-
-// ------------------------------------------------------------------
-// Mock @xyflow/react — useNodes is called (via useFlowTypedInputs) by
-// TestRunButton to check for a flow_input_trigger node with typed inputs.
-// Default: no nodes (direct-run path for tests that don't opt into typed inputs).
-// ------------------------------------------------------------------
 let mockNodes: Array<{ id: string; data: Record<string, unknown> }> = [];
+let mockEdges: Array<{ id: string; source: string; target: string; sourceHandle?: string; targetHandle?: string }> = [];
 vi.mock('@xyflow/react', () => ({
   useNodes: () => mockNodes,
+  useEdges: () => mockEdges,
 }));
 
-// ------------------------------------------------------------------
-// Mock @/api/client — intercept POST requests in tests
-// ------------------------------------------------------------------
+const WEBHOOK_MANIFEST = {
+  componentId: 'generic.webhook_trigger',
+  vendor: 'generic',
+  name: 'webhook_trigger',
+  displayName: 'Webhook',
+  kind: ComponentKindENUM.TRIGGER,
+  webhookSignature: true,
+  inputs: [],
+  outputs: [
+    { name: 'body', type: 'HANDLE' },
+    { name: 'headers', type: 'HANDLE' },
+    { name: 'query', type: 'HANDLE' },
+  ],
+} as unknown as ComponentManifestDTO;
+
+const MANUAL_MANIFEST = {
+  componentId: 'generic.manual_trigger',
+  vendor: 'generic',
+  name: 'manual_trigger',
+  displayName: 'Manual trigger',
+  kind: ComponentKindENUM.TRIGGER,
+  inputs: [],
+  outputs: [{ name: 'payload', type: 'HANDLE' }],
+} as unknown as ComponentManifestDTO;
+
+const HTTP_MANIFEST = {
+  componentId: 'generic.http',
+  vendor: 'generic',
+  name: 'http',
+  displayName: 'HTTP Request',
+  kind: ComponentKindENUM.ACTION,
+  inputs: [],
+  outputs: [{ name: 'body', type: 'HANDLE' }],
+} as unknown as ComponentManifestDTO;
+
+let mockManifests = new Map<string, ComponentManifestDTO>([
+  ['generic.webhook_trigger', WEBHOOK_MANIFEST],
+  ['generic.manual_trigger', MANUAL_MANIFEST],
+  ['generic.http', HTTP_MANIFEST],
+]);
+
+vi.mock('./nodes/TranslatedManifestsContext', () => ({
+  useTranslatedManifestsCtx: () => mockManifests,
+}));
+
 vi.mock('@/api/client', () => {
   const postMock = vi.fn();
   return {
@@ -86,6 +122,13 @@ describe('TestRunButton', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockNodes = [];
+    mockEdges = [];
+    mockManifests = new Map([
+      ['generic.webhook_trigger', WEBHOOK_MANIFEST],
+      ['generic.manual_trigger', MANUAL_MANIFEST],
+      ['generic.http', HTTP_MANIFEST],
+    ]);
+    sessionStorage.clear();
     localStorage.clear();
   });
 
@@ -118,10 +161,6 @@ describe('TestRunButton', () => {
     expect(button).toBeDisabled();
     await act(async () => { button.click(); });
     await act(async () => { saved(true); await Promise.resolve(); });
-    const dialog = await screen.findByRole('dialog');
-    await act(async () => {
-      within(dialog).getByRole('button', { name: /run test/i }).click();
-    });
     await waitFor(() => expect(postMock).toHaveBeenCalledTimes(1));
     expect(onSave).toHaveBeenCalledTimes(1);
   });
@@ -133,77 +172,81 @@ describe('TestRunButton', () => {
     expect(postMock).not.toHaveBeenCalled();
   });
 
-  it('opens the JSON test dialog seeded with {} and POSTs mode=test with triggeredBy=MANUAL_UI', async () => {
-    postMock.mockResolvedValueOnce({ data: { flowRunId: 'run-abc' } });
+  it('runs immediately with {} without opening a dialog when the flow has no trigger', async () => {
+    postMock.mockResolvedValueOnce({ data: { flowRunId: 'run-no-trigger' } });
     const onStarted = vi.fn();
+    mockNodes = [{ id: 'http-1', data: { componentId: 'generic.http' } }];
 
     renderBtn({ onStarted });
-
-    const btn = screen.getByTestId('test-run-button');
-    expect(btn).not.toBeDisabled();
-
     await act(async () => {
-      btn.click();
+      screen.getByTestId('test-run-button').click();
+    });
+
+    await waitFor(() => expect(onStarted).toHaveBeenCalledWith('run-no-trigger'));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(postMock).toHaveBeenCalledWith(
+      `/organizations/${defaultOrgId}/flows/${defaultFlow.flowId}/runs`,
+      { inputs: {}, mode: 'test', triggeredBy: 'MANUAL_UI' },
+    );
+  });
+
+  it('wraps webhook trigger input (object and array bodies) and persists in sessionStorage only', async () => {
+    postMock.mockResolvedValue({ data: { flowRunId: 'run-wh' } });
+    const onStarted = vi.fn();
+    mockNodes = [{ id: 'wh-1', data: { componentId: 'generic.webhook_trigger' } }];
+
+    const { unmount } = renderBtn({ onStarted });
+    await act(async () => {
+      screen.getByTestId('test-run-button').click();
     });
 
     const dialog = screen.getByRole('dialog');
-    const textarea = within(dialog).getByLabelText(/input \(json\)/i) as HTMLTextAreaElement;
+    const textarea = within(dialog).getByLabelText(/body of the webhook/i) as HTMLTextAreaElement;
     expect(textarea.value).toBe('{}');
     expect(postMock).not.toHaveBeenCalled();
 
-    // Pressing Enter inside the JSON box must not start the run.
     fireEvent.keyDown(textarea, { key: 'Enter' });
     expect(postMock).not.toHaveBeenCalled();
 
-    fireEvent.change(textarea, { target: { value: '{"hello":"world"}' } });
+    fireEvent.change(textarea, { target: { value: '[1,2,3]' } });
+    const submit = within(dialog).getByRole('button', { name: /run test/i });
+    expect(submit).toBeEnabled();
     await act(async () => {
-      within(dialog).getByRole('button', { name: /run test/i }).click();
+      submit.click();
     });
 
-    await waitFor(() => expect(onStarted).toHaveBeenCalledWith('run-abc'));
+    await waitFor(() => expect(onStarted).toHaveBeenCalledWith('run-wh'));
     expect(postMock).toHaveBeenCalledWith(
       `/organizations/${defaultOrgId}/flows/${defaultFlow.flowId}/runs`,
-      { inputs: { hello: 'world' }, mode: 'test', triggeredBy: 'MANUAL_UI' },
-    );
-    expect(localStorage.getItem(`kf_test_run_input:${defaultFlow.flowId}`)).toBe('{"hello":"world"}');
-  });
-
-  it('seeds the JSON dialog from a Data Mapper sample, falling back to last used input', async () => {
-    localStorage.setItem(`kf_test_run_input:${defaultFlow.flowId}`, '{"from":"storage"}');
-    mockNodes = [
       {
-        id: 'dm-1',
-        data: {
-          componentId: 'core.data-mapper',
-          config: { source: { kind: 'sample', data: { name: 'World', amount: 42 } } },
-        },
+        inputs: { 'wh-1': { body: [1, 2, 3], headers: {}, query: {} } },
+        mode: 'test',
+        triggeredBy: 'MANUAL_UI',
       },
-    ];
-
-    const { unmount } = renderBtn();
-    await act(async () => {
-      screen.getByTestId('test-run-button').click();
-    });
-    expect((screen.getByLabelText(/input \(json\)/i) as HTMLTextAreaElement).value).toBe(
-      JSON.stringify({ name: 'World', amount: 42 }, null, 2),
     );
+    expect(sessionStorage.getItem(`kf_test_run_input:${defaultFlow.flowId}:wh-1`)).toBe('[1,2,3]');
+    expect(localStorage.length).toBe(0);
     unmount();
 
-    mockNodes = [];
+    // Reopening reloads the last body from sessionStorage
     renderBtn();
     await act(async () => {
       screen.getByTestId('test-run-button').click();
     });
-    expect((screen.getByLabelText(/input \(json\)/i) as HTMLTextAreaElement).value).toBe('{"from":"storage"}');
+    expect((screen.getByLabelText(/body of the webhook/i) as HTMLTextAreaElement).value).toBe('[1,2,3]');
   });
 
-  it('validates JSON and requires an object before enabling Run test', async () => {
+  it('wraps non-webhook trigger input under the trigger vertex ID and requires a JSON object', async () => {
+    postMock.mockResolvedValueOnce({ data: { flowRunId: 'run-manual' } });
+    mockNodes = [{ id: 'man-1', data: { componentId: 'generic.manual_trigger' } }];
+
     renderBtn();
     await act(async () => {
       screen.getByTestId('test-run-button').click();
     });
+
     const dialog = screen.getByRole('dialog');
-    const textarea = within(dialog).getByLabelText(/input \(json\)/i);
+    const textarea = within(dialog).getByLabelText(/trigger input \(json\)/i);
     const submit = within(dialog).getByRole('button', { name: /run test/i });
 
     fireEvent.change(textarea, { target: { value: '{bad' } });
@@ -213,6 +256,105 @@ describe('TestRunButton', () => {
     fireEvent.change(textarea, { target: { value: '[1,2]' } });
     expect(submit).toBeDisabled();
     expect(within(dialog).getByRole('alert')).toHaveTextContent(/object/i);
+
+    fireEvent.change(textarea, { target: { value: '{"hello":"world"}' } });
+    expect(submit).toBeEnabled();
+    await act(async () => {
+      submit.click();
+    });
+
+    await waitFor(() =>
+      expect(postMock).toHaveBeenCalledWith(
+        `/organizations/${defaultOrgId}/flows/${defaultFlow.flowId}/runs`,
+        {
+          inputs: { 'man-1': { hello: 'world' } },
+          mode: 'test',
+          triggeredBy: 'MANUAL_UI',
+        },
+      ),
+    );
+  });
+
+  it('lets the user pick among multiple triggers and wraps under the chosen trigger', async () => {
+    postMock.mockResolvedValueOnce({ data: { flowRunId: 'run-multi' } });
+    mockNodes = [
+      { id: 'wh-1', data: { componentId: 'generic.webhook_trigger' } },
+      { id: 'man-2', data: { componentId: 'generic.manual_trigger' } },
+    ];
+
+    renderBtn();
+    await act(async () => {
+      screen.getByTestId('test-run-button').click();
+    });
+
+    const dialog = screen.getByRole('dialog');
+    const select = within(dialog).getByLabelText(/^trigger$/i);
+    fireEvent.change(select, { target: { value: 'man-2' } });
+
+    const textarea = within(dialog).getByLabelText(/trigger input \(json\)/i);
+    fireEvent.change(textarea, { target: { value: '{"picked":true}' } });
+    await act(async () => {
+      within(dialog).getByRole('button', { name: /run test/i }).click();
+    });
+
+    await waitFor(() =>
+      expect(postMock).toHaveBeenCalledWith(
+        `/organizations/${defaultOrgId}/flows/${defaultFlow.flowId}/runs`,
+        {
+          inputs: { 'man-2': { picked: true } },
+          mode: 'test',
+          triggeredBy: 'MANUAL_UI',
+        },
+      ),
+    );
+  });
+
+  it('seeds from a Data Mapper sample only when connected directly to the trigger body output', async () => {
+    mockNodes = [
+      { id: 'wh-1', data: { componentId: 'generic.webhook_trigger' } },
+      { id: 'http-1', data: { componentId: 'generic.http' } },
+      {
+        id: 'dm-1',
+        data: {
+          componentId: 'core.data-mapper',
+          config: { source: { kind: 'sample', data: { name: 'World', amount: 42 } } },
+        },
+      },
+    ];
+
+    // Downstream of another step: MUST NOT seed
+    mockEdges = [
+      { id: 'e-1', source: 'http-1', target: 'dm-1', sourceHandle: 'body', targetHandle: 'source' },
+    ];
+    const { unmount: unmount1 } = renderBtn();
+    await act(async () => {
+      screen.getByTestId('test-run-button').click();
+    });
+    expect((screen.getByLabelText(/body of the webhook/i) as HTMLTextAreaElement).value).toBe('{}');
+    unmount1();
+
+    // Connected to webhook headers instead of body: MUST NOT seed
+    mockEdges = [
+      { id: 'e-2', source: 'wh-1', target: 'dm-1', sourceHandle: 'headers', targetHandle: 'source' },
+    ];
+    const { unmount: unmount2 } = renderBtn();
+    await act(async () => {
+      screen.getByTestId('test-run-button').click();
+    });
+    expect((screen.getByLabelText(/body of the webhook/i) as HTMLTextAreaElement).value).toBe('{}');
+    unmount2();
+
+    // Connected directly to webhook body: MUST seed
+    mockEdges = [
+      { id: 'e-3', source: 'wh-1', target: 'dm-1', sourceHandle: 'body', targetHandle: 'source' },
+    ];
+    renderBtn();
+    await act(async () => {
+      screen.getByTestId('test-run-button').click();
+    });
+    expect((screen.getByLabelText(/body of the webhook/i) as HTMLTextAreaElement).value).toBe(
+      JSON.stringify({ name: 'World', amount: 42 }, null, 2),
+    );
   });
 
   it('is disabled when flow.isActive is false', () => {
@@ -220,14 +362,14 @@ describe('TestRunButton', () => {
     expect(screen.getByTestId('test-run-button')).toBeDisabled();
   });
 
-  it('is disabled when canExecute is true but canEdit is false (spec §4.10 requires BOTH)', () => {
+  it('is disabled when canExecute is true but canEdit is false', () => {
     renderBtn({ canEdit: false });
     const btn = screen.getByTestId('test-run-button');
     expect(btn).toBeDisabled();
     expect(btn.getAttribute('title')).toMatch(/permission|execute/i);
   });
 
-  it('is disabled when canEdit is true but canExecute is false (spec §4.10 requires BOTH)', () => {
+  it('is disabled when canEdit is true but canExecute is false', () => {
     renderBtn({ canExecute: false });
     expect(screen.getByTestId('test-run-button')).toBeDisabled();
   });
@@ -239,13 +381,13 @@ describe('TestRunButton', () => {
     expect(btn.getAttribute('title')).toMatch(/in flight/i);
   });
 
-  it('dirty: saves first, then opens the test input dialog before starting the run', async () => {
+  it('dirty: saves first, then opens the dialog for a webhook flow before running', async () => {
     postMock.mockResolvedValueOnce({ data: { flowRunId: 'run-xyz' } });
+    mockNodes = [{ id: 'wh-1', data: { componentId: 'generic.webhook_trigger' } }];
     const onSave = vi.fn().mockResolvedValue(true);
     const onStarted = vi.fn();
 
     renderBtn({ dirty: true, onSave, onStarted });
-
     await act(async () => {
       screen.getByTestId('test-run-button').click();
     });
@@ -259,53 +401,26 @@ describe('TestRunButton', () => {
     await waitFor(() => expect(onStarted).toHaveBeenCalledWith('run-xyz'));
     expect(postMock).toHaveBeenCalledWith(
       `/organizations/${defaultOrgId}/flows/${defaultFlow.flowId}/runs`,
-      { inputs: {}, mode: 'test', triggeredBy: 'MANUAL_UI' },
+      { inputs: { 'wh-1': { body: {}, headers: {}, query: {} } }, mode: 'test', triggeredBy: 'MANUAL_UI' },
     );
   });
 
-  // WEB-BUG-003 regression guard: a failed save must block the run — the
-  // test-run POST must never fire against the stale last-saved graph.
-  it('dirty: when onSave resolves false (save failed), the test run does NOT fire', async () => {
+  it('dirty: when onSave resolves false, the test run does NOT fire', async () => {
     const onSave = vi.fn().mockResolvedValue(false);
     const onStarted = vi.fn();
 
     renderBtn({ dirty: true, onSave, onStarted });
-
     await act(async () => {
       screen.getByTestId('test-run-button').click();
     });
 
     expect(onSave).toHaveBeenCalledTimes(1);
-    // Race-guard (mirrors VertexRunButton.test.tsx): give any (incorrect)
-    // fire-through a tick to happen before asserting, so this test would
-    // actually fail if the gate regressed instead of racing past it.
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(postMock).not.toHaveBeenCalled();
     expect(onStarted).not.toHaveBeenCalled();
   });
 
-  // WEB-BUG-003: the already-clean path never calls onSave — nothing to
-  // save, so the run must proceed directly (not conflated with a save
-  // failure).
-  it('clean (dirty=false): run dialog submits without calling onSave', async () => {
-    postMock.mockResolvedValueOnce({ data: { flowRunId: 'run-clean' } });
-    const onSave = vi.fn().mockResolvedValue(true);
-    const onStarted = vi.fn();
-
-    renderBtn({ dirty: false, onSave, onStarted });
-
-    await act(async () => {
-      screen.getByTestId('test-run-button').click();
-    });
-    await act(async () => {
-      within(screen.getByRole('dialog')).getByRole('button', { name: /run test/i }).click();
-    });
-
-    await waitFor(() => expect(onStarted).toHaveBeenCalledWith('run-clean'));
-    expect(onSave).not.toHaveBeenCalled();
-  });
-
-  it('opens the typed-inputs dialog instead of running directly when a flow_input_trigger with fields is present', async () => {
+  it('opens the typed-inputs dialog when a flow_input_trigger with fields is present', async () => {
     mockNodes = [
       {
         id: 'trigger-1',
@@ -317,13 +432,10 @@ describe('TestRunButton', () => {
     ];
 
     renderBtn({ dirty: false });
-
     await act(async () => {
       screen.getByTestId('test-run-button').click();
     });
 
-    // The direct-run path is NOT taken — no POST fired yet, and the inputs
-    // dialog is open instead.
     expect(postMock).not.toHaveBeenCalled();
     expect(screen.getByRole('dialog')).toBeInTheDocument();
   });
@@ -342,7 +454,6 @@ describe('TestRunButton', () => {
     ];
 
     renderBtn({ dirty: false, onStarted });
-
     await act(async () => {
       screen.getByTestId('test-run-button').click();
     });

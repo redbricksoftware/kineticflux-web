@@ -8,34 +8,40 @@ import {
   DialogActions,
   Field,
   Label,
+  Select,
   Textarea,
   PrimaryButton,
   CancelButton,
 } from '@/components/ui';
-
-import { writeLastTestRunInput } from './runTestInput';
+import {
+  buildTriggerRunInputs,
+  writeLastTestRunInput,
+  type FlowTriggerOption,
+} from './runTestInput';
 
 interface ParsedInput {
-  value: Record<string, unknown> | null;
+  valid: boolean;
+  value: unknown;
   errorKey: 'invalidJson' | 'mustBeObject' | null;
 }
 
-function parseTestJson(raw: string): ParsedInput {
+function parseTestJson(raw: string, requireObject: boolean): ParsedInput {
   try {
     const parsed: unknown = JSON.parse(raw);
-    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-      return { value: null, errorKey: 'mustBeObject' };
+    if (requireObject && (!parsed || typeof parsed !== 'object' || Array.isArray(parsed))) {
+      return { valid: false, value: null, errorKey: 'mustBeObject' };
     }
-    return { value: parsed as Record<string, unknown>, errorKey: null };
+    return { valid: true, value: parsed, errorKey: null };
   } catch {
-    return { value: null, errorKey: 'invalidJson' };
+    return { valid: false, value: null, errorKey: 'invalidJson' };
   }
 }
 
 interface RunTestDataDialogProps {
   open: boolean;
   flowId: string;
-  initialJson: string;
+  triggers: ReadonlyArray<FlowTriggerOption>;
+  seedForTrigger: (trigger: FlowTriggerOption) => string;
   onSubmit: (inputs: Record<string, unknown>) => void;
   onClose: () => void;
 }
@@ -43,27 +49,65 @@ interface RunTestDataDialogProps {
 export function RunTestDataDialog({
   open,
   flowId,
-  initialJson,
+  triggers,
+  seedForTrigger,
   onSubmit,
   onClose,
 }: RunTestDataDialogProps) {
   const { t } = useTranslation(['canvas', 'common']);
-  const [raw, setRaw] = useState(initialJson);
-  const parsed = parseTestJson(raw);
+  const [selectedId, setSelectedId] = useState(triggers[0]?.id ?? '');
+  const selectedTrigger = triggers.find((tr) => tr.id === selectedId) ?? triggers[0]!;
+  const [raw, setRaw] = useState(() => seedForTrigger(selectedTrigger));
+
+  const isWebhook = selectedTrigger.kind === 'webhook';
+  const parsed = parseTestJson(raw, !isWebhook);
+
+  function handleTriggerChange(nextId: string) {
+    const nextTrigger = triggers.find((tr) => tr.id === nextId);
+    if (!nextTrigger) return;
+    setSelectedId(nextTrigger.id);
+    setRaw(seedForTrigger(nextTrigger));
+  }
 
   function handleRun() {
-    if (!parsed.value) return;
-    writeLastTestRunInput(flowId, raw);
-    onSubmit(parsed.value);
+    if (!parsed.valid) return;
+    writeLastTestRunInput(flowId, selectedTrigger.id, raw);
+    onSubmit(buildTriggerRunInputs(selectedTrigger, parsed.value));
   }
 
   return (
     <Dialog open={open} onClose={onClose} size="lg">
       <DialogTitle>{t('canvas:canvas.testRun.dialog.title')}</DialogTitle>
-      <DialogDescription>{t('canvas:canvas.testRun.dialog.description')}</DialogDescription>
-      <DialogBody>
+      <DialogDescription>
+        {isWebhook
+          ? t('canvas:canvas.testRun.dialog.webhookDescription')
+          : t('canvas:canvas.testRun.dialog.description')}
+      </DialogDescription>
+      <DialogBody className="space-y-4">
+        {triggers.length > 1 && (
+          <Field>
+            <Label htmlFor="test-run-trigger-select">
+              {t('canvas:canvas.testRun.dialog.triggerSelectLabel')}
+            </Label>
+            <Select
+              id="test-run-trigger-select"
+              value={selectedTrigger.id}
+              onChange={(e) => handleTriggerChange(e.target.value)}
+            >
+              {triggers.map((tr) => (
+                <option key={tr.id} value={tr.id}>
+                  {tr.label}
+                </option>
+              ))}
+            </Select>
+          </Field>
+        )}
         <Field>
-          <Label htmlFor="test-run-json-input">{t('canvas:canvas.testRun.dialog.label')}</Label>
+          <Label htmlFor="test-run-json-input">
+            {isWebhook
+              ? t('canvas:canvas.testRun.dialog.webhookLabel')
+              : t('canvas:canvas.testRun.dialog.triggerLabel')}
+          </Label>
           <Textarea
             id="test-run-json-input"
             rows={8}
@@ -80,7 +124,7 @@ export function RunTestDataDialog({
           />
         </Field>
         {parsed.errorKey && (
-          <p role="alert" className="mt-2 text-xs text-red-600 dark:text-red-400">
+          <p role="alert" className="text-xs text-red-600 dark:text-red-400">
             {t(`canvas:canvas.testRun.dialog.${parsed.errorKey}`)}
           </p>
         )}
@@ -91,7 +135,7 @@ export function RunTestDataDialog({
         </CancelButton>
         <PrimaryButton
           type="button"
-          disabled={parsed.value === null}
+          disabled={!parsed.valid}
           onClick={handleRun}
         >
           {t('canvas:canvas.testRun.dialog.run')}

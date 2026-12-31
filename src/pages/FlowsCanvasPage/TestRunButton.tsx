@@ -1,15 +1,21 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Play } from 'lucide-react';
-import { useNodes } from '@xyflow/react';
+import { useEdges, useNodes } from '@xyflow/react';
 import { RunTriggerENUM } from '@kineticflux/shared-dto/enums/flowRun.enum';
 import { canBeSaved } from '@/canvas/stepsAreSaved';
 import { useAlertStore } from '@/stores/alertStore';
 import { useRunFlow } from '@/api/flows/useRunFlow';
 import { useRunNodeStatusContext } from './runs/RunEventsContext';
+import { useTranslatedManifestsCtx } from './nodes/TranslatedManifestsContext';
 import { RunWithInputsDialog } from './RunWithInputsDialog';
 import { RunTestDataDialog } from './RunTestDataDialog';
-import { findMapperSampleJson, readLastTestRunInput } from './runTestInput';
+import {
+  findFlowTriggers,
+  findTriggerMapperSampleJson,
+  readLastTestRunInput,
+  type FlowTriggerOption,
+} from './runTestInput';
 import { useFlowTypedInputs } from './hooks/useFlowTypedInputs';
 import { PillQuietButton } from './toolbar/pill/pillAtoms';
 
@@ -30,10 +36,11 @@ export function TestRunButton({ flow, orgId, canExecute, canEdit, dirty, onSave,
   const { runStatus } = useRunNodeStatusContext();
   const push = useAlertStore((s) => s.push);
   const nodes = useNodes();
+  const edges = useEdges();
+  const manifestsById = useTranslatedManifestsCtx();
   const mutation = useRunFlow(orgId, flow.flowId);
   const [inputsDialogOpen, setInputsDialogOpen] = useState(false);
   const [jsonDialogOpen, setJsonDialogOpen] = useState(false);
-  const [jsonSeed, setJsonSeed] = useState('{}');
   const [jsonDialogKey, setJsonDialogKey] = useState(0);
   const [saving, setSaving] = useState(false);
 
@@ -56,6 +63,23 @@ export function TestRunButton({ flow, orgId, canExecute, canEdit, dirty, onSave,
   // flight (RunButton/pill's "Run published" action use the normalized source
   // instead, since they always execute the published version it matches).
   const { inputFields, hasTypedInputs } = useFlowTypedInputs();
+
+  const triggers = findFlowTriggers(
+    nodes as Array<{ id: string; data?: Record<string, unknown> }>,
+    manifestsById,
+  );
+
+  const seedForTrigger = useCallback(
+    (trigger: FlowTriggerOption): string => {
+      const sample = findTriggerMapperSampleJson(
+        trigger,
+        nodes as Array<{ id: string; data?: Record<string, unknown> }>,
+        edges,
+      );
+      return sample ?? readLastTestRunInput(flow.flowId, trigger.id) ?? '{}';
+    },
+    [nodes, edges, flow.flowId],
+  );
 
   async function executeTestRun(inputs: Record<string, unknown> = {}): Promise<void> {
     const result = await mutation.mutateAsync({
@@ -81,10 +105,9 @@ export function TestRunButton({ flow, orgId, canExecute, canEdit, dirty, onSave,
     }
     if (hasTypedInputs) {
       setInputsDialogOpen(true);
+    } else if (triggers.length === 0) {
+      await executeTestRun({});
     } else {
-      const sample = findMapperSampleJson(nodes as Array<{ data?: Record<string, unknown> }>);
-      const last = sample ?? readLastTestRunInput(flow.flowId) ?? '{}';
-      setJsonSeed(last);
       setJsonDialogKey((k) => k + 1);
       setJsonDialogOpen(true);
     }
@@ -115,12 +138,13 @@ export function TestRunButton({ flow, orgId, canExecute, canEdit, dirty, onSave,
         />
       )}
 
-      {!hasTypedInputs && jsonDialogOpen && (
+      {!hasTypedInputs && jsonDialogOpen && triggers.length > 0 && (
         <RunTestDataDialog
           key={jsonDialogKey}
           open={jsonDialogOpen}
           flowId={flow.flowId}
-          initialJson={jsonSeed}
+          triggers={triggers}
+          seedForTrigger={seedForTrigger}
           onSubmit={(values) => {
             setJsonDialogOpen(false);
             void executeTestRun(values);
