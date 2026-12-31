@@ -57,11 +57,12 @@ export function RerunMenu({ actions, busy = false, onRerun }: RerunMenuProps) {
 
   return (
     <>
-      <div className="inline-flex items-center gap-0.5">
+      <div className="inline-flex shrink-0 items-center gap-0.5">
         <SecondaryButton
           disabled={busy || primary.disabled}
           title={!primary.disabled || !primary.disabledReasonKey ? undefined : t(primary.disabledReasonKey)}
           onClick={() => choose(primary)}
+          className="whitespace-nowrap"
         >
           {icon}
           {t(`runs:rerun.action.${primary.key}`)}

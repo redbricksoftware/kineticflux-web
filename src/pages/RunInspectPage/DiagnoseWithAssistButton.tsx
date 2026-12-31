@@ -68,7 +68,7 @@ export function DiagnoseWithAssistButton({ run, orgId }: DiagnoseWithAssistButto
   }
 
   return (
-    <SecondaryButton type="button" onClick={handleClick}>
+    <SecondaryButton type="button" onClick={handleClick} className="shrink-0 whitespace-nowrap">
       <Sparkles size={13} aria-hidden="true" />
       {t('diagnosis.manualButton.label')}
     </SecondaryButton>

@@ -58,3 +58,11 @@ it('says it again, with the button, when the version of the run is refused as we
   expect(useAlertStore.getState().alerts).toHaveLength(1);
   expect(post).toHaveBeenCalledTimes(2);
 });
+
+it('uses flexible wrapped header height and non-wrapping action buttons', () => {
+  renderWithProviders(<RunInspectHeader run={run} orgId="o" flowName="Long Flow Name" />);
+  const header = screen.getByRole('banner');
+  expect(header).toHaveClass('min-h-12', 'flex-wrap');
+  expect(header).not.toHaveClass('h-12');
+  expect(screen.getByRole('button', { name: /re-run with original input/i })).toHaveClass('whitespace-nowrap');
+});

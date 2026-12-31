@@ -69,15 +69,16 @@ export function RunInspectHeader({ run, orgId, flowName, flowDeleted = false }: 
   }
 
   return (
-    <header className="flex h-12 shrink-0 items-center gap-3 border-b border-border bg-sidebar-bg px-4">
+    <header className="flex min-h-12 shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-border bg-sidebar-bg px-4 py-2">
       <IconButton
         aria-label={t('common:actions.goBack')}
         onClick={() => navigate(-1)}
+        className="shrink-0"
       >
         <ArrowLeft data-slot="icon" size={16} />
       </IconButton>
 
-      <span className="truncate text-sm font-semibold text-fg">{flowName}</span>
+      <span className="min-w-0 max-w-full truncate text-sm font-semibold text-fg">{flowName}</span>
 
       {flowDeleted && (
         <span
@@ -88,12 +89,12 @@ export function RunInspectHeader({ run, orgId, flowName, flowDeleted = false }: 
         </span>
       )}
 
-      <span className="text-muted-fg" aria-hidden="true">·</span>
+      <span className="shrink-0 text-muted-fg" aria-hidden="true">·</span>
 
       <CancelButton
         title={t('runs:inspect.copyFullId')}
         onClick={handleCopyId}
-        className="font-mono text-xs text-muted-fg"
+        className="shrink-0 whitespace-nowrap font-mono text-xs text-muted-fg"
       >
         <span>{t('runs:inspect.shortRunPrefix')} {shortId}</span>
         {copied ? (
@@ -105,13 +106,13 @@ export function RunInspectHeader({ run, orgId, flowName, flowDeleted = false }: 
 
       <StatusBadge status={run.status} />
 
-      <div className="ml-auto" />
+      <div className="ml-auto flex shrink-0 flex-wrap items-center gap-2">
+        <DiagnoseWithAssistButton run={run} orgId={orgId} />
 
-      <DiagnoseWithAssistButton run={run} orgId={orgId} />
-
-      {canExecute && rerunActions && (
-        <RerunMenu actions={rerunActions} busy={rerunning} onRerun={(body) => void handleRerun(body)} />
-      )}
+        {canExecute && rerunActions && (
+          <RerunMenu actions={rerunActions} busy={rerunning} onRerun={(body) => void handleRerun(body)} />
+        )}
+      </div>
     </header>
   );
 }
