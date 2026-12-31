@@ -586,4 +586,14 @@ describe('DataMapperModal', () => {
     const saved = onSave.mock.calls[0]![0] as DataMapperConfigDTO;
     expect(saved.target.inferred).toMatchObject({ fields: { FirstName: { kind: 'object', fields: {}, optional: false } } });
   });
+
+  it('saves a renamed target field even when Save is clicked right after typing without Enter or blur', () => {
+    const onSave = vi.fn();
+    render(<DataMapperModal open onOpenChange={vi.fn()} initial={initial} onSave={onSave} />);
+    const input = screen.getByTestId('field-name-FirstName');
+    fireEvent.change(input, { target: { value: 'greeting' } });
+    fireEvent.click(screen.getByTestId('modal-save'));
+    const saved = onSave.mock.calls[0]![0] as DataMapperConfigDTO;
+    expect(Object.keys((saved.target.inferred as { fields: object }).fields)).toEqual(['greeting']);
+  });
 });

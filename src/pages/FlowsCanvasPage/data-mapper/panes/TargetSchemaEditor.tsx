@@ -1,3 +1,4 @@
+import { useRef, useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Input, Select, Checkbox, Field, Label, DeleteButton, CancelButton } from '@/components/ui';
@@ -20,11 +21,26 @@ interface Props {
 
 export function TargetSchemaEditor({ schema, onChange, onPipKeyboardActivate, hasPickedSource, onAddForPicked }: Props) {
   const { t } = useTranslation('canvas');
+  // Keep a stable React key per field slot so live renames do not unmount the input or drop focus.
+  const nextRowIdRef = useRef(0);
+  const rowKeysRef = useRef<Map<string, string>>(new Map());
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const [lastCommitted, setLastCommitted] = useState<Record<string, string>>({});
+
   // Phase 1: target is always a flat object. Nested objects/arrays land in Phase 2.
   if (schema.kind !== 'object') {
     return <div className="p-3 text-xs text-muted-fg">{t('dataMapper.schema.targetPhase1')}</div>;
   }
   const fields = schema.fields;
+
+  const rowKeyOf = (name: string) => {
+    let key = rowKeysRef.current.get(name);
+    if (!key) {
+      key = `target-row-${++nextRowIdRef.current}`;
+      rowKeysRef.current.set(name, key);
+    }
+    return key;
+  };
 
   const addField = () => {
     let name = 'newField';
@@ -36,17 +52,44 @@ export function TargetSchemaEditor({ schema, onChange, onPipKeyboardActivate, ha
     });
   };
 
-  const renameField = (oldName: string, newName: string, inputEl: HTMLInputElement) => {
-    const trimmed = newName.trim();
-    if (trimmed === oldName || !trimmed || fields[trimmed]) {
-      inputEl.value = oldName;
-      return;
+  const commitRename = (oldName: string, rawValue: string, rowKey: string) => {
+    const trimmed = rawValue.trim();
+    const existingTarget = lastCommitted[rowKey] ?? oldName;
+    if (!trimmed || (trimmed !== oldName && fields[trimmed])) {
+      return false;
     }
+    if (trimmed === existingTarget || trimmed === oldName) {
+      return true;
+    }
+    const stableKey = rowKeysRef.current.get(oldName) ?? rowKey;
+    rowKeysRef.current.delete(oldName);
+    rowKeysRef.current.set(trimmed, stableKey);
     const next: Record<string, SchemaTreeDTO> = {};
     for (const [k, v] of Object.entries(fields)) {
       next[k === oldName ? trimmed : k] = v;
     }
+    setLastCommitted((prev) => ({ ...prev, [stableKey]: trimmed }));
     onChange({ ...schema, fields: next }, { from: fieldPath(oldName), to: fieldPath(trimmed) });
+    return true;
+  };
+
+  const handleNameChange = (oldName: string, rowKey: string, value: string) => {
+    setDrafts((prev) => ({ ...prev, [rowKey]: value }));
+    commitRename(oldName, value, rowKey);
+  };
+
+  const handleNameBlur = (oldName: string, rowKey: string, inputEl: HTMLInputElement) => {
+    const current = drafts[rowKey] ?? inputEl.value;
+    const valid = commitRename(oldName, current, rowKey);
+    setDrafts((prev) => {
+      if (!(rowKey in prev)) return prev;
+      const next = { ...prev };
+      delete next[rowKey];
+      return next;
+    });
+    if (!valid) {
+      inputEl.value = oldName;
+    }
   };
 
   const setFieldType = (name: string, typeName: string) => {
@@ -59,6 +102,16 @@ export function TargetSchemaEditor({ schema, onChange, onPipKeyboardActivate, ha
   };
 
   const removeField = (name: string) => {
+    const rowKey = rowKeysRef.current.get(name);
+    rowKeysRef.current.delete(name);
+    if (rowKey) {
+      setDrafts((prev) => {
+        if (!(rowKey in prev)) return prev;
+        const next = { ...prev };
+        delete next[rowKey];
+        return next;
+      });
+    }
     const { [name]: _removed, ...rest } = fields;
     void _removed;
     onChange({ ...schema, fields: rest }, { from: fieldPath(name), to: null });
@@ -66,56 +119,65 @@ export function TargetSchemaEditor({ schema, onChange, onPipKeyboardActivate, ha
 
   return (
     <div className="flex flex-col">
-      {Object.entries(fields).map(([name, field]) => (
-        <div key={name} data-mapper-row="true" className="flex items-center gap-2 px-2 py-1 text-xs hover:bg-muted">
-          {/* Drag interaction is owned by MappingCanvas (Task 9) — this is a positioning anchor only. */}
-          {isFieldName(name) && (
-            <Pip
-              side="left"
-              path={fieldPath(name)}
-              onKeyboardActivate={onPipKeyboardActivate}
-              hasPickedSource={hasPickedSource}
-            />
-          )}
-          <Input
-            defaultValue={name}
-            onBlur={(e) => renameField(name, e.target.value, e.target)}
-            onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }}
-            className="min-w-0 flex-1"
-            data-testid={`field-name-${name}`}
-          />
-          {/* Select is as wide as its parent: without a width here it leaves the name no room. */}
-          <div className="w-28 shrink-0">
-            <Select
-              value={typeNameOf(field)}
-              onChange={(e) => setFieldType(name, e.target.value)}
-              className="text-[10px]"
-              aria-label={t('dataMapper.schema.typeOf', { name })}
-            >
-              {[...new Set([...TARGET_TYPES, typeNameOf(field)])].map((type) => <option key={type} value={type}>{type}</option>)}
-            </Select>
+      {Object.entries(fields).map(([name, field]) => {
+        const rowKey = rowKeyOf(name);
+        const inputValue = drafts[rowKey] ?? name;
+        return (
+          <div key={rowKey} data-mapper-row="true" className="flex flex-col gap-1.5 border-b border-border/40 px-2 py-1.5 text-xs hover:bg-muted">
+            <div className="flex items-center gap-2">
+              {/* Drag interaction is owned by MappingCanvas (Task 9) — this is a positioning anchor only. */}
+              {isFieldName(name) && (
+                <Pip
+                  side="left"
+                  path={fieldPath(name)}
+                  onKeyboardActivate={onPipKeyboardActivate}
+                  hasPickedSource={hasPickedSource}
+                />
+              )}
+              <Input
+                value={inputValue}
+                onChange={(e) => handleNameChange(name, rowKey, e.target.value)}
+                onBlur={(e) => handleNameBlur(name, rowKey, e.target)}
+                onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }}
+                className="min-w-[8rem] flex-1"
+                data-testid={`field-name-${name}`}
+              />
+              <DeleteButton
+                type="button"
+                onClick={() => removeField(name)}
+                aria-label={t('dataMapper.schema.removeField', { name })}
+              >
+                <Trash2 data-slot="icon" size={12} />
+              </DeleteButton>
+            </div>
+            <div className="flex flex-wrap items-center gap-3 pl-4">
+              {/* Select is as wide as its parent: keep a fixed width so it stays compact beside optional. */}
+              <div className="w-32 shrink-0">
+                <Select
+                  value={typeNameOf(field)}
+                  onChange={(e) => setFieldType(name, e.target.value)}
+                  className="text-[10px]"
+                  aria-label={t('dataMapper.schema.typeOf', { name })}
+                >
+                  {[...new Set([...TARGET_TYPES, typeNameOf(field)])].map((type) => <option key={type} value={type}>{type}</option>)}
+                </Select>
+              </div>
+              {/* WEB-XUX-006: Checkbox is a Headless UI ARIA widget, not a native
+                  <input> — wrapping it in a bare <label> gives no real
+                  association (native label semantics only recognize actual form
+                  elements). Field+Label wires aria-labelledby via Headless UI's
+                  own context and restores click-the-text-to-toggle. */}
+              <Field className="flex items-center gap-1 text-[10px] text-muted-fg">
+                <Checkbox
+                  checked={field.optional}
+                  onChange={(checked) => setFieldOptional(name, checked)}
+                />
+                <Label className="cursor-pointer select-none">{t('dataMapper.schema.optional')}</Label>
+              </Field>
+            </div>
           </div>
-          {/* WEB-XUX-006: Checkbox is a Headless UI ARIA widget, not a native
-              <input> — wrapping it in a bare <label> gives no real
-              association (native label semantics only recognize actual form
-              elements). Field+Label wires aria-labelledby via Headless UI's
-              own context and restores click-the-text-to-toggle. */}
-          <Field className="text-[10px] flex items-center gap-1 text-muted-fg">
-            <Checkbox
-              checked={field.optional}
-              onChange={(checked) => setFieldOptional(name, checked)}
-            />
-            <Label className="cursor-pointer select-none">{t('dataMapper.schema.optional')}</Label>
-          </Field>
-          <DeleteButton
-            type="button"
-            onClick={() => removeField(name)}
-            aria-label={t('dataMapper.schema.removeField', { name })}
-          >
-            <Trash2 data-slot="icon" size={12} />
-          </DeleteButton>
-        </div>
-      ))}
+        );
+      })}
       <UnusableFields names={Object.keys(fields).filter((name) => !isFieldName(name))} />
       <CancelButton
         type="button"

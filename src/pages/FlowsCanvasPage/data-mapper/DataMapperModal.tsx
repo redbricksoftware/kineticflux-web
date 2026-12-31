@@ -340,7 +340,7 @@ function DataMapperModalContent({ open, onOpenChange, initial, onSave, title, wi
 
         <ScopeBreadcrumb scope={scope} onNavigate={setScope} />
 
-        <div className="min-h-0 flex-1 grid grid-rows-[minmax(0,1fr)] grid-cols-[1.1fr_1fr_1.1fr] overflow-hidden bg-muted">
+        <div className="min-h-0 flex-1 grid grid-rows-[minmax(0,1fr)] grid-cols-[1fr_0.8fr_1.2fr] overflow-hidden bg-muted">
           <div ref={sourcePaneRef} className="border-r border-border overflow-hidden flex flex-col">
             <SourcePane
               source={cfg.draft.source}

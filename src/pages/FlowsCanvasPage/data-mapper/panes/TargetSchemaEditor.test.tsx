@@ -132,4 +132,19 @@ describe('TargetSchemaEditor', () => {
     expect([...document.querySelectorAll('[data-mapper-pip]')].map((p) => p.getAttribute('data-field-path'))).toEqual(['$.ok', "$['first-name']", "$['it\\'s']"]);
     expect(screen.getByText(/cannot be used here/)).toHaveTextContent(/: a\{b\}, constructor$/);
   });
+
+  it('commits a valid typed rename immediately without waiting for Enter or blur', () => {
+    const onChange = vi.fn();
+    render(<TargetSchemaEditor schema={baseSchema} onChange={onChange} />);
+    const input = screen.getByTestId('field-name-Name') as HTMLInputElement;
+    fireEvent.change(input, { target: { value: 'greeting' } });
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onChange).toHaveBeenCalledWith(
+      expect.objectContaining({
+        fields: expect.objectContaining({ greeting: expect.anything() }),
+      }),
+      { from: '$.Name', to: '$.greeting' },
+    );
+    expect(input.closest('[data-slot="control"]')).toHaveClass('min-w-[8rem]');
+  });
 });
