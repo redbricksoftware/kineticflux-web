@@ -45,6 +45,7 @@ function nodeTypeKey(t: NodeTypeENUM): string {
 interface SelectedNode {
   id: string;
   type: NodeTypeENUM;
+  name?: string | null;
 }
 
 export function DependencyGraphPage() {
@@ -91,6 +92,7 @@ export function DependencyGraphPage() {
     const ns: Node[] = [...shown.values()].map((n) => ({
       id: n.id,
       type: nodeTypeKey(n.type),
+      selected: n.id === selectedNode?.id,
       position: { x: 0, y: 0 },
       data: { label: n.name ?? n.id, name: n.name, id: n.id, nodeType: n.type },
     }));
@@ -101,7 +103,7 @@ export function DependencyGraphPage() {
       style: e.kind === EdgeKindENUM.FLOW_USES_SECRET_REF ? { strokeDasharray: '4 4' } : undefined,
     }));
     return layoutGraph(ns, es);
-  }, [data, nodeTypeFilter]);
+  }, [data, nodeTypeFilter, selectedNode?.id]);
 
   if (isError && !data) {
     return (
@@ -165,8 +167,9 @@ export function DependencyGraphPage() {
             fitView
             onNodeClick={(_event, node) => {
               const nodeType = node.data?.nodeType as NodeTypeENUM | undefined;
+              const nodeName = typeof node.data?.name === 'string' ? node.data.name : null;
               if (nodeType) {
-                setSelectedNode({ id: node.id, type: nodeType });
+                setSelectedNode({ id: node.id, type: nodeType, name: nodeName });
               }
             }}
           >

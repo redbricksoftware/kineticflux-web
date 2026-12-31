@@ -646,6 +646,9 @@
     },
     "sidePanel": {
       "inbound": "Dépendances entrantes",
+      "openFlow": "Ouvrir le flux",
+      "openConnectors": "Ouvrir les connecteurs",
+      "openSecrets": "Ouvrir les secrets",
       "outbound": "Dépendances sortantes",
       "empty": "Aucune dépendance enregistrée pour ce nœud pour l'instant.",
       "selectPrompt": "Sélectionnez un nœud pour inspecter ses dépendances."

@@ -279,4 +279,38 @@ describe('<SidePanel />', () => {
 
     expect(screen.getByText('My Awesome Flow')).toBeInTheDocument();
   });
+
+  it('shows selected.name immediately and renders an open link for each node type', () => {
+    mockUseInboundEdges.mockReturnValue(emptyResult());
+    mockUseOutboundEdges.mockReturnValue(emptyResult());
+
+    const { rerender } = render(
+      <SidePanel
+        orgId="test-org"
+        selected={{ id: 'flow-99', type: NodeTypeENUM.FLOW, name: 'Echo Flow' }}
+      />,
+      { wrapper },
+    );
+    expect(screen.getByText('Echo Flow')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Open flow' })).toHaveAttribute('href', '/flows/flow-99');
+
+    rerender(
+      <SidePanel
+        orgId="test-org"
+        selected={{ id: 'ci-99', type: NodeTypeENUM.CONNECTOR_INSTANCE, name: 'Public HTTP' }}
+      />,
+    );
+    expect(screen.getByRole('link', { name: 'Open connectors' })).toHaveAttribute(
+      'href',
+      '/organizations/test-org/settings/connectors',
+    );
+
+    rerender(
+      <SidePanel
+        orgId="test-org"
+        selected={{ id: 'sr-99', type: NodeTypeENUM.SECRET_REF, name: 'API Key' }}
+      />,
+    );
+    expect(screen.getByRole('link', { name: 'Open secrets' })).toHaveAttribute('href', '/secrets');
+  });
 });

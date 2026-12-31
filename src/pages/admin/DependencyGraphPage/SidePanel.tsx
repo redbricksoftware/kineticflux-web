@@ -8,6 +8,7 @@ import type { FlowDependencyEdge } from '@/api/dependency-graph/index';
 interface SelectedNode {
   id: string;
   type: NodeTypeENUM;
+  name?: string | null;
 }
 
 interface SidePanelProps {
@@ -130,7 +131,8 @@ export function SidePanel({ orgId, selected }: SidePanelProps) {
   function nameOf(id: string): string {
     const fromInbound = inboundData?.nodeNames?.[id];
     const fromOutbound = outboundData?.nodeNames?.[id];
-    return fromInbound ?? fromOutbound ?? truncateId(id);
+    const fromSelected = id === selected?.id && selected.name ? selected.name : undefined;
+    return fromInbound ?? fromOutbound ?? fromSelected ?? truncateId(id);
   }
 
   if (!selected) {
@@ -147,15 +149,30 @@ export function SidePanel({ orgId, selected }: SidePanelProps) {
 
   const emptyLabel = t('dependencyGraph.sidePanel.empty');
 
+  const openLabelKey =
+    selected.type === NodeTypeENUM.FLOW
+      ? 'dependencyGraph.sidePanel.openFlow'
+      : selected.type === NodeTypeENUM.CONNECTOR_INSTANCE
+        ? 'dependencyGraph.sidePanel.openConnectors'
+        : 'dependencyGraph.sidePanel.openSecrets';
+
   return (
     <aside
       aria-label={t('dependencyGraph.sidePanel.inbound')}
       className="w-72 border-l p-3 text-sm"
       data-testid="side-panel"
     >
-      <h2 className="mb-3 font-semibold truncate" title={selected.id}>
-        {nameOf(selected.id)}
-      </h2>
+      <div className="mb-3 flex flex-col gap-1">
+        <h2 className="font-semibold truncate" title={selected.id}>
+          {nameOf(selected.id)}
+        </h2>
+        <AppLink
+          href={deepLinkFor(orgId, selected.type, selected.id)}
+          className="text-xs text-blue-600 hover:underline dark:text-blue-400"
+        >
+          {t(openLabelKey)}
+        </AppLink>
+      </div>
 
       <section className="mb-4">
         <h3 className="mb-1 text-xs font-medium uppercase tracking-wide text-gray-500">

@@ -646,6 +646,9 @@
     },
     "sidePanel": {
       "inbound": "Inbound dependencies",
+      "openFlow": "Open flow",
+      "openConnectors": "Open connectors",
+      "openSecrets": "Open secrets",
       "outbound": "Outbound dependencies",
       "empty": "No dependencies recorded for this node yet.",
       "selectPrompt": "Select a node to inspect dependencies."

@@ -645,6 +645,9 @@
     },
     "sidePanel": {
       "inbound": "Dependencias entrantes",
+      "openFlow": "Abrir flujo",
+      "openConnectors": "Abrir conectores",
+      "openSecrets": "Abrir secretos",
       "outbound": "Dependencias salientes",
       "empty": "No hay dependencias registradas para este nodo todavía.",
       "selectPrompt": "Selecciona un nodo para inspeccionar sus dependencias."
