@@ -92,6 +92,7 @@ vi.mock('@xyflow/react', async () => {
       flowToScreenPosition: (pos: { x: number; y: number }) => pos,
     }),
     useNodes: () => [],
+    useEdges: () => [],
     // Used by ComponentAssistPopover's useVertexAnchorPosition (indirectly
     // rendered as part of the real FlowsCanvasPage tree here). No mocked node
     // lookup exists in this fully-replaced mock, so useInternalNode returns
