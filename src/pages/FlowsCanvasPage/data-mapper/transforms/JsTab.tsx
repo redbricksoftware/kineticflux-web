@@ -1,14 +1,18 @@
 import { useTranslation } from 'react-i18next';
-import { CancelButton, DeleteButton, Textarea } from '@/components/ui';
+import { CancelButton, DeleteButton } from '@/components/ui';
 import type { TransformStepDTO } from '@kineticflux/shared-dto/components/data-mapper/transform-step.dto';
+import type { JsScope } from './jsCompletion';
+import { JsCode } from './JsCode';
 import { stepId } from './stepId';
 
 interface Props {
   steps: TransformStepDTO[];
+  /** What the code can use. `value` is that of the first step. */
+  scope: JsScope;
   onChange: (steps: TransformStepDTO[]) => void;
 }
 
-export function JsTab({ steps, onChange }: Props) {
+export function JsTab({ steps, scope, onChange }: Props) {
   const { t } = useTranslation('canvas');
   // Phase 1 model: 0 or 1 JS step at the end of the chain. Multiple JS steps
   // are allowed by the storage model; the editor just lists them and lets
@@ -40,6 +44,7 @@ export function JsTab({ steps, onChange }: Props) {
         <div>{t('dataMapper.transform.js.bindingsLabel')}</div>
         <div className="font-mono"><span className="text-blue-600 dark:text-blue-400">{t('dataMapper.transform.js.value')}</span> {t('dataMapper.transform.js.valueDesc')}</div>
         <div className="font-mono"><span className="text-blue-600 dark:text-blue-400">{t('dataMapper.transform.js.source')}</span> {t('dataMapper.transform.js.sourceDesc')}</div>
+        <div>{t('dataMapper.transform.js.suggestions')}</div>
       </div>
       {jsStepsWithIndex.map(({ step, idx }, listIdx) => (
         // W10: stable per-item key using a stable id derived from position (position is
@@ -49,14 +54,14 @@ export function JsTab({ steps, onChange }: Props) {
             <span className="text-muted-fg">{t('dataMapper.transform.js.step', { index: listIdx + 1 })}</span>
             <DeleteButton type="button" onClick={() => removeStep(idx)}>{t('dataMapper.transform.js.remove')}</DeleteButton>
           </div>
-          <Textarea
+          <JsCode
             value={step.source}
-            onChange={e => setSource(idx, e.target.value)}
-            className="h-32 font-mono text-[11px]"
+            onChange={(source) => setSource(idx, source)}
+            // What a step before this one makes of the value is only known in a run.
+            scope={idx === 0 ? scope : { ...scope, value: null }}
+            label={t('dataMapper.transform.js.step', { index: listIdx + 1 })}
             placeholder="return value.toUpperCase();"
-            spellCheck={false}
-            data-testid={`js-step-${listIdx}`}
-            resizable={false}
+            testId={`js-step-${listIdx}`}
           />
         </div>
       ))}

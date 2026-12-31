@@ -18,6 +18,7 @@ import { UndrawnMappings } from './canvas/UndrawnMappings';
 import { ModalToolbar } from './ModalToolbar';
 import { PasteSampleDialog } from './schema/PasteSampleDialog';
 import { SwaggerImportDialog } from './schema/SwaggerImportDialog';
+import { jsScopeOf } from './transforms/jsScope';
 import { TransformEditor } from './transforms/TransformEditor';
 import { previewMapping } from './runtimePreview';
 import { useRegexReplace } from './transforms/regexInWorker';
@@ -30,7 +31,7 @@ import { useIsCanvasReadOnly } from '@/canvas/CanvasModeContext';
 import { KeyboardMappingProvider } from './canvas/KeyboardMappingContext';
 import { useKeyboardMapping } from './canvas/useKeyboardMapping';
 // R3 finding #20: centralized utilities — no duplicate cryptoRandomId/readPathUi
-import { cryptoRandomId, dynamicPath, fieldPaths, readPathUi } from './dmUtils';
+import { cryptoRandomId, dynamicPath, fieldPaths, sourceFields, readPathUi } from './dmUtils';
 
 interface Props {
   open: boolean;
@@ -211,6 +212,11 @@ function DataMapperModalContent({ open, onOpenChange, initial, onSave, title, wi
     return readPathUi(currentRecord, editingMapping.sourcePath);
   }, [editingMapping, currentRecord]);
 
+  const editingScope = useMemo(
+    () => jsScopeOf(cfg.draft.source.inferred, dynamicFields, editingMapping?.sourcePath),
+    [cfg.draft.source.inferred, dynamicFields, editingMapping?.sourcePath],
+  );
+
   const handleChangeTransforms = useCallback(
     (mappingId: string, transforms: TransformStepDTO[]) => {
       updateMapping(mappingId, { transforms });
@@ -286,12 +292,12 @@ function DataMapperModalContent({ open, onOpenChange, initial, onSave, title, wi
       <DialogDescription className="sr-only">
         {t('dataMapper.description')}
       </DialogDescription>
-      <DialogBody className="!p-0 flex flex-col h-full overflow-hidden">
+      <DialogBody className="!mt-0 !p-0 flex flex-col h-full overflow-hidden">
         {/* Inside the dialog: what is outside of it is hidden from screen readers while it is open. */}
         <div role="status" aria-live="polite" aria-atomic className="sr-only">
           {kbd.announcement}
         </div>
-        <header className="flex items-center justify-between px-4 py-2 bg-fg text-bg">
+        <header className="flex items-center justify-between px-4 py-2 bg-card-bg border-b border-border">
           <DialogTitle className="text-sm font-medium">{resolvedTitle}</DialogTitle>
           <div className="flex items-center gap-3">
             <ModeToggle mode={cfg.draft.mode} onChange={cfg.setMode} />
@@ -376,7 +382,7 @@ function DataMapperModalContent({ open, onOpenChange, initial, onSave, title, wi
                 />
                 <UndrawnMappings
                   mappings={cfg.draft.mappings}
-                  sourcePaths={new Set([...fieldPaths(cfg.draft.source.inferred), ...dynamicFields.map((f) => dynamicPath(f.name))])}
+                  sourcePaths={new Set([...sourceFields(cfg.draft.source.inferred).map((f) => f.path), ...dynamicFields.map((f) => dynamicPath(f.name))])}
                   targetPaths={new Set(fieldPaths(cfg.draft.target.inferred))}
                   onRemove={handleRemoveMapping}
                 />
@@ -409,6 +415,7 @@ function DataMapperModalContent({ open, onOpenChange, initial, onSave, title, wi
             <DynamicFieldEditor
               field={field}
               sourceSchema={cfg.draft.source.inferred}
+              jsScope={jsScopeOf(cfg.draft.source.inferred, cfg.draft.dynamicFields.filter((f) => f.id !== field.id))}
               otherNames={cfg.draft.dynamicFields.filter((f) => f.id !== field.id).map((f) => f.name)}
               onChange={(id, patch) => cfg.updateDynamicField(id, patch)}
               onRemove={() => { cfg.removeDynamicField(field.id); setEditingDynamicId(null); }}
@@ -435,6 +442,7 @@ function DataMapperModalContent({ open, onOpenChange, initial, onSave, title, wi
           mapping={editingMapping}
           initialValue={editingInitialValue}
           recordSource={currentRecord}
+          jsScope={editingScope}
           onChangeTransforms={handleChangeTransforms}
         />
       </DialogBody>

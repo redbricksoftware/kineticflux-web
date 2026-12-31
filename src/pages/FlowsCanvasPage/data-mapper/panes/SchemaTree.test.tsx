@@ -135,4 +135,33 @@ describe('SchemaTree', () => {
     expect([...document.querySelectorAll('[data-mapper-pip]')].map((p) => p.getAttribute('data-field-path'))).toEqual(['$.ok', "$['first-name']", "$['it\\'s']"]);
     expect(screen.getByText(/cannot be used here/)).toHaveTextContent(/: a\{b\}, constructor$/);
   });
+
+  describe('fields inside of an object', () => {
+    const text = { kind: 'scalar', scalarType: 'string', optional: false } as const;
+    const number = { kind: 'scalar', scalarType: 'number', optional: false } as const;
+    const schema: SchemaTreeDTO = {
+      kind: 'object',
+      optional: false,
+      fields: {
+        totals: { kind: 'object', optional: false, fields: { subtotal: number, 'tax-rate': number } },
+        lineItems: { kind: 'array', optional: false, element: { kind: 'object', optional: false, fields: { unit: text } } },
+        'a{b}': { kind: 'object', optional: false, fields: { inside: text } },
+      },
+    };
+
+    it('have a row and a pip of their own, but not those of a list or of a field that a run cannot read', () => {
+      render(<SchemaTree side="source" schema={schema} />);
+      expect([...document.querySelectorAll('[data-mapper-pip]')].map((p) => p.getAttribute('data-field-path'))).toEqual([
+        '$.totals', '$.totals.subtotal', "$.totals['tax-rate']", '$.lineItems',
+      ]);
+      expect(screen.getByText(/cannot be used here/)).toHaveTextContent(/: a\{b\}$/);
+    });
+
+    it('show their sample, which the object then does not repeat', () => {
+      render(<SchemaTree side="source" schema={schema} values={{ totals: { subtotal: 880 }, lineItems: [] }} />);
+      expect(screen.getByText('880')).toBeInTheDocument();
+      expect(screen.getByText('[]')).toBeInTheDocument();
+      expect(screen.queryByText(/"subtotal"/)).not.toBeInTheDocument();
+    });
+  });
 });

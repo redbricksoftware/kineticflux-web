@@ -4,6 +4,7 @@ import { setupI18nForTests } from '@/i18n/testUtils';
 
 setupI18nForTests();
 import { cleanup } from '@testing-library/react';
+import { dropAllAfterRefusal } from '@/lib/unsavedWork';
 import { server } from '@/mocks/server';
 
 // Node 25 ships an experimental native `localStorage` that conflicts with
@@ -69,6 +70,8 @@ if (typeof window !== 'undefined' && typeof window.DOMMatrixReadOnly === 'undefi
 beforeAll(() => server.listen({ onUnhandledFrame: 'error' }));
 afterEach(() => {
   cleanup();
+  // It looks at the page once a second while something is kept, also when the test's page is gone.
+  dropAllAfterRefusal();
   server.resetHandlers();
   // web-36-F1: clear localStorage after every test so persisted UI state
   // (e.g. zustand persist stores like themeStore) cannot bleed between tests

@@ -5,6 +5,7 @@ import type { FieldMappingDTO } from '@kineticflux/shared-dto/components/data-ma
 import type { TransformStepDTO } from '@kineticflux/shared-dto/components/data-mapper/transform-step.dto';
 import { BottomSheet } from './BottomSheet';
 import { BuiltinTab } from './BuiltinTab';
+import type { JsScope } from './jsCompletion';
 import { JsTab } from './JsTab';
 
 interface Props {
@@ -13,10 +14,11 @@ interface Props {
   mapping: FieldMappingDTO | null;
   initialValue: unknown;
   recordSource: unknown;
+  jsScope: JsScope;
   onChangeTransforms: (mappingId: string, transforms: TransformStepDTO[]) => void;
 }
 
-export function TransformEditor({ open, onClose, mapping, initialValue, recordSource, onChangeTransforms }: Props) {
+export function TransformEditor({ open, onClose, mapping, initialValue, recordSource, jsScope, onChangeTransforms }: Props) {
   const { t } = useTranslation('canvas');
   const [selectedTab, setSelectedTab] = useState(0);
   if (!mapping) return null;
@@ -41,6 +43,7 @@ export function TransformEditor({ open, onClose, mapping, initialValue, recordSo
             <TabPanel>
               <JsTab
                 steps={mapping.transforms}
+                scope={jsScope}
                 onChange={(s) => onChangeTransforms(mapping.id, s)}
               />
             </TabPanel>

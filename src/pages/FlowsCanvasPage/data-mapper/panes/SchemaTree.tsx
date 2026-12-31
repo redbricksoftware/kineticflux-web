@@ -1,12 +1,12 @@
 import { useTranslation } from 'react-i18next';
 import type { SchemaTreeDTO } from '@kineticflux/shared-dto/components/data-mapper/schema-tree.dto';
-import { fieldPath, isFieldName } from '../dmUtils';
+import { isReadablePath, sourceFields, type SourceField } from '../dmUtils';
 import { UnusableFields } from './UnusableFields';
 
 interface Props {
   schema: SchemaTreeDTO;
   side: 'source' | 'target';
-  /** Optional sample values keyed by field name. */
+  /** The record of the sample. */
   values?: Record<string, unknown>;
   /**
    * R3 finding #19: keyboard mapping callbacks.
@@ -19,37 +19,36 @@ interface Props {
   keyboardPickedPath?: string | null;
 }
 
-interface FlatField {
-  path: string;
-  name: string;
-  type: string;
-  optional: boolean;
-  value?: unknown;
-}
-
-function flatten(node: SchemaTreeDTO, values: Record<string, unknown> | undefined): FlatField[] {
-  // Phase 1: only flat objects. Nested handling lands in Phase 2.
-  if (node.kind !== 'object') return [];
-  return Object.entries(node.fields).map(([k, child]) => {
-    const type = child.kind === 'scalar' ? child.scalarType : child.kind;
-    return {
-      path: fieldPath(k),
-      name: k,
-      type,
-      optional: child.optional,
-      value: values ? values[k] : undefined,
-    };
-  });
+/** What the sample has at these names. An object whose fields have rows of their own needs none here. */
+function sampleAt({ names, type }: SourceField, values: Record<string, unknown> | undefined): unknown {
+  if (type.kind === 'object' && Object.keys(type.fields).length > 0) return undefined;
+  let value: unknown = values;
+  for (const name of names) {
+    if (typeof value !== 'object' || value === null || !Object.hasOwn(value, name)) return undefined;
+    value = (value as Record<string, unknown>)[name];
+  }
+  return value;
 }
 
 export function SchemaTree({ schema, side, values, onPipKeyboardActivate, keyboardPickedPath }: Props) {
-  const fields = flatten(schema, values);
+  const fields = sourceFields(schema).map((field) => ({
+    ...field,
+    name: field.names.at(-1)!,
+    canBeMapped: isReadablePath(field.path),
+    typeName: field.type.kind === 'scalar' ? field.type.scalarType : field.type.kind,
+    value: sampleAt(field, values),
+  }));
 
   return (
     <div className="flex flex-col text-xs" data-testid={`schema-tree-${side}`}>
       {fields.map((f) => (
-        <div key={f.path} className="flex items-center gap-2 px-2 py-1 hover:bg-muted">
-          {side === 'target' && isFieldName(f.name) && (
+        <div
+          key={f.path}
+          className="flex items-center gap-2 px-2 py-1 hover:bg-muted"
+          title={f.names.join('.')}
+          style={{ paddingInlineStart: `${0.5 + (f.names.length - 1)}rem` }}
+        >
+          {side === 'target' && f.canBeMapped && (
             <Pip
               side="left"
               path={f.path}
@@ -59,15 +58,15 @@ export function SchemaTree({ schema, side, values, onPipKeyboardActivate, keyboa
           )}
           <span className="text-fg">{f.name}</span>
           <span className="text-muted-fg italic text-[10px]">
-            {f.type}
-            {f.optional ? '?' : ''}
+            {f.typeName}
+            {f.type.optional ? '?' : ''}
           </span>
           {f.value !== undefined && (
             <span className="ml-auto font-mono text-[10px] text-indigo-600 truncate max-w-[40%]">
               {JSON.stringify(f.value)}
             </span>
           )}
-          {side === 'source' && isFieldName(f.name) && (
+          {side === 'source' && f.canBeMapped && (
             <Pip
               side="right"
               path={f.path}
@@ -77,7 +76,7 @@ export function SchemaTree({ schema, side, values, onPipKeyboardActivate, keyboa
           )}
         </div>
       ))}
-      <UnusableFields names={fields.map((f) => f.name).filter((name) => !isFieldName(name))} />
+      <UnusableFields names={fields.filter((f) => !f.canBeMapped).map((f) => f.names.join('.'))} />
     </div>
   );
 }
@@ -128,6 +127,7 @@ export function Pip({ side, path, onKeyboardActivate, isPickedSource }: PipProps
         'w-2.5 h-2.5 rounded-full border-2 border-white shadow-[0_0_0_1px_#3b82f6]',
         isPickedSource ? 'bg-indigo-500 ring-2 ring-indigo-300' : 'bg-blue-500',
         side === 'right' ? 'ml-auto' : '',
+        'shrink-0',
         // W14 note: pointer-events-auto needed for interactive children inside xyflow
         // read-only nodes (xyflow sets pointer-events:none on non-selectable nodes).
         'pointer-events-auto',

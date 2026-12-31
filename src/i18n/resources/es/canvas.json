@@ -487,6 +487,7 @@
   "dataMapper.transform.js.valueDesc": "— valor del campo actual (salida del paso anterior)",
   "dataMapper.transform.js.source": "$source",
   "dataMapper.transform.js.sourceDesc": "— registro fuente actual completo",
+  "dataMapper.transform.js.suggestions": "Las sugerencias aparecen al escribir. Después de un punto ves los campos.",
   "dataMapper.transform.js.step": "Paso JS {{index}}",
   "dataMapper.transform.js.remove": "Quitar",
   "dataMapper.transform.js.addStep": "＋ Agregar paso JS",

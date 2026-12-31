@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { DeleteButton, IconButton, Input, Select, Textarea, Tabs, TabList, Tab, TabPanels, TabPanel } from '@/components/ui';
+import { DeleteButton, IconButton, Input, Select, Tabs, TabList, Tab, TabPanels, TabPanel } from '@/components/ui';
 import { Trash2, X } from 'lucide-react';
 import type { DynamicFieldDTO } from '@kineticflux/shared-dto/components/data-mapper/dynamic-field.dto';
 import type { SchemaTreeDTO } from '@kineticflux/shared-dto/components/data-mapper/schema-tree.dto';
 import { isDynamicName } from '../dmUtils.js';
+import { JsCode } from '../transforms/JsCode.js';
+import type { JsScope } from '../transforms/jsCompletion.js';
 import { TemplateTab } from './TemplateTab.js';
 import { LlmTab } from './LlmTab.js';
 
@@ -17,6 +19,7 @@ const OUTPUT_TYPES = ['string', 'number', 'boolean'] as const satisfies Readonly
 interface DynamicFieldEditorProps {
   field: DynamicFieldDTO;
   sourceSchema: SchemaTreeDTO;
+  jsScope: JsScope;
   /** The names of the other dynamic fields. */
   otherNames: string[];
   onChange: (id: string, patch: Partial<DynamicFieldDTO>) => void;
@@ -42,6 +45,7 @@ function withSettings(field: DynamicFieldDTO, kind: DynamicKind): Partial<Dynami
 export function DynamicFieldEditor({
   field,
   sourceSchema,
+  jsScope,
   otherNames,
   onChange,
   onRemove,
@@ -143,17 +147,14 @@ export function DynamicFieldEditor({
               <div className="bg-amber-50 dark:bg-amber-950 border border-amber-200 dark:border-amber-900 rounded p-2 text-xs text-amber-900 dark:text-amber-200">
                 {t('dataMapper.transform.js.warning')}
               </div>
-              <Textarea
+              <JsCode
                 value={(field.js ?? EMPTY_JS).source}
-                onChange={(e) =>
-                  // R3 finding #12: update immutably/narrowly — merge into existing
-                  // js object so unrelated fields (e.g. future metadata) aren't churned.
-                  onChange(field.id, { js: { ...field.js, source: e.target.value } })
-                }
-                rows={6}
-                spellCheck={false}
-                placeholder="return value;"
-                className="font-mono text-xs"
+                // R3 finding #12: update immutably/narrowly — merge into existing
+                // js object so unrelated fields (e.g. future metadata) aren't churned.
+                onChange={(source) => onChange(field.id, { js: { ...field.js, source } })}
+                scope={jsScope}
+                label={t('dataMapper.dynamicField.tabJavaScript')}
+                placeholder="return $source;"
               />
             </div>
           </TabPanel>

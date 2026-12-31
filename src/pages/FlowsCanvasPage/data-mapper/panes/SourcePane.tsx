@@ -75,12 +75,13 @@ export function SourcePane({
   return (
     <div className="flex flex-col h-full overflow-hidden">
       <Tabs selectedIndex={selectedTab} onChange={setSelectedTab}>
-        <div className="flex items-center justify-between px-2 py-1.5 bg-card-bg border-b border-border">
-          <TabList className="flex gap-1">
+        <div className="bg-card-bg border-b border-border">
+          <TabList className="flex gap-1 px-2">
             <Tab>{t('dataMapper.source.schema')}</Tab>
             <Tab>{t('dataMapper.source.sample')}</Tab>
           </TabList>
-          <div className="flex gap-1">
+          {/* A row of their own: next to the tabs, their texts broke into two lines. */}
+          <div className="flex flex-wrap gap-1.5 px-2 py-1.5 *:whitespace-nowrap *:px-2! *:py-1! *:text-xs/5!">
             {onResetToUpstream && source.kind !== 'upstream' && (
               <SecondaryButton
                 type="button"

@@ -10,6 +10,7 @@ describe('TransformEditor', () => {
         onClose={vi.fn()}
         mapping={{ id: '1', scope: '$', sourcePath: '$.a', targetPath: '$.b', transforms: [] }}
         initialValue=""
+        jsScope={{ value: null }}
         recordSource={{}}
         onChangeTransforms={vi.fn()}
       />

@@ -56,6 +56,24 @@ export const dynamicPath = (name: string): string => `$.$dynamic.${name}`;
 export const fieldPaths = (schema: SchemaTreeDTO): string[] =>
   schema.kind === 'object' ? Object.keys(schema.fields).map((name) => fieldPath(name)).filter(isReadablePath) : [];
 
+export interface SourceField {
+  names: string[];
+  path: string;
+  type: SchemaTreeDTO;
+}
+
+/**
+ * The fields that a line can start from: those of the source, and those inside of its objects.
+ * An array comes as a whole, and nothing is inside of a field that a run cannot read.
+ */
+export function sourceFields(schema: SchemaTreeDTO, names: string[] = []): SourceField[] {
+  if (schema.kind !== 'object') return [];
+  return Object.entries(schema.fields).flatMap(([name, type]) => {
+    const field = { names: [...names, name], path: fieldPath(...names, name), type };
+    return isReadablePath(field.path) ? [field, ...sourceFields(type, field.names)] : [field];
+  });
+}
+
 /** `path` after the field `from` became `to`, or was removed (null). */
 export function movedPath(path: string, from: string, to: string | null): string | null {
   const inside = path === from || path.startsWith(`${from}.`) || path.startsWith(`${from}[`);

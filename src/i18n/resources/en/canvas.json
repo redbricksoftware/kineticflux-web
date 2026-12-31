@@ -488,6 +488,7 @@
   "dataMapper.transform.js.valueDesc": "— current field value (output of previous step)",
   "dataMapper.transform.js.source": "$source",
   "dataMapper.transform.js.sourceDesc": "— entire current source record",
+  "dataMapper.transform.js.suggestions": "Suggestions appear as you type. After a dot you see the fields.",
   "dataMapper.transform.js.step": "JS step {{index}}",
   "dataMapper.transform.js.remove": "Remove",
   "dataMapper.transform.js.addStep": "＋ Add JS step",
