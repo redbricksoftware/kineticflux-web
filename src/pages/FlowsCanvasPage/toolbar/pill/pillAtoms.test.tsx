@@ -9,14 +9,16 @@ import {
 } from './pillAtoms';
 
 describe('pillAtoms', () => {
-  it('PillContainer renders a frosted rounded-full container', () => {
+  it('PillContainer renders a frosted wrapping container constrained to its parent width', () => {
     render(
       <PillContainer>
         <span>x</span>
       </PillContainer>,
     );
     const el = screen.getByTestId('pill-container');
-    expect(el.className).toContain('rounded-full');
+    expect(el.className).toContain('rounded-3xl');
+    expect(el.className).toContain('max-w-full');
+    expect(el.className).toContain('flex-wrap');
     expect(el.className).toContain('backdrop-blur-[14px]');
   });
 

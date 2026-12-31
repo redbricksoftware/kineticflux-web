@@ -968,7 +968,7 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
         >
         <CanvasRunControlsProvider value={runControlsValue}>
         <div
-          className="flex-1 relative"
+          className="relative min-w-0 flex-1 overflow-hidden"
           data-testid="flow-canvas-drop"
           onDragOver={!isReadOnly ? onDragOver : undefined}
           onDrop={!isReadOnly ? onDrop : undefined}
@@ -1024,18 +1024,25 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
             </RunStyledEdges>
           </PublishFailedContext.Provider>
 
-          <div className="absolute top-3 left-1/2 z-10 flex -translate-x-1/2 items-center gap-2">
+          <div
+            data-testid="canvas-toolbar-overlay"
+            className="pointer-events-none absolute inset-x-3 top-3 z-10 flex flex-wrap items-center justify-center gap-2"
+          >
             {activeFlowRunId && (
-              <RunErrorPill
-                orgId={organizationId}
-                flowRunId={activeFlowRunId}
-                onJumpToVertex={jumpToVertex}
-              />
+              <div className="pointer-events-auto flex items-center gap-1">
+                <RunErrorPill
+                  orgId={organizationId}
+                  flowRunId={activeFlowRunId}
+                  onJumpToVertex={jumpToVertex}
+                />
+                <ClearRunButton onClear={() => setSearchParams((prev) => { prev.delete('run'); return prev; }, { replace: true })} />
+              </div>
             )}
-            {activeFlowRunId && <ClearRunButton onClear={() => setSearchParams((prev) => { prev.delete('run'); return prev; }, { replace: true })} />}
             {/* AUTODIAG Task 8: "recommend a fix" banner — flow's latest run
                 failed AND a recent COMPLETED diagnosis exists. */}
-            <DiagnosisBanner orgId={organizationId} flowId={flowId} />
+            <div className="pointer-events-auto max-w-full">
+              <DiagnosisBanner orgId={organizationId} flowId={flowId} />
+            </div>
             <CanvasToolbarPill
               orgId={organizationId}
               flowId={flowId}

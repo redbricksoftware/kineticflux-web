@@ -11,7 +11,7 @@ export function PillContainer({ children }: { children: ReactNode }) {
   return (
     <div
       data-testid="pill-container"
-      className="pointer-events-auto flex items-center gap-0.5 rounded-full border border-black/10 bg-white/55 p-1.5 shadow-lg backdrop-blur-[14px] dark:border-white/10 dark:bg-[#151E2D]/60"
+      className="pointer-events-auto flex max-w-full flex-wrap items-center justify-center gap-0.5 rounded-3xl border border-black/10 bg-white/55 p-1.5 shadow-lg backdrop-blur-[14px] dark:border-white/10 dark:bg-[#151E2D]/60"
     >
       {children}
     </div>
