@@ -1,4 +1,4 @@
-import { Radio, RadioGroup } from '@headlessui/react';
+import { SegmentedRadio, SegmentedRadioGroup } from '@/components/ui/segmented-radio';
 import { useTranslation } from 'react-i18next';
 import { TimeRangeENUM } from '@kineticflux/shared-dto/enums/index';
 import { cn } from '@/lib/utils';
@@ -18,14 +18,14 @@ interface Props {
 export function TimeRangeSelector({ value, onChange }: Props) {
   const { t } = useTranslation('runs');
   return (
-    <RadioGroup
+    <SegmentedRadioGroup
       value={value}
       onChange={onChange}
       aria-label={t('list.filter.timeRange')}
       className="inline-flex rounded-md border border-border bg-card-bg p-0.5"
     >
       {OPTION_KEYS.map((opt) => (
-        <Radio
+        <SegmentedRadio
           key={opt.value}
           value={opt.value}
           className={({ checked, focus }) =>
@@ -37,8 +37,8 @@ export function TimeRangeSelector({ value, onChange }: Props) {
           }
         >
           {t(opt.labelKey)}
-        </Radio>
+        </SegmentedRadio>
       ))}
-    </RadioGroup>
+    </SegmentedRadioGroup>
   );
 }
