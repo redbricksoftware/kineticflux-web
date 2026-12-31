@@ -45,9 +45,9 @@ export function PlatformLayout() {
 
   return (
     <>
-      <main className="min-h-screen p-6">
+      <div className="min-h-screen p-6">
         <Outlet />
-      </main>
+      </div>
       <GlobalSearchDialog open={searchOpen} onClose={() => setSearchOpen(false)} />
     </>
   );

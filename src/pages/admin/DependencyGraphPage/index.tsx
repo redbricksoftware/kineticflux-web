@@ -119,7 +119,7 @@ export function DependencyGraphPage() {
       </aside>
 
       {/* Main content */}
-      <main className="flex flex-1 flex-col min-w-0">
+      <div className="flex flex-1 flex-col min-w-0">
         <div className="p-4">
           <PageHeader
             title={t('dependencyGraph.title')}
@@ -174,7 +174,7 @@ export function DependencyGraphPage() {
             <Controls showInteractive={false} />
           </ReactFlow>
         </div>
-      </main>
+      </div>
 
       {/* Right side panel */}
       <SidePanel orgId={orgId} selected={selectedNode} />

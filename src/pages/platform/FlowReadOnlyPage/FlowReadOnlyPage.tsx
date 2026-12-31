@@ -63,7 +63,7 @@ export function FlowReadOnlyPage() {
         </div>
       </header>
 
-      <main className="flex-1 overflow-auto p-4">
+      <div className="flex-1 overflow-auto p-4">
         <div className="mb-3 space-y-0.5">
           <p className="text-xs font-semibold uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
             {t('flows.readOnly.graphDataLabel')}
@@ -80,7 +80,7 @@ export function FlowReadOnlyPage() {
             {JSON.stringify(data.data, null, 2)}
           </pre>
         )}
-      </main>
+      </div>
     </div>
   );
 }

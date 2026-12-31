@@ -122,6 +122,12 @@ describe('DependencyGraphPage', () => {
     mockReconcileMutate.mockClear();
   });
 
+  it('does not render a nested main landmark inside the app shell', () => {
+    mockUseDependencyAtlas.mockReturnValue(defaultQueryResult);
+    render(<DependencyGraphPage />, { wrapper });
+    expect(screen.queryByRole('main')).not.toBeInTheDocument();
+  });
+
   it('renders the title from i18n', () => {
     mockUseDependencyAtlas.mockReturnValue(defaultQueryResult);
     render(<DependencyGraphPage />, { wrapper });
