@@ -147,4 +147,77 @@ describe('TargetSchemaEditor', () => {
     );
     expect(input.closest('[data-slot="control"]')).toHaveClass('min-w-[8rem]');
   });
+
+  it('restores the original name on blur and shows an inline error when typing a duplicate letter by letter', () => {
+    let schema: SchemaTreeDTO = {
+      kind: 'object', optional: false,
+      fields: {
+        Name: { kind: 'scalar', scalarType: 'string', optional: false },
+        amount: { kind: 'scalar', scalarType: 'number', optional: false },
+      },
+    };
+    const onChange = vi.fn((next: SchemaTreeDTO) => { schema = next; });
+    const { rerender } = render(<TargetSchemaEditor schema={schema} onChange={onChange} />);
+    const input = screen.getByTestId('field-name-Name') as HTMLInputElement;
+    fireEvent.focus(input);
+
+    for (const prefix of ['a', 'am', 'amo', 'amou', 'amoun', 'amount']) {
+      fireEvent.change(input, { target: { value: prefix } });
+      rerender(<TargetSchemaEditor schema={schema} onChange={onChange} />);
+    }
+
+    expect(screen.getByRole('alert')).toHaveTextContent('A field named "amount" already exists.');
+    expect(input).toHaveAttribute('aria-invalid', 'true');
+
+    fireEvent.blur(input);
+    rerender(<TargetSchemaEditor schema={schema} onChange={onChange} />);
+
+    expect(Object.keys((schema as Extract<SchemaTreeDTO, { kind: 'object' }>).fields)).toEqual(['Name', 'amount']);
+    expect((screen.getByTestId('field-name-Name') as HTMLInputElement).value).toBe('Name');
+    expect(screen.getByRole('alert')).toHaveTextContent('A field named "amount" already exists.');
+  });
+
+  it('shows an inline error and restores the prior name for reserved names like constructor', () => {
+    let schema: SchemaTreeDTO = { ...baseSchema };
+    const onChange = vi.fn((next: SchemaTreeDTO) => { schema = next; });
+    const { rerender } = render(<TargetSchemaEditor schema={schema} onChange={onChange} />);
+    const input = screen.getByTestId('field-name-Name') as HTMLInputElement;
+    fireEvent.focus(input);
+    fireEvent.change(input, { target: { value: 'constructor' } });
+
+    expect(screen.getByRole('alert')).toHaveTextContent('"constructor" cannot be used as a field name.');
+    expect(onChange).not.toHaveBeenCalled();
+
+    fireEvent.blur(input);
+    rerender(<TargetSchemaEditor schema={schema} onChange={onChange} />);
+    expect((screen.getByTestId('field-name-Name') as HTMLInputElement).value).toBe('Name');
+    expect(screen.getByRole('alert')).toHaveTextContent('"constructor" cannot be used as a field name.');
+  });
+
+  it('allows inherited Object.prototype names like toString because collisions use Object.hasOwn', () => {
+    const onChange = vi.fn();
+    render(<TargetSchemaEditor schema={baseSchema} onChange={onChange} />);
+    const input = screen.getByTestId('field-name-Name') as HTMLInputElement;
+    fireEvent.change(input, { target: { value: 'toString' } });
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(onChange).toHaveBeenCalledWith(
+      expect.objectContaining({
+        fields: expect.objectContaining({ toString: expect.anything() }),
+      }),
+      { from: '$.Name', to: '$.toString' },
+    );
+  });
+
+  it('shows an inline empty-name error and restores the prior name on blur', () => {
+    const onChange = vi.fn();
+    render(<TargetSchemaEditor schema={baseSchema} onChange={onChange} />);
+    const input = screen.getByTestId('field-name-Name') as HTMLInputElement;
+    fireEvent.focus(input);
+    fireEvent.change(input, { target: { value: '   ' } });
+    expect(screen.getByRole('alert')).toHaveTextContent('Field name cannot be empty.');
+    fireEvent.blur(input);
+    expect(input.value).toBe('Name');
+    expect(screen.getByRole('alert')).toHaveTextContent('Field name cannot be empty.');
+    expect(onChange).not.toHaveBeenCalled();
+  });
 });

@@ -26,8 +26,9 @@ export function TargetSchemaEditor({ schema, onChange, onPipKeyboardActivate, ha
   // Keep a stable React key per field slot so live renames do not unmount the input or drop focus.
   const nextRowIdRef = useRef(0);
   const rowKeysRef = useRef<Map<string, string>>(new Map());
+  const originalNameRef = useRef<Record<string, string>>({});
   const [drafts, setDrafts] = useState<Record<string, string>>({});
-  const [lastCommitted, setLastCommitted] = useState<Record<string, string>>({});
+  const [errors, setErrors] = useState<Record<string, string>>({});
 
   // Phase 1: target is always a flat object. Nested objects/arrays land in Phase 2.
   if (schema.kind !== 'object') {
@@ -35,63 +36,101 @@ export function TargetSchemaEditor({ schema, onChange, onPipKeyboardActivate, ha
   }
   const fields = schema.fields;
 
+  const usedKeys = new Set<string>();
   const rowKeyOf = (name: string) => {
     let key = rowKeysRef.current.get(name);
-    if (!key) {
+    if (!key || usedKeys.has(key)) {
       key = `target-row-${++nextRowIdRef.current}`;
       rowKeysRef.current.set(name, key);
     }
+    usedKeys.add(key);
     return key;
   };
 
   const addField = () => {
     let name = 'newField';
     let i = 1;
-    while (fields[name]) { name = `newField${i++}`; }
+    while (Object.hasOwn(fields, name)) { name = `newField${i++}`; }
+    rowKeysRef.current.delete(name);
     onChange({
       ...schema,
       fields: { ...fields, [name]: { kind: 'scalar', scalarType: 'string', optional: true } },
     });
   };
 
-  const commitRename = (oldName: string, rawValue: string, rowKey: string) => {
+  const validateFieldName = (oldName: string, rawValue: string): string | null => {
     const trimmed = rawValue.trim();
-    const existingTarget = lastCommitted[rowKey] ?? oldName;
-    if (!trimmed || (trimmed !== oldName && fields[trimmed])) {
-      return false;
+    if (!trimmed) return t('dataMapper.schema.error.empty');
+    if (trimmed !== oldName && Object.hasOwn(fields, trimmed)) {
+      return t('dataMapper.schema.error.duplicate', { name: trimmed });
     }
-    if (trimmed === existingTarget || trimmed === oldName) {
-      return true;
+    if (!isFieldName(trimmed)) {
+      return t('dataMapper.schema.error.reserved', { name: trimmed });
     }
+    return null;
+  };
+
+  const commitRename = (oldName: string, targetName: string, rowKey: string) => {
+    if (targetName === oldName) return;
     const stableKey = rowKeysRef.current.get(oldName) ?? rowKey;
-    rowKeysRef.current.delete(oldName);
-    rowKeysRef.current.set(trimmed, stableKey);
+    rowKeysRef.current.set(targetName, stableKey);
     const next: Record<string, SchemaTreeDTO> = {};
     for (const [k, v] of Object.entries(fields)) {
-      next[k === oldName ? trimmed : k] = v;
+      next[k === oldName ? targetName : k] = v;
     }
-    setLastCommitted((prev) => ({ ...prev, [stableKey]: trimmed }));
-    onChange({ ...schema, fields: next }, { from: fieldPath(oldName), to: fieldPath(trimmed) });
-    return true;
+    onChange({ ...schema, fields: next }, { from: fieldPath(oldName), to: fieldPath(targetName) });
+  };
+
+  const clearError = (rowKey: string) => {
+    setErrors((prev) => {
+      if (!(rowKey in prev)) return prev;
+      const next = { ...prev };
+      delete next[rowKey];
+      return next;
+    });
+  };
+
+  const handleNameFocus = (name: string, rowKey: string) => {
+    if (!(rowKey in originalNameRef.current)) {
+      originalNameRef.current[rowKey] = name;
+    }
   };
 
   const handleNameChange = (oldName: string, rowKey: string, value: string) => {
+    if (!(rowKey in originalNameRef.current)) {
+      originalNameRef.current[rowKey] = oldName;
+    }
     setDrafts((prev) => ({ ...prev, [rowKey]: value }));
-    commitRename(oldName, value, rowKey);
+    const error = validateFieldName(oldName, value);
+    if (error !== null) {
+      setErrors((prev) => ({ ...prev, [rowKey]: error }));
+      return;
+    }
+    clearError(rowKey);
+    commitRename(oldName, value.trim(), rowKey);
   };
 
   const handleNameBlur = (oldName: string, rowKey: string, inputEl: HTMLInputElement) => {
     const current = drafts[rowKey] ?? inputEl.value;
-    const valid = commitRename(oldName, current, rowKey);
+    const priorName = originalNameRef.current[rowKey] ?? oldName;
+    delete originalNameRef.current[rowKey];
+    const error = validateFieldName(oldName, current);
     setDrafts((prev) => {
       if (!(rowKey in prev)) return prev;
       const next = { ...prev };
       delete next[rowKey];
       return next;
     });
-    if (!valid) {
-      inputEl.value = oldName;
+    if (error !== null) {
+      setErrors((prev) => ({ ...prev, [rowKey]: error }));
+      if (oldName !== priorName) {
+        commitRename(oldName, priorName, rowKey);
+      }
+      inputEl.value = priorName;
+      return;
     }
+    clearError(rowKey);
+    commitRename(oldName, current.trim(), rowKey);
   };
 
   const setFieldType = (name: string, typeName: string) => {
@@ -105,14 +144,20 @@ export function TargetSchemaEditor({ schema, onChange, onPipKeyboardActivate, ha
 
   const removeField = (name: string) => {
     const rowKey = rowKeysRef.current.get(name);
-    rowKeysRef.current.delete(name);
     if (rowKey) {
+      for (const [k, v] of rowKeysRef.current) {
+        if (v === rowKey) rowKeysRef.current.delete(k);
+      }
+      delete originalNameRef.current[rowKey];
+      clearError(rowKey);
       setDrafts((prev) => {
         if (!(rowKey in prev)) return prev;
         const next = { ...prev };
         delete next[rowKey];
         return next;
       });
+    } else {
+      rowKeysRef.current.delete(name);
     }
     const { [name]: _removed, ...rest } = fields;
     void _removed;
@@ -139,9 +184,11 @@ export function TargetSchemaEditor({ schema, onChange, onPipKeyboardActivate, ha
               )}
               <Input
                 value={inputValue}
+                onFocus={() => handleNameFocus(name, rowKey)}
                 onChange={(e) => handleNameChange(name, rowKey, e.target.value)}
                 onBlur={(e) => handleNameBlur(name, rowKey, e.target)}
                 onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }}
+                invalid={Boolean(errors[rowKey])}
                 className="min-w-[8rem] flex-1"
                 data-testid={`field-name-${name}`}
               />
@@ -164,6 +211,11 @@ export function TargetSchemaEditor({ schema, onChange, onPipKeyboardActivate, ha
                 <Trash2 data-slot="icon" size={12} />
               </DeleteButton>
             </div>
+            {errors[rowKey] && (
+              <p role="alert" className="pl-4 text-[11px] text-destructive" data-testid={`field-error-${rowKey}`}>
+                {errors[rowKey]}
+              </p>
+            )}
             <div className="flex flex-wrap items-center gap-3 pl-4">
               {/* Select is as wide as its parent: keep a fixed width so it stays compact beside optional. */}
               <div className="w-32 shrink-0">
