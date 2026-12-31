@@ -13,7 +13,7 @@
 <p>
   Every Create Charge call is sent with an
   <strong>auto-derived Idempotency-Key</strong> of
-  <code>${flowRunId}:${vertexId}</code>. BullMQ retries on transient
+  <code>${flowRunId}:${vertexId}</code>. Retries of the run on transient
   failures (network blip, 5xx) reuse the same key, so Stripe replays the
   original response instead of double-charging the customer. A manual
   rerun gets a new <code>flowRunId</code>, so it creates a real second
@@ -184,8 +184,8 @@
 <p>
   Every call is sent with an
   <strong>auto-derived Idempotency-Key</strong> of
-  <code>${flowRunId}:${vertexId}</code>. A flow retry triggered by
-  BullMQ (network blip, 5xx, worker restart) reuses the same key, so
+  <code>${flowRunId}:${vertexId}</code>. A retry of the run
+  (network blip, 5xx, worker restart) reuses the same key, so
   Stripe replays the original response instead of creating duplicate
   customers. A manual rerun gets a new <code>flowRunId</code>, which
   produces a real second customer — that's the difference between
@@ -311,7 +311,7 @@
 <p>
   Every call is sent with an
   <strong>auto-derived Idempotency-Key</strong> of
-  <code>${flowRunId}:${vertexId}</code>, so BullMQ retries replay the
+  <code>${flowRunId}:${vertexId}</code>, so retries of the run replay the
   original response instead of creating duplicate subscriptions for the
   same billing period — a class of bug that's expensive to clean up
   once it ships. Output includes <code>currentPeriodEnd</code> as a
@@ -644,7 +644,7 @@
 <p>
   Every refund is sent with an
   <strong>auto-derived Idempotency-Key</strong> of
-  <code>${flowRunId}:${vertexId}</code>, so BullMQ retries replay the
+  <code>${flowRunId}:${vertexId}</code>, so retries of the run replay the
   original response instead of issuing duplicate refunds — a bug class
   that's particularly painful because the customer keeps their money
   but you can't undo it. The <code>reason</code> field is a constrained

@@ -18,6 +18,11 @@
           <td>Open the first run and choose <strong>Rerun</strong>. See <em>Run a webhook event again</em> under How-Tos.</td>
         </tr>
         <tr>
+          <td>Run stays QUEUED</td>
+          <td>No worker has a free place or knows its steps, or its organization has reached its limit of runs at the same time</td>
+          <td>Open the run: it names the steps that no running worker can execute, with their versions. Start workers of the current version. Otherwise check that a worker for its tier runs (<code>WORKER_TIERS</code>).</td>
+        </tr>
+        <tr>
           <td>Run stuck in RUNNING</td>
           <td>Worker crash or missing reaper process</td>
           <td>Verify worker + reaper are both running and connected to Redis/Postgres.</td>

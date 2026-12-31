@@ -24,10 +24,10 @@
 <span class="line"><span>  | REST + SSE                             \ HTTP (admin/org proxy routes)</span></span>
 <span class="line"><span>  v                                        v</span></span>
 <span class="line"><span>Postgres (flow/run state)                 token-svc (NestJS @ :3001)</span></span>
-<span class="line"><span>Redis (queues, streams)                   Postgres (token ledger)</span></span>
+<span class="line"><span>Redis (wake-ups, streams)                 Postgres (token ledger)</span></span>
 <span class="line"><span>  ^                                        Redis (cache/queues)</span></span>
 <span class="line"><span>  |</span></span>
-<span class="line"><span>  | BullMQ jobs + internal REST callbacks (SVC_INTERNAL_TOKEN)</span></span>
+<span class="line"><span>  | runs from Postgres + internal REST callbacks (SVC_INTERNAL_TOKEN)</span></span>
 <span class="line"><span>  v</span></span>
 <span class="line"><span>runner worker + reaper (Node CLI processes)</span></span>
 <span class="line"><span></span></span></code></pre>
@@ -79,15 +79,15 @@
     <ol>
       <li>User edits a graph in <code>web</code> and clicks <strong>Save</strong>.</li>
       <li><code>web</code> PATCHes flow data to <code>svc</code>; <code>svc</code> stores graph JSON in <code>FlowVersion.data</code>.</li>
-      <li>A trigger fires (Webhook/Schedule/Manual); <code>svc</code> creates a run record and enqueues a BullMQ job.</li>
-      <li><code>runner worker</code> dequeues the job, resolves secrets, executes vertices in topological/async order, writes status and events.</li>
+      <li>A trigger fires (Webhook/Schedule/Manual); <code>svc</code> writes the run to Postgres, where it waits, and wakes the workers through Redis.</li>
+      <li><code>runner worker</code> asks Postgres for the next run that it can execute, resolves secrets, executes vertices in topological/async order, writes status and events.</li>
       <li><code>svc</code> streams run events to <code>web</code> over SSE (<code>GET /runs/:id/events</code>).</li>
       <li>On completion/failure, runner posts terminal state back to <code>svc</code> internal endpoints.</li>
     </ol>
     <p>
       The runner plane has <strong>two distinct processes</strong>: <strong>worker</strong> (executes
       active runs) and <strong>reaper</strong> (detects stale <code>RUNNING</code> runs after worker
-      crashes, marks them failed, and releases stuck org concurrency slots). Treat reaper as required
+      crashes, and starts them again or marks them failed, so that they no longer count against the limit of their organization). Treat reaper as required
       in production, not optional.
     </p>
 
@@ -147,14 +147,15 @@
         <code>start:dev</code> runs the migrations itself.
       </li>
       <li>
-        Start runner worker + reaper. After the <code>cp</code>, change two values in the <code>.env</code> of
+        Start runner worker + reaper. After the <code>cp</code>, change three values in the <code>.env</code> of
         the runner: <code>SVC_INTERNAL_URL</code> to <code>http://localhost:3000</code>, because the example names a
-        server that does not exist, and <code>SVC_INTERNAL_TOKEN</code> to the value that you gave it in the <code>.env</code>
-        of <code>svc</code>.
+        server that does not exist, <code>SVC_INTERNAL_TOKEN</code> to the value that you gave it in the <code>.env</code>
+        of <code>svc</code>, and <code>DATABASE_URL</code> to the database of <code>svc</code>. On your own machine the database user
+        of <code>svc</code> will do; everywhere else worker and reaper get <a href="/manual/deployment.html#service-boot-order">users of their own</a>.
 <pre class="shiki shiki-themes github-light github-dark" style="--shiki-light:#24292e;--shiki-dark:#e1e4e8;--shiki-light-bg:#fff;--shiki-dark-bg:#24292e" tabindex="0"><code><span class="line"><span>cd ~/dev/kineticflux/runner</span></span>
 <span class="line"><span>cp -n .env.example .env</span></span>
 <span class="line"><span>npm install</span></span>
-<span class="line"><span>npm run dev:worker -- --queue runs-default</span></span>
+<span class="line"><span>npm run dev:worker</span></span>
 <span class="line"><span>npm run dev:reaper</span></span>
 <span class="line"><span></span></span></code></pre>
       </li>

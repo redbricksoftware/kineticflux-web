@@ -16,14 +16,14 @@
       <li>Infrastructure: Postgres + Redis + Vault (and optional Jaeger).</li>
       <li><code>token-svc</code>. <code>svc</code> needs it: it does not start without the address and an admin key of token-svc. Run its migrations first, once for each new version: <code>node dist/db/migrate.js</code>, or <code>npm run migration:run</code> from a checkout. <code>token-svc</code> does not check this and fails later instead.</li>
       <li><code>svc</code> API. It refuses to start while its database, or the read replica, lacks a migration. So run <code>npm run migration:run:prod</code> once before the new <code>svc</code> starts; the old one can go on running meanwhile.</li>
-      <li><code>runner</code>: at least one worker for each queue (<code>runs-high</code>, <code>runs-default</code>, <code>runs-low</code>), and one <strong>runner reaper</strong>.</li>
+      <li><code>runner</code>: at least one worker, and one <strong>runner reaper</strong>. Each needs a database user of its own, which you make once, after the first migration of <code>svc</code>: <code>CREATE ROLE kf_worker_login LOGIN PASSWORD '…' IN ROLE kf_runner;</code> and <code>CREATE ROLE kf_reaper_login LOGIN PASSWORD '…' IN ROLE kf_reaper;</code>. For a new version, <code>svc</code> comes first, too. Until the first new worker runs, only runs with a step that has a new version wait; the page of such a run says so.</li>
       <li><code>sse-gateway</code>, which asks <code>svc</code> who may read the events of a run.</li>
       <li><code>eval-svc</code>, if you use evaluations, after <code>npm run migration:run</code> in its folder. It only warns in its log about a missing migration.</li>
       <li><code>web</code> UI.</li>
     </ol>
     <div class="callout">
       Run both runner processes in production: <strong>worker</strong> executes runs, <strong>reaper</strong>
-      recovers stale RUNNING rows and releases stuck concurrency slots.
+      starts the runs of crashed workers again or ends them. Nothing else does.
     </div>
 
     <h3 id="deployment-config">Configuration</h3>

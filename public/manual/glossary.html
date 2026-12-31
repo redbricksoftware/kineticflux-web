@@ -12,7 +12,7 @@
         <tr><td>Edge</td><td>A directed connection carrying output data to downstream inputs.</td></tr>
         <tr><td>Run</td><td>One execution instance of a flow.</td></tr>
         <tr><td>Worker</td><td>Runner process that executes queued runs.</td></tr>
-        <tr><td>Reaper</td><td>Runner process that marks stale runs failed and releases stuck capacity.</td></tr>
+        <tr><td>Reaper</td><td>Runner process that starts the runs of crashed workers again, or marks them failed.</td></tr>
         <tr><td>Template</td><td>Reusable flow blueprint (platform-wide or org-scoped).</td></tr>
         <tr><td>Secret Reference</td><td>Pointer to secure material resolved at execution time, not inlined in flow JSON.</td></tr>
       </tbody>
