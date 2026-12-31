@@ -2486,5 +2486,11 @@ describe('CredentialModal', () => {
       fireEvent.change(screen.getByLabelText(/Key Value/), { target: { value: 'v' } });
       expect(await sent()).toMatchObject({ credsJson: { authType: 'API_KEY', headerName: 'X-Key', value: 'v' } });
     });
+
+    it('titles a new generic_http connection "New HTTP connection"', async () => {
+      vi.mocked(fetchCredentialSchema).mockResolvedValueOnce(schema as never);
+      render(<CredentialModal vendor="generic_http" orgId="org-1" mode="create" onClose={() => {}} onSaved={() => {}} />, { wrapper });
+      expect(await screen.findByRole('heading', { name: 'New HTTP connection' })).toBeInTheDocument();
+    });
   });
 });

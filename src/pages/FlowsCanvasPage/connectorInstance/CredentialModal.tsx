@@ -783,7 +783,7 @@ export function CredentialModal({
 
   const title = isEdit
     ? t('auth.modal.titleEdit', { vendor, name: existingInstance?.name ?? '' })
-    : t('auth.modal.titleNew', { vendor });
+    : t('auth.modal.titleNew', { vendor: vendor === 'generic_http' ? 'HTTP' : vendor });
 
   const secretEditPlaceholder = t('auth.modal.secretEditPlaceholder');
 
