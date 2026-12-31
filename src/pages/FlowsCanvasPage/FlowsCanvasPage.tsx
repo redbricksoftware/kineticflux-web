@@ -50,6 +50,7 @@ import { reportError } from '@/lib/reportError';
 import { httpStatusOf, invalidSecretRefIdsOf, isRefusal, refusalReasonOf, messageFor } from '@/lib/httpError';
 import { useUnsavedWork } from '@/lib/unsavedWork';
 import { hasOpenDialog, useHasOpenDialog } from '@/lib/openDialogs';
+import { isEditableKeyboardTarget, useCanvasHistory } from './useCanvasHistory';
 import { canBeSaved, stepsAreSaved } from '@/canvas/stepsAreSaved';
 import { formatValidationError } from '@/lib/saveErrors';
 import { stepNames } from '@/lib/stepNames';
@@ -126,6 +127,13 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
 
   const [nodes, setNodes, onNodesChangeRaw] = useNodesState<Node>([]);
   const [edges, setEdges, onEdgesChangeRaw] = useEdgesState<Edge>([]);
+  const nodesRef = useRef<Node[]>(nodes);
+  const edgesRef = useRef<Edge[]>(edges);
+  nodesRef.current = nodes;
+  edgesRef.current = edges;
+  const history = useCanvasHistory();
+  const skipNextRemoveHistoryRef = useRef(false);
+  const handleUndoRef = useRef<() => void>(() => {});
   const [rfInstance, setRfInstance] = useState<ReactFlowInstance<Node, Edge> | null>(null);
   // Derived at render time from the loaded flow — null when flow is not yet
   // loaded (acts as the sentinel). Computed as a memo so the viewport-apply
@@ -226,10 +234,12 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
 
   // Tell the assistant store which flow is active while this page is mounted
   const setActiveFlow = useAssistantStore((s) => s.setActiveFlow);
+  const clearHistory = history.clear;
   useEffect(() => {
     setActiveFlow(flowId);
+    clearHistory();
     return () => setActiveFlow(null);
-  }, [flowId, setActiveFlow]);
+  }, [flowId, setActiveFlow, clearHistory]);
 
   // ---------------------------------------------------------------------------
   // Assist seed from org-level assistant (StartBuildCard redirect)
@@ -369,8 +379,14 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
       onNodesChangeRaw(new NodeChangeset(changes.toArray().filter((c) => c.type === 'select' || c.type === 'dimensions')));
       return;
     }
+    const list = changes.toArray();
+    if (!skipNextRemoveHistoryRef.current && list.some((c) => c.type === 'remove')) {
+      history.pushSnapshot(nodesRef.current, edgesRef.current);
+      skipNextRemoveHistoryRef.current = true;
+      queueMicrotask(() => { skipNextRemoveHistoryRef.current = false; });
+    }
     onNodesChangeRaw(changes);
-    if (changes.toArray().some(c => c.type !== 'select' && c.type !== 'dimensions')) {
+    if (list.some(c => c.type !== 'select' && c.type !== 'dimensions')) {
       setDirty(true);
     }
   };
@@ -381,12 +397,22 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
     if (isReadOnly || hasOpenDialog()) return false;
     const ids = new Set(deleted.nodes.map((n) => n.id));
     const [first, ...others] = missingLoopPartners(ids, nodes);
-    if (!first) return true;
+    if (!first) {
+      if (deleted.nodes.length > 0 || deleted.edges.length > 0) {
+        history.pushSnapshot(nodesRef.current, edgesRef.current);
+        skipNextRemoveHistoryRef.current = true;
+        queueMicrotask(() => { skipNextRemoveHistoryRef.current = false; });
+      }
+      return true;
+    }
     const isLoop = (nodes.find((n) => n.id === first.of)?.data as ComponentNodeData | undefined)?.componentId === 'core.loop';
     const bodyCount = countLoopBodyVertices(isLoop ? first.of : first.id, nodes, edges);
     const isConfirmed = await new Promise<boolean>((answer) => setLoopDeletePending({ isLoop, bodyCount, answer }));
     setLoopDeletePending(null);
     if (!isConfirmed) return false;
+    history.pushSnapshot(nodesRef.current, edgesRef.current);
+    skipNextRemoveHistoryRef.current = true;
+    queueMicrotask(() => { skipNextRemoveHistoryRef.current = false; });
     for (const { id } of [first, ...others]) ids.add(id);
     const alsoDeleted = new Set(deleted.edges.map((e) => e.id));
     return {
@@ -395,12 +421,47 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
     };
   };
   const onEdgesChange: typeof onEdgesChangeRaw = (changes) => {
+    const list = changes.toArray();
+    if (!isReadOnly && !skipNextRemoveHistoryRef.current && list.some((c) => c.type === 'remove')) {
+      history.pushSnapshot(nodesRef.current, edgesRef.current);
+      skipNextRemoveHistoryRef.current = true;
+      queueMicrotask(() => { skipNextRemoveHistoryRef.current = false; });
+    }
     onEdgesChangeRaw(changes);
-    if (changes.toArray().some(c => c.type !== 'select')) {
+    if (list.some(c => c.type !== 'select')) {
       setDirty(true);
     }
   };
+  const onNodesDelete = useCallback(
+    (deleted: Node[]) => {
+      if (isReadOnly || deleted.length === 0) return;
+      push({
+        variant: 'info',
+        title: t('canvas.stepDeleted', { count: deleted.length }),
+        ttl: 6000,
+        dedupeKey: 'canvas-step-deleted',
+        action: {
+          label: t('canvas.undo'),
+          onClick: () => {
+            handleUndoRef.current();
+            const alert = useAlertStore.getState().alerts.find((a) => a.dedupeKey === 'canvas-step-deleted');
+            if (alert) useAlertStore.getState().dismiss(alert.id);
+          },
+        },
+      });
+    },
+    [isReadOnly, push, t],
+  );
+  const onNodeDragStart = useCallback(() => {
+    if (isReadOnly) return;
+    history.startDrag(nodesRef.current, edgesRef.current);
+  }, [isReadOnly, history]);
+  const onNodeDragStop = useCallback(() => {
+    if (isReadOnly) return;
+    history.endDrag(nodesRef.current, edgesRef.current);
+  }, [isReadOnly, history]);
   const onConnect = (params: Connection) => {
+    history.pushSnapshot(nodesRef.current, edgesRef.current);
     // Detect if the source handle is an error port to set the edge kind.
     const sourceNode = nodes.find((n) => n.id === params.source);
     const sourceComponentId = (sourceNode?.data as ComponentNodeData)?.componentId ?? '';
@@ -561,8 +622,9 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
     const flippedNodes = applyUpstreamFlipOnLoad(graph.nodes as Node[], graph.edges as Edge[]);
     setNodes(flippedNodes as Node[]);
     setEdges(graph.edges as Edge[]);
+    history.clear();
     setDirty(false);
-  }, [flow, setNodes, setEdges, setDirty]);
+  }, [flow, setNodes, setEdges, setDirty, history]);
 
   // W9.4 — "Discard mine and load theirs" from the SAVE-conflict dialog. One of
   // only two paths that throw away the user's unsaved graph, and only because
@@ -576,12 +638,13 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
   const handleDiscardMineAndReload = useCallback(() => {
     const theirVersionId = saveConflict?.currentVersionId ?? null;
     setSaveConflict(null);
+    history.clear();
     setDirty(false);
     const cachedVersionId = draftVersionId ?? publishedVersionId;
     if (cachedVersionId !== savedVersionIdRef.current) loadTheirs();
     if (theirVersionId && theirVersionId !== cachedVersionId) markReseedIntent(flowId, theirVersionId, 'discardMine');
     void qc.invalidateQueries({ queryKey: flowQueryKey(organizationId, flowId) });
-  }, [qc, organizationId, flowId, saveConflict, setDirty, draftVersionId, publishedVersionId, savedVersionIdRef, loadTheirs]);
+  }, [qc, organizationId, flowId, saveConflict, setDirty, draftVersionId, publishedVersionId, savedVersionIdRef, loadTheirs, history]);
 
   /** The answer to a refused save is one for the same version arriving, too (web-915-02). */
   const closeSaveConflict = () => {
@@ -589,20 +652,51 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
     dismissIncomingConflict();
   };
 
-  // Cmd+S / Ctrl+S keyboard shortcut to save. Keyed on handleSave so the
-  // bound listener always closes over the freshest lock state — handleSave is
-  // a useCallback that re-creates when isLockedByOther / lockedByName change.
+  const handleUndo = useCallback(() => {
+    if (isReadOnly) return;
+    const prev = history.undo(nodesRef.current, edgesRef.current);
+    if (!prev) return;
+    setNodes(prev.nodes);
+    setEdges(prev.edges);
+    setDirty(true);
+  }, [isReadOnly, history, setNodes, setEdges, setDirty]);
+
+  const handleRedo = useCallback(() => {
+    if (isReadOnly) return;
+    const next = history.redo(nodesRef.current, edgesRef.current);
+    if (!next) return;
+    setNodes(next.nodes);
+    setEdges(next.edges);
+    setDirty(true);
+  }, [isReadOnly, history, setNodes, setEdges, setDirty]);
+
+  useEffect(() => {
+    handleUndoRef.current = handleUndo;
+  }, [handleUndo]);
+
+  // Cmd+S / Ctrl+S to save, Cmd/Ctrl+Z to undo, Cmd/Ctrl+Shift+Z or Ctrl+Y to redo.
   useEffect(() => {
     if (!canEdit || isReadOnly) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key === 's') {
         e.preventDefault();
         if (!e.repeat) void handleSave();
+        return;
+      }
+      if (hasOpenDialog() || isEditableKeyboardTarget(e.target)) return;
+      if (!(e.metaKey || e.ctrlKey) || e.altKey) return;
+      const key = e.key.toLowerCase();
+      if (key === 'z' && !e.shiftKey) {
+        e.preventDefault();
+        handleUndo();
+      } else if ((key === 'z' && e.shiftKey) || (key === 'y' && e.ctrlKey && !e.metaKey)) {
+        e.preventDefault();
+        handleRedo();
       }
     };
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
-  }, [canEdit, isReadOnly, handleSave]);
+  }, [canEdit, isReadOnly, handleSave, handleUndo, handleRedo]);
 
   const instanceTargets = useMemo(
     () => deriveConnectorInstanceTargets(nodes, manifestsById, edges),
@@ -626,10 +720,11 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
   const assignInstance = useCallback(
     (targets: ConnectorInstanceTarget[], instanceId: string) => {
       if (isReadOnly || targets.length === 0) return;
+      history.pushSnapshot(nodesRef.current, edgesRef.current);
       setNodes((nds) => assignInstances(nds, targets.map((t) => ({ ...t, instanceId }))));
       setDirty(true);
     },
-    [isReadOnly, setNodes, setDirty],
+    [isReadOnly, history, setNodes, setDirty],
   );
   const onAssignAllInstance = useCallback(
     (vendor: string, instanceId: string) => assignInstance(instanceTargets.filter((t) => t.vendor === vendor), instanceId),
@@ -723,8 +818,15 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
   );
   const onDrop = useCallback(
     (e: React.DragEvent<HTMLDivElement>) =>
-      buildOnDrop({ rfInstance, setNodes, setEdges, setDirty, manifestsById })(e),
-    [rfInstance, setNodes, setEdges, setDirty, manifestsById],
+      buildOnDrop({
+        rfInstance,
+        setNodes,
+        setEdges,
+        setDirty,
+        manifestsById,
+        onBeforeInsert: () => history.pushSnapshot(nodesRef.current, edgesRef.current),
+      })(e),
+    [rfInstance, setNodes, setEdges, setDirty, manifestsById, history],
   );
 
   // WEB-XUX-004: keyboard/AT-operable equivalent of the drag-and-drop add path
@@ -742,9 +844,10 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
         y: window.innerHeight / 2,
       });
       const position = findNonOverlappingPosition(basePosition, rfInstance.getNodes());
+      history.pushSnapshot(nodesRef.current, edgesRef.current);
       insertComponentAtPosition(componentId, position, { setNodes, setEdges, setDirty, manifestsById });
     },
-    [rfInstance, setNodes, setEdges, setDirty, manifestsById],
+    [rfInstance, setNodes, setEdges, setDirty, manifestsById, history],
   );
 
   const isSecretInput = (vertexId: string, name: string): boolean | undefined => {
@@ -757,6 +860,7 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
 
   const applyConfigPatchToVertex = useCallback(
     (vertexId: string, applied: Record<string, unknown>) => {
+      history.pushSnapshot(nodesRef.current, edgesRef.current);
       setNodes((nds) =>
         nds.map((n) =>
           n.id === vertexId
@@ -769,7 +873,7 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
       );
       setDirty(true);
     },
-    [setNodes, setDirty],
+    [history, setNodes, setDirty],
   );
 
   const writeNodeInput = useCallback(
@@ -791,13 +895,14 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
   const onNodeInputChange = useCallback(
     (nodeId: string, inputName: string, value: unknown) => {
       if (isReadOnly) return;
+      history.recordInputEdit(`${nodeId}:${inputName}`, nodesRef.current, edgesRef.current);
       writeNodeInput(nodeId, inputName, value);
       setDirty(true);
       const assist = useComponentAssistStore.getState();
       if (assist.openVertexId === nodeId) assist.noteUserEdit(inputName);
       clearPublishFailed(nodeId);
     },
-    [isReadOnly, writeNodeInput, clearPublishFailed, setDirty],
+    [isReadOnly, history, writeNodeInput, clearPublishFailed, setDirty],
   );
 
   // WEB-PERF-004: onRunStarted was an inline arrow recreated on every render;
@@ -1009,6 +1114,9 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
                   forceColorMode={canvasColorMode}
                   onNodesChange={onNodesChange}
                   onBeforeDelete={onBeforeDelete}
+                  onNodesDelete={!isReadOnly ? onNodesDelete : undefined}
+                  onNodeDragStart={!isReadOnly ? onNodeDragStart : undefined}
+                  onNodeDragStop={!isReadOnly ? onNodeDragStop : undefined}
                   deleteKeyCode={dialogOpen || isReadOnly ? null : ['Backspace', 'Delete']}
                   onEdgesChange={!isReadOnly ? onEdgesChange : undefined}
                   onConnect={!isReadOnly ? onConnect : undefined}
@@ -1089,6 +1197,10 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
               }}
               onPublishFailed={(ids) => setPublishFailedNodes(new Set(ids))}
               onUpgraded={() => setDirty(true)}
+              canUndo={history.canUndo}
+              canRedo={history.canRedo}
+              onUndo={handleUndo}
+              onRedo={handleRedo}
               onCreateTemplate={() => setSaveTemplateOpen(true)}
               onRequestProServices={() => setProServiceQuoteOpen(true)}
               settingsProps={{
@@ -1185,7 +1297,10 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
               dismissIncomingConflict();
               void handleSave();
             }}
-            onDiscardMine={loadTheirs}
+            onDiscardMine={() => {
+              history.clear();
+              loadTheirs();
+            }}
           />
 
           {activeFlowRunId && (

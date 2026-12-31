@@ -1,4 +1,8 @@
 {
+  "canvas.undo": "Deshacer",
+  "canvas.redo": "Rehacer",
+  "canvas.stepDeleted_one": "Paso eliminado",
+  "canvas.stepDeleted_other": "{{count}} pasos eliminados",
   "input.manualTrigger.info": "Este flujo se activa manualmente. Haz clic en Ejecutar para iniciarlo.",
   "input.brokenJson": "Esto no se puede publicar: el texto alrededor de las variables no es JSON válido ({{message}}).",
   "input.unknownZone": "Esto no se puede publicar: {{zone}} no es una zona horaria. Usa un nombre como America/New_York o UTC.",

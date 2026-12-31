@@ -313,4 +313,23 @@ describe('CanvasToolbarPill', () => {
     expect(nameEl).toHaveTextContent('Webhook Echo Review');
     expect(nameEl).toHaveAttribute('title', 'Webhook Echo Review');
   });
+
+  it('renders undo and redo buttons when editing and wires clicks', async () => {
+    const onUndo = vi.fn();
+    const onRedo = vi.fn();
+    const { rerender } = render(pill({ ...baseProps, canUndo: false, canRedo: false, onUndo, onRedo }));
+
+    expect(screen.getByTestId('canvas-undo-button')).toBeDisabled();
+    expect(screen.getByTestId('canvas-redo-button')).toBeDisabled();
+
+    rerender(pill({ ...baseProps, canUndo: true, canRedo: true, onUndo, onRedo }));
+    await userEvent.click(screen.getByTestId('canvas-undo-button'));
+    await userEvent.click(screen.getByTestId('canvas-redo-button'));
+    expect(onUndo).toHaveBeenCalledTimes(1);
+    expect(onRedo).toHaveBeenCalledTimes(1);
+
+    rerender(pill({ ...baseProps, isReadOnly: true, canUndo: true, canRedo: true, onUndo, onRedo }));
+    expect(screen.queryByTestId('canvas-undo-button')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('canvas-redo-button')).not.toBeInTheDocument();
+  });
 });

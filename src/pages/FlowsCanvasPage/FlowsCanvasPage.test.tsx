@@ -36,19 +36,28 @@ vi.mock('@xyflow/react', async () => {
     children?: React.ReactNode;
     nodes?: { id: string }[];
     onNodeClick?: (e: React.MouseEvent, node: { id: string }) => void;
-    onInit?: (instance: { toObject: () => unknown; setViewport: () => void; fitView: () => void; getViewport: () => { x: number; y: number; zoom: number } }) => void;
+    onInit?: (instance: {
+      toObject: () => unknown;
+      setViewport: () => void;
+      fitView: () => void;
+      getViewport: () => { x: number; y: number; zoom: number };
+      screenToFlowPosition: (p: { x: number; y: number }) => { x: number; y: number };
+      getNodes: () => { id: string }[];
+    }) => void;
     [key: string]: unknown;
   }) => {
     lastReactFlowProps = props;
     const { children, nodes, onNodeClick, onInit } = props;
     const { neverRuns } = usePublishFailedContext();
     React.useEffect(() => {
-      onInit?.({
-        toObject: () => ({ nodes: nodes ?? [], edges: [], viewport: { x: 0, y: 0, zoom: 1 } }),
-        setViewport: () => {},
-        fitView: () => {},
-        getViewport: () => ({ x: 0, y: 0, zoom: 1 }),
-      });
+        onInit?.({
+          toObject: () => ({ nodes: nodes ?? [], edges: [], viewport: { x: 0, y: 0, zoom: 1 } }),
+          setViewport: () => {},
+          fitView: () => {},
+          getViewport: () => ({ x: 0, y: 0, zoom: 1 }),
+          screenToFlowPosition: (p: { x: number; y: number }) => p,
+          getNodes: () => nodes ?? [],
+        });
     }, [nodes, onInit]);
     return React.createElement(
       'div',
@@ -150,10 +159,10 @@ vi.mock('./runs/RunEventsContext', () => {
 // ------------------------------------------------------------------
 // Mock Palette to avoid nested API calls; capture props for assertions
 // ------------------------------------------------------------------
-let lastPaletteProps: { selectedNodes?: ReadonlyArray<{ id: string }>; manifestsById?: ReadonlyMap<string, unknown> } | null = null;
+let lastPaletteProps: { selectedNodes?: ReadonlyArray<{ id: string }>; manifestsById?: ReadonlyMap<string, unknown>; onAddComponent?: (id: string) => void } | null = null;
 let paletteSecrets: ReturnType<typeof useWebhookSecretCache>['get'];
 vi.mock('./Palette/Palette', () => ({
-  Palette: (props: { selectedNodes?: ReadonlyArray<{ id: string }>; manifestsById?: ReadonlyMap<string, unknown> }) => {
+  Palette: (props: { selectedNodes?: ReadonlyArray<{ id: string }>; manifestsById?: ReadonlyMap<string, unknown>; onAddComponent?: (id: string) => void }) => {
     lastPaletteProps = props;
     paletteSecrets = useWebhookSecretCache().get;
     return null;
@@ -1929,6 +1938,90 @@ describe('FlowsCanvasPage', () => {
         useComponentAssistStore.getState().close();
       });
       await waitFor(() => expect(lastReactFlowProps['deleteKeyCode']).toEqual(['Backspace', 'Delete']));
+    });
+  });
+
+  describe('canvas undo/redo and delete toast', () => {
+    beforeEach(() => {
+      setPermissions(['FLOW_EDIT']);
+      (getFlow as ReturnType<typeof vi.fn>).mockResolvedValue(flowWithNode);
+      updateFlowMutateAsync.mockResolvedValue({ draftVersionId: 'v-saved' });
+    });
+
+    it('supports Undo/Redo via toolbar buttons and keyboard shortcuts and preserves history across save', async () => {
+      render(wrap(<FlowsCanvasPage />));
+      expect(await screen.findByTestId('mock-node-n1')).toBeInTheDocument();
+      expect(screen.getByTestId('canvas-undo-button')).toBeDisabled();
+
+      // Add a new component via palette.
+      act(() => {
+        lastPaletteProps?.onAddComponent?.('core.http');
+      });
+      await waitFor(() => expect(screen.getAllByTestId(/^mock-node-/)).toHaveLength(2));
+      expect(screen.getByTestId('canvas-undo-button')).toBeEnabled();
+
+      // Saving must not clear undo/redo history.
+      fireEvent.click(screen.getByTestId('save-button'));
+      await waitFor(() => expect(updateFlowMutateAsync).toHaveBeenCalledTimes(1));
+      expect(screen.getByTestId('canvas-undo-button')).toBeEnabled();
+
+      // Focus inside an input ignores Cmd/Ctrl+Z so native text undo works.
+      const input = document.createElement('input');
+      document.body.appendChild(input);
+      input.focus();
+      fireEvent.keyDown(input, { key: 'z', metaKey: true });
+      expect(screen.getAllByTestId(/^mock-node-/)).toHaveLength(2);
+      input.remove();
+
+      // Undo via Meta+Z removes the added node.
+      fireEvent.keyDown(document, { key: 'z', metaKey: true });
+      await waitFor(() => expect(screen.getAllByTestId(/^mock-node-/)).toHaveLength(1));
+      expect(screen.getByTestId('canvas-redo-button')).toBeEnabled();
+
+      // Redo via Meta+Shift+Z restores the added node.
+      fireEvent.keyDown(document, { key: 'z', metaKey: true, shiftKey: true });
+      await waitFor(() => expect(screen.getAllByTestId(/^mock-node-/)).toHaveLength(2));
+
+      // Toolbar Undo button works too.
+      fireEvent.click(screen.getByTestId('canvas-undo-button'));
+      await waitFor(() => expect(screen.getAllByTestId(/^mock-node-/)).toHaveLength(1));
+
+      // Dialog open blocks canvas Undo shortcut.
+      fireEvent.click(screen.getByTestId('settings-drawer-trigger'));
+      expect(await screen.findByRole('dialog')).toBeInTheDocument();
+      fireEvent.keyDown(document, { key: 'z', metaKey: true, shiftKey: true });
+      expect(screen.getAllByTestId(/^mock-node-/)).toHaveLength(1);
+    });
+
+    it('shows a Step deleted toast with an Undo action after node deletion', async () => {
+      render(wrap(<FlowsCanvasPage />));
+      expect(await screen.findByTestId('mock-node-n1')).toBeInTheDocument();
+
+      // Add a second node so we can simulate deleting it cleanly.
+      act(() => {
+        lastPaletteProps?.onAddComponent?.('core.http');
+      });
+      await waitFor(() => expect(screen.getAllByTestId(/^mock-node-/)).toHaveLength(2));
+
+      const beforeDelete = lastReactFlowProps['onBeforeDelete'] as (d: { nodes: { id: string }[]; edges: unknown[] }) => Promise<unknown>;
+      const onNodesDelete = lastReactFlowProps['onNodesDelete'] as (deleted: { id: string }[]) => void;
+
+      await act(async () => {
+        expect(await beforeDelete({ nodes: [{ id: 'n1' }], edges: [] })).toBe(true);
+        onNodesDelete([{ id: 'n1' }]);
+      });
+
+      const alerts = useAlertStore.getState().alerts;
+      const deleteToast = alerts.find((a) => a.title === 'Step deleted');
+      expect(deleteToast).toBeDefined();
+      expect(deleteToast?.action?.label).toBe('Undo');
+
+      // Invoke Undo from the toast action — restores the pre-delete snapshot and dismisses the toast.
+      act(() => {
+        deleteToast?.action?.onClick();
+      });
+      expect(useAlertStore.getState().alerts.find((a) => a.title === 'Step deleted')).toBeUndefined();
+      expect(screen.getAllByTestId(/^mock-node-/)).toHaveLength(2);
     });
   });
 });

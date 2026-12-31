@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Ellipsis, Check, KeyRound } from 'lucide-react';
+import { Ellipsis, Check, KeyRound, Undo2, Redo2 } from 'lucide-react';
 import { Dropdown, DropdownButton, DropdownMenu, DropdownItem } from '@/components/ui';
 import { useRunFlow } from '@/api/flows/useRunFlow';
 import { useRunNodeStatusContext } from '../../runs/RunEventsContext';
@@ -67,6 +67,10 @@ export interface CanvasToolbarPillProps {
   onUpgraded: () => void;
   onCreateTemplate: () => void;
   onRequestProServices: () => void;
+  canUndo?: boolean;
+  canRedo?: boolean;
+  onUndo?: () => void;
+  onRedo?: () => void;
   settingsProps: React.ComponentProps<typeof SettingsDrawerTrigger>;
 }
 
@@ -113,6 +117,10 @@ export function CanvasToolbarPill(props: CanvasToolbarPillProps) {
     onUpgraded,
     onCreateTemplate,
     onRequestProServices,
+    canUndo = false,
+    canRedo = false,
+    onUndo,
+    onRedo,
     settingsProps,
   } = props;
 
@@ -305,6 +313,30 @@ export function CanvasToolbarPill(props: CanvasToolbarPillProps) {
         />
       )}
       {model.showSettings && <SettingsDrawerTrigger {...settingsProps} />}
+      {!isReadOnly && canEdit && onUndo && onRedo && (
+        <>
+          <PillQuietButton
+            iconOnly
+            disabled={!canUndo}
+            aria-label={t('canvas.undo')}
+            title={t('canvas.undo')}
+            data-testid="canvas-undo-button"
+            onClick={onUndo}
+          >
+            <Undo2 className="h-4 w-4" />
+          </PillQuietButton>
+          <PillQuietButton
+            iconOnly
+            disabled={!canRedo}
+            aria-label={t('canvas.redo')}
+            title={t('canvas.redo')}
+            data-testid="canvas-redo-button"
+            onClick={onRedo}
+          >
+            <Redo2 className="h-4 w-4" />
+          </PillQuietButton>
+        </>
+      )}
       {model.showTodos && <FlowTodosButton orgId={orgId} flowId={flowId} canEdit={canEdit} />}
       {model.showAssist && <AssistToggleButton />}
       {model.showAuth && (

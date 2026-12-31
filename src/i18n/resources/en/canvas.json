@@ -1,4 +1,8 @@
 {
+  "canvas.undo": "Undo",
+  "canvas.redo": "Redo",
+  "canvas.stepDeleted_one": "Step deleted",
+  "canvas.stepDeleted_other": "{{count}} steps deleted",
   "input.manualTrigger.info": "This flow is triggered manually. Click Run to execute.",
   "input.brokenJson": "This cannot be published: the text around the variables is not valid JSON ({{message}}).",
   "input.unknownZone": "This cannot be published: {{zone}} is not a time zone. Use a name such as America/New_York or UTC.",

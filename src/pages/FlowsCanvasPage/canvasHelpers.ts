@@ -322,6 +322,8 @@ interface DropDeps {
   setDirty: (v: boolean) => void;
   /** Manifest map used to stamp componentVersion on drop. Optional for back-compat. */
   manifestsById?: ReadonlyMap<string, ComponentManifestDTO>;
+  /** Called right before inserting a valid dropped component (e.g. to record undo history). */
+  onBeforeInsert?: () => void;
 }
 
 /**
@@ -427,6 +429,7 @@ export function buildOnDrop(deps: DropDeps): (e: DragEvent<HTMLDivElement>) => v
     const componentId = e.dataTransfer.getData('application/x-ib-component');
     if (!componentId || !deps.rfInstance) return;
     const position = deps.rfInstance.screenToFlowPosition({ x: e.clientX, y: e.clientY });
+    deps.onBeforeInsert?.();
     insertComponentAtPosition(componentId, position, deps);
   };
 }
