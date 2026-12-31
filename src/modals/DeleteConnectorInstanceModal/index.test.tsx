@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, within, act } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import type { DependentFlowDTO } from '@/api/dependency-graph';
 import type { PermissionENUM } from '@kineticflux/shared-dto/enums/permission.enum';
@@ -243,20 +243,44 @@ describe('DeleteConnectorInstanceModal', () => {
     });
   });
 
-  describe('Error path — onError surfaces an alert', () => {
-    it('pushes an error alert when standard delete mutation fails', () => {
+  describe('Error path — onError shows refusal inline inside the dialog', () => {
+    it('shows referencing flows inline without "disable it" or a toast on 409 CONNECTOR_INSTANCE_IN_USE', () => {
       mockDependents = [];
       renderModal();
       fireEvent.click(screen.getByRole('button', { name: /^delete$/i }));
       const [, callbacks] = mockMutate.mock.calls[0] as [unknown, { onError: (e: unknown) => void }];
-      callbacks.onError(new Error('network failure'));
-      // The error alert should have been pushed (variant: 'error')
-      expect(mockPush).toHaveBeenCalledWith(
-        expect.objectContaining({ variant: 'error' }),
-      );
+      act(() => {
+        callbacks.onError(
+          makeAxiosError(409, {
+            code: 'CONNECTOR_INSTANCE_IN_USE',
+            message: 'Connector instance is still referenced by 1 flow(s); disable it or remove the references first.',
+            flows: [{ flowId: 'flow-draft-1', flowName: 'Customer Sync Draft', vertexNames: ['HTTP Request'] }],
+          }),
+        );
+      });
+
+      expect(mockPush).not.toHaveBeenCalled();
+      const alert = screen.getByRole('alert');
+      expect(alert).toHaveTextContent(/still used by 1 flow/i);
+      expect(alert).not.toHaveTextContent(/disable it/i);
+      const flowLink = within(alert).getByRole('link', { name: 'Customer Sync Draft' });
+      expect(flowLink).toHaveAttribute('href', '/flows/flow-draft-1');
     });
 
-    it('pushes an error alert when force delete mutation fails', () => {
+    it('shows a generic error inline inside the dialog when standard delete fails', () => {
+      mockDependents = [];
+      renderModal();
+      fireEvent.click(screen.getByRole('button', { name: /^delete$/i }));
+      const [, callbacks] = mockMutate.mock.calls[0] as [unknown, { onError: (e: unknown) => void }];
+      act(() => {
+        callbacks.onError(new Error('network failure'));
+      });
+
+      expect(mockPush).not.toHaveBeenCalled();
+      expect(screen.getByRole('alert')).toBeInTheDocument();
+    });
+
+    it('shows a generic error inline inside the dialog when force delete fails', () => {
       mockDependents = [makeDependent()];
       setAdmin();
       renderModal();
@@ -264,10 +288,12 @@ describe('DeleteConnectorInstanceModal', () => {
       fireEvent.change(input, { target: { value: INSTANCE.name } });
       fireEvent.click(screen.getByRole('button', { name: /force delete/i }));
       const [, callbacks] = mockMutate.mock.calls[0] as [unknown, { onError: (e: unknown) => void }];
-      callbacks.onError(new Error('server error'));
-      expect(mockPush).toHaveBeenCalledWith(
-        expect.objectContaining({ variant: 'error' }),
-      );
+      act(() => {
+        callbacks.onError(new Error('server error'));
+      });
+
+      expect(mockPush).not.toHaveBeenCalled();
+      expect(screen.getByRole('alert')).toBeInTheDocument();
     });
   });
 });

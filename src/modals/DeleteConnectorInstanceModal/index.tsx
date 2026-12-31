@@ -1,10 +1,15 @@
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { PermissionENUM } from '@kineticflux/shared-dto/enums/permission.enum';
 import { useAuthStore } from '@/auth/authStore';
 import { useAlertStore } from '@/stores/alertStore';
 import { useConnectorInstanceDependents } from '@/api/dependency-graph/useDependents';
 import { useDeleteConnectorInstance } from '@/api/connectors/useDeleteConnectorInstance';
-import { dependentFlowsOf } from '@/api/dependency-graph/dependentFlowsOf';
+import {
+  dependentFlowsOf,
+  inUseConnectorFlowsOf,
+  type InUseConnectorFlowDTO,
+} from '@/api/dependency-graph/dependentFlowsOf';
 import { messageFor } from '@/lib/httpError';
 import { DependentsDeleteDialog } from '@/modals/DependentsDeleteDialog';
 
@@ -26,35 +31,65 @@ export function DeleteConnectorInstanceModal({ open, onClose, orgId, instance }:
   const canAdmin = hasPermission(orgId, PermissionENUM.ORG_DEPENDENCY_GRAPH_ADMIN);
   const pushAlert = useAlertStore((s) => s.push);
 
+  const [prevInstanceId, setPrevInstanceId] = useState(instance.connectorInstanceId);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [inUseFlows, setInUseFlows] = useState<InUseConnectorFlowDTO[]>([]);
+  if (instance.connectorInstanceId !== prevInstanceId) {
+    setPrevInstanceId(instance.connectorInstanceId);
+    setDeleteError(null);
+    setInUseFlows([]);
+  }
+
   const dependents = useConnectorInstanceDependents(orgId, instance.connectorInstanceId);
   const deleteMutation = useDeleteConnectorInstance(orgId);
 
+  function handleClose() {
+    setDeleteError(null);
+    setInUseFlows([]);
+    onClose();
+  }
+
+  function showDeleteError(e: unknown) {
+    const blocking = inUseConnectorFlowsOf(e);
+    if (blocking) {
+      setInUseFlows(blocking);
+      setDeleteError(t('settings:connectors.delete.inUseError', { count: blocking.length }));
+      return;
+    }
+    setInUseFlows([]);
+    setDeleteError(messageFor(e, t));
+  }
+
   function onStandardDelete() {
+    setDeleteError(null);
+    setInUseFlows([]);
     deleteMutation.mutate(
       { connectorInstanceId: instance.connectorInstanceId },
       {
         onSuccess: () => {
           pushAlert({ variant: 'success', title: t('settings:connectors.deleted') });
-          onClose();
+          handleClose();
         },
         onError: (e) => {
           if (dependentFlowsOf(e)) return; // the dialog shows them now
-          pushAlert({ variant: 'error', title: messageFor(e, t) });
+          showDeleteError(e);
         },
       },
     );
   }
 
   function onForceDelete() {
+    setDeleteError(null);
+    setInUseFlows([]);
     deleteMutation.mutate(
       { connectorInstanceId: instance.connectorInstanceId, force: true },
       {
         onSuccess: () => {
           pushAlert({ variant: 'success', title: t('settings:connectors.deleted') });
-          onClose();
+          handleClose();
         },
         onError: (e) => {
-          pushAlert({ variant: 'error', title: messageFor(e, t) });
+          showDeleteError(e);
         },
       },
     );
@@ -63,13 +98,15 @@ export function DeleteConnectorInstanceModal({ open, onClose, orgId, instance }:
   return (
     <DependentsDeleteDialog
       open={open}
-      onClose={onClose}
+      onClose={handleClose}
       dependents={dependents}
       canAdmin={canAdmin}
       targetName={instance.name}
       deleteTitle={t('settings:connectors.delete.title')}
       deleteConfirmDescription={t('settings:connectors.delete.confirm', { name: instance.name })}
       isPending={deleteMutation.isPending}
+      deleteError={deleteError}
+      inUseFlows={inUseFlows}
       onStandardDelete={onStandardDelete}
       onForceDelete={onForceDelete}
     />

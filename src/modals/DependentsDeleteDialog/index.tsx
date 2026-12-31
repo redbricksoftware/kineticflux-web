@@ -4,6 +4,7 @@ import { AlertTriangle, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { UseQueryResult } from '@tanstack/react-query';
 import type { DependentFlowDTO } from '@/api/dependency-graph';
+import type { InUseConnectorFlowDTO } from '@/api/dependency-graph/dependentFlowsOf';
 import {
   Banner,
   FormDialog,
@@ -31,6 +32,8 @@ export interface DependentsDeleteDialogProps {
   /** e.g. t('settings:secrets.delete.confirm', { name }) */
   deleteConfirmDescription: string;
   isPending: boolean;
+  deleteError?: string | null;
+  inUseFlows?: ReadonlyArray<InUseConnectorFlowDTO>;
   onStandardDelete: () => void;
   onForceDelete: () => void;
 }
@@ -44,6 +47,8 @@ export function DependentsDeleteDialog({
   deleteTitle,
   deleteConfirmDescription,
   isPending,
+  deleteError,
+  inUseFlows,
   onStandardDelete,
   onForceDelete,
 }: DependentsDeleteDialogProps) {
@@ -52,6 +57,36 @@ export function DependentsDeleteDialog({
 
   const dependents = query.data ?? [];
   const hasDependents = dependents.length > 0;
+  const hasInUseError = Boolean(deleteError) || Boolean(inUseFlows && inUseFlows.length > 0);
+
+  function renderDeleteError() {
+    if (!hasInUseError) return null;
+    return (
+      <Banner intent="error" role="alert" className="mt-3">
+        <div className="flex flex-col gap-2">
+          {deleteError && <span>{deleteError}</span>}
+          {inUseFlows && inUseFlows.length > 0 && (
+            <ul className="flex flex-col gap-1 text-sm">
+              {inUseFlows.map((f) => (
+                <li key={f.flowId}>
+                  <Link
+                    to={`/flows/${f.flowId}`}
+                    className="font-medium underline underline-offset-4"
+                    onClick={handleClose}
+                  >
+                    {f.flowName}
+                  </Link>
+                  {f.vertexNames.length > 0 && (
+                    <span className="ml-1 opacity-80">({f.vertexNames.join(', ')})</span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </Banner>
+    );
+  }
 
   function handleClose() {
     setTypedName('');
@@ -105,9 +140,9 @@ export function DependentsDeleteDialog({
               </SecondaryButton>
             </div>
           </Banner>
-        ) : (
-          <div />
-        )}
+        ) : null}
+        {renderDeleteError()}
+        {!(query.isError && query.data === undefined) && !hasInUseError ? <div /> : null}
       </FormDialog>
     );
   }
@@ -214,6 +249,7 @@ export function DependentsDeleteDialog({
             aria-label={t('admin:dependencyGraph.dependents.confirmType')}
           />
         </div>
+        {renderDeleteError()}
       </>
     </FormDialog>
   );

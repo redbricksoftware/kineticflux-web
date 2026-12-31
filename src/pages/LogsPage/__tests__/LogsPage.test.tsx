@@ -1394,4 +1394,19 @@ describe('LogsPage', () => {
       expect(navigateMock).not.toHaveBeenCalled();
     });
   });
+
+  describe('active flow name', () => {
+    it('navigates directly to run-inspect without double-navigating via the row handler', async () => {
+      const user = userEvent.setup();
+      renderPage();
+
+      const link = within(screen.getByRole('table')).getAllByRole('link', { name: 'My Cool Flow' })[0]!;
+      await user.click(link);
+
+      await waitFor(() =>
+        expect(screen.getByTestId('probe-path')).toHaveTextContent('/organizations/org-1/runs/run-bbb/inspect'),
+      );
+      expect(navigateMock).not.toHaveBeenCalled();
+    });
+  });
 });

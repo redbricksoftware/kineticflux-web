@@ -689,17 +689,16 @@ export function LogsPage() {
                             // un-inspectable, so the row's own destination is the
                             // consistent one; "open flow in editor" stays hidden
                             // because that target really is gone.
-                            <span
-                              className="font-medium hover:underline"
+                            <Link
+                              to={`/organizations/${orgId}/runs/${run.flowRunId}/inspect`}
                               onClick={(e) => { e.stopPropagation(); }}
+                              className={cn(
+                                'font-medium hover:underline',
+                                deletedFlowIds.has(run.flowId) ? 'text-muted-fg' : 'text-fg',
+                              )}
                             >
-                              <Link
-                                to={`/organizations/${orgId}/runs/${run.flowRunId}/inspect`}
-                                className={deletedFlowIds.has(run.flowId) ? 'text-muted-fg' : 'text-fg'}
-                              >
-                                {flow.name}
-                              </Link>
-                            </span>
+                              {flow.name}
+                            </Link>
                           ) : (
                             <span className="font-mono text-xs text-muted-fg">{run.flowId.slice(0, 8)}…</span>
                           )}
