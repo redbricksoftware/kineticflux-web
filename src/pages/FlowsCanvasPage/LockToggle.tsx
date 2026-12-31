@@ -127,6 +127,7 @@ export function LockToggle({
         data-testid="lock-toggle"
         disabled={isPending || !clickable}
         title={title}
+        aria-label={title}
         onClick={() => void handleClick()}
         className={isLockedByOther ? 'text-red-600 dark:text-red-400' : ''}
       >

@@ -16,6 +16,7 @@ describe('LockToggle: who holds the lock (web-042-09)', () => {
   it('names the person in the tooltip and in the question', async () => {
     open('Ada Lovelace');
     expect(screen.getByTestId('lock-toggle')).toHaveAttribute('title', 'Locked by Ada Lovelace. Click to force-unlock (admin).');
+    expect(screen.getByTestId('lock-toggle')).toHaveAttribute('aria-label', 'Locked by Ada Lovelace. Click to force-unlock (admin).');
     await userEvent.click(screen.getByTestId('lock-toggle'));
     expect(screen.getByRole('dialog')).toHaveTextContent('Ada Lovelace is currently editing this flow');
   });
