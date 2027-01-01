@@ -28,10 +28,12 @@ interface TestRunButtonProps {
   /** Resolves `true` on save success, `false` on failure (WEB-BUG-003) — a
    *  falsy result must block the run below. */
   onSave?: () => Promise<boolean>;
+  /** When true, hide the text label and keep only the play icon (driven by canvas width). */
+  iconOnly?: boolean;
   onStarted: (flowRunId: string) => void;
 }
 
-export function TestRunButton({ flow, orgId, canExecute, canEdit, dirty, onSave, onStarted }: TestRunButtonProps) {
+export function TestRunButton({ flow, orgId, canExecute, canEdit, dirty, onSave, iconOnly = false, onStarted }: TestRunButtonProps) {
   const { t } = useTranslation('canvas');
   const { runStatus } = useRunNodeStatusContext();
   const push = useAlertStore((s) => s.push);
@@ -120,13 +122,15 @@ export function TestRunButton({ flow, orgId, canExecute, canEdit, dirty, onSave,
       <PillQuietButton
         data-testid="test-run-button"
         disabled={disabled}
+        iconOnly={iconOnly}
+        compact={iconOnly}
         aria-label={label}
         title={title ?? label}
-        className="justify-center xl:min-w-[7.25rem]"
+        className={iconOnly ? 'justify-center' : 'justify-center'}
         onClick={() => void handleClick()}
       >
         <Play size={12} className="shrink-0" />
-        <span className="hidden xl:inline">{label}</span>
+        {!iconOnly && <span>{label}</span>}
       </PillQuietButton>
 
       {hasTypedInputs && (
