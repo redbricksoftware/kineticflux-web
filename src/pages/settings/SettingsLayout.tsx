@@ -24,6 +24,7 @@ export function SettingsLayout() {
     { to: `${orgBase}/agents`, label: tSettings('nav.agents'), visible: !!orgId && has(orgId, PermissionENUM.AGENT_READ) },
     { to: `${orgBase}/mcp-servers`, label: tSettings('nav.mcpServers'), visible: !!orgId && has(orgId, PermissionENUM.MCP_SERVER_READ) },
     { to: `${orgBase}/connected-apps`, label: tSettings('nav.connectedApps'), visible: !!orgId && has(orgId, PermissionENUM.MEMBERSHIP_MANAGE) },
+    { to: `${orgBase}/members`, label: tSettings('nav.members'), visible: !!orgId && has(orgId, PermissionENUM.MEMBERSHIP_MANAGE) },
     { to: `${orgBase}/vault`, label: tVault('nav.label'), visible: !!orgId && (has(orgId, PermissionENUM.MANAGE_ORG_VAULT) || has(orgId, PermissionENUM.VIEW_ORG_VAULT_STATUS)) },
     { to: `${orgBase}/tier-policy`, label: tSettings('nav.tierPolicy'), visible: !!orgId && has(orgId, PermissionENUM.PROVIDER_ALLOWLIST_MANAGE) },
     { to: `${orgBase}/billing`, label: tSettings('nav.billing'), visible: !!orgId && has(orgId, PermissionENUM.BILLING_MANAGE) },

@@ -332,6 +332,13 @@ export function Sidebar({ mobileOpen = false, onCloseMobile }: SidebarProps = {}
             {canManageSecrets && (
               <NavItem to="/secrets" icon={KeyRound} label={t('settings:nav.secrets')} />
             )}
+            {primaryOrgId && has(primaryOrgId, PermissionENUM.MEMBERSHIP_MANAGE) && (
+              <NavItem
+                to={`/organizations/${primaryOrgId}/settings/members`}
+                icon={Users}
+                label={t('settings:nav.members')}
+              />
+            )}
             {primaryOrgId && canManageConnectors && (
               <NavItem
                 to={`/organizations/${primaryOrgId}/settings/connectors`}

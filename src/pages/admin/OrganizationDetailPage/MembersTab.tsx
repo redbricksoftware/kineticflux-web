@@ -3,11 +3,13 @@ import { MoreHorizontal } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { PermissionENUM, RoleENUM } from '@kineticflux/shared-dto/enums/index';
 import {
+  Banner,
   Input,
   Select,
   Avatar,
   AvatarFallback,
   PrimaryButton,
+  SecondaryButton,
   CancelButton,
   SaveButton,
   IconButton,
@@ -23,16 +25,27 @@ import {
   FormDialog,
   Field,
   Label,
+  Description,
   RefreshFailed,
 } from '@/components/ui';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 import { useListMemberships } from '@/api/memberships/useListMemberships';
 import { useUpdateMembership } from '@/api/memberships/useUpdateMembership';
 import { useRemoveMember } from '@/api/memberships/useRemoveMember';
+import {
+  useListOrganizationInvitations,
+  useResendOrganizationInvitation,
+  useWithdrawOrganizationInvitation,
+} from '@/api/invitations/useOrganizationInvitations';
+import type {
+  OrganizationInvitationItem,
+  OrganizationInvitationMutationResponse,
+} from '@/api/invitations/types';
 import { useAlertStore } from '@/stores/alertStore';
 import { useAuthStore } from '@/auth/authStore';
 import type { MembershipSummary } from '@/api/memberships/types';
 import { AddMemberModal } from './AddMemberModal';
+import { InviteMemberModal } from './InviteMemberModal';
 import { FirstOwner } from './FirstOwner';
 import { formatDateOnly } from '@/i18n/formatters';
 
@@ -56,9 +69,11 @@ function initials(name: string): string {
 
 export interface MembersTabProps {
   orgId: string;
+  /** When true (org settings), invites use email invitations and server grantableRoles. */
+  invitationMode?: boolean;
 }
 
-export function MembersTab({ orgId }: MembersTabProps) {
+export function MembersTab({ orgId, invitationMode = false }: MembersTabProps) {
   const { t } = useTranslation('admin');
   const pushAlert = useAlertStore((s) => s.push);
   const canManage = useAuthStore((s) =>
@@ -76,6 +91,16 @@ export function MembersTab({ orgId }: MembersTabProps) {
   const [addOpen, setAddOpen] = useState(false);
   const [removeTarget, setRemoveTarget] = useState<MembershipSummary | null>(null);
   const [roleEditTarget, setRoleEditTarget] = useState<MembershipSummary | null>(null);
+  const [withdrawTarget, setWithdrawTarget] = useState<OrganizationInvitationItem | null>(null);
+  const [unsentInvitation, setUnsentInvitation] = useState<OrganizationInvitationMutationResponse | null>(null);
+
+  const invitationsQuery = useListOrganizationInvitations(orgId, invitationMode && canManage);
+  const resendInvitation = useResendOrganizationInvitation(orgId);
+  const withdrawInvitation = useWithdrawOrganizationInvitation(orgId);
+
+  const mailSetUp = invitationsQuery.data?.mailSetUp ?? true;
+  const grantableRoles = invitationsQuery.data?.grantableRoles ?? [];
+  const roleChoicesForEdit = invitationMode ? grantableRoles : ORG_ROLE_ENUM_VALUES;
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -126,6 +151,90 @@ export function MembersTab({ orgId }: MembersTabProps) {
       setRemoveTarget(null); // the sink tells the user, see onDeactivate
     }
   }
+
+  function handleInvitationResult(result: OrganizationInvitationMutationResponse, isResend: boolean) {
+    if (!result.invitationSent) {
+      setUnsentInvitation(result);
+      return;
+    }
+    setUnsentInvitation(null);
+    pushAlert({ variant: 'success', title: isResend ? t('invitations.resent') : t('invitations.sent') });
+  }
+
+  async function onResend(invitationId: string) {
+    try {
+      const result = await resendInvitation.mutateAsync(invitationId);
+      handleInvitationResult(result, true);
+    } catch {
+      // Global MutationCache.onError surfaces server refusals.
+    }
+  }
+
+  async function onConfirmWithdraw() {
+    if (!withdrawTarget) return;
+    try {
+      await withdrawInvitation.mutateAsync(withdrawTarget.invitationId);
+      if (unsentInvitation?.invitationId === withdrawTarget.invitationId) setUnsentInvitation(null);
+      pushAlert({ variant: 'success', title: t('invitations.withdrawn') });
+      setWithdrawTarget(null);
+    } catch {
+      setWithdrawTarget(null);
+    }
+  }
+
+  const invitationColumns: DataTableColumn<OrganizationInvitationItem>[] = [
+    {
+      key: 'email',
+      label: t('invitations.column.email'),
+      render: (inv) => <span className="font-medium text-fg">{inv.email}</span>,
+    },
+    {
+      key: 'role',
+      label: t('invitations.column.role'),
+      render: (inv) => <RoleBadge role={inv.roleENUM} />,
+    },
+    {
+      key: 'status',
+      label: t('invitations.column.status'),
+      render: (inv) => (
+        <StatusBadge intent={inv.status === 'pending' ? 'info' : inv.status === 'expired' ? 'warning' : 'danger'}>
+          {t(`invitations.status.${inv.status}`)}
+        </StatusBadge>
+      ),
+    },
+    {
+      key: 'invitedBy',
+      label: t('invitations.column.invitedBy'),
+      render: (inv) => <span className="text-muted-fg">{inv.invitedByName || '—'}</span>,
+    },
+    {
+      key: 'expiresAt',
+      label: t('invitations.column.expires'),
+      render: (inv) => <span className="text-muted-fg">{formatDateOnly(inv.expiresAt)}</span>,
+    },
+    {
+      key: 'actions',
+      label: '',
+      className: 'w-44 text-right',
+      render: (inv) => (
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          <SecondaryButton
+            type="button"
+            disabled={!mailSetUp || resendInvitation.isPending}
+            onClick={() => void onResend(inv.invitationId)}
+          >
+            {t('invitations.actions.resend')}
+          </SecondaryButton>
+          <SecondaryButton
+            type="button"
+            onClick={() => setWithdrawTarget(inv)}
+          >
+            {inv.status === 'pending' ? t('invitations.actions.withdraw') : t('invitations.actions.remove')}
+          </SecondaryButton>
+        </div>
+      ),
+    },
+  ];
 
   const totalPages = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1;
 
@@ -223,12 +332,42 @@ export function MembersTab({ orgId }: MembersTabProps) {
             ))}
           </Select>
         </div>
-        {canManage && (
+        {canManage && invitationMode ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <PrimaryButton
+              type="button"
+              onClick={() => setAddOpen(true)}
+              disabled={!mailSetUp || invitationsQuery.isLoading}
+            >
+              {t('invitations.inviteButton')}
+            </PrimaryButton>
+            {!invitationsQuery.isLoading && !mailSetUp && (
+              <span className="text-xs text-amber-700 dark:text-amber-400">
+                {t('invitations.mailNotSetUp')}
+              </span>
+            )}
+          </div>
+        ) : canManage ? (
           <PrimaryButton type="button" onClick={() => setAddOpen(true)}>
             {t('members.addMemberButton')}
           </PrimaryButton>
-        )}
+        ) : null}
       </div>
+
+      {invitationMode && unsentInvitation && (
+        <Banner intent="warning" role="alert">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span>{t('invitations.notSentWarning')}</span>
+            <SecondaryButton
+              type="button"
+              disabled={!mailSetUp || resendInvitation.isPending}
+              onClick={() => void onResend(unsentInvitation.invitationId)}
+            >
+              {t('invitations.actions.resend')}
+            </SecondaryButton>
+          </div>
+        </Banner>
+      )}
 
       <RefreshFailed query={query} />
       {isError && !data ? (
@@ -253,12 +392,50 @@ export function MembersTab({ orgId }: MembersTabProps) {
         />
       )}
 
-      <AddMemberModal orgId={orgId} open={addOpen} onOpenChange={setAddOpen} />
+      {invitationMode && canManage && (
+        <section className="space-y-3 pt-4">
+          <div>
+            <h2 className="text-base font-semibold text-fg">{t('invitations.heading')}</h2>
+            <p className="text-sm text-muted-fg">{t('invitations.description')}</p>
+          </div>
+          <RefreshFailed query={invitationsQuery} />
+          {invitationsQuery.isError && !invitationsQuery.data ? (
+            <div role="alert" className="rounded-md border border-border bg-bg p-4 text-sm text-muted-fg">
+              {t('invitations.couldNotLoad')}
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <DataTable<OrganizationInvitationItem>
+                columns={invitationColumns}
+                rows={invitationsQuery.data?.items ?? []}
+                rowKey={(inv) => inv.invitationId}
+                isLoading={invitationsQuery.isLoading}
+                emptyState={t('invitations.empty')}
+              />
+            </div>
+          )}
+        </section>
+      )}
+
+      {invitationMode ? (
+        <InviteMemberModal
+          orgId={orgId}
+          open={addOpen}
+          grantableRoles={grantableRoles}
+          mailSetUp={mailSetUp}
+          onOpenChange={setAddOpen}
+          onCreated={(res) => handleInvitationResult(res, false)}
+        />
+      ) : (
+        <AddMemberModal orgId={orgId} open={addOpen} onOpenChange={setAddOpen} />
+      )}
 
       {roleEditTarget && (
         <ChangeRoleDialog
           key={roleEditTarget.roleMembershipId}
           target={roleEditTarget}
+          allowedRoles={roleChoicesForEdit}
+          showDescriptions={invitationMode}
           onClose={() => setRoleEditTarget(null)}
           onSubmit={async (nextRole) => {
             try {
@@ -292,26 +469,43 @@ export function MembersTab({ orgId }: MembersTabProps) {
         onConfirm={onConfirmRemove}
         isPending={removeMember.isPending}
       />
+      <ConfirmDialog
+        open={withdrawTarget !== null}
+        onOpenChange={(o) => {
+          if (!o) setWithdrawTarget(null);
+        }}
+        title={t('invitations.withdrawConfirm.title')}
+        description={
+          withdrawTarget
+            ? t('invitations.withdrawConfirm.description', { email: withdrawTarget.email })
+            : undefined
+        }
+        confirmLabel={t('invitations.withdrawConfirm.label')}
+        confirmVariant="destructive"
+        onConfirm={onConfirmWithdraw}
+        isPending={withdrawInvitation.isPending}
+      />
     </div>
   );
 }
 
 interface ChangeRoleDialogProps {
   target: MembershipSummary;
+  allowedRoles: RoleENUM[];
+  showDescriptions?: boolean;
   onClose: () => void;
   onSubmit: (nextRole: RoleENUM) => Promise<void> | void;
   isPending?: boolean;
 }
 
-function ChangeRoleDialog({ target, onClose, onSubmit, isPending }: ChangeRoleDialogProps) {
+function ChangeRoleDialog({ target, allowedRoles, showDescriptions = false, onClose, onSubmit, isPending }: ChangeRoleDialogProps) {
   const { t } = useTranslation('admin');
-  // Initialised from the target's current role; the parent re-mounts this
-  // component (via `key`) when it switches to a different membership, which
-  // keeps the form state in sync without a setState-in-effect.
-  // Fall back to MEMBER when the target has a custom/null role so the
-  // dropdown has a valid initial value; the 'Save' button stays enabled so the
-  // admin explicitly assigns a built-in role (web-05-F1).
-  const [role, setRole] = useState<RoleENUM>(target.roleENUM ?? RoleENUM.MEMBER);
+  const [role, setRole] = useState<RoleENUM>(
+    target.roleENUM !== null && allowedRoles.includes(target.roleENUM)
+      ? target.roleENUM
+      : (allowedRoles[0] ?? RoleENUM.MEMBER),
+  );
+  const canSave = !isPending && role !== target.roleENUM && allowedRoles.includes(role);
 
   return (
     <FormDialog
@@ -328,7 +522,7 @@ function ChangeRoleDialog({ target, onClose, onSubmit, isPending }: ChangeRoleDi
           <SaveButton
             type="button"
             onClick={() => void onSubmit(role)}
-            disabled={isPending || role === target.roleENUM}
+            disabled={!canSave}
           >
             {isPending ? t('members.changeRole.saving') : t('common:actions.save')}
           </SaveButton>
@@ -342,12 +536,15 @@ function ChangeRoleDialog({ target, onClose, onSubmit, isPending }: ChangeRoleDi
           value={role}
           onChange={(e) => setRole(e.target.value as RoleENUM)}
         >
-          {ORG_ROLE_ENUM_VALUES.map((r) => (
+          {allowedRoles.map((r) => (
             <option key={r} value={r}>
               {t(`orgRole.${r}`)}
             </option>
           ))}
         </Select>
+        {showDescriptions && allowedRoles.includes(role) && (
+          <Description>{t(`orgRoleDescription.${role}`)}</Description>
+        )}
       </Field>
     </FormDialog>
   );

@@ -38,6 +38,7 @@ const EXEMPT_PATHS = new Set<string>([
   '/auth/forgot-password',
   '/auth/reset-password',
   '/reset', // the same page, at the path svc puts in its emails
+  '/invite', // public invitation preview/acceptance page; token is in the URL fragment
   '/403', // NotAuthorized page itself.
   // PL-1 (Task 9): operates on the signed-in user's own credentials (no
   // :orgId, no cross-tenant rows) — RequireAuth alone is sufficient, same
@@ -106,6 +107,7 @@ const EXPECTED_PERMISSIONS: Record<string, PermissionENUM[]> = {
   '/organizations/:orgId/settings/mcp-servers': [PermissionENUM.MCP_SERVER_READ],
   '/organizations/:orgId/settings/mcp-servers/:id': [PermissionENUM.MCP_SERVER_READ],
   '/organizations/:orgId/settings/connected-apps': [PermissionENUM.MEMBERSHIP_MANAGE],
+  '/organizations/:orgId/settings/members': [PermissionENUM.MEMBERSHIP_MANAGE],
   '/organizations/:orgId/settings/vault': [
     PermissionENUM.MANAGE_ORG_VAULT,
     PermissionENUM.VIEW_ORG_VAULT_STATUS,

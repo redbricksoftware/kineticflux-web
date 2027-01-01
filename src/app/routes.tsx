@@ -64,6 +64,12 @@ const SettingsLayout = lazy(() =>
 const ResetPasswordPage = lazy(() =>
   import('@/pages/ResetPasswordPage/ResetPasswordPage').then((m) => ({ default: m.ResetPasswordPage })),
 );
+const AcceptInvitationPage = lazy(() =>
+  import('@/pages/AcceptInvitationPage/AcceptInvitationPage').then((m) => ({ default: m.AcceptInvitationPage })),
+);
+const MembersSettingsPage = lazy(() =>
+  import('@/pages/settings/MembersSettingsPage/MembersSettingsPage').then((m) => ({ default: m.MembersSettingsPage })),
+);
 const ChangePasswordPage = lazy(() =>
   import('@/pages/ChangePasswordPage/ChangePasswordPage').then((m) => ({ default: m.ChangePasswordPage })),
 );
@@ -346,6 +352,7 @@ export const router = createBrowserRouter(
       <Route path="/auth/reset-password" element={suspended(<ResetPasswordPage />)} />
       {/* The path in the emails svc sends: forgotten passwords and new accounts. */}
       <Route path="/reset" element={suspended(<ResetPasswordPage />)} />
+      <Route path="/invite" element={suspended(<AcceptInvitationPage />)} />
       <Route path="/403" element={<NotAuthorizedPage />} />
       {/* PL-1: forced temp-password change. Sibling of the AppShell branch (its
           own RequireAuth) so it renders chrome-less — it must be reachable by
@@ -579,6 +586,14 @@ export const router = createBrowserRouter(
             element={suspended(
               <RequirePermission permissions={[PermissionENUM.MEMBERSHIP_MANAGE]}>
                 <ConnectedAppsPage />
+              </RequirePermission>,
+            )}
+          />
+          <Route
+            path="members"
+            element={suspended(
+              <RequirePermission permissions={[PermissionENUM.MEMBERSHIP_MANAGE]}>
+                <MembersSettingsPage />
               </RequirePermission>,
             )}
           />
