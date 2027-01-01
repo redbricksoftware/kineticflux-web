@@ -155,6 +155,7 @@ describe('SecretsPage — empty-orgId guard', () => {
     await waitFor(() =>
       expect(screen.queryByRole('dialog')).toBeInTheDocument(),
     );
+    expect(screen.getByRole('button', { name: /^save$/i })).toBeDisabled();
   });
 });
 

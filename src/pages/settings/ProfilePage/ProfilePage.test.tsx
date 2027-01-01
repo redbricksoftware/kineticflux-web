@@ -245,4 +245,21 @@ describe('ProfilePage change password', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Current password is incorrect');
   });
+
+  it('disables the Change password button until all password fields are filled', async () => {
+    mocks.useChangePassword.mockReturnValue({ mutateAsync: vi.fn(), isPending: false } as never);
+    renderPage();
+
+    const submit = screen.getByRole('button', { name: /password\.actions\.change|^change password$/i });
+    expect(submit).toBeDisabled();
+
+    await userEvent.type(screen.getByLabelText(/password\.field\.current|current password/i), 'old');
+    expect(submit).toBeDisabled();
+
+    await userEvent.type(screen.getByLabelText(/password\.field\.new|^new password$/i), 'new');
+    expect(submit).toBeDisabled();
+
+    await userEvent.type(screen.getByLabelText(/password\.field\.confirm|confirm/i), 'new');
+    expect(submit).toBeEnabled();
+  });
 });

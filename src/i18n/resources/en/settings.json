@@ -137,6 +137,8 @@
   "connectors.column.usedBy": "Used by",
   "connectors.usage.flowCount_one": "{{count}} flow",
   "connectors.usage.flowCount_other": "{{count}} flows",
+  "connectors.usage.stepCount_one": "{{count}} step",
+  "connectors.usage.stepCount_other": "{{count}} steps",
   "connectors.form.editTitle": "Edit Connector",
   "connectors.form.searchPlaceholder": "Search connectors…",
   "connectors.form.searchNoResults": "No connectors match your search.",

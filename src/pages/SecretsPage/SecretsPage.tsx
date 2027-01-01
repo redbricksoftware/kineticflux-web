@@ -105,7 +105,7 @@ function AddSecretModal({ open, orgId, knowsAgents, onClose }: AddSecretModalPro
           <CancelButton onClick={handleClose}>
             {t('common:actions.cancel')}
           </CancelButton>
-          <SaveButton type="submit" disabled={create.isPending} form="add-secret-form">
+          <SaveButton type="submit" disabled={create.isPending || !name.trim() || !value.trim()} form="add-secret-form">
             {create.isPending ? t('common:actions.saving') : t('common:actions.save')}
           </SaveButton>
         </>
@@ -258,6 +258,8 @@ export function SecretsPage() {
                     <td className="px-4 py-3">
                       {s.bindable === false ? (
                         <span className="text-xs text-muted-foreground">{t('settings:secrets.agents.notForSteps')}</span>
+                      ) : s.allowedOnAgents == null ? (
+                        <span className="text-xs text-muted-foreground">—</span>
                       ) : (
                         <Switch
                           aria-label={t('settings:secrets.agents.allowNamed', { name: s.name })}

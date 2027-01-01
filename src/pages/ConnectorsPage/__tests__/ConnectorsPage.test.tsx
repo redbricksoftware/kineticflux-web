@@ -205,6 +205,7 @@ describe('ConnectorsPage', () => {
     renderPage();
     expect(screen.getByText('Production Slack')).toBeInTheDocument();
     expect(screen.getByText('Sandbox Slack')).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'Actions' })).toHaveTextContent('Actions');
   });
 
   it('shows Add Connector button in the header when user has CONNECTOR_MANAGE', () => {

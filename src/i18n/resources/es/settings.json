@@ -116,6 +116,8 @@
   "connectors.column.usedBy": "Usado por",
   "connectors.usage.flowCount_one": "{{count}} flujo",
   "connectors.usage.flowCount_other": "{{count}} flujos",
+  "connectors.usage.stepCount_one": "{{count}} paso",
+  "connectors.usage.stepCount_other": "{{count}} pasos",
   "connectors.delete.title": "Eliminar conector",
   "connectors.delete.confirm": "¿Eliminar «{{name}}»? Los flujos que referencian esta instancia del conector podrían fallar hasta actualizarse.",
   "connectors.delete.inUseTitle": "No se puede eliminar: el conector está en uso",

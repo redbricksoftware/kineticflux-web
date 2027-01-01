@@ -111,7 +111,7 @@ export function ConnectorsPage() {
                 <th className="px-4 py-2.5 text-left font-medium text-muted-foreground">{t('settings:connectors.column.auth')}</th>
                 <th className="px-4 py-2.5 text-left font-medium text-muted-foreground">{t('settings:connectors.column.usedBy')}</th>
                 <th className="px-4 py-2.5 text-left font-medium text-muted-foreground">{t('settings:secrets.list.column.lastUsed')}</th>
-                <th className="px-4 py-2.5" aria-label={t('common:label.actions')} />
+                <th className="px-4 py-2.5 text-right font-medium text-muted-foreground">{t('common:label.actions')}</th>
               </tr>
             </thead>
             <tbody>

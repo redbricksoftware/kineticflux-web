@@ -2,6 +2,7 @@ import { ChevronDown } from 'lucide-react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import type { ConnectorInstanceUsageDTO } from '@/api/connectors';
+import { isUuid } from '@/lib/uuid';
 
 interface UsageCellProps {
   usage: ConnectorInstanceUsageDTO | undefined;
@@ -44,9 +45,16 @@ export function UsageCell({ usage, isLoading }: UsageCellProps) {
                 >
                   {flow.flowName}
                 </Link>
-                {flow.vertexNames.length > 0 && (
-                  <p className="text-muted-fg pl-2">{flow.vertexNames.join(', ')}</p>
-                )}
+                {flow.vertexNames.length > 0 && (() => {
+                  const named = flow.vertexNames.filter((n) => !isUuid(n));
+                  const uuidCount = flow.vertexNames.length - named.length;
+                  const text = named.length > 0 && uuidCount > 0
+                    ? `${named.join(', ')} (+${t('connectors.usage.stepCount', { count: uuidCount })})`
+                    : named.length > 0
+                      ? named.join(', ')
+                      : t('connectors.usage.stepCount', { count: uuidCount });
+                  return <p className="text-muted-fg pl-2">{text}</p>;
+                })()}
               </li>
             ))}
           </ul>

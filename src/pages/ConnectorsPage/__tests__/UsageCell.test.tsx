@@ -86,4 +86,21 @@ describe('UsageCell', () => {
     renderCell(undefined, { isLoading: true });
     expect(screen.getByText('…')).toBeInTheDocument();
   });
+
+  it('replaces raw UUID vertex names with a friendly step count', () => {
+    renderCell({
+      connectorInstanceId: 'ci-1',
+      flowCount: 1,
+      flows: [
+        {
+          flowId: 'f1',
+          flowName: 'Sync job',
+          vertexNames: ['HTTP Request', '01a2cd72-2676-720d-a541-cd1f291c9786', '01a2cd72-2676-720d-a541-cd1f291c9787'],
+        },
+      ],
+    });
+    fireEvent.click(screen.getByText(/1 flow\b/i));
+    expect(screen.queryByText(/01a2cd72-2676-720d-a541-cd1f291c9786/)).not.toBeInTheDocument();
+    expect(screen.getByText('HTTP Request (+2 steps)')).toBeInTheDocument();
+  });
 });

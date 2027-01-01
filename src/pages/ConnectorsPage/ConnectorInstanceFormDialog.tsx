@@ -100,7 +100,10 @@ export function ConnectorInstanceFormDialog({
         {isEdit ? t('settings:connectors.form.editTitle') : t('settings:connectors.addConnector')}
       </DialogTitle>
 
-      <DialogBody data-testid="dialog-body">
+      <DialogBody
+        data-testid="dialog-body"
+        className={!isEdit && !pickerComplete ? 'max-h-[60vh] overflow-y-auto pr-1' : undefined}
+      >
         {/* CREATE — picker step (shown before modal mounts). */}
         {!isEdit && !pickerComplete && (
           <ConnectorPickerStep

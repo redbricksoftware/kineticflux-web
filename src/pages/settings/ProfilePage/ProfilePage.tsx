@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useForm, Controller } from 'react-hook-form';
+import { useForm, Controller, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { useProfile } from '@/api/auth/useProfile';
 import { useUpdateProfile } from '@/api/auth/useUpdateProfile';
@@ -72,6 +72,11 @@ export function ProfilePage() {
 
   const [pwError, setPwError] = useState<string | null>(null);
   const [pwScore, setPwScore] = useState(0);
+  const [oldPw, newPw, confirmPw] = useWatch({
+    control: passwordForm.control,
+    name: ['oldPassword', 'newPassword', 'confirmPassword'],
+  });
+  const canSubmitPassword = Boolean(oldPw && newPw && confirmPw) && !changePassword.isPending;
 
   const onSaveProfile = profileForm.handleSubmit(async (values) => {
     const nextTheme = themePref;
@@ -138,7 +143,7 @@ export function ProfilePage() {
             <Label htmlFor="name">{t('profile.field.name')}</Label>
             <Input id="name" {...profileForm.register('name', { required: 'Required' })} />
           </Field>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Field>
               <Label htmlFor="lang">{t('profile.field.preferredLanguage')}</Label>
               <LanguageSwitcher />
@@ -222,7 +227,7 @@ export function ProfilePage() {
               {pwError}
             </div>
           )}
-          <SaveButton disabled={changePassword.isPending}>
+          <SaveButton disabled={!canSubmitPassword}>
             {changePassword.isPending ? t('password.actions.changing') : t('password.actions.change')}
           </SaveButton>
         </form>

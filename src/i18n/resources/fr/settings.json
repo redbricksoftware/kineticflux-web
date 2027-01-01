@@ -116,6 +116,8 @@
   "connectors.column.usedBy": "Utilisé par",
   "connectors.usage.flowCount_one": "{{count}} flux",
   "connectors.usage.flowCount_other": "{{count}} flux",
+  "connectors.usage.stepCount_one": "{{count}} étape",
+  "connectors.usage.stepCount_other": "{{count}} étapes",
   "connectors.delete.title": "Supprimer le connecteur",
   "connectors.delete.confirm": "Supprimer « {{name}} »? Les flux qui référencent cette instance de connecteur pourraient échouer jusqu'à leur mise à jour.",
   "connectors.delete.inUseTitle": "Suppression impossible — le connecteur est utilisé",

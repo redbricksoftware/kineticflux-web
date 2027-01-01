@@ -59,7 +59,7 @@ export function ConnectorPickerStep({ catalog, value, onChange }: ConnectorPicke
   return (
     <TooltipProvider delayDuration={150}>
       <div className="flex flex-col gap-4">
-        <InputGroup>
+        <InputGroup className="sticky top-0 z-10 bg-white pb-2 dark:bg-zinc-900">
           <Search data-slot="icon" size={14} aria-hidden="true" />
           <Input
             type="search"
