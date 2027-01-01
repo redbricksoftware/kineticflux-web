@@ -1,4 +1,5 @@
 import ReactMarkdown, { type Components } from 'react-markdown';
+import { ImageAsLink } from '@/components/common/ImageAsLink';
 
 type Segment =
   | { kind: 'markdown'; text: string }
@@ -95,6 +96,7 @@ const MARKDOWN_COMPONENTS: Components = {
       {children}
     </a>
   ),
+  img: ImageAsLink,
   code: ({ className, children }) => {
     const isBlock = Boolean(className?.startsWith('language-'));
     if (isBlock) {

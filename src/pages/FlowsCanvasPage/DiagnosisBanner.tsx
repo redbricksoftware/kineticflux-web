@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
 import ReactMarkdown from 'react-markdown';
+import { ImageAsLink } from '@/components/common/ImageAsLink';
 import { Sparkles, X } from 'lucide-react';
 import type { FlowDiagnosis } from '@kineticflux/shared-dto/flow-diagnosis/flowDiagnosis.entity';
 import { RunStatusENUM } from '@kineticflux/shared-dto/enums/flowRun.enum';
@@ -212,7 +213,7 @@ function DiagnosisSlideOver({
           </IconButton>
         </header>
         <div className="flex-1 overflow-y-auto p-3 text-xs text-fg [&_a]:underline [&_code]:font-mono [&_h1]:text-sm [&_h1]:font-semibold [&_h2]:text-sm [&_h2]:font-semibold [&_p]:mb-2 [&_strong]:font-semibold">
-          {bodyText && <ReactMarkdown>{bodyText}</ReactMarkdown>}
+          {bodyText && <ReactMarkdown components={{ img: ImageAsLink }}>{bodyText}</ReactMarkdown>}
         </div>
         <footer className="border-t border-border bg-muted/40 px-3 py-2">
           <SecondaryButton type="button" onClick={onOpenInAssist}>

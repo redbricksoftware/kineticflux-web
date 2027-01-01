@@ -35,6 +35,15 @@ describe('TextBlock', () => {
     expect(container.textContent).toContain('<script>alert(1)</script>');
   });
 
+  it('shows an image as a link, so that nothing is loaded without a click', () => {
+    const { container } = render(
+      <TextBlock text={'![the chart](https://example.com/chart.png)\n\n| Picture |\n| --- |\n| ![small](https://example.com/small.png) |'} />,
+    );
+    expect(container.querySelector('img')).toBeNull();
+    expect(screen.getByRole('link', { name: 'the chart' })).toHaveAttribute('href', 'https://example.com/chart.png');
+    expect(screen.getByRole('link', { name: 'small' })).toHaveAttribute('href', 'https://example.com/small.png');
+  });
+
   it('does not parse pipe lines inside fenced code blocks as tables', () => {
     const markdown = ['```', '| a | b |', '| --- | --- |', '| 1 | 2 |', '```'].join('\n');
     const { container } = render(<TextBlock text={markdown} />);

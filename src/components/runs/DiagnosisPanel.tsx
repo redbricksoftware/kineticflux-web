@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 import ReactMarkdown from 'react-markdown';
+import { ImageAsLink } from '@/components/common/ImageAsLink';
 import { ChevronDown, ChevronRight, Sparkles } from 'lucide-react';
 import { FlowDiagnosisStatusENUM } from '@kineticflux/shared-dto/enums/flowDiagnosis.enum';
 import { useRunDiagnosis } from '@/api/runs/useRunDiagnosis';
@@ -130,7 +131,7 @@ export function DiagnosisPanel({ orgId, flowRunId }: DiagnosisPanelProps) {
               )}
               {bodyText && (
                 <div className="max-w-none text-xs text-fg [&_a]:underline [&_code]:font-mono [&_h1]:text-sm [&_h1]:font-semibold [&_h2]:text-sm [&_h2]:font-semibold [&_p]:mb-2 [&_strong]:font-semibold">
-                  <ReactMarkdown>{bodyText}</ReactMarkdown>
+                  <ReactMarkdown components={{ img: ImageAsLink }}>{bodyText}</ReactMarkdown>
                 </div>
               )}
               {bodyText && (
