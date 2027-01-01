@@ -39,7 +39,7 @@ export function SettingsLayout() {
               <NavLink
                 to={item.to}
                 className={({ isActive }) =>
-                  `block whitespace-nowrap pb-2 text-sm font-medium ${isActive ? 'border-b-2 border-blue-600 text-blue-600' : 'text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white'}`
+                  `block whitespace-nowrap pb-2 text-sm font-medium ${isActive ? 'border-b-2 border-blue-600 text-blue-600 dark:border-blue-400 dark:text-blue-400' : 'text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white'}`
                 }
               >
                 {item.label}

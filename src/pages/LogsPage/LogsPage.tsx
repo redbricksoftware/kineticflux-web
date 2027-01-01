@@ -535,6 +535,7 @@ export function LogsPage() {
 
         <div className="w-full sm:w-36">
         <Select
+          aria-label={t('runs:filter.allTriggers')}
           value={filterTrigger}
           onChange={(e) => setFilterTrigger(e.target.value as RunTriggerENUM | '')}
         >
@@ -547,6 +548,7 @@ export function LogsPage() {
 
         <div className="w-full sm:w-44">
         <Select
+          aria-label={t('runs:list.filter.allFlows')}
           value={filterFlowId}
           onChange={(e) => setFilterFlowId(e.target.value)}
         >
