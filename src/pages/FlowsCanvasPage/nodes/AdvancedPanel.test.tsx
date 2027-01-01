@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ComponentCategoryENUM, ComponentKindENUM, InputTypeENUM } from '@kineticflux/shared-dto/enums/index';
 import type { ComponentManifestDTO } from '@kineticflux/shared-dto/components/component.dto';
 import { AdvancedPanel } from './AdvancedPanel';
@@ -86,5 +87,37 @@ describe('AdvancedPanel', () => {
       />,
     );
     expect(screen.getByText(/No advanced inputs/)).toBeInTheDocument();
+  });
+
+  it('places overlapPolicy and priorityTier under Advanced for Schedule trigger', () => {
+    const schedule: ComponentManifestDTO = {
+      ...manifest,
+      componentId: 'generic.schedule_trigger',
+      displayName: 'Schedule',
+      inputs: [
+        { type: InputTypeENUM.INTEGER, name: 'interval', displayName: 'Every N', value: 1, advanced: true },
+        { type: InputTypeENUM.MULTISELECT, name: 'daysOfWeek', displayName: 'Days of week', options: ['MON'], value: ['MON'], advanced: true },
+        { type: InputTypeENUM.INTEGER, name: 'dayOfMonth', displayName: 'Day of month', value: 1, advanced: true },
+        { type: InputTypeENUM.DROPDOWN, name: 'overlapPolicy', displayName: 'If a previous run is still running', options: ['SKIP', 'ALLOW'], value: 'SKIP' },
+        { type: InputTypeENUM.DROPDOWN, name: 'priorityTier', displayName: 'Run priority', options: ['DEFAULT', 'HIGH', 'LOW'], value: 'DEFAULT', advanced: true },
+      ],
+    };
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={qc}>
+        <AdvancedPanel
+          manifest={schedule}
+          data={{}}
+          organizationId="o"
+          onClose={vi.fn()}
+          onChange={vi.fn()}
+        />
+      </QueryClientProvider>,
+    );
+    expect(screen.getByText('If a previous run is still running')).toBeInTheDocument();
+    expect(screen.getByText('Run priority')).toBeInTheDocument();
+    expect(screen.queryByText('Every N')).not.toBeInTheDocument();
+    expect(screen.queryByText('Days of week')).not.toBeInTheDocument();
+    expect(screen.queryByText('Day of month')).not.toBeInTheDocument();
   });
 });

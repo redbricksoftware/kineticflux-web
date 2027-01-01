@@ -10,6 +10,7 @@ import { TierBadge } from '@/components/common/TierBadge';
 import type { ComponentNodeData } from '@kineticflux/shared-dto/components/component-node.dto';
 import { InputTypeENUM } from '@kineticflux/shared-dto/enums/index';
 import { useTranslatedManifestCtx, useTranslatedManifestsCtx } from './TranslatedManifestsContext';
+import { advancedInputs } from './advancedInputs';
 import { computeMissingRequiredInputs } from './nodeCompleteness';
 import { mayBecomeActive } from '../canvasHelpers';
 import { useActiveOrgId } from '@/auth/useActiveOrgId';
@@ -227,9 +228,7 @@ export const ComponentNode = React.memo(function ComponentNode({
 
   const tierBadge = deriveLlmTierBadge(manifest.name, data as Record<string, unknown>);
 
-  const advancedCount = manifest.inputs.filter(
-    (i) => 'advanced' in i && i.advanced === true,
-  ).length;
+  const advancedCount = advancedInputs(manifest).length;
   const isBuilt = status === 'built';
   const showPreviewEye = isBuilt && !!activeFlowRunId;
 

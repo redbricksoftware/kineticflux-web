@@ -238,7 +238,7 @@ export function RadioField<T extends FieldValues>({
 // Re-export Listbox/Combobox/Radio primitives so callers can build option lists
 // without importing from catalyst directly.
 export { ListboxOption, ListboxLabel }
-export { ComboboxOption, ComboboxLabel }
+export { Combobox, ComboboxOption, ComboboxLabel }
 export { Radio, RadioGroup }
 
 /**

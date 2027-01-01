@@ -6,6 +6,8 @@ import { readJsonTemplate } from '@kineticflux/shared-dto/template-expressions/j
 import { parseTemplate } from '@kineticflux/shared-dto/template-expressions/parser';
 import { InputTypeENUM } from '@kineticflux/shared-dto/enums/index';
 import { InputRow } from './inputs/InputRow';
+import { ScheduleTriggerForm } from './ScheduleTriggerForm';
+import { invalidTimeOf, unknownZoneOf } from './scheduleUtils';
 import { unevenIntervalOf } from './unevenInterval';
 import { renderInput } from './inputs/inputRenderer';
 import { MultilineStringInput } from './inputs/MultilineStringInput';
@@ -100,30 +102,6 @@ function textShownBy(input: InputDefinitionDTO | undefined, value: unknown): str
   return typeof shown === 'string' ? shown : undefined;
 }
 
-/** The name of a time zone that does not exist. svc takes a blank one for UTC. */
-function unknownZoneOf(value: unknown): string | undefined {
-  const zone = typeof value === 'string' ? value.trim() : '';
-  try {
-    if (zone) new Intl.DateTimeFormat('en-US', { timeZone: zone });
-    return undefined;
-  } catch {
-    return zone;
-  }
-}
-
-/** An HH:mm time string outside 00:00–23:59. */
-function invalidTimeOf(value: unknown): string | undefined {
-  if (typeof value !== 'string') return undefined;
-  const trimmed = value.trim();
-  if (!trimmed) return undefined;
-  const m = /^(\d{1,2}):(\d{2})$/.exec(trimmed);
-  if (!m) return trimmed;
-  const hour = Number(m[1]);
-  const minute = Number(m[2]);
-  if (hour < 0 || hour > 23 || minute < 0 || minute > 59) return trimmed;
-  return undefined;
-}
-
 export function NodeInputForm({ manifest, data, organizationId, errors, incomingByInput, placeholders, nodeId, flowId, readOnly, onChange, onNormalize, onUpstreamSelect, allNodes, allEdges, manifests }: Props) {
   const { t } = useTranslation('canvas');
   const { t: tPicker } = useTranslation('template-picker');
@@ -160,6 +138,18 @@ export function NodeInputForm({ manifest, data, organizationId, errors, incoming
           {t('input.manualTrigger.info')}
         </p>
       </div>
+    );
+  }
+
+  if (isScheduleTrigger) {
+    return (
+      <ScheduleTriggerForm
+        manifest={manifest}
+        data={data}
+        errors={errors}
+        readOnly={readOnly}
+        onChange={onChange}
+      />
     );
   }
 

@@ -275,12 +275,9 @@ describe('NodeInputForm', () => {
       { type: InputTypeENUM.DROPDOWN, name: 'frequency', displayName: 'Frequency', options: ['seconds', 'minutes', 'hourly', 'daily'], value: 'daily' },
       { type: InputTypeENUM.INTEGER, name: 'interval', displayName: 'Every N', value: 1, advanced: true },
     ] as InputDefinitionDTO[] };
-    render(withQueryClient(<><NodeInputForm manifest={schedule} data={data} organizationId="o" onChange={vi.fn()} /><AdvancedPanel manifest={schedule} data={data} organizationId="o" onClose={vi.fn()} onChange={vi.fn()} /></>));
-    for (const name of ['Frequency', 'Every N']) {
-      const row = screen.getByRole('group', { name });
-      if (text) expect(row).toHaveTextContent(text);
-      else expect(row).not.toHaveTextContent('evenly');
-    }
+    const { container } = render(withQueryClient(<NodeInputForm manifest={schedule} data={data} organizationId="o" onChange={vi.fn()} />));
+    if (text) expect(container).toHaveTextContent(text);
+    else expect(container).not.toHaveTextContent('evenly');
   });
 
   it('warns of a time zone that does not exist, for a schedule (web-910-10)', () => {

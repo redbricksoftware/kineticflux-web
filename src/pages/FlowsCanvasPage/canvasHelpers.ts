@@ -7,6 +7,7 @@ import { InputTypeENUM } from '@kineticflux/shared-dto/enums/index';
 import { COMPONENT_NODE_TYPE } from '@kineticflux/shared-dto/components/component-node.dto';
 import { withModelSource } from '@/lib/tierBadge';
 import { EMPTY_DATA_MAPPER_CONFIG } from './data-mapper/defaults';
+import { getBrowserTimezone } from './nodes/scheduleUtils';
 import { effectiveAcceptsForInputDef, effectiveSourceTypeForOutput, wireTypeSatisfies } from './handle-compat';
 import { edgeCounts, getUpstreamNodeIds, loopBodyIds } from './loopHelpers';
 
@@ -567,6 +568,9 @@ function buildInitialNodeData(componentId: string, componentVersion?: number): C
   const version = componentVersion ?? 1;
   if (componentId === 'core.data-mapper') {
     return { componentId, componentVersion: version, config: EMPTY_DATA_MAPPER_CONFIG } satisfies ComponentNodeData;
+  }
+  if (componentId === 'generic.schedule_trigger') {
+    return { componentId, componentVersion: version, timezone: getBrowserTimezone() } satisfies ComponentNodeData;
   }
   return { componentId, componentVersion: version } satisfies ComponentNodeData;
 }
