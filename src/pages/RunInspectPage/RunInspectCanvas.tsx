@@ -4,6 +4,7 @@ import {
   ReactFlow,
   ReactFlowProvider,
   Background,
+  Controls,
   MiniMap,
   useReactFlow,
   type Node,
@@ -235,6 +236,7 @@ function RunInspectCanvasInner({ flowSnapshot, vertexResults, truncated, capped,
         proOptions={{ hideAttribution: true }}
       >
         <Background />
+        <Controls showInteractive={false} />
         <MiniMap
           nodeColor={(n) => {
             // LoopGroupNode color based on aggregateStatus

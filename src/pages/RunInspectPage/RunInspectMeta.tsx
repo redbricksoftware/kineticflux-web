@@ -16,13 +16,13 @@ const TRIGGER_KEYS: Record<RunTriggerENUM, string> = {
   [RunTriggerENUM.STREAMING]:     'trigger.streaming',
 };
 
-function formatTime(date: Date | string | null | undefined): string {
+function formatTime(date: Date | string | null | undefined, locale: string): string {
   if (!date) return '—';
   const d = typeof date === 'string' ? new Date(date) : date;
-  return d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  return d.toLocaleTimeString(locale || undefined, { hour: '2-digit', minute: '2-digit', second: '2-digit' });
 }
 
-function computeDuration(run: FlowRun): string {
+function computeDuration(run: FlowRun, locale: string): string {
   // web-29-F3: RunInspectMeta has no timer, so Date.now() as the fallback for
   // a running run would show a frozen (stale) duration. RunInspectPage only
   // renders this component after the terminal-status guard anyway, so
@@ -31,8 +31,11 @@ function computeDuration(run: FlowRun): string {
   if (!run.startedAt || !run.finishedAt) return '—';
   const start = new Date(run.startedAt).getTime();
   const end = new Date(run.finishedAt).getTime();
-  const s = (end - start) / 1000;
-  return `${s.toFixed(1)}s`;
+  const ms = Math.max(0, end - start);
+  if (ms < 1000) {
+    return `${new Intl.NumberFormat(locale || undefined).format(Math.round(ms))}ms`;
+  }
+  return `${new Intl.NumberFormat(locale || undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(ms / 1000)}s`;
 }
 
 export interface RunInspectMetaProps {
@@ -44,7 +47,8 @@ export interface RunInspectMetaProps {
 }
 
 export function RunInspectMeta({ orgId, run, flowVersionNumber, currentPublishedVersionNumber, flowDeleted }: RunInspectMetaProps) {
-  const { t } = useTranslation('runs');
+  const { t, i18n } = useTranslation('runs');
+  const locale = i18n.language;
   const trigger = t(TRIGGER_KEYS[run.triggeredBy], { defaultValue: run.triggeredBy });
 
   const showVersion = flowVersionNumber != null;
@@ -64,17 +68,17 @@ export function RunInspectMeta({ orgId, run, flowVersionNumber, currentPublished
       <span className="text-border" aria-hidden="true">·</span>
       <span>
         <span className="font-medium text-fg">{t('inspect.meta.startedAt')}</span>{' '}
-        {formatTime(run.startedAt)}
+        {formatTime(run.startedAt, locale)}
       </span>
       <span className="text-border" aria-hidden="true">·</span>
       <span>
         <span className="font-medium text-fg">{t('inspect.meta.completedAt')}</span>{' '}
-        {formatTime(run.finishedAt)}
+        {formatTime(run.finishedAt, locale)}
       </span>
       <span className="text-border" aria-hidden="true">·</span>
       <span>
         <span className="font-medium text-fg">{t('inspect.meta.duration')}</span>{' '}
-        {computeDuration(run)}
+        {computeDuration(run, locale)}
       </span>
       {showVersion && (
         <>

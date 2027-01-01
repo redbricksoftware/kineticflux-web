@@ -9,8 +9,25 @@ describe('RerunVersionDialog', () => {
       <RerunVersionDialog open canRunLatest onCancel={vi.fn()} onChoose={vi.fn()} />,
     );
     expect(
-      screen.getByText('The flow has been edited since this run. Choose which version to run.'),
+      screen.getByText('This run used a different version than the currently published flow. Choose which version to run.'),
     ).toBeInTheDocument();
+  });
+
+  it('renders explicit draft and published version numbers when provided', () => {
+    render(
+      <RerunVersionDialog
+        open
+        canRunLatest
+        versionInfo={{ runVersionNumber: 4, publishedVersionNumber: 3, isDraftRun: true }}
+        onCancel={vi.fn()}
+        onChoose={vi.fn()}
+      />,
+    );
+    expect(
+      screen.getByText('This run used draft v4, while v3 is published. Choose which version to run.'),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Run draft v4' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Run published v3' })).toBeInTheDocument();
   });
 
   it('calls onChoose with CURRENT when "Run latest published version" is clicked', () => {

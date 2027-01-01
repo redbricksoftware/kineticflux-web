@@ -9,6 +9,7 @@ vi.mock('@xyflow/react', () => ({
   ReactFlow: ({ children }: { children?: ReactNode }) => <div data-testid="react-flow">{children}</div>,
   ReactFlowProvider: ({ children }: { children: ReactNode }) => <>{children}</>,
   Background: () => null,
+  Controls: () => <div data-testid="react-flow-controls" />,
   MiniMap: () => null,
   useReactFlow: () => ({ fitView: mockFitView }),
 }));
@@ -80,5 +81,19 @@ describe('RunInspectCanvas selection fit', () => {
     await waitFor(() => {
       expect(mockFitView).toHaveBeenCalledWith(expect.objectContaining({ padding: '8%' }));
     });
+  });
+
+  it('renders fit-view controls', () => {
+    const { getByTestId } = render(
+      <RunInspectCanvas
+        flowSnapshot={SNAPSHOT}
+        vertexResults={[]}
+        truncated={false}
+        capped={false}
+        selectedVertexId={null}
+        onInspect={vi.fn()}
+      />,
+    );
+    expect(getByTestId('react-flow-controls')).toBeInTheDocument();
   });
 });

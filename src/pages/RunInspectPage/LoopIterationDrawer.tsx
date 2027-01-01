@@ -42,6 +42,8 @@ export interface LoopIterationDrawerProps {
 
 type ViewMode = 'single' | 'all';
 
+const ALL_PAGE_SIZE = 25;
+
 // ── Result row ─────────────────────────────────────────────────────────────────
 
 interface ResultRowProps {
@@ -120,6 +122,7 @@ export function LoopIterationDrawer({
   const { t } = useTranslation('runs');
   const [viewMode, setViewMode] = useState<ViewMode>('single');
   const [selectedIndex, setSelectedIndex] = useState(0);
+  const [allPage, setAllPage] = useState(0);
 
   // Filter to only this loop's body results
   const loopResults = useMemo(
@@ -306,38 +309,71 @@ export function LoopIterationDrawer({
         </>
       )}
 
-      {/* All mode: all iterations stacked */}
-      {viewMode === 'all' && (
-        <div className="min-h-0 flex-1 overflow-y-auto">
-          {iterationGroups.length === 0 ? (
-            <p className="px-3 py-4 text-xs text-muted-fg">
-              {t('inspect.iterationDrawer.noResults')}
-            </p>
-          ) : (
-            iterationGroups.map((group) => {
-              return (
-                <div key={group.path}>
-                  <IterationHeader
-                    index={group.displayIndex}
-                    total={totalOf(group.rows)}
-                    path={hasAmbiguousDisplayIndex ? group.path : null}
-                  />
-                  <div className="px-2 py-1">
-                    {group.rows.map((r) => (
-                      <ResultRow
-                        key={r.flowRunVertexResultId}
-                        result={r}
-                        label={nameOf(r.vertexId)}
-                        onClick={() => onSelectVertex(vertexSelectionOf(r))}
-                      />
-                    ))}
+      {/* All mode: paginated iterations stacked */}
+      {viewMode === 'all' && (() => {
+        const totalGroups = iterationGroups.length;
+        const totalPages = Math.max(1, Math.ceil(totalGroups / ALL_PAGE_SIZE));
+        const clampedPage = Math.min(allPage, totalPages - 1);
+        const start = clampedPage * ALL_PAGE_SIZE;
+        const pageGroups = iterationGroups.slice(start, start + ALL_PAGE_SIZE);
+        const from = totalGroups === 0 ? 0 : start + 1;
+        const to = Math.min(totalGroups, start + ALL_PAGE_SIZE);
+        return (
+          <>
+            {totalGroups > ALL_PAGE_SIZE && (
+              <div
+                className="flex shrink-0 items-center justify-between border-b border-border px-3 py-1.5"
+                data-testid="iteration-pagination"
+              >
+                <IconButton
+                  onClick={() => setAllPage((p) => Math.max(0, p - 1))}
+                  disabled={clampedPage === 0}
+                  aria-label={t('inspect.iterationDrawer.prevPage')}
+                >
+                  <ChevronLeft data-slot="icon" size={16} />
+                </IconButton>
+                <span className="text-[11px] font-medium tabular-nums text-fg">
+                  {t('inspect.iterationDrawer.pageRange', { from, to, total: totalGroups })}
+                </span>
+                <IconButton
+                  onClick={() => setAllPage((p) => Math.min(totalPages - 1, p + 1))}
+                  disabled={clampedPage >= totalPages - 1}
+                  aria-label={t('inspect.iterationDrawer.nextPage')}
+                >
+                  <ChevronRight data-slot="icon" size={16} />
+                </IconButton>
+              </div>
+            )}
+            <div className="min-h-0 flex-1 overflow-y-auto">
+              {totalGroups === 0 ? (
+                <p className="px-3 py-4 text-xs text-muted-fg">
+                  {t('inspect.iterationDrawer.noResults')}
+                </p>
+              ) : (
+                pageGroups.map((group) => (
+                  <div key={group.path}>
+                    <IterationHeader
+                      index={group.displayIndex}
+                      total={totalOf(group.rows)}
+                      path={hasAmbiguousDisplayIndex ? group.path : null}
+                    />
+                    <div className="px-2 py-1">
+                      {group.rows.map((r) => (
+                        <ResultRow
+                          key={r.flowRunVertexResultId}
+                          result={r}
+                          label={nameOf(r.vertexId)}
+                          onClick={() => onSelectVertex(vertexSelectionOf(r))}
+                        />
+                      ))}
+                    </div>
                   </div>
-                </div>
-              );
-            })
-          )}
-        </div>
-      )}
+                ))
+              )}
+            </div>
+          </>
+        );
+      })()}
     </div>
   );
 }

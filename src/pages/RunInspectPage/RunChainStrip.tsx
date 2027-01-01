@@ -43,7 +43,7 @@ export function RunChainStrip({ orgId, run }: RunChainStripProps) {
     >
       {data.map((entry, index) => {
         const isCurrent = entry.flowRunId === run.flowRunId;
-        const shortId = entry.flowRunId.slice(0, 8);
+        const shortId = entry.flowRunId.slice(-8);
         const statusLabel = t(STATUS_KEY[entry.status]);
         const dot = (
           <span className={cn('h-2 w-2 shrink-0 rounded-full', STATUS_DOT_CLASS[entry.status])} aria-hidden="true" />

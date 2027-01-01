@@ -59,10 +59,30 @@ it('says it again, with the button, when the version of the run is refused as we
   expect(post).toHaveBeenCalledTimes(2);
 });
 
-it('uses flexible wrapped header height and non-wrapping action buttons', () => {
-  renderWithProviders(<RunInspectHeader run={run} orgId="o" flowName="Long Flow Name" />);
+it('uses flexible wrapped header height, UUID suffix, and non-wrapping action buttons', () => {
+  const longRun = { ...run, flowRunId: '01a2cd90-0000-7000-8000-deadbeef' } as FlowRun;
+  renderWithProviders(<RunInspectHeader run={longRun} orgId="o" flowName="Long Flow Name" />);
   const header = screen.getByRole('banner');
   expect(header).toHaveClass('min-h-12', 'flex-wrap');
   expect(header).not.toHaveClass('h-12');
+  expect(screen.getByText(/…deadbeef/)).toBeInTheDocument();
   expect(screen.getByRole('button', { name: /re-run with original input/i })).toHaveClass('whitespace-nowrap');
+});
+
+it('shows Stop on in-progress runs and switches immediately to Cancelling…', async () => {
+  let resolveCancel: (() => void) | undefined;
+  post.mockImplementationOnce(() => new Promise((resolve) => { resolveCancel = () => resolve({ data: undefined }); }));
+  const onCancelRequested = vi.fn();
+  const runningRun = { ...run, status: RunStatusENUM.RUNNING, rerunOptions: undefined } as FlowRun;
+  renderWithProviders(<RunInspectHeader run={runningRun} orgId="o" flowName="F" onCancelRequested={onCancelRequested} />);
+
+  const btn = screen.getByTestId('inspect-stop-button');
+  expect(btn).toHaveTextContent('Stop');
+  await userEvent.click(btn);
+  expect(btn).toBeDisabled();
+  expect(btn).toHaveTextContent('Cancelling…');
+
+  resolveCancel?.();
+  await waitFor(() => expect(onCancelRequested).toHaveBeenCalledOnce());
+  expect(post).toHaveBeenCalledWith('/organizations/o/runs/run-aaa111/cancel');
 });

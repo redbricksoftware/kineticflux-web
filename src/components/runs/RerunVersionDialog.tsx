@@ -11,6 +11,12 @@ import {
   PrimaryButton,
 } from '@/components/ui';
 
+export interface RerunVersionInfo {
+  runVersionNumber?: number | null;
+  publishedVersionNumber?: number | null;
+  isDraftRun?: boolean;
+}
+
 export interface RerunVersionDialogProps {
   open: boolean;
   /** Whether the flow currently has a published version to run against. */
@@ -27,6 +33,8 @@ export interface RerunVersionDialogProps {
    *  the CURRENT/published version doesn't require input (final-review
    *  over-offer fix — mirrors how canRunLatest disables "Run latest"). */
   flowRequiresInputOriginal?: boolean;
+  /** Optional version numbers for clearer draft vs published prompt copy. */
+  versionInfo?: RerunVersionInfo;
   onCancel: () => void;
   onChoose: (versionMode: RerunVersionModeENUM) => void;
 }
@@ -41,6 +49,7 @@ export function RerunVersionDialog({
   canRunLatest,
   pendingInputMode = null,
   flowRequiresInputOriginal = false,
+  versionInfo,
   onCancel,
   onChoose,
 }: RerunVersionDialogProps) {
@@ -49,11 +58,30 @@ export function RerunVersionDialog({
   // (spec: "Run latest published version" is the default-focused action).
   const runLatestRef = useRef<HTMLElement>(null);
   const originalDisabled = pendingInputMode === RerunInputModeENUM.NONE && flowRequiresInputOriginal;
+  const runVer = versionInfo?.runVersionNumber;
+  const pubVer = versionInfo?.publishedVersionNumber;
+  const isDraftRun = versionInfo?.isDraftRun === true;
+  const hasVersions = runVer != null && pubVer != null;
+
+  const bodyText = hasVersions
+    ? t(isDraftRun ? 'runs:rerun.versionDiffersDraftBody' : 'runs:rerun.versionDiffersPublishedBody', {
+        runVersion: runVer,
+        publishedVersion: pubVer,
+      })
+    : t('runs:rerun.versionDiffersBody');
+
+  const originalLabel = runVer != null
+    ? t(isDraftRun ? 'runs:rerun.runOriginalDraftVersion' : 'runs:rerun.runOriginalVersion', { version: runVer })
+    : t('runs:rerun.runOriginal');
+
+  const latestLabel = pubVer != null
+    ? t('runs:rerun.runLatestVersion', { version: pubVer })
+    : t('runs:rerun.runLatest');
 
   return (
     <Dialog open={open} onClose={onCancel} size="md" initialFocus={runLatestRef}>
       <DialogTitle>{t('runs:rerun.versionDiffersTitle')}</DialogTitle>
-      <DialogDescription>{t('runs:rerun.versionDiffersBody')}</DialogDescription>
+      <DialogDescription>{bodyText}</DialogDescription>
       <DialogActions>
         <CancelButton onClick={onCancel}>{t('common:actions.cancel')}</CancelButton>
         <SecondaryButton
@@ -61,7 +89,7 @@ export function RerunVersionDialog({
           title={originalDisabled ? t('runs:rerun.originalRequiresInput') : undefined}
           onClick={() => onChoose(RerunVersionModeENUM.ORIGINAL)}
         >
-          {t('runs:rerun.runOriginal')}
+          {originalLabel}
         </SecondaryButton>
         <PrimaryButton
           ref={runLatestRef}
@@ -69,7 +97,7 @@ export function RerunVersionDialog({
           title={canRunLatest ? undefined : t('runs:rerun.publishFirst')}
           onClick={() => onChoose(RerunVersionModeENUM.CURRENT)}
         >
-          {t('runs:rerun.runLatest')}
+          {latestLabel}
         </PrimaryButton>
       </DialogActions>
     </Dialog>

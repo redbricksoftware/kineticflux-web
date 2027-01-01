@@ -1,17 +1,21 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft, Copy, Check } from 'lucide-react';
+import { ArrowLeft, Copy, Check, Square } from 'lucide-react';
 import { PermissionENUM } from '@kineticflux/shared-dto/enums/index';
 import type { FlowRun } from '@kineticflux/shared-dto/runs/flowRun.entity';
 import { useAuthStore } from '@/auth/authStore';
 import { StatusBadge } from '@/components/runs/StatusBadge';
-import { rerunRun } from '@/api/runs';
+import { cancelRun, rerunRun } from '@/api/runs';
+import { isTerminalRunStatus } from '@/api/runs/runStatus';
 import { deriveRerunActions } from '@/api/runs/deriveRerunActions';
+import { httpStatusOf, messageFor } from '@/lib/httpError';
 import { reportError } from '@/lib/reportError';
-import { IconButton, CancelButton } from '@/components/ui';
+import { useAlertStore } from '@/stores/alertStore';
+import { IconButton, CancelButton, DeleteButton } from '@/components/ui';
 import { tellRerunRefused } from '@/components/runs/rerunRefused';
 import { RerunMenu, type RerunRequestBody } from '@/components/runs/RerunMenu';
+import type { RerunVersionInfo } from '@/components/runs/RerunVersionDialog';
 import { DiagnoseWithAssistButton } from './DiagnoseWithAssistButton';
 
 interface RunInspectHeaderProps {
@@ -19,15 +23,21 @@ interface RunInspectHeaderProps {
   orgId: string;
   flowName: string;
   flowDeleted?: boolean;
+  versionInfo?: RerunVersionInfo;
+  onCancelRequested?: () => void;
 }
 
-export function RunInspectHeader({ run, orgId, flowName, flowDeleted = false }: RunInspectHeaderProps) {
+export function RunInspectHeader({ run, orgId, flowName, flowDeleted = false, versionInfo, onCancelRequested }: RunInspectHeaderProps) {
   const { t } = useTranslation(['runs', 'common']);
   const navigate = useNavigate();
+  const pushAlert = useAlertStore((s) => s.push);
   const [copied, setCopied] = useState(false);
   const [rerunning, setRerunning] = useState(false);
+  const [cancellingRunId, setCancellingRunId] = useState<string | null>(null);
 
-  const shortId = `${run.flowRunId.slice(0, 8)}…`;
+  const shortId = `…${run.flowRunId.slice(-8)}`;
+  const isInProgress = !isTerminalRunStatus(run.status);
+  const isCancelling = cancellingRunId === run.flowRunId;
   // svc's rerunOptions.rerunnable already folds in terminal-status AND
   // flow-deleted checks (RerunOptionsDTO) — no separate client-side gate
   // needed for RUN STATE. null means "no rerun affordance at all"
@@ -65,6 +75,22 @@ export function RunInspectHeader({ run, orgId, flowName, flowDeleted = false }: 
     } catch (err) {
       tellRerunRefused('rerun-run', err, body, t, (again) => void handleRerun(again));
       setRerunning(false);
+    }
+  }
+
+  async function handleStop() {
+    const runId = run.flowRunId;
+    setCancellingRunId(runId);
+    try {
+      await cancelRun(orgId, runId);
+      onCancelRequested?.();
+    } catch (err) {
+      if (httpStatusOf(err) === 409) {
+        onCancelRequested?.();
+      } else {
+        setCancellingRunId((prev) => (prev === runId ? null : prev));
+        pushAlert({ variant: 'error', title: t('runs:cancel.errorGeneric'), description: messageFor(err, t) });
+      }
     }
   }
 
@@ -109,8 +135,21 @@ export function RunInspectHeader({ run, orgId, flowName, flowDeleted = false }: 
       <div className="ml-auto flex shrink-0 flex-wrap items-center gap-2">
         <DiagnoseWithAssistButton run={run} orgId={orgId} />
 
+        {canExecute && isInProgress && (
+          <DeleteButton
+            type="button"
+            data-testid="inspect-stop-button"
+            disabled={isCancelling}
+            onClick={() => void handleStop()}
+            className="whitespace-nowrap"
+          >
+            <Square size={12} data-slot="icon" aria-hidden="true" />
+            {isCancelling ? t('runs:cancel.confirming') : t('runs:inspect.stop')}
+          </DeleteButton>
+        )}
+
         {canExecute && rerunActions && (
-          <RerunMenu actions={rerunActions} busy={rerunning} onRerun={(body) => void handleRerun(body)} />
+          <RerunMenu actions={rerunActions} busy={rerunning} versionInfo={versionInfo} onRerun={(body) => void handleRerun(body)} />
         )}
       </div>
     </header>

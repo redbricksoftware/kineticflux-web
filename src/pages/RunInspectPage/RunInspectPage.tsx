@@ -168,6 +168,11 @@ export function RunInspectPage() {
   const currentPublishedVersionNumber = flowDetail?.publishedVersionId
     ? allVersions.find((v) => v.flowVersionId === flowDetail.publishedVersionId)?.versionNumber ?? null
     : null;
+  const rerunVersionInfo = {
+    runVersionNumber: flowVersionNumber ?? null,
+    publishedVersionNumber: currentPublishedVersionNumber,
+    isDraftRun: Boolean(flowVersionId && flowVersionId !== flowDetail?.publishedVersionId),
+  };
 
   const refreshFailed = <RefreshFailed query={{ data: flowRun, isError: isRefreshError, isFetching, refetch }} />;
 
@@ -175,7 +180,14 @@ export function RunInspectPage() {
     return (
       <div className="flex h-full flex-col overflow-hidden">
         {refreshFailed}
-        <RunInspectHeader run={flowRun} orgId={orgId} flowName={flowName} flowDeleted={flowDeleted} />
+        <RunInspectHeader
+          run={flowRun}
+          orgId={orgId}
+          flowName={flowName}
+          flowDeleted={flowDeleted}
+          versionInfo={rerunVersionInfo}
+          onCancelRequested={() => void refetch()}
+        />
         <RunChainStrip orgId={orgId} run={flowRun} />
         <RunInProgressState flowRun={flowRun} manifests={manifests} onRefresh={() => void refetch()} />
       </div>
@@ -188,7 +200,13 @@ export function RunInspectPage() {
     return (
       <div className="flex h-full flex-col overflow-hidden">
         {refreshFailed}
-        <RunInspectHeader run={flowRun} orgId={orgId} flowName={flowName} flowDeleted={flowDeleted} />
+        <RunInspectHeader
+          run={flowRun}
+          orgId={orgId}
+          flowName={flowName}
+          flowDeleted={flowDeleted}
+          versionInfo={rerunVersionInfo}
+        />
         <RunChainStrip orgId={orgId} run={flowRun} />
         <RunSnapshotToolbar
           orgId={orgId}
@@ -251,7 +269,13 @@ export function RunInspectPage() {
   return (
     <div className="flex h-full flex-col overflow-hidden">
       {refreshFailed}
-      <RunInspectHeader run={flowRun} orgId={orgId} flowName={flowName} flowDeleted={flowDeleted} />
+      <RunInspectHeader
+        run={flowRun}
+        orgId={orgId}
+        flowName={flowName}
+        flowDeleted={flowDeleted}
+        versionInfo={rerunVersionInfo}
+      />
       <RunChainStrip orgId={orgId} run={flowRun} />
       <RunSnapshotToolbar
         orgId={orgId}

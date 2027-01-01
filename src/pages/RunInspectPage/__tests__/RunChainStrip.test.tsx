@@ -117,28 +117,28 @@ describe('RunChainStrip', () => {
 
     await screen.findByRole('list', { name: /rerun chain/i });
 
-    // Current run (run-b22222): highlighted, no link.
+    // Current run (run-b22222): highlighted, no link (uses last 8 chars).
     expect(screen.getByText(/current/i)).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: /run-b222/i })).toBeNull();
+    expect(screen.queryByRole('link', { name: /n-b22222/i })).toBeNull();
 
     // Other run (run-a11111): a link to its own inspect page.
-    const link = screen.getByRole('link', { name: /run-a111/i });
+    const link = screen.getByRole('link', { name: /n-a11111/i });
     expect(link).toHaveAttribute('href', '/organizations/org-1/runs/run-a11111/inspect');
   });
 
-  it('lists entries oldest to newest in the order the API returns them', async () => {
+  it('shows UUID suffixes so runs sharing a UUIDv7 prefix stay distinct', async () => {
     fetchRunChainMock.mockResolvedValue([
-      entry({ flowRunId: 'run-a11111', enqueuedAt: new Date('2026-07-18T10:00:00Z') }),
-      entry({ flowRunId: 'run-b22222', enqueuedAt: new Date('2026-07-18T11:00:00Z') }),
-      entry({ flowRunId: 'run-c33333', enqueuedAt: new Date('2026-07-18T12:00:00Z') }),
+      entry({ flowRunId: '01a2cd90-0000-7000-8000-aaaa1111', enqueuedAt: new Date('2026-07-18T10:00:00Z') }),
+      entry({ flowRunId: '01a2cd90-0000-7000-8000-bbbb2222', enqueuedAt: new Date('2026-07-18T11:00:00Z') }),
+      entry({ flowRunId: '01a2cd90-0000-7000-8000-cccc3333', enqueuedAt: new Date('2026-07-18T12:00:00Z') }),
     ]);
-    renderStrip(baseRun({ flowRunId: 'run-c33333', rootFlowRunId: 'run-a11111' }));
+    renderStrip(baseRun({ flowRunId: '01a2cd90-0000-7000-8000-cccc3333', rootFlowRunId: '01a2cd90-0000-7000-8000-aaaa1111' }));
 
     await screen.findByRole('list', { name: /rerun chain/i });
     const items = screen.getAllByRole('listitem');
     expect(items).toHaveLength(3);
-    expect(items[0]?.textContent).toContain('run-a111');
-    expect(items[1]?.textContent).toContain('run-b222');
-    expect(items[2]?.textContent).toContain('run-c333');
+    expect(items[0]?.textContent).toContain('aaaa1111');
+    expect(items[1]?.textContent).toContain('bbbb2222');
+    expect(items[2]?.textContent).toContain('cccc3333');
   });
 });

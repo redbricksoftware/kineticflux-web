@@ -4,7 +4,7 @@ import { ChevronDown, Loader2, Play } from 'lucide-react';
 import type { RerunInputModeENUM, RerunVersionModeENUM } from '@kineticflux/shared-dto/enums/flowRun.enum';
 import type { RerunAction, RerunActions } from '@/api/runs/deriveRerunActions';
 import { SecondaryButton, IconButton, Dropdown, DropdownButton, DropdownMenu, DropdownItem } from '@/components/ui';
-import { RerunVersionDialog } from './RerunVersionDialog';
+import { RerunVersionDialog, type RerunVersionInfo } from './RerunVersionDialog';
 
 export interface RerunRequestBody {
   inputMode: RerunInputModeENUM;
@@ -18,6 +18,7 @@ export interface RerunMenuProps {
   /** True while a rerun request is in flight — disables the trigger and swaps
    *  the icon for a spinner. */
   busy?: boolean;
+  versionInfo?: RerunVersionInfo;
   onRerun: (body: RerunRequestBody) => void;
 }
 
@@ -28,7 +29,7 @@ export interface RerunMenuProps {
  * reason as a title tooltip). When `needsVersionChoice` is set, choosing any
  * action first opens RerunVersionDialog instead of firing immediately.
  */
-export function RerunMenu({ actions, busy = false, onRerun }: RerunMenuProps) {
+export function RerunMenu({ actions, busy = false, versionInfo, onRerun }: RerunMenuProps) {
   const { t } = useTranslation(['runs', 'common']);
   // The action awaiting a version choice; null when no dialog is open.
   const [pendingAction, setPendingAction] = useState<RerunAction | null>(null);
@@ -96,6 +97,7 @@ export function RerunMenu({ actions, busy = false, onRerun }: RerunMenuProps) {
         canRunLatest={actions.canRunLatest}
         pendingInputMode={pendingAction?.inputMode ?? null}
         flowRequiresInputOriginal={actions.flowRequiresInputOriginal}
+        versionInfo={versionInfo}
         onCancel={() => setPendingAction(null)}
         onChoose={handleVersionChoice}
       />
