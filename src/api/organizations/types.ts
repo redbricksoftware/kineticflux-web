@@ -20,6 +20,8 @@ export interface OrganizationDetail extends OrganizationSummary {
   /** Phase 2 extension fields — UI accepts but doesn't surface yet. */
   runsMaxConcurrent?: number;
   runsPriorityTier?: string;
+  /** Minimum gap in seconds between scheduled runs for this organization. */
+  runsMinScheduleIntervalSeconds?: number;
   /** Emails notified when any flow in this org fails. Empty array = no recipients configured. */
   flowFailureContacts?: string[];
   /** Optional identifier linking this org to a record in an external system. */

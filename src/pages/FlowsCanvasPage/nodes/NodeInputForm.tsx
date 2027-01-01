@@ -58,6 +58,8 @@ interface Props {
   allEdges?: Array<{ source: string; target: string }>;
   /** All component manifests keyed by componentId — for the template picker field tree. */
   manifests?: ReadonlyMap<string, ComponentManifestDTO>;
+  /** Organization minimum interval (seconds) between scheduled runs. */
+  minScheduleIntervalSeconds?: number;
 }
 
 const TEMPLATE_PICKER_TYPES = new Set([
@@ -102,7 +104,7 @@ function textShownBy(input: InputDefinitionDTO | undefined, value: unknown): str
   return typeof shown === 'string' ? shown : undefined;
 }
 
-export function NodeInputForm({ manifest, data, organizationId, errors, incomingByInput, placeholders, nodeId, flowId, readOnly, onChange, onNormalize, onUpstreamSelect, allNodes, allEdges, manifests }: Props) {
+export function NodeInputForm({ manifest, data, organizationId, errors, incomingByInput, placeholders, nodeId, flowId, readOnly, onChange, onNormalize, onUpstreamSelect, allNodes, allEdges, manifests, minScheduleIntervalSeconds }: Props) {
   const { t } = useTranslation('canvas');
   const { t: tPicker } = useTranslation('template-picker');
 
@@ -148,6 +150,7 @@ export function NodeInputForm({ manifest, data, organizationId, errors, incoming
         data={data}
         errors={errors}
         readOnly={readOnly}
+        minScheduleIntervalSeconds={minScheduleIntervalSeconds}
         onChange={onChange}
       />
     );

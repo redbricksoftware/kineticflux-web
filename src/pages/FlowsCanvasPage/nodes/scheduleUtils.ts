@@ -13,6 +13,73 @@ export const SCHEDULE_FREQUENCIES: readonly ScheduleFrequency[] = [
   'monthly',
 ];
 
+export const DEFAULT_MIN_SCHEDULE_INTERVAL_SECONDS = 900;
+
+/** Largest even interval (in seconds) each frequency can express without wrapping its field. */
+export function maxPossibleIntervalSeconds(frequency: ScheduleFrequency): number {
+  switch (frequency) {
+    case 'seconds':
+      return 30;
+    case 'minutes':
+      return 30 * 60;
+    case 'hourly':
+      return 12 * 3600;
+    case 'daily':
+      return 86400;
+    case 'weekly':
+      return 7 * 86400;
+    case 'monthly':
+      return 31 * 86400;
+  }
+}
+
+/** Smallest even cron-field divisor for `frequency` whose gap in seconds meets `minIntervalSeconds`. */
+export function smallestValidInterval(
+  frequency: 'seconds' | 'minutes' | 'hourly',
+  minIntervalSeconds: number,
+): number | null {
+  const unitSeconds = frequency === 'seconds' ? 1 : frequency === 'minutes' ? 60 : 3600;
+  const slots = frequency === 'hourly' ? 24 : 60;
+  for (let n = 1; n < slots; n += 1) {
+    if (slots % n === 0 && n * unitSeconds >= minIntervalSeconds) {
+      return n;
+    }
+  }
+  return null;
+}
+
+const WEEKDAY_INDEX: Readonly<Record<ScheduleWeekday, number>> = {
+  MON: 0,
+  TUE: 1,
+  WED: 2,
+  THU: 3,
+  FRI: 4,
+  SAT: 5,
+  SUN: 6,
+};
+
+/** Smallest gap in seconds between consecutive fires of a valid schedule. */
+export function scheduleGapSeconds(data: Record<string, unknown>): number | null {
+  const frequency = normalizeFrequency(data.frequency);
+  if (frequency === 'seconds') return Math.max(1, Math.floor(Number(data.interval ?? 1)));
+  if (frequency === 'minutes') return Math.max(1, Math.floor(Number(data.interval ?? 1))) * 60;
+  if (frequency === 'hourly') return Math.max(1, Math.floor(Number(data.interval ?? 1))) * 3600;
+  if (frequency === 'daily') return 86400;
+  if (frequency === 'weekly') {
+    const days = normalizeDaysOfWeek(data.daysOfWeek);
+    if (days.length === 0) return null;
+    if (days.length === 1) return 7 * 86400;
+    const indices = days.map((d) => WEEKDAY_INDEX[d]).sort((a, b) => a - b);
+    let minDays = 7;
+    for (let i = 0; i < indices.length; i += 1) {
+      const next = i + 1 < indices.length ? indices[i + 1]! : indices[0]! + 7;
+      minDays = Math.min(minDays, next - indices[i]!);
+    }
+    return minDays * 86400;
+  }
+  return 28 * 86400;
+}
+
 export const WEEKDAY_ORDER: readonly ScheduleWeekday[] = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
 export const WEEKDAYS_SHORTCUT: readonly ScheduleWeekday[] = ['MON', 'TUE', 'WED', 'THU', 'FRI'];
 export const EVERY_DAY_SHORTCUT: readonly ScheduleWeekday[] = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
@@ -200,6 +267,7 @@ export function sameWeekdaySet(a: readonly ScheduleWeekday[], b: readonly Schedu
 export interface ScheduleValidation {
   intervalError?: 'invalid';
   unevenInterval?: { unit: string; interval: number; even: string };
+  belowMinInterval?: { gapSeconds: number; minIntervalSeconds: number };
   atTimeError?: string;
   daysOfWeekError?: 'empty';
   dayOfMonthError?: 'invalid';
@@ -210,6 +278,7 @@ export function hasScheduleErrors(validation: ScheduleValidation): boolean {
   return Boolean(
     validation.intervalError ||
       validation.unevenInterval ||
+      validation.belowMinInterval ||
       validation.atTimeError !== undefined ||
       validation.daysOfWeekError ||
       validation.dayOfMonthError ||
@@ -218,7 +287,10 @@ export function hasScheduleErrors(validation: ScheduleValidation): boolean {
 }
 
 /** Validates schedule fields inline before publishing. */
-export function validateSchedule(data: Record<string, unknown>): ScheduleValidation {
+export function validateSchedule(
+  data: Record<string, unknown>,
+  options?: { minIntervalSeconds?: number },
+): ScheduleValidation {
   const frequency = normalizeFrequency(data.frequency);
   const result: ScheduleValidation = {};
 
@@ -260,6 +332,14 @@ export function validateSchedule(data: Record<string, unknown>): ScheduleValidat
   const badZone = unknownZoneOf(data.timezone);
   if (badZone !== undefined) {
     result.timezoneError = badZone;
+  }
+
+  const minSeconds = options?.minIntervalSeconds;
+  if (minSeconds && minSeconds > 0 && !result.intervalError && !result.unevenInterval && !result.daysOfWeekError) {
+    const gap = scheduleGapSeconds({ ...data, frequency });
+    if (gap !== null && gap < minSeconds) {
+      result.belowMinInterval = { gapSeconds: gap, minIntervalSeconds: minSeconds };
+    }
   }
 
   return result;
@@ -311,9 +391,10 @@ export function computeNextScheduleRuns(
   data: Record<string, unknown>,
   count = 3,
   from: Date = new Date(),
+  options?: { minIntervalSeconds?: number },
 ): DateTime[] {
   if (count <= 0) return [];
-  const validation = validateSchedule(data);
+  const validation = validateSchedule(data, options);
   if (hasScheduleErrors(validation)) return [];
 
   const frequency = normalizeFrequency(data.frequency);
