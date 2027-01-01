@@ -346,6 +346,7 @@
   "canvas.testRun.disabled.inactive": "Flow is disabled — enable it to run.",
   "canvas.testRun.disabled.noPermission": "Test run requires execute + edit permissions.",
   "canvas.testRun.disabled.inFlight": "A run is already in flight.",
+  "canvas.testRun.disabled.empty": "Add at least one step to run a test.",
   "canvas.testRun.tooltip": "Run the current draft. Triggers keep using the published version.",
   "canvas.testRun.dialog.title": "Test run input",
   "canvas.testRun.dialog.description": "Enter JSON input for this test run. Pressing Enter adds a new line.",

@@ -163,7 +163,16 @@ describe('TestRunButton', () => {
     expect(screen.getByTestId('test-run-button')).toHaveTextContent('Save and test');
   });
 
+  it('is disabled with an explanatory tooltip when the flow has no steps', () => {
+    mockNodes = [];
+    renderBtn();
+    const btn = screen.getByTestId('test-run-button');
+    expect(btn).toBeDisabled();
+    expect(btn).toHaveAttribute('title', 'Add at least one step to run a test.');
+  });
+
   it('cannot be pressed again while it saves before the run (web-047-04)', async () => {
+    mockNodes = [{ id: 'http-1', data: { componentId: 'generic.http' } }];
     postMock.mockResolvedValue({ data: { flowRunId: 'run-1' } });
     let saved!: (ok: boolean) => void;
     const onSave = vi.fn(() => new Promise<boolean>((resolve) => { saved = resolve; }));
@@ -178,6 +187,7 @@ describe('TestRunButton', () => {
   });
 
   it('can be pressed again after a save that failed', async () => {
+    mockNodes = [{ id: 'http-1', data: { componentId: 'generic.http' } }];
     renderBtn({ dirty: true, onSave: vi.fn().mockResolvedValue(false) });
     await act(async () => { screen.getByTestId('test-run-button').click(); });
     expect(screen.getByTestId('test-run-button')).toBeEnabled();
@@ -436,6 +446,7 @@ describe('TestRunButton', () => {
   });
 
   it('dirty: when onSave resolves false, the test run does NOT fire', async () => {
+    mockNodes = [{ id: 'http-1', data: { componentId: 'generic.http' } }];
     const onSave = vi.fn().mockResolvedValue(false);
     const onStarted = vi.fn();
 

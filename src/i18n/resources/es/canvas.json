@@ -345,6 +345,7 @@
   "canvas.testRun.disabled.inactive": "El flujo está deshabilitado — habilítalo para ejecutar.",
   "canvas.testRun.disabled.noPermission": "La ejecución de prueba requiere permisos de ejecución y edición.",
   "canvas.testRun.disabled.inFlight": "Ya hay una ejecución en curso.",
+  "canvas.testRun.disabled.empty": "Añade al menos un paso para ejecutar una prueba.",
   "canvas.testRun.tooltip": "Ejecutar el borrador actual. Los activadores siguen usando la versión publicada.",
   "canvas.testRun.dialog.title": "Datos de prueba",
   "canvas.testRun.dialog.description": "Introduce datos JSON para esta ejecución de prueba. Presionar Enter agrega una nueva línea.",

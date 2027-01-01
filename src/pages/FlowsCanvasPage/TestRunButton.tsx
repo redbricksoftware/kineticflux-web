@@ -47,15 +47,17 @@ export function TestRunButton({ flow, orgId, canExecute, canEdit, dirty, onSave,
   const [saving, setSaving] = useState(false);
 
   const isInFlight = runStatus === 'running';
+  const isEmpty = nodes.length === 0;
   // Test run requires FLOW_EXECUTE AND FLOW_EDIT per spec §4.10
   const canTestRun = canExecute && canEdit;
 
-  const disabled = !flow.isActive || !canTestRun || isInFlight || saving || mutation.isPending;
+  const disabled = !flow.isActive || !canTestRun || isInFlight || isEmpty || saving || mutation.isPending;
 
   let title: string | undefined;
   if (!flow.isActive) title = t('canvas.testRun.disabled.inactive');
   else if (!canTestRun) title = t('canvas.testRun.disabled.noPermission');
   else if (isInFlight) title = t('canvas.testRun.disabled.inFlight');
+  else if (isEmpty) title = t('canvas.testRun.disabled.empty');
   else title = t('canvas.testRun.tooltip');
 
   // Deliberately canvas-derived, NOT usePublishedRunInputFields: Test Run always

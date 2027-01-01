@@ -345,6 +345,7 @@
   "canvas.testRun.disabled.inactive": "Le flux est désactivé — activez-le pour l'exécuter.",
   "canvas.testRun.disabled.noPermission": "L'exécution de test nécessite les permissions d'exécution et de modification.",
   "canvas.testRun.disabled.inFlight": "Une exécution est déjà en cours.",
+  "canvas.testRun.disabled.empty": "Ajoutez au moins une étape pour lancer un test.",
   "canvas.testRun.tooltip": "Exécuter le brouillon actuel. Les déclencheurs continuent d'utiliser la version publiée.",
   "canvas.testRun.dialog.title": "Données de test",
   "canvas.testRun.dialog.description": "Saisissez les données JSON pour cette exécution de test. Appuyer sur Entrée ajoute une nouvelle ligne.",
