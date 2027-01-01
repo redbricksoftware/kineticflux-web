@@ -98,7 +98,7 @@ describe('RerunMenu', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /re-run with original input/i }));
     expect(onRerun).not.toHaveBeenCalled();
-    expect(screen.getByText('This flow has changed')).toBeInTheDocument();
+    expect(screen.getByText('Choose which version to run')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Run latest published version' }));
 
