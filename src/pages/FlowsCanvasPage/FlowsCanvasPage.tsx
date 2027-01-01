@@ -420,9 +420,10 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
       history.pushSnapshot(nodesRef.current, edgesRef.current);
       skipNextRemoveHistoryRef.current = true;
       queueMicrotask(() => { skipNextRemoveHistoryRef.current = false; });
-    } else {
+    } else if (!history.isDragging()) {
+      // Moved with the arrow keys. xyflow reports that as `dragging: false`, like the end of a drag.
       const movedIds = list
-        .filter((c): c is Extract<typeof c, { type: 'position' }> => c.type === 'position' && c.position !== undefined && c.dragging === undefined)
+        .filter((c): c is Extract<typeof c, { type: 'position' }> => c.type === 'position' && c.position !== undefined && !c.dragging)
         .map((c) => c.id)
         .sort();
       if (movedIds.length > 0) {

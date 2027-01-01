@@ -16,6 +16,8 @@ export interface CanvasHistory {
   recordInputEdit: (key: string, beforeNodes: ReadonlyArray<Node>, beforeEdges: ReadonlyArray<Edge>) => void;
   startDrag: (nodes: ReadonlyArray<Node>, edges: ReadonlyArray<Edge>) => void;
   endDrag: (nodes: ReadonlyArray<Node>, edges: ReadonlyArray<Edge>) => void;
+  /** Whether steps are being dragged with the pointer. */
+  isDragging: () => boolean;
   undo: (currentNodes: ReadonlyArray<Node>, currentEdges: ReadonlyArray<Edge>) => GraphSnapshot | null;
   redo: (currentNodes: ReadonlyArray<Node>, currentEdges: ReadonlyArray<Edge>) => GraphSnapshot | null;
   clear: () => void;
@@ -132,6 +134,8 @@ export function useCanvasHistory(): CanvasHistory {
     [syncAvailability],
   );
 
+  const isDragging = useCallback(() => dragStartRef.current !== null, []);
+
   const undo = useCallback(
     (currentNodes: ReadonlyArray<Node>, currentEdges: ReadonlyArray<Edge>): GraphSnapshot | null => {
       const prev = pastRef.current.pop();
@@ -166,7 +170,7 @@ export function useCanvasHistory(): CanvasHistory {
 
   // One object as long as the two flags stay the same: callbacks that every step gets depend on it.
   return useMemo(
-    () => ({ ...availability, pushSnapshot, recordInputEdit, startDrag, endDrag, undo, redo, clear }),
-    [availability, pushSnapshot, recordInputEdit, startDrag, endDrag, undo, redo, clear],
+    () => ({ ...availability, pushSnapshot, recordInputEdit, startDrag, endDrag, isDragging, undo, redo, clear }),
+    [availability, pushSnapshot, recordInputEdit, startDrag, endDrag, isDragging, undo, redo, clear],
   );
 }

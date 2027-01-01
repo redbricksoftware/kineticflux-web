@@ -1071,4 +1071,51 @@ test.describe('Core user journeys (mocked)', () => {
     await expect(reopenedPreview).toContainText('"customerName": "Ada"');
     await expect(reopenedPreview).toContainText('"city": "London"');
   });
+
+  test('a move with the arrow keys can be undone, and a drag is one step', async ({ page }) => {
+    const flowId = 'flow-move-1';
+    await installMockBackend(page, {
+      flows: [
+        {
+          flowId,
+          name: 'Moved Flow',
+          draftVersionId: 'ver-1',
+          publishedVersionId: null,
+          versionCounter: 1,
+          draftData: flowGraphWithMapper('https://postman-echo.com/post'),
+          publishedData: null,
+        },
+      ],
+      runs: [],
+    });
+    await signIn(page);
+    await page.getByRole('link', { name: /^Flows/i }).click();
+    await page.getByTestId(`flow-row-${flowId}`).click();
+
+    const step = page.locator(`.react-flow__node[data-id="${WH_ID}"]`);
+    await expect(step).toBeVisible({ timeout: 15_000 });
+    const place = () => step.evaluate((el) => (el as HTMLElement).style.transform);
+    const undo = page.getByTestId('canvas-undo-button');
+    await expect(undo).toBeDisabled();
+    const start = await place();
+
+    await step.focus();
+    await page.keyboard.press('Enter'); // selects it
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('ArrowRight');
+    await expect.poll(place).not.toBe(start);
+    await undo.click();
+    await expect.poll(place).toBe(start);
+    await expect(undo).toBeDisabled();
+
+    const box = (await step.boundingBox())!;
+    await page.mouse.move(box.x + 60, box.y + 14);
+    await page.mouse.down();
+    await page.mouse.move(box.x + 120, box.y + 74, { steps: 8 });
+    await page.mouse.up();
+    await expect.poll(place).not.toBe(start);
+    await undo.click();
+    await expect.poll(place).toBe(start);
+    await expect(undo).toBeDisabled();
+  });
 });

@@ -2054,19 +2054,25 @@ describe('FlowsCanvasPage', () => {
       expect(useAlertStore.getState().alerts.find((a) => a.dedupeKey === 'canvas-step-deleted')).toBeUndefined();
     });
 
-    it('records non-drag position changes in undo history and ignores drag frames', async () => {
+    it('records a move with the arrow keys, and a drag only once', async () => {
       render(wrap(<FlowsCanvasPage />));
       expect(await screen.findByTestId('mock-node-n1')).toBeInTheDocument();
       expect(screen.getByTestId('canvas-undo-button')).toBeDisabled();
 
       const onNodesChange = lastReactFlowProps['onNodesChange'] as (c: unknown) => void;
+      const onNodeDragStart = lastReactFlowProps['onNodeDragStart'] as () => void;
+      const onNodeDragStop = lastReactFlowProps['onNodeDragStop'] as () => void;
+      // What xyflow sends at the end of a drag comes before onNodeDragStop, which records it.
       act(() => {
+        onNodeDragStart();
         onNodesChange({ toArray: () => [{ type: 'position', id: 'n1', position: { x: 10, y: 20 }, dragging: true }] });
+        onNodesChange({ toArray: () => [{ type: 'position', id: 'n1', position: { x: 10, y: 20 }, dragging: false }] });
       });
       expect(screen.getByTestId('canvas-undo-button')).toBeDisabled();
+      act(() => onNodeDragStop());
 
       act(() => {
-        onNodesChange({ toArray: () => [{ type: 'position', id: 'n1', position: { x: 10, y: 20 } }] });
+        onNodesChange({ toArray: () => [{ type: 'position', id: 'n1', position: { x: 15, y: 20 }, dragging: false }] });
       });
       await waitFor(() => expect(screen.getByTestId('canvas-undo-button')).toBeEnabled());
     });
