@@ -2,7 +2,7 @@ import { FlowInfoForm, type FlowInfoFormProps } from '@/modals/FlowInfoModal/Flo
 
 export type InfoTabProps = Pick<
   FlowInfoFormProps,
-  'organizationId' | 'flowId' | 'initialName' | 'initialDescription' | 'initialIcon' | 'initialGradient' | 'onSaved'
+  'organizationId' | 'flowId' | 'initialName' | 'initialDescription' | 'initialIcon' | 'initialGradient' | 'onCancel' | 'onSaved'
 >;
 
 export function InfoTab(props: InfoTabProps) {

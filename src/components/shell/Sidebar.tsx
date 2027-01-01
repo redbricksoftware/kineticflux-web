@@ -73,6 +73,7 @@ function NavItem({ to, icon: Icon, label, end }: NavItemProps) {
     <NavLink
       to={to}
       end={end}
+      title={label}
       className={({ isActive }) =>
         cn(
           'flex h-8 items-center gap-2.5 rounded-md px-2 text-sm transition-colors',
@@ -130,7 +131,7 @@ export function Sidebar() {
   const navigate = useNavigate();
 
   return (
-    <nav data-acts-at-once className="flex w-52 shrink-0 flex-col overflow-y-auto border-r border-border bg-sidebar-bg p-3">
+    <nav data-acts-at-once className="flex w-56 shrink-0 flex-col overflow-y-auto border-r border-border bg-sidebar-bg p-3">
 
       <SectionHeader label={t('common:nav.workspace')} />
       <NavItem to="/home" icon={Home} label={t('common:nav.home')} end />

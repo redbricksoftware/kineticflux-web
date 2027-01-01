@@ -34,7 +34,11 @@ export function ConnectorStatusRow({ row }: Props) {
       onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleNav(); } }}
       className="cursor-pointer border-b border-border last:border-0 transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
     >
-      <td className="px-4 py-2.5 font-medium text-fg">{row.displayName}</td>
+      <td className="px-4 py-2.5 font-medium text-fg">
+        {row.vendor === 'generic' || row.displayName.toLowerCase() === 'generic'
+          ? t('dashboard.connectorStatus.builtIn')
+          : row.displayName}
+      </td>
       <td className="px-4 py-2.5">
         <span className={cn('inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium', STATUS_COLORS[row.status])}>
           {t(STATUS_KEYS[row.status])}

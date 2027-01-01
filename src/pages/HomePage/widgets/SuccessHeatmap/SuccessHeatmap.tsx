@@ -31,15 +31,20 @@ function cellColor(successPct: number): string {
   return 'bg-red-500';
 }
 
-const DAY_LABEL_FMT = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', timeZone: 'UTC' });
-const TOOLTIP_FMT = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
-
 export function SuccessHeatmap({ orgId }: Props) {
-  const { t } = useTranslation('common');
+  const { t, i18n } = useTranslation('common');
   const query = useSuccessHeatmap(orgId);
   const { data, isLoading } = query;
 
   const axis = useMemo(() => buildAxis(new Date()), []);
+  const dayLabelFmt = useMemo(
+    () => new Intl.DateTimeFormat(i18n.language, { month: 'short', day: 'numeric', timeZone: 'UTC' }),
+    [i18n.language],
+  );
+  const tooltipFmt = useMemo(
+    () => new Intl.DateTimeFormat(i18n.language, { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }),
+    [i18n.language],
+  );
 
   const cellLookup = useMemo(() => {
     const m = new Map<string, SuccessHeatmapCellDTO>();
@@ -73,7 +78,7 @@ export function SuccessHeatmap({ orgId }: Props) {
               <span />
               {axis.map((a, i) => (
                 <span key={a.iso} className="truncate text-center tabular-nums">
-                  {i % 5 === 0 ? DAY_LABEL_FMT.format(a.date) : ''}
+                  {i % 5 === 0 ? dayLabelFmt.format(a.date) : ''}
                 </span>
               ))}
             </div>
@@ -91,7 +96,7 @@ export function SuccessHeatmap({ orgId }: Props) {
                     </span>
                     {axis.map((a) => {
                       const cell = cellLookup.get(`${flowId}:${a.iso}`);
-                      const dateLabel = TOOLTIP_FMT.format(a.date);
+                      const dateLabel = tooltipFmt.format(a.date);
                       if (!cell) {
                         const tooltip = t('dashboard.heatmap.tooltip.noRuns', { name, date: dateLabel });
                         return <div key={a.iso} className="h-4 rounded-sm bg-muted/40" aria-label={tooltip} title={tooltip} />;
@@ -100,7 +105,7 @@ export function SuccessHeatmap({ orgId }: Props) {
                         name,
                         date: dateLabel,
                         pct: cell.successPct.toFixed(1),
-                        runs: cell.totalRuns.toLocaleString(),
+                        runs: cell.totalRuns.toLocaleString(i18n.language),
                       });
                       return <div key={a.iso} className={cn('h-4 rounded-sm', cellColor(cell.successPct))} title={tooltip} aria-label={tooltip} />;
                     })}

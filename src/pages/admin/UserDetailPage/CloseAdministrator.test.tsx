@@ -109,7 +109,7 @@ describe('Closing the account of the last administrator of an organization (D43)
     expect(within(client!).getByRole('link', { name: /MCP client made by this person/ })).toHaveAttribute('href', `/organizations/${O2}/settings/mcp-servers`);
     // Who made an agent is not known.
     expect(within(agent!).getByRole('link', { name: /check whether this person set it up/i })).toHaveAttribute('href', `/organizations/${O1}/settings/agents`);
-    await userEvent.click(left.getByRole('button', { name: 'Close' }));
+    await userEvent.click(left.getAllByRole('button', { name: 'Close' }).at(-1)!);
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });
 

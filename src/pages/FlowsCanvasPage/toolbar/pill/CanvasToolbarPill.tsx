@@ -298,7 +298,7 @@ export function CanvasToolbarPill(props: CanvasToolbarPillProps) {
           <span
             data-testid="canvas-flow-name"
             title={flow.name}
-            className="max-w-[14rem] truncate px-2 text-sm font-medium text-fg"
+            className="max-w-[10rem] truncate px-2 text-xs font-medium text-fg xl:max-w-[14rem] xl:text-sm"
           >
             {flow.name}
           </span>

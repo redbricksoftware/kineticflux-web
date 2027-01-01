@@ -287,7 +287,10 @@ export const ComponentNode = React.memo(function ComponentNode({
           <div className="flex-1 min-w-0">
             <div className="text-xs font-semibold leading-tight text-fg">{manifest.displayName}</div>
             <div className="text-[10px] text-muted-fg leading-tight">
-              {t('node.categoryVersion', { category: manifest.category.toLowerCase(), version: manifest.version })}
+              {t('node.categoryVersion', {
+                category: t(`node.category.${manifest.category.toLowerCase()}`, { defaultValue: manifest.category.toLowerCase() }),
+                version: manifest.version,
+              })}
             </div>
           </div>
           {tierBadge && (

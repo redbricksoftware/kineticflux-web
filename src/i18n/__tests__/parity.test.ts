@@ -251,7 +251,7 @@ const PROPER_NOUN_ALLOWLIST = new Set([
   // International brand/industry terms (same in fr/es)
   'Communications', 'E-Commerce', 'HRIS', 'Amazon',
   // Technical identifiers / code
-  'JavaScript', '$source', 'value', 'loopVertexId', 'parent', 'total',
+  'JavaScript', 'OpenAPI', '$source', 'value', 'loopVertexId', 'parent', 'total',
   'text-delta', 'breaking',
   // Language names (displayed in their own language — legitimately identical to en key)
   'English', 'Français', 'Español',

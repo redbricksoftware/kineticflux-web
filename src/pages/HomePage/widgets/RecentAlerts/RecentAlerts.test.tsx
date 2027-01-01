@@ -51,4 +51,28 @@ describe('RecentAlerts', () => {
     renderWithClient(<RecentAlerts orgId="org-1" />);
     await waitFor(() => expect(screen.getByText(/Couldn't load alerts/)).toBeInTheDocument());
   });
+
+  it('localizes known flow alert title patterns in Spanish', async () => {
+    const i18n = (await import('@/i18n')).default;
+    const esCommon = (await import('@/i18n/resources/es/common.json')).default;
+    const { act } = await import('@testing-library/react');
+    const prev = i18n.language;
+    i18n.addResourceBundle('es', 'common', esCommon, true, true);
+    await act(async () => {
+      await i18n.changeLanguage('es');
+    });
+    try {
+      vi.mocked(client.get).mockResolvedValueOnce(axiosResponse([
+        { alertId: 'a1', severity: AlertSeverityENUM.ERROR, title: 'Flow "Daily Sync" failed', ageMs: 60000, sourceRunId: 'run-1' },
+        { alertId: 'a2', severity: AlertSeverityENUM.SUCCESS, title: 'Flow "Daily Sync" recovered', ageMs: 30000, sourceRunId: null },
+      ]));
+      renderWithClient(<RecentAlerts orgId="org-1" />);
+      await waitFor(() => expect(screen.getByText('El flujo "Daily Sync" falló')).toBeInTheDocument());
+      expect(screen.getByText('El flujo "Daily Sync" se recuperó')).toBeInTheDocument();
+    } finally {
+      await act(async () => {
+        await i18n.changeLanguage(prev);
+      });
+    }
+  });
 });

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import {
   Dialog,
@@ -12,6 +13,7 @@ import {
   Textarea,
   PrimaryButton,
   CancelButton,
+  IconButton,
 } from '@/components/ui';
 import {
   buildTriggerRunInputs,
@@ -77,7 +79,17 @@ export function RunTestDataDialog({
 
   return (
     <Dialog open={open} onClose={onClose} size="lg">
-      <DialogTitle>{t('canvas:canvas.testRun.dialog.title')}</DialogTitle>
+      <div className="flex items-start justify-between gap-2">
+        <DialogTitle className="min-w-0 flex-1">{t('canvas:canvas.testRun.dialog.title')}</DialogTitle>
+        <IconButton
+          type="button"
+          onClick={onClose}
+          aria-label={t('common:actions.close')}
+          title={t('common:actions.close')}
+        >
+          <X data-slot="icon" size={16} aria-hidden="true" />
+        </IconButton>
+      </div>
       <DialogDescription>
         {isWebhook
           ? t('canvas:canvas.testRun.dialog.webhookDescription')

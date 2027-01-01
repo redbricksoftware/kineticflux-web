@@ -104,9 +104,9 @@ describe('ProServiceQuoteSubmitModal', () => {
     expect(errorText).toBeInTheDocument();
     expect(screen.queryByText(/^Loading…$/)).not.toBeInTheDocument();
 
-    // And the user can dismiss it.
-    const closeBtn = screen.getByRole('button', { name: /^close$/i });
-    await userEvent.click(closeBtn);
+    // And the user can dismiss it (footer Close button alongside the top-right X button).
+    const closeBtns = screen.getAllByRole('button', { name: /^close$/i });
+    await userEvent.click(closeBtns.at(-1)!);
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 

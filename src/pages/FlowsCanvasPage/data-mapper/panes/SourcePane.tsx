@@ -125,7 +125,7 @@ export function SourcePane({
           />
         ) : (
           <div className="text-[10px] text-muted-fg px-2.5 py-1 bg-muted border-b border-border">
-            {t('dataMapper.source.fieldCount', { count: fieldCount })} · {source.kind === 'sample' ? 'paste-sample inferred' : source.kind}
+            {t('dataMapper.source.fieldCount', { count: fieldCount })} · {t(`dataMapper.source.kind.${source.kind}`, { defaultValue: source.kind })}
           </div>
         )}
         <TabPanels className="flex-1 overflow-auto mt-0">

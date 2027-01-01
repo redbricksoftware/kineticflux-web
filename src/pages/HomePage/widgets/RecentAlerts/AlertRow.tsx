@@ -1,4 +1,5 @@
 import { useNavigate } from 'react-router';
+import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { AlertCircle, AlertTriangle, CheckCircle2, Info, OctagonAlert } from 'lucide-react';
 import type { DashboardAlertDTO } from '@kineticflux/shared-dto/dashboard/dashboardAlert.dto';
@@ -25,6 +26,20 @@ interface Props {
   alert: DashboardAlertDTO;
 }
 
+const FLOW_FAILED_RE = /^Flow "(.+)" failed$/;
+const FLOW_RECOVERED_RE = /^Flow "(.+)" recovered$/;
+const FLOW_TIMED_OUT_RE = /^Flow "(.+)" timed out$/;
+
+function formatAlertTitle(title: string, t: TFunction<'common'>): string {
+  const failed = FLOW_FAILED_RE.exec(title);
+  if (failed) return t('dashboard.alerts.flowFailed', { name: failed[1] });
+  const recovered = FLOW_RECOVERED_RE.exec(title);
+  if (recovered) return t('dashboard.alerts.flowRecovered', { name: recovered[1] });
+  const timedOut = FLOW_TIMED_OUT_RE.exec(title);
+  if (timedOut) return t('dashboard.alerts.flowTimedOut', { name: timedOut[1] });
+  return title;
+}
+
 /**
  * Single row in RecentAlerts. Click → /logs?runId=<id> when sourceRunId
  * present (per spec §5.A widget 5). Otherwise no-op.
@@ -34,6 +49,7 @@ export function AlertRow({ alert }: Props) {
   const { t } = useTranslation('common');
   const { icon: Icon, color } = SEVERITY_ICON[alert.severity] ?? FALLBACK_VISUAL;
   const clickable = Boolean(alert.sourceRunId);
+  const title = formatAlertTitle(alert.title, t);
   // ageMs is elapsed milliseconds since the alert fired. Pass -ageMs as ts
   // and 0 as now so that deltaMs = ts - now = -ageMs (a past instant).
   // This avoids calling the impure Date.now() during render.
@@ -57,7 +73,7 @@ export function AlertRow({ alert }: Props) {
       )}
     >
       <Icon size={16} className={cn('shrink-0', color)} />
-      <p className="flex-1 truncate text-fg">{alert.title}</p>
+      <p className="flex-1 truncate text-fg">{title}</p>
       <span className="shrink-0 text-xs text-muted-fg">{ageLabel}</span>
     </div>
   );

@@ -99,6 +99,7 @@ export function SettingsDrawer(props: SettingsDrawerProps) {
                       initialDescription={props.flow.description}
                       initialIcon={props.flow.icon}
                       initialGradient={props.flow.gradient}
+                      onCancel={onClose}
                     />
                   )}
                   {tab === 'settings' && (

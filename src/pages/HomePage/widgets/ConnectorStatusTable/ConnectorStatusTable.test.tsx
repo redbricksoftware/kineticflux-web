@@ -77,4 +77,13 @@ describe('ConnectorStatusTable', () => {
     fireEvent.keyDown(row, { key: 'Enter' });
     expect(navigate).toHaveBeenCalledWith('/flows?connector=slack');
   });
+
+  it('renders "Built-in" instead of raw "generic" vendor label', async () => {
+    vi.mocked(client.get).mockResolvedValueOnce(axiosResponse([
+      { vendor: 'generic', displayName: 'generic', status: ConnectorHealthStatusENUM.HEALTHY, errorRatePct: 0, p50LatencyMs: 0, totalRuns: 10 },
+    ]));
+    renderWithClient(<ConnectorStatusTable orgId="org-1" range={TimeRangeENUM.LAST_24H} />);
+    await waitFor(() => expect(screen.getByText('Built-in')).toBeInTheDocument());
+    expect(screen.queryByText('generic')).not.toBeInTheDocument();
+  });
 });

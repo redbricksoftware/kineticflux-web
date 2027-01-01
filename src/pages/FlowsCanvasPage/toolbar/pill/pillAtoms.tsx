@@ -40,8 +40,8 @@ export const PillQuietButton = forwardRef<HTMLButtonElement, QuietProps>(
       <button
         ref={ref}
         type={type}
-        className={`inline-flex items-center gap-1.5 rounded-full text-sm font-medium whitespace-nowrap text-foreground/80 hover:bg-black/5 disabled:opacity-50 dark:hover:bg-white/10 ${
-          iconOnly ? 'px-2.5 py-2' : 'px-3 py-2'
+        className={`inline-flex items-center gap-1.5 rounded-full text-xs font-medium whitespace-nowrap text-foreground/80 hover:bg-black/5 disabled:opacity-50 dark:hover:bg-white/10 xl:text-sm ${
+          iconOnly ? 'px-2 py-1.5 xl:px-2.5 xl:py-2' : 'px-2.5 py-1.5 xl:px-3 xl:py-2'
         } ${active ? 'bg-black/10 dark:bg-white/15' : ''} ${className}`}
         {...props}
       />
@@ -58,7 +58,7 @@ export const PillCtaButton = forwardRef<HTMLButtonElement, CtaProps>(
       <button
         ref={ref}
         type={type}
-        className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-semibold whitespace-nowrap disabled:opacity-50 ${
+        className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap disabled:opacity-50 xl:px-3.5 xl:py-2 xl:text-sm ${
           danger
             ? 'bg-red-600 text-white hover:bg-red-700'
             : 'bg-emerald-600 text-white hover:bg-emerald-700 dark:bg-[#e9c46a] dark:text-[#0b2a1b] dark:hover:bg-[#efcf82]'
@@ -78,7 +78,7 @@ export const PillNoticeButton = forwardRef<
     <button
       ref={ref}
       type={type}
-      className={`inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-sm font-semibold whitespace-nowrap bg-amber-600/15 text-amber-800 hover:bg-amber-600/25 disabled:opacity-50 dark:bg-[#e9c46a]/15 dark:text-[#e9c46a] dark:hover:bg-[#e9c46a]/25 ${className}`}
+      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap bg-amber-600/15 text-amber-800 hover:bg-amber-600/25 disabled:opacity-50 dark:bg-[#e9c46a]/15 dark:text-[#e9c46a] dark:hover:bg-[#e9c46a]/25 xl:px-3 xl:py-2 xl:text-sm ${className}`}
       {...props}
     />
   );

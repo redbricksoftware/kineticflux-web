@@ -1,8 +1,10 @@
 import type { ReactNode } from 'react'
+import { X } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { Dialog as CatalystDialog, DialogTitle, DialogDescription, DialogBody, DialogActions } from '@/components/catalyst/dialog'
 import { useRegisterOpenDialog } from '@/lib/openDialogs'
 import { RefusedBanner, UnsavedWork } from './unsaved-work'
-import { CancelButton, PrimaryButton, DeleteButton } from './buttons'
+import { CancelButton, PrimaryButton, DeleteButton, IconButton } from './buttons'
 
 /**
  * Every open dialog counts as unsaved work, whatever is in it: a form, a wizard, a value that is shown
@@ -80,9 +82,20 @@ export function FormDialog({
   footer,
   size = 'lg',
 }: FormDialogProps) {
+  const { t } = useTranslation('common')
   return (
     <Dialog open={open} onClose={onClose} size={size}>
-      <DialogTitle>{title}</DialogTitle>
+      <div className="flex items-start justify-between gap-2">
+        <DialogTitle className="min-w-0 flex-1">{title}</DialogTitle>
+        <IconButton
+          type="button"
+          onClick={onClose}
+          aria-label={t('actions.close')}
+          title={t('actions.close')}
+        >
+          <X data-slot="icon" size={16} aria-hidden="true" />
+        </IconButton>
+      </div>
       {description ? <DialogDescription>{description}</DialogDescription> : null}
       <DialogBody>{children}</DialogBody>
       <DialogActions>{footer}</DialogActions>
