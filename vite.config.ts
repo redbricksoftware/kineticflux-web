@@ -105,6 +105,23 @@ const apiProxy = (target: string): ProxyOptions => ({
   },
 });
 
+/** Mock mode: answer API requests that no mock took with 501 instead of the SPA page. */
+function refuseUnmockedApiPlugin(enabled: boolean): Plugin {
+  return {
+    name: 'refuse-unmocked-api',
+    configureServer(server) {
+      if (!enabled) return;
+      server.middlewares.use((req, res, next) => {
+        const isPage = req.method === 'GET' && (req.headers.accept ?? '').includes('text/html');
+        if (isPage || !/^\/(auth|admin|organizations|templates|categories|connectors|platform)(\/|\?|$)/.test(req.url ?? '')) return next();
+        res.statusCode = 501;
+        res.setHeader('Content-Type', 'application/json');
+        res.end(JSON.stringify({ message: `No mock for ${req.method} ${req.url}` }));
+      });
+    },
+  };
+}
+
 export default defineConfig(({ mode }) => {
   // Vite does NOT populate process.env from .env files — read via loadEnv so the
   // security checks below actually see .env-configured values (#79/#80/#19/#96).
@@ -120,7 +137,7 @@ export default defineConfig(({ mode }) => {
   const apiOrigin = deriveApiOrigin(env);
 
   return {
-  plugins: [react(), tailwindcss(), dropMockServiceWorkerPlugin(env.VITE_USE_MOCKS === 'true'), serveManualDirIndexPlugin(), keepOutOfFirstLoadPlugin(['vendor-charts', 'vendor-zxcvbn', 'vendor-xyflow', 'vendor-d3', 'vendor-yaml'])],
+  plugins: [react(), tailwindcss(), refuseUnmockedApiPlugin(env.VITE_USE_MOCKS === 'true'), dropMockServiceWorkerPlugin(env.VITE_USE_MOCKS === 'true'), serveManualDirIndexPlugin(), keepOutOfFirstLoadPlugin(['vendor-charts', 'vendor-zxcvbn', 'vendor-xyflow', 'vendor-d3', 'vendor-yaml'])],
   resolve: {
     alias: {
       '@': path.resolve(import.meta.dirname, './src'),
@@ -187,8 +204,9 @@ export default defineConfig(({ mode }) => {
     },
     // Proxy API routes to svc in dev when VITE_USE_MOCKS is not 'true' so the
     // FE can hit real APIs at relative paths (avoids CORS and matches the mock-
-    // mode URL shape exactly). MSW intercepts before the proxy when enabled.
-    proxy: {
+    // mode URL shape exactly). In mock mode there is no proxy: a request without
+    // a mock must not reach whatever API happens to run on this machine.
+    proxy: env.VITE_USE_MOCKS === 'true' ? undefined : {
       '/auth': apiProxy('http://localhost:3000'),
       '/admin': apiProxy('http://localhost:3000'),
       '/organizations': apiProxy('http://localhost:3000'),
