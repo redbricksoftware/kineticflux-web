@@ -697,6 +697,8 @@
   "updateComponents.title": "Mettre à jour les composants",
   "updateComponents.close": "Fermer",
   "updateComponents.allUpToDate": "Tous les composants sont à jour.",
+  "updateComponents.allUpdated": "Mis à jour. Enregistrez et publiez pour l'utiliser.",
+  "updateComponents.saveAndPublishAfterUpdate": "Enregistrez et publiez pour mettre à jour la version en cours d'exécution.",
   "updateComponents.outdatedList": "Sommets obsolètes",
   "updateComponents.upgradeThis": "Mettre à jour ce sommet",
   "updateComponents.cancel": "Annuler",

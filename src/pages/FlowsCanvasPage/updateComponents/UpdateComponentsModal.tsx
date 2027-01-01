@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useReactFlow, type Node } from '@xyflow/react';
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router';
@@ -63,9 +63,14 @@ export function UpdateComponentsModal({ report, initialVertexId, onClose, onUpgr
   const [revision, setRevision] = useState(0);
   const [undos, setUndos] = useState<BeforeUpgrade[]>([]);
   const [error, setError] = useState<string | null>(null);
+  // ReactFlow is controlled by the parent page, so rf.getNodes() still holds the
+  // pre-update graph during the render immediately after rf.setNodes(). Hold the
+  // just-computed graph here so the preview query sees it without waiting or refetching.
+  const previewGraphRef = useRef<StepGraph | null>(null);
 
-  const graphOf = (): StepGraph => ({ nodes: rf.getNodes(), edges: rf.getEdges() });
-  const preview = useUpgradePreview(orgId, flowId, graphOf, answers, revision);
+  const liveGraphOf = (): StepGraph => ({ nodes: rf.getNodes(), edges: rf.getEdges() });
+  const previewGraphOf = (): StepGraph => previewGraphRef.current ?? liveGraphOf();
+  const preview = useUpgradePreview(orgId, flowId, previewGraphOf, answers, revision);
   const update = useUpgradeSteps(orgId, flowId);
   const isBusy = update.isPending || preview.isFetching;
 
@@ -85,24 +90,31 @@ export function UpdateComponentsModal({ report, initialVertexId, onClose, onUpgr
   const { data: savedSecrets } = useSecretRefs(mayHoldSavedSecret ? orgId : '');
   const savedSecretNames = savedSecrets && new Map(savedSecrets.map((s) => [s.secretRefId, s.name]));
 
-  function show({ nodes, edges }: StepGraph) {
-    rf.setNodes(nodes);
-    rf.setEdges(edges);
-    setRevision((r) => r + 1);
+  function show(next: StepGraph) {
+    // Push the pre-change canvas snapshot before mutating ReactFlow nodes so canvas undo restores the prior state.
     onUpgraded?.();
+    previewGraphRef.current = next;
+    rf.setNodes(next.nodes);
+    rf.setEdges(next.edges);
+    setRevision((r) => r + 1);
   }
 
   async function upgrade(which: StepUpgrade[]) {
     setError(null);
     try {
-      const answer = await update.mutateAsync({ graph: graphOf(), answers, nodeIds: which.map((step) => step.nodeId) });
-      const taken = takeUpgrade(graphOf(), answer);
+      const answer = await update.mutateAsync({ graph: previewGraphOf(), answers, nodeIds: which.map((step) => step.nodeId) });
+      const taken = takeUpgrade(liveGraphOf(), answer);
       if (!taken) {
+        previewGraphRef.current = null;
         setError(t('canvas:updateComponents.changedMeanwhile'));
         setRevision((r) => r + 1);
         return;
       }
-      if (taken.before.data.size === 0) return setRevision((r) => r + 1);
+      if (taken.before.data.size === 0) {
+        previewGraphRef.current = null;
+        setRevision((r) => r + 1);
+        return;
+      }
       setUndos((all) => [...all, taken.before]);
       show(taken.next);
     } catch (err: unknown) {
@@ -115,7 +127,7 @@ export function UpdateComponentsModal({ report, initialVertexId, onClose, onUpgr
     if (!last) return;
     setError(null);
     setUndos(undos.slice(0, -1));
-    show(undoUpgrade(graphOf(), last));
+    show(undoUpgrade(previewGraphOf(), last));
   }
 
   // Catalyst's Dialog (headlessui under the hood) portals to document.body,
@@ -151,7 +163,11 @@ export function UpdateComponentsModal({ report, initialVertexId, onClose, onUpgr
         ) : preview.data === undefined ? (
           <p role="status" className="p-6 text-sm text-muted-fg">{t('updateComponents.checking')}</p>
         ) : !selected ? (
-          <div className="p-6 text-sm text-muted-fg">{t('updateComponents.allUpToDate')}</div>
+          undos.length > 0 ? (
+            <div role="status" className="p-6 text-sm text-fg">{t('updateComponents.allUpdated')}</div>
+          ) : (
+            <div className="p-6 text-sm text-muted-fg">{t('updateComponents.allUpToDate')}</div>
+          )
         ) : (
           <>
             <div className="px-4 pt-3 pb-1">
@@ -209,7 +225,7 @@ export function UpdateComponentsModal({ report, initialVertexId, onClose, onUpgr
           </>
         )}
 
-        {publishedBehind.length > 0 && (
+        {report.published.flowVersionId !== null && publishedBehind.length > 0 && (
           <div className="border-t p-4">
             <h3 className="text-sm font-semibold">{t('updateComponents.section.published')}</h3>
             {publishedBreaking ? (
@@ -233,7 +249,11 @@ export function UpdateComponentsModal({ report, initialVertexId, onClose, onUpgr
                     />
                   ) : (
                     <span className="text-xs text-red-700 dark:text-red-300">
-                      {t('updateComponents.publishAfterUpgrade')}
+                      {t(
+                        steps.length === 0 && undos.length > 0
+                          ? 'updateComponents.saveAndPublishAfterUpdate'
+                          : 'updateComponents.publishAfterUpgrade',
+                      )}
                     </span>
                   )}
                 </div>

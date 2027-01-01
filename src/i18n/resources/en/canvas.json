@@ -698,6 +698,8 @@
   "updateComponents.title": "Update Components",
   "updateComponents.close": "Close",
   "updateComponents.allUpToDate": "All components up to date.",
+  "updateComponents.allUpdated": "Updated. Save and publish to use it.",
+  "updateComponents.saveAndPublishAfterUpdate": "Save and publish to update the running version.",
   "updateComponents.outdatedList": "Outdated vertices",
   "updateComponents.upgradeThis": "Upgrade this vertex",
   "updateComponents.cancel": "Cancel",

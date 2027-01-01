@@ -697,6 +697,8 @@
   "updateComponents.title": "Actualizar componentes",
   "updateComponents.close": "Cerrar",
   "updateComponents.allUpToDate": "Todos los componentes están actualizados.",
+  "updateComponents.allUpdated": "Actualizado. Guarda y publica para usarlo.",
+  "updateComponents.saveAndPublishAfterUpdate": "Guarda y publica para actualizar la versión en ejecución.",
   "updateComponents.outdatedList": "Vértices desactualizados",
   "updateComponents.upgradeThis": "Actualizar este vértice",
   "updateComponents.cancel": "Cancelar",
