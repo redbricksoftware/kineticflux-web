@@ -23,6 +23,7 @@ import { TierBadge } from '@/components/common/TierBadge';
 import { ArtifactsTab } from './ArtifactsTab';
 import { StepsTab } from './StepsTab';
 import { redactRunPayload, redactRunText } from '@/lib/redactRunOutput';
+import { RUN_FAILURE_NAMESPACES, runFailureOf } from '@/modals/shared/runErrors';
 import { iterationPathOf, siblingIterationPath } from './useRunSnapshot';
 
 const SHOW_IO: ReadonlySet<VertexResultStatusENUM> = new Set([
@@ -357,7 +358,7 @@ export function RunSnapshotInspectorPanel({
   vertexNodeData,
   onClose,
 }: Props) {
-  const { t, i18n } = useTranslation('runs');
+  const { t, i18n } = useTranslation(RUN_FAILURE_NAMESPACES);
   const [activeTab, setActiveTab] = useState<TabId>('details');
 
   // Opaque tier badge — derived from the vertex's own flow-snapshot config
@@ -761,38 +762,65 @@ export function RunSnapshotInspectorPanel({
           </>
         )}
 
-        {vertexResult?.error && (
-          <Section title={t('snapshotInspector.section.error')} defaultOpen={true}>
-            <dl className="space-y-1 text-xs">
-              <div>
-                <dt className="inline text-muted-fg">{t('snapshotInspector.errorDetail.type')}:</dt>{' '}
-                <dd className="inline font-mono">{vertexResult.error.errorType}</dd>
-              </div>
-              <div>
-                <dt className="inline text-muted-fg">{t('snapshotInspector.errorDetail.message')}:</dt>{' '}
-                {/* WEB-SEC-005 DiD — `message` is NOT redacted svc-side, and a
-                    failing HTTP connector's message is exactly where a key-bearing
-                    URL lands (W4.4 review #35), so redact it client-side. */}
-                <dd className={cn('inline', 'text-red-600')}>
-                  {redactRunText(vertexResult.error.message)}
-                </dd>
-              </div>
-              {vertexResult.error.userMessage && vertexResult.error.userMessage !== vertexResult.error.message && (
+        {vertexResult?.error && (() => {
+          const stepEntry = [{
+            id: vertexResult.vertexId,
+            data: {
+              label: displayName,
+              componentId: vertexNodeData?.componentId,
+            },
+          }];
+          const manifestList = manifest ? [manifest] : [];
+          const failure = runFailureOf(
+            { ...vertexResult.error, details: { vertexId: vertexResult.vertexId } },
+            t,
+            stepEntry,
+            manifestList,
+          );
+          const rawMsg = redactRunText(vertexResult.error.message);
+          return (
+            <Section title={t('snapshotInspector.section.error')} defaultOpen={true}>
+              <dl className="space-y-1 text-xs">
                 <div>
-                  <dt className="inline text-muted-fg">{t('snapshotInspector.errorDetail.userMessage')}:</dt>{' '}
-                  <dd className="inline">{redactRunText(vertexResult.error.userMessage)}</dd>
+                  <dt className="inline text-muted-fg">{t('snapshotInspector.errorDetail.type')}:</dt>{' '}
+                  <dd className="inline font-mono">{vertexResult.error.errorType}</dd>
                 </div>
-              )}
-              {/* Older rows, and errors that svc writes itself, do not say it. */}
-              {typeof vertexResult.error.retryable === 'boolean' && (
                 <div>
-                  <dt className="inline text-muted-fg">{t('snapshotInspector.errorDetail.retryable')}:</dt>{' '}
-                  <dd className="inline">{vertexResult.error.retryable ? t('snapshotInspector.errorDetail.yes') : t('snapshotInspector.errorDetail.no')}</dd>
+                  <dt className="inline text-muted-fg">{t('snapshotInspector.errorDetail.message')}:</dt>{' '}
+                  {/* WEB-SEC-005 DiD — `message` is NOT redacted svc-side, and a
+                      failing HTTP connector's message is exactly where a key-bearing
+                      URL lands (W4.4 review #35), so redact it client-side. */}
+                  <dd className={cn('inline', 'text-red-600 dark:text-red-400')}>
+                    {failure?.translated ? failure.text : rawMsg}
+                  </dd>
                 </div>
-              )}
-            </dl>
-          </Section>
-        )}
+                {failure?.translated && failure.text !== rawMsg && (
+                  <details className="pt-1">
+                    <summary className="cursor-pointer text-[11px] text-muted-fg hover:text-fg">
+                      {t('snapshotInspector.errorDetail.rawDetails')}
+                    </summary>
+                    <pre className="mt-1 max-h-36 overflow-auto whitespace-pre-wrap rounded bg-muted p-2 font-mono text-[11px] text-fg">
+                      {rawMsg}
+                    </pre>
+                  </details>
+                )}
+                {vertexResult.error.userMessage && vertexResult.error.userMessage !== vertexResult.error.message && (
+                  <div>
+                    <dt className="inline text-muted-fg">{t('snapshotInspector.errorDetail.userMessage')}:</dt>{' '}
+                    <dd className="inline">{redactRunText(vertexResult.error.userMessage)}</dd>
+                  </div>
+                )}
+                {/* Older rows, and errors that svc writes itself, do not say it. */}
+                {typeof vertexResult.error.retryable === 'boolean' && (
+                  <div>
+                    <dt className="inline text-muted-fg">{t('snapshotInspector.errorDetail.retryable')}:</dt>{' '}
+                    <dd className="inline">{vertexResult.error.retryable ? t('snapshotInspector.errorDetail.yes') : t('snapshotInspector.errorDetail.no')}</dd>
+                  </div>
+                )}
+              </dl>
+            </Section>
+          );
+        })()}
 
         {vertexResult?.skipReason && (
           <Section title={t('snapshotInspector.section.skipReason')} defaultOpen={true}>

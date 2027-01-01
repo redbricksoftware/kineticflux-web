@@ -1502,4 +1502,28 @@ describe('RunSnapshotInspectorPanel — opaque tier badge + disclosure reveal', 
     );
     expect(screen.queryByTestId('tier-badge')).not.toBeInTheDocument();
   });
+
+  it('shows human-readable mapper JS failure and preserves raw text inside Raw error details', () => {
+    const raw =
+      "runMapping: $.dueDate → $.dueDate: runPipeline: step 1 (JS) failed: cannot read property 'slice' of undefined";
+    renderWithClient(
+      <RunSnapshotInspectorPanel
+        orgId="o"
+        flowRunId="r"
+        vertexResult={makeResult({
+          componentId: 'core.data-mapper',
+          status: VertexResultStatusENUM.FAILED,
+          error: { errorType: 'Error', code: null, message: raw, userMessage: null, retryable: false },
+        })}
+        displayName="Data Mapper"
+        onClose={() => {}}
+      />,
+    );
+
+    expect(
+      screen.getByText("Data Mapper, field dueDate: cannot read property 'slice' of undefined. The value was empty."),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Raw error details')).toBeInTheDocument();
+    expect(screen.getByText(raw)).toBeInTheDocument();
+  });
 });

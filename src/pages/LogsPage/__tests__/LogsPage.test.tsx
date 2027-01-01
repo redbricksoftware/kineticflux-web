@@ -1454,5 +1454,59 @@ describe('LogsPage', () => {
       expect(screen.queryByTestId('run-row-run-503')).not.toBeInTheDocument();
       expect(screen.queryByTestId('run-row-run-ok')).not.toBeInTheDocument();
     });
+
+    it('formats runner-prefixed mapper errors using component manifests and makes them searchable', async () => {
+      const raw =
+        "Component 'core.data-mapper' at vertex 'efb8dd8e-1234' threw: runMapping: $.dueDate → $.dueDate: runPipeline: step 1 (JS) failed: cannot read property 'slice' of undefined";
+      vi.mocked(client.get).mockImplementation(async (url: string) => {
+        if (url === '/organizations/org-1/components') {
+          return {
+            data: [
+              {
+                componentId: 'core.data-mapper',
+                vendor: 'core',
+                name: 'data-mapper',
+                displayName: 'Data Mapper',
+                description: '',
+                icon: 'Shuffle',
+                category: 'LOGIC',
+                kind: 'ACTION',
+                version: 1,
+                changelog: [],
+                inputs: [],
+                outputs: [],
+              },
+            ],
+          };
+        }
+        throw new Error(`Unexpected GET ${url}`);
+      });
+      vi.mocked(useListRunsModule.useListRuns).mockReturnValue({
+        data: [
+          {
+            ...mockRuns[0]!,
+            flowRunId: 'run-mapper',
+            status: RunStatusENUM.FAILED,
+            error: { type: 'Error', message: raw, details: { vertexId: 'efb8dd8e-1234' } },
+          },
+        ],
+        isLoading: false,
+        isError: false,
+        isPlaceholderData: false,
+        refetch: vi.fn(),
+      } as unknown as RunsQueryResult);
+
+      const user = userEvent.setup();
+      renderPage();
+
+      expect(
+        await screen.findByText(
+          "Data Mapper, field dueDate: cannot read property 'slice' of undefined. The value was empty.",
+        ),
+      ).toBeInTheDocument();
+      const searchInput = screen.getByRole('searchbox');
+      await user.type(searchInput, 'value was empty');
+      expect(screen.getByTestId('run-row-run-mapper')).toBeInTheDocument();
+    });
   });
 });

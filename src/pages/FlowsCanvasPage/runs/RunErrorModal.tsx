@@ -1,5 +1,6 @@
 import { X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import type { ComponentManifestDTO } from '@kineticflux/shared-dto/components/component.dto';
 import { RUN_FAILURE_NAMESPACES, runFailureOf } from '@/modals/shared/runErrors';
 import { useRunError } from '@/api/runs/useRunError';
 import { Dialog, DialogTitle, DialogBody, PrimaryButton, CancelButton, IconButton } from '@/components/ui';
@@ -9,11 +10,13 @@ import { JsonTree } from './JsonTree';
 interface Props {
   orgId: string;
   flowRunId: string;
+  steps?: readonly { id: string; data?: unknown }[];
+  manifests?: readonly ComponentManifestDTO[];
   onClose: () => void;
   onJumpToVertex: (vertexId: string) => void;
 }
 
-export function RunErrorModal({ orgId, flowRunId, onClose, onJumpToVertex }: Props) {
+export function RunErrorModal({ orgId, flowRunId, steps, manifests, onClose, onJumpToVertex }: Props) {
   const { t } = useTranslation(['canvas', 'common', ...RUN_FAILURE_NAMESPACES]);
   const { runStatus } = useRunNodeStatusContext();
   const { data, isLoading, isError, refetch } = useRunError({
@@ -23,7 +26,7 @@ export function RunErrorModal({ orgId, flowRunId, onClose, onJumpToVertex }: Pro
     enabled: true,
   });
   const err = data?.error;
-  const failure = runFailureOf(err, t);
+  const failure = runFailureOf(err, t, steps, manifests);
   // Otherwise the error below says the same.
   const text = failure?.translated ? failure.text : undefined;
   return (

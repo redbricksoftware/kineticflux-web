@@ -416,6 +416,41 @@ describe('RunInspectorPanel', () => {
     expect(screen.queryByText(/ci-uuid-1234/)).not.toBeInTheDocument();
     expect(screen.queryByText(/70ff568a-4cb1-457e-b641-361b271cc4cd/)).not.toBeInTheDocument();
   });
+
+  it('formats mapper JS error message while keeping raw text in Raw error details', () => {
+    const raw =
+      "runMapping: $.dueDate → $.dueDate: runPipeline: step 1 (JS) failed: cannot read property 'slice' of undefined";
+    const ctx: RunEventsState = {
+      runStatus: 'failed',
+      vertexStatus: new Map([['v-1', 'failed']]),
+      vertexErrors: new Map(),
+      vertexOutputSummaries: new Map(),
+      lastEventId: null,
+      contentBlocks: [],
+      loopProgress: new Map(),
+      logs: [],
+      connectionStatus: 'connected',
+    };
+    renderWithCtx(
+      ctx,
+      <RunInspectorPanel
+        orgId="org-1"
+        flowRunId="fr-1"
+        nodeId="v-1"
+        nodeData={{ label: 'Data Mapper' }}
+        manifest={manifest}
+        edges={[]}
+        sseError={{ errorType: 'Error', code: null, message: raw, retryable: false, userMessage: null }}
+        outputSummary={undefined}
+      />,
+    );
+
+    expect(
+      screen.getByText("Data Mapper, field dueDate: cannot read property 'slice' of undefined. The value was empty."),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Raw error details')).toBeInTheDocument();
+    expect(screen.getByText(raw)).toBeInTheDocument();
+  });
 });
 
 describe('VertexStatusDot', () => {

@@ -31,6 +31,7 @@ import { loopItemsOf, loopStatusOf } from './loopGroup';
 import { VERTEX_STATUS_FROM_SERVER } from '@/api/runs/useRunEvents';
 import { applyRunStyledEdges } from '@/pages/FlowsCanvasPage/runs/runStyledEdges';
 import type { VertexStatus } from '@/lib/runStatus';
+import { RUN_FAILURE_NAMESPACES, runFailureOf } from '@/modals/shared/runErrors';
 
 // Module-scope: prevents xyflow remount on every render
 const nodeTypes = {
@@ -48,7 +49,7 @@ interface RunInspectCanvasInnerProps {
 }
 
 function RunInspectCanvasInner({ flowSnapshot, vertexResults, truncated, capped, selectedVertexId, onInspect }: RunInspectCanvasInnerProps) {
-  const { t } = useTranslation('runs');
+  const { t } = useTranslation(RUN_FAILURE_NAMESPACES);
   const canvasColorMode = useCanvasColorMode();
   const manifests = useTranslatedManifests();
   const { fitView } = useReactFlow();
@@ -64,17 +65,21 @@ function RunInspectCanvasInner({ flowSnapshot, vertexResults, truncated, capped,
 
   // Build error lookup from vertex results
   const vertexErrorMap = useMemo((): Map<string, { hasError: boolean; errorMessage?: string }> => {
+    const manifestList = [...manifests.values()];
     const m = new Map<string, { hasError: boolean; errorMessage?: string }>();
     for (const r of vertexResults) {
       const isFailed =
         r.status === VertexResultStatusENUM.FAILED ||
         r.status === VertexResultStatusENUM.FAILED_HANDLED;
       if (isFailed) {
-        m.set(r.vertexId, { hasError: true, errorMessage: r.error?.message });
+        const formatted = r.error
+          ? runFailureOf({ ...r.error, details: { vertexId: r.vertexId } }, t, flowSnapshot.nodes, manifestList)?.text
+          : undefined;
+        m.set(r.vertexId, { hasError: true, errorMessage: formatted ?? r.error?.message });
       }
     }
     return m;
-  }, [vertexResults]);
+  }, [vertexResults, flowSnapshot.nodes, manifests, t]);
 
   /**
    * Group body vertex results by loopVertexId. Body results are vertex results

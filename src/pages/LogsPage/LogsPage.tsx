@@ -9,6 +9,8 @@ import {
 import type { FlowRun } from '@kineticflux/shared-dto/runs/flowRun.entity';
 import { FlowRunKindENUM, RunStatusENUM, RunTriggerENUM } from '@kineticflux/shared-dto/enums/flowRun.enum';
 import { PermissionENUM } from '@kineticflux/shared-dto/enums/index';
+import type { ComponentManifestDTO } from '@kineticflux/shared-dto/components/component.dto';
+import { useTranslatedManifests } from '@/hooks/useTranslatedManifests';
 import { useActiveOrgId } from '@/auth/useActiveOrgId';
 import { useAuthStore } from '@/auth/authStore';
 import { useListRuns, runListsFilter } from '@/api/runs/useListRuns';
@@ -181,11 +183,17 @@ function ariaSortFor(col: SortKey, sort: { key: SortKey; dir: SortDir }): 'ascen
 }
 
 /** Why it failed, in one line. An older svc does not say it in the list. */
-function FailureLine({ error }: { error: FlowRun['error'] | undefined }) {
+function FailureLine({ error, manifests }: { error: FlowRun['error'] | undefined; manifests: readonly ComponentManifestDTO[] }) {
   const { t } = useTranslation(RUN_FAILURE_NAMESPACES);
-  const failure = runFailureOf(error, t);
+  const failure = runFailureOf(error, t, [], manifests);
   if (!failure) return null;
-  return <p className="mt-0.5 max-w-md line-clamp-2 text-xs text-muted-fg" title={[failure.text, ...failure.details].join('\n')}>{failure.text}</p>;
+  const rawMsg = (error as { message?: unknown } | null | undefined)?.message;
+  const rawMessage = typeof rawMsg === 'string' ? rawMsg : '';
+  const titleLines = [failure.text, ...failure.details];
+  if (failure.translated && rawMessage && rawMessage !== failure.text) {
+    titleLines.push(rawMessage);
+  }
+  return <p className="mt-0.5 max-w-md line-clamp-2 text-xs text-muted-fg" title={titleLines.join('\n')}>{failure.text}</p>;
 }
 
 export function LogsPage() {
@@ -247,6 +255,16 @@ export function LogsPage() {
     status: filterStatuses.size === 1 ? [...filterStatuses][0] : undefined,
   });
   const { data: runs, isLoading, isError, isPlaceholderData } = query;
+  const hasComponentError = useMemo(
+    () =>
+      (runs ?? []).some((r) => {
+        const msg = (r.error as { message?: unknown } | null | undefined)?.message;
+        return typeof msg === 'string' && /^Component '[^']+' at vertex '[^']+' threw:/.test(msg);
+      }),
+    [runs],
+  );
+  const manifests = useTranslatedManifests(hasComponentError);
+  const manifestList = useMemo(() => [...manifests.values()], [manifests]);
   /** The runs that "rerun all failed" asks about. */
   const [rerunTargets, setRerunTargets] = useState<{ runIds: string[]; rerunAlready: number } | null>(null);
   const [cancelTarget, setCancelTarget] = useState<FlowRun | null>(null);
@@ -433,7 +451,7 @@ export function LogsPage() {
       const q = search.trim().toLowerCase();
       result = result.filter((r) => {
         const name = flowsById.get(r.flowId)?.name ?? '';
-        const failureText = runFailureOf(r.error, tFailure)?.text ?? '';
+        const failureText = runFailureOf(r.error, tFailure, [], manifestList)?.text ?? '';
         return (
           name.toLowerCase().includes(q) ||
           r.flowRunId.toLowerCase().includes(q) ||
@@ -453,7 +471,7 @@ export function LogsPage() {
       }
       return sort.dir === 'asc' ? cmp : -cmp;
     });
-  }, [runs, filterStatuses, filterTrigger, filterFlowId, search, sort, flowsById, tFailure]);
+  }, [runs, filterStatuses, filterTrigger, filterFlowId, search, sort, flowsById, tFailure, manifestList]);
 
   function askRerunFailed() {
     const failed = filtered
@@ -731,7 +749,7 @@ export function LogsPage() {
                       </td>
                       <td className="px-4 py-2.5">
                         <StatusBadge status={run.status} />
-                        {(run.status === RunStatusENUM.FAILED || run.status === RunStatusENUM.TIMED_OUT) && <FailureLine error={run.error} />}
+                        {(run.status === RunStatusENUM.FAILED || run.status === RunStatusENUM.TIMED_OUT) && <FailureLine error={run.error} manifests={manifestList} />}
                       </td>
                       <td className="px-4 py-2.5"><TriggerBadge trigger={run.triggeredBy} /></td>
                       <td className="px-4 py-2.5 text-muted-fg tabular-nums">

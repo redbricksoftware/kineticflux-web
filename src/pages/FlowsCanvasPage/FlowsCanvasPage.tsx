@@ -1231,6 +1231,8 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
                 <RunErrorPill
                   orgId={organizationId}
                   flowRunId={activeFlowRunId}
+                  steps={nodes}
+                  manifests={[...manifestsById.values()]}
                   onJumpToVertex={jumpToVertex}
                   onClear={() => setSearchParams((prev) => { prev.delete('run'); return prev; }, { replace: true })}
                 />
