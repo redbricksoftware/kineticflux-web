@@ -101,7 +101,7 @@
   "secrets.kind.pollingSecret": "Secreto de sondeo",
   "secrets.kind.generic": "Genérico",
   "secrets.vaultManaged": "Gestionado por Vault",
-  "secrets.agents.column": "En agentes",
+  "secrets.agents.column": "Agentes locales",
   "secrets.agents.allow": "Permitir en agentes locales",
   "secrets.agents.allowNamed": "Permitir {{name}} en agentes locales",
   "secrets.agents.help": "Su valor se envía entonces a un agente cuya ejecución lo use en un paso. Lo que un agente ha recibido lo conserva, también después de revocarlo.",
@@ -253,9 +253,9 @@
     "concurrency": "Concurrencia: {{count}}",
     "connected": "Conectado",
     "disconnected": "Desconectado",
-    "create": "Crear agente",
-    "createFirst": "Cree su primer agente",
-    "emptyTitle": "Ningún agente configurado",
+    "create": "Crear agente local",
+    "createFirst": "Cree su primer agente local",
+    "emptyTitle": "Ningún agente local configurado",
     "emptyDescription": "Los agentes locales le permiten ejecutar flujos en su propia infraestructura — acceda de forma segura a bases de datos internas, API privadas y servicios locales.",
     "connectionOpened": "Conexión abierta {{time}}",
     "offlineSince": "Sin conexión desde {{time}}",
@@ -306,7 +306,7 @@
       "ipAllowlistHelp": "Un CIDR por línea. Deje vacío para permitir conexiones desde cualquier IP.",
       "name": "Nombre del agente",
       "namePlaceholder": "p. ej. prod-warehouse",
-      "submit": "Crear agente"
+      "submit": "Crear agente local"
     },
     "ott": {
       "leave": "Si sales ahora, no podrás volver a ver el token de registro.",
@@ -341,8 +341,8 @@
       "none": "Sin clave: este agente recibe credenciales de conexiones, pero no secretos guardados."
     },
     "secrets": {
-      "title": "Secretos guardados en los agentes",
-      "switch": "Enviar secretos guardados a los agentes",
+      "title": "Secretos guardados en agentes locales",
+      "switch": "Enviar secretos guardados a agentes locales",
       "description": "Un agente recibe los secretos guardados que usan los pasos de sus ejecuciones, si cada uno está permitido en agentes (página Secretos) y el agente tiene una clave. Mientras esté desactivado, un flujo con un secreto guardado en un paso no se inicia en un agente.",
       "notYet": "Todavía no disponible: en esta instalación aún no se pueden cifrar secretos para los agentes. Los agentes siguen funcionando con las credenciales de las conexiones.",
       "needsPermission": "Para cambiarlo necesitas permiso para modificar agentes y para gestionar secretos.",
@@ -376,7 +376,7 @@
       }
     }
   },
-  "nav.agents": "Agentes",
+  "nav.agents": "Agentes locales",
   "nav.mcpServers": "Servidores MCP",
   "nav.connectedApps": "Aplicaciones conectadas",
   "connectedApps.title": "Aplicaciones conectadas",

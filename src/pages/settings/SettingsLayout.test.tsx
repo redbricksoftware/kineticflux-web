@@ -181,7 +181,7 @@ describe('SettingsLayout nav', () => {
     expect(screen.getByRole('link', { name: 'My Assist Key' })).toHaveAttribute('href', '/organizations/org-A/settings/my-assist');
     expect(screen.getByRole('link', { name: 'Token usage' })).toHaveAttribute('href', '/organizations/org-A/settings/usage');
     expect(screen.getByRole('link', { name: 'Connectors' })).toHaveAttribute('href', '/organizations/org-A/settings/connectors');
-    expect(screen.getByRole('link', { name: 'Agents' })).toHaveAttribute('href', '/organizations/org-A/settings/agents');
+    expect(screen.getByRole('link', { name: 'On-Prem Agents' })).toHaveAttribute('href', '/organizations/org-A/settings/agents');
     expect(screen.getByRole('link', { name: 'MCP Servers' })).toHaveAttribute('href', '/organizations/org-A/settings/mcp-servers');
     expect(screen.getByRole('link', { name: 'Connected apps' })).toHaveAttribute('href', '/organizations/org-A/settings/connected-apps');
     expect(screen.getByRole('link', { name: /vault|nav\.label/i })).toHaveAttribute('href', '/organizations/org-A/settings/vault');

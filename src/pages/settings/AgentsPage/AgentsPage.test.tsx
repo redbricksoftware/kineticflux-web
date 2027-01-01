@@ -25,7 +25,7 @@ describe('AgentsPage', () => {
     const refetch = vi.fn();
     show({ isError: true, refetch });
     expect(screen.getByRole('alert')).toBeInTheDocument();
-    expect(screen.queryByText('No agents configured')).not.toBeInTheDocument();
+    expect(screen.queryByText('No on-prem agents configured')).not.toBeInTheDocument();
     await userEvent.setup().click(screen.getByRole('button', { name: 'Retry' }));
     expect(refetch).toHaveBeenCalledTimes(1);
   });

@@ -8,7 +8,7 @@
   "nav.myAssistKey": "My Assist Key",
   "nav.usage": "Token usage",
   "nav.connectors": "Connectors",
-  "nav.agents": "Agents",
+  "nav.agents": "On-Prem Agents",
   "nav.mcpServers": "MCP Servers",
   "nav.connectedApps": "Connected apps",
   "connectedApps.title": "Connected apps",
@@ -122,7 +122,7 @@
   "secrets.kind.pollingSecret": "Polling Secret",
   "secrets.kind.generic": "Generic",
   "secrets.vaultManaged": "Vault-managed",
-  "secrets.agents.column": "On agents",
+  "secrets.agents.column": "On-prem agents",
   "secrets.agents.allow": "Allow on on-prem agents",
   "secrets.agents.allowNamed": "Allow {{name}} on on-prem agents",
   "secrets.agents.help": "Its value then goes to an agent whose run uses it in a step. What an agent has received, it keeps, also after it is revoked.",
@@ -267,9 +267,9 @@
   "agents": {
     "title": "On-Prem Agents",
     "subtitle": "Run flows on your own infrastructure",
-    "create": "Create Agent",
-    "createFirst": "Create Your First Agent",
-    "emptyTitle": "No agents configured",
+    "create": "Create On-Prem Agent",
+    "createFirst": "Create Your First On-Prem Agent",
+    "emptyTitle": "No on-prem agents configured",
     "emptyDescription": "On-prem agents let you run flows on your own infrastructure — access internal databases, private APIs, and local services securely.",
     "status": {
       "active": "Active",
@@ -349,7 +349,7 @@
       "ipAllowlist": "IP Allowlist",
       "ipAllowlistHelp": "One CIDR per line. Leave empty to allow connections from any IP.",
       "ipAllowlistError": "Invalid CIDR notation on line {{line}}: {{value}}",
-      "submit": "Create Agent",
+      "submit": "Create On-Prem Agent",
       "cancel": "Cancel"
     },
     "warningIcon": "⚠️",
@@ -362,8 +362,8 @@
       "none": "No key: this agent gets credentials of connections, but no saved secrets."
     },
     "secrets": {
-      "title": "Saved secrets on agents",
-      "switch": "Send saved secrets to agents",
+      "title": "Saved secrets on on-prem agents",
+      "switch": "Send saved secrets to on-prem agents",
       "description": "An agent gets the saved secrets that the steps of its runs use, if each of them is allowed on agents (Secrets page) and the agent has a key. While this is off, a flow with a saved secret in a step does not start on an agent.",
       "notYet": "Not available yet: secrets cannot be encrypted for agents on this installation so far. Agents keep working with the credentials of connections.",
       "needsPermission": "To change this, you need permission to change agents and to manage secrets.",

@@ -48,7 +48,7 @@ beforeEach(() => {
 });
 
 const show = () => renderWithProviders(<AgentsPage />);
-const theSwitch = () => screen.findByRole('switch', { name: 'Send saved secrets to agents' });
+const theSwitch = () => screen.findByRole('switch', { name: 'Send saved secrets to on-prem agents' });
 const click = async (name: string) => userEvent.click(await screen.findByRole('button', { name }));
 const confirm = async (name: string) => userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name }));
 
