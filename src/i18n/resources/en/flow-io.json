@@ -20,5 +20,6 @@
   "run.title": "Run with inputs",
   "run.submit": "Run",
   "run.missingRequired": "Fill all required inputs.",
+  "run.invalidNumber": "Enter a valid number.",
   "run.cancel": "Cancel"
 }

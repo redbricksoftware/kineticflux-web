@@ -1,5 +1,6 @@
 import { useId } from 'react';
 import type { ReactNode } from 'react';
+import ReactMarkdown from 'react-markdown';
 import { useTranslation } from 'react-i18next';
 import { InputLabelContext } from './inputLabelContext';
 import { ConnectedInputBadge } from './ConnectedInputBadge';
@@ -52,7 +53,23 @@ export function InputRow({ label, required, info, error, warning, onlyFor, conne
         <InputLabelContext value={nameId}>{children}</InputLabelContext>
       )}
       {decodedPreview}
-      {info && <span className="text-[10px] text-muted-fg">{info}</span>}
+      {info && (
+        <span className="text-[10px] text-muted-fg">
+          <ReactMarkdown
+            components={{
+              p: ({ children }) => <>{children}</>,
+              code: ({ children }) => (
+                <code className="rounded bg-muted px-1 py-0.5 font-mono text-[10px] text-fg">
+                  {children}
+                </code>
+              ),
+              strong: ({ children }) => <strong className="font-semibold text-fg">{children}</strong>,
+            }}
+          >
+            {info}
+          </ReactMarkdown>
+        </span>
+      )}
       {onlyFor && onlyFor.length > 0 && <span className="text-[10px] text-muted-fg">{t('input.onlyFor', { choices: onlyFor.join(', ') })}</span>}
       {warning && <span role="status" className="text-[10px] text-amber-700 dark:text-amber-400">{warning}</span>}
       {error && <span role="alert" className="text-[10px] text-red-600 dark:text-red-400">{error}</span>}

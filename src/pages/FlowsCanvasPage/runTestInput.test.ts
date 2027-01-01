@@ -10,6 +10,7 @@ const manifests = new Map([
   ['generic.webhook_trigger', manifest('Webhook', true)],
   ['github.github_webhook_trigger', manifest('GitHub Webhook', true)],
   ['generic.manual_trigger', manifest('Manual')],
+  ['generic.schedule_trigger', manifest('Schedule')],
 ]);
 
 const inputsFor = (componentId: string, value: unknown) => {
@@ -26,7 +27,11 @@ describe('test data reaches the trigger in the field that it reads', () => {
     expect(inputsFor('github.github_webhook_trigger', { action: 'opened' })).toEqual({ t1: { data: '{"action":"opened"}' } });
   });
 
+  it('excludes manual trigger because it does not consume test data', () => {
+    expect(findFlowTriggers([{ id: 't1', data: { componentId: 'generic.manual_trigger' } }], manifests)).toEqual([]);
+  });
+
   it('another trigger gets its own fields', () => {
-    expect(inputsFor('generic.manual_trigger', { a: 1 })).toEqual({ t1: { a: 1 } });
+    expect(inputsFor('generic.schedule_trigger', { a: 1 })).toEqual({ t1: { a: 1 } });
   });
 });

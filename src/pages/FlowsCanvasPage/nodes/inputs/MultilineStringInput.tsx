@@ -64,11 +64,9 @@ export function MultilineStringInput({
   }
 
   function handleToggleReveal() {
-    setRevealed((prev) => {
-      const next = !prev;
-      if (next) onReveal?.();
-      return next;
-    });
+    const next = !revealed;
+    setRevealed(next);
+    if (next) onReveal?.();
   }
 
   const rightPad = copyButton && canMask ? 'pr-14 ' : copyButton || canMask ? 'pr-8 ' : '';

@@ -295,4 +295,25 @@ describe('NodeInputForm', () => {
     rerender(form({ ...schedule, componentId: 'other' }, 'Mars/Olympus'));
     expect(screen.queryByText(/is not a time zone/)).not.toBeInTheDocument();
   });
+
+  it('validates schedule atTime (HH:mm 00:00–23:59) inline', () => {
+    const schedule = { ...manifest, componentId: 'generic.schedule_trigger', inputs: [{ type: InputTypeENUM.STRING, name: 'atTime', displayName: 'At time (HH:mm)' }] as InputDefinitionDTO[] };
+    const { rerender } = render(<NodeInputForm manifest={schedule} data={{ atTime: '99:99' }} organizationId="o" onChange={vi.fn()} />);
+    expect(screen.getByRole('alert')).toHaveTextContent(/valid 24-hour time/i);
+    rerender(<NodeInputForm manifest={schedule} data={{ atTime: '09:30' }} organizationId="o" onChange={vi.fn()} />);
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('renders Markdown in helper info safely and shows Webhook auth/idempotency note', () => {
+    const webhook = {
+      ...manifest,
+      componentId: 'generic.webhook_trigger',
+      inputs: [{ type: InputTypeENUM.STRING, name: 'note', displayName: 'Note', info: 'Send `X-Api-Key` for **polling** <script>alert(1)</script>' }] as InputDefinitionDTO[],
+    };
+    const { container } = render(<NodeInputForm manifest={webhook} data={{}} organizationId="o" onChange={vi.fn()} />);
+    expect(container.querySelector('code')).toHaveTextContent('X-Api-Key');
+    expect(container.querySelector('strong')).toHaveTextContent('polling');
+    expect(container.querySelector('script')).toBeNull();
+    expect(screen.getByTestId('webhook-auth-idempotency-note')).toHaveTextContent(/HTTP 401/i);
+  });
 });

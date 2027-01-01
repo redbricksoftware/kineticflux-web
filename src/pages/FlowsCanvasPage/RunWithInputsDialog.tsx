@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Dialog, DialogTitle, DialogBody, DialogActions, Field, Label, Description, Input, Select, Textarea, PrimaryButton, CancelButton } from '@/components/ui';
+import { Banner, Dialog, DialogTitle, DialogBody, DialogActions, Field, Label, Description, Input, Select, Textarea, PrimaryButton, CancelButton } from '@/components/ui';
+import { messageFor } from '@/lib/httpError';
 import type { FlowIoFieldDTO } from '@kineticflux/shared-dto/runs/flowInterface.dto';
 import { FlowIoTypeENUM } from '@kineticflux/shared-dto/enums/index';
 
@@ -9,7 +10,7 @@ import { FlowIoTypeENUM } from '@kineticflux/shared-dto/enums/index';
 interface Props {
   open: boolean;
   fields: FlowIoFieldDTO[];
-  onSubmit: (v: Record<string, unknown>) => void;
+  onSubmit: (v: Record<string, unknown>) => Promise<void> | void;
   onClose: () => void;
 }
 
@@ -21,6 +22,13 @@ function initialText(field: FlowIoFieldDTO): string {
   return typeof value === 'string' ? value : JSON.stringify(value);
 }
 
+function isInvalidNumber(field: FlowIoFieldDTO, raw: string): boolean {
+  if (field.type !== FlowIoTypeENUM.NUMBER) return false;
+  const trimmed = raw.trim();
+  if (trimmed === '') return false;
+  return !Number.isFinite(Number(trimmed));
+}
+
 // ── Component ─────────────────────────────────────────────────────────────────
 
 export function RunWithInputsDialog({ open, fields, onSubmit, onClose }: Props) {
@@ -30,17 +38,23 @@ export function RunWithInputsDialog({ open, fields, onSubmit, onClose }: Props) 
   const [values, setValues] = useState<Record<string, string>>(() =>
     Object.fromEntries(fields.map((f) => [f.name, initialText(f)])),
   );
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   function setValue(name: string, raw: string): void {
     setValues((prev) => ({ ...prev, [name]: raw }));
+    setSubmitError(null);
   }
 
   // A required field is "complete" when it has a non-empty string value.
   const allRequiredFilled = fields
     .filter((f) => f.required)
     .every((f) => (values[f.name] ?? '').trim() !== '');
+  const hasInvalidNumber = fields.some((f) => isInvalidNumber(f, values[f.name] ?? ''));
+  const canSubmit = allRequiredFilled && !hasInvalidNumber && !submitting;
 
-  function handleSubmit(): void {
+  async function handleSubmit(): Promise<void> {
+    if (!canSubmit) return;
     const result: Record<string, unknown> = {};
     for (const field of fields) {
       const raw = values[field.name] ?? '';
@@ -64,7 +78,15 @@ export function RunWithInputsDialog({ open, fields, onSubmit, onClose }: Props) 
         result[field.name] = raw;
       }
     }
-    onSubmit(result);
+    setSubmitting(true);
+    setSubmitError(null);
+    try {
+      await onSubmit(result);
+    } catch (err) {
+      setSubmitError(messageFor(err, t));
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -77,9 +99,15 @@ export function RunWithInputsDialog({ open, fields, onSubmit, onClose }: Props) 
               key={field.name}
               field={field}
               value={values[field.name] ?? ''}
+              error={isInvalidNumber(field, values[field.name] ?? '') ? t('run.invalidNumber') : undefined}
               onChange={(v) => setValue(field.name, v)}
             />
           ))}
+          {submitError && (
+            <Banner intent="danger" role="alert">
+              {submitError}
+            </Banner>
+          )}
         </div>
       </DialogBody>
       <DialogActions>
@@ -87,10 +115,10 @@ export function RunWithInputsDialog({ open, fields, onSubmit, onClose }: Props) 
         <PrimaryButton
           type="button"
           data-testid="run-submit"
-          disabled={!allRequiredFilled}
-          title={!allRequiredFilled ? t('run.missingRequired') : undefined}
+          disabled={!canSubmit}
+          title={!allRequiredFilled ? t('run.missingRequired') : hasInvalidNumber ? t('run.invalidNumber') : undefined}
           className="pointer-events-auto"
-          onClick={handleSubmit}
+          onClick={() => void handleSubmit()}
         >
           {t('run.submit')}
         </PrimaryButton>
@@ -104,10 +132,11 @@ export function RunWithInputsDialog({ open, fields, onSubmit, onClose }: Props) 
 interface FieldControlProps {
   field: FlowIoFieldDTO;
   value: string;
+  error?: string;
   onChange: (v: string) => void;
 }
 
-function FieldControl({ field, value, onChange }: FieldControlProps) {
+function FieldControl({ field, value, error, onChange }: FieldControlProps) {
   if (field.type === FlowIoTypeENUM.BOOLEAN) {
     return (
       <label className="flex items-center gap-2 text-sm text-zinc-700 dark:text-zinc-300">
@@ -182,10 +211,16 @@ function FieldControl({ field, value, onChange }: FieldControlProps) {
       <Input
         type="text"
         data-testid={`run-input-${field.name}`}
+        aria-invalid={error ? 'true' : undefined}
         className="pointer-events-auto w-full"
         value={value}
         onChange={(e) => onChange(e.target.value)}
       />
+      {error && (
+        <p role="alert" className="mt-1 text-xs text-red-600 dark:text-red-400">
+          {error}
+        </p>
+      )}
       {field.description && <Description>{field.description}</Description>}
     </Field>
   );

@@ -144,9 +144,9 @@ export function RunButton({
           key={inputFields.map((f) => f.name).join(',')}
           open={inputsDialogOpen}
           fields={inputFields}
-          onSubmit={(values) => {
+          onSubmit={async (values) => {
+            await executeRun(values);
             setInputsDialogOpen(false);
-            void executeRun(values);
           }}
           onClose={() => setInputsDialogOpen(false)}
         />

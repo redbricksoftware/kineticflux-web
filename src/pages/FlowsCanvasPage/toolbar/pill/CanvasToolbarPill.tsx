@@ -473,9 +473,9 @@ export function CanvasToolbarPill(props: CanvasToolbarPillProps) {
           key={inputFields.map((f) => f.name).join(',')}
           open={runPublishedInputsOpen}
           fields={inputFields}
-          onSubmit={(values) => {
+          onSubmit={async (values) => {
+            await executeRunPublished(values);
             setRunPublishedInputsOpen(false);
-            void executeRunPublished(values);
           }}
           onClose={() => setRunPublishedInputsOpen(false)}
         />

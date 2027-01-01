@@ -20,5 +20,6 @@
   "run.title": "Exécuter avec les entrées",
   "run.submit": "Exécuter",
   "run.missingRequired": "Remplissez toutes les entrées requises.",
+  "run.invalidNumber": "Saisissez un nombre valide.",
   "run.cancel": "Annuler"
 }

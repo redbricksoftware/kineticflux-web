@@ -3,6 +3,7 @@ import type { ComponentManifestDTO } from '@kineticflux/shared-dto/components/co
 import { TEST_RUN_INPUT_KEY_PREFIX } from '@/lib/signedInTabStorage';
 
 const FLOW_INPUT_TRIGGER_ID = 'generic.flow_input_trigger';
+const MANUAL_TRIGGER_ID = 'generic.manual_trigger';
 const WEBHOOK_TRIGGER_ID = 'generic.webhook_trigger';
 
 /**
@@ -62,7 +63,7 @@ export function findFlowTriggers(
   for (const node of nodes) {
     const componentId = node.data?.componentId;
     if (typeof componentId !== 'string') continue;
-    if (componentId === FLOW_INPUT_TRIGGER_ID) continue;
+    if (componentId === FLOW_INPUT_TRIGGER_ID || componentId === MANUAL_TRIGGER_ID) continue;
     const manifest = manifestsById.get(componentId);
     if (!manifest || manifest.kind !== ComponentKindENUM.TRIGGER) continue;
     rawTriggers.push({

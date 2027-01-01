@@ -74,3 +74,41 @@ it('starts with the declared defaults, which can be changed (web-046-02)', () =>
   fireEvent.click(screen.getByTestId('run-submit'));
   expect(onSubmit).toHaveBeenCalledWith({ STRING: 'ho', NUMBER: '0', ENUM: 'b', OBJECT: { x: 1 }, BOOLEAN: true });
 });
+
+it('blocks invalid NUMBER input inline before submit', () => {
+  const onSubmit = vi.fn();
+  render(
+    <RunWithInputsDialog
+      open
+      fields={[{ name: 'count', type: 'NUMBER' as never, required: true }]}
+      onSubmit={onSubmit}
+      onClose={vi.fn()}
+    />,
+  );
+  fireEvent.change(screen.getByTestId('run-input-count'), { target: { value: 'abc' } });
+  expect(screen.getByRole('alert')).toHaveTextContent('Enter a valid number.');
+  expect(screen.getByTestId('run-submit')).toBeDisabled();
+  fireEvent.click(screen.getByTestId('run-submit'));
+  expect(onSubmit).not.toHaveBeenCalled();
+});
+
+it('keeps dialog open with typed values and shows banner when submit rejects (e.g. 422)', async () => {
+  const onClose = vi.fn();
+  const onSubmit = vi.fn().mockRejectedValueOnce({
+    isAxiosError: true,
+    response: { status: 422, data: { message: 'count must be positive' } },
+  });
+  render(
+    <RunWithInputsDialog
+      open
+      fields={[{ name: 'count', type: 'NUMBER' as never, required: true }]}
+      onSubmit={onSubmit}
+      onClose={onClose}
+    />,
+  );
+  fireEvent.change(screen.getByTestId('run-input-count'), { target: { value: '-1' } });
+  fireEvent.click(screen.getByTestId('run-submit'));
+  expect(await screen.findByRole('alert')).toHaveTextContent('count must be positive');
+  expect(onClose).not.toHaveBeenCalled();
+  expect(screen.getByTestId('run-input-count')).toHaveValue('-1');
+});

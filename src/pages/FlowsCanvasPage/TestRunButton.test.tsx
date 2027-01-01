@@ -39,6 +39,16 @@ const MANUAL_MANIFEST = {
   outputs: [{ name: 'payload', type: 'HANDLE' }],
 } as unknown as ComponentManifestDTO;
 
+const SCHEDULE_MANIFEST = {
+  componentId: 'generic.schedule_trigger',
+  vendor: 'generic',
+  name: 'schedule_trigger',
+  displayName: 'Schedule',
+  kind: ComponentKindENUM.TRIGGER,
+  inputs: [],
+  outputs: [{ name: 'triggeredAt', type: 'HANDLE' }],
+} as unknown as ComponentManifestDTO;
+
 const HTTP_MANIFEST = {
   componentId: 'generic.http',
   vendor: 'generic',
@@ -52,6 +62,7 @@ const HTTP_MANIFEST = {
 let mockManifests = new Map<string, ComponentManifestDTO>([
   ['generic.webhook_trigger', WEBHOOK_MANIFEST],
   ['generic.manual_trigger', MANUAL_MANIFEST],
+  ['generic.schedule_trigger', SCHEDULE_MANIFEST],
   ['generic.http', HTTP_MANIFEST],
 ]);
 
@@ -126,6 +137,7 @@ describe('TestRunButton', () => {
     mockManifests = new Map([
       ['generic.webhook_trigger', WEBHOOK_MANIFEST],
       ['generic.manual_trigger', MANUAL_MANIFEST],
+      ['generic.schedule_trigger', SCHEDULE_MANIFEST],
       ['generic.http', HTTP_MANIFEST],
     ]);
     sessionStorage.clear();
@@ -236,9 +248,27 @@ describe('TestRunButton', () => {
     expect((screen.getByLabelText(/body of the webhook/i) as HTMLTextAreaElement).value).toBe('[1,2,3]');
   });
 
-  it('wraps non-webhook trigger input under the trigger vertex ID and requires a JSON object', async () => {
-    postMock.mockResolvedValueOnce({ data: { flowRunId: 'run-manual' } });
+  it('runs immediately with {} without opening a dialog for a manual trigger', async () => {
+    postMock.mockResolvedValueOnce({ data: { flowRunId: 'run-manual-direct' } });
+    const onStarted = vi.fn();
     mockNodes = [{ id: 'man-1', data: { componentId: 'generic.manual_trigger' } }];
+
+    renderBtn({ onStarted });
+    await act(async () => {
+      screen.getByTestId('test-run-button').click();
+    });
+
+    await waitFor(() => expect(onStarted).toHaveBeenCalledWith('run-manual-direct'));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(postMock).toHaveBeenCalledWith(
+      `/organizations/${defaultOrgId}/flows/${defaultFlow.flowId}/runs`,
+      { inputs: {}, mode: 'test', triggeredBy: 'MANUAL_UI' },
+    );
+  });
+
+  it('wraps non-webhook trigger input under the trigger vertex ID and requires a JSON object', async () => {
+    postMock.mockResolvedValueOnce({ data: { flowRunId: 'run-sched' } });
+    mockNodes = [{ id: 'sched-1', data: { componentId: 'generic.schedule_trigger' } }];
 
     renderBtn();
     await act(async () => {
@@ -267,7 +297,7 @@ describe('TestRunButton', () => {
       expect(postMock).toHaveBeenCalledWith(
         `/organizations/${defaultOrgId}/flows/${defaultFlow.flowId}/runs`,
         {
-          inputs: { 'man-1': { hello: 'world' } },
+          inputs: { 'sched-1': { hello: 'world' } },
           mode: 'test',
           triggeredBy: 'MANUAL_UI',
         },
@@ -279,7 +309,7 @@ describe('TestRunButton', () => {
     postMock.mockResolvedValueOnce({ data: { flowRunId: 'run-multi' } });
     mockNodes = [
       { id: 'wh-1', data: { componentId: 'generic.webhook_trigger' } },
-      { id: 'man-2', data: { componentId: 'generic.manual_trigger' } },
+      { id: 'sched-2', data: { componentId: 'generic.schedule_trigger' } },
     ];
 
     renderBtn();
@@ -289,7 +319,7 @@ describe('TestRunButton', () => {
 
     const dialog = screen.getByRole('dialog');
     const select = within(dialog).getByLabelText(/^trigger$/i);
-    fireEvent.change(select, { target: { value: 'man-2' } });
+    fireEvent.change(select, { target: { value: 'sched-2' } });
 
     const textarea = within(dialog).getByLabelText(/trigger input \(json\)/i);
     fireEvent.change(textarea, { target: { value: '{"picked":true}' } });
@@ -301,7 +331,7 @@ describe('TestRunButton', () => {
       expect(postMock).toHaveBeenCalledWith(
         `/organizations/${defaultOrgId}/flows/${defaultFlow.flowId}/runs`,
         {
-          inputs: { 'man-2': { picked: true } },
+          inputs: { 'sched-2': { picked: true } },
           mode: 'test',
           triggeredBy: 'MANUAL_UI',
         },

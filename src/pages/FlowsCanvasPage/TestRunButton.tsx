@@ -130,9 +130,9 @@ export function TestRunButton({ flow, orgId, canExecute, canEdit, dirty, onSave,
           key={inputFields.map((f) => f.name).join(',')}
           open={inputsDialogOpen}
           fields={inputFields}
-          onSubmit={(values) => {
+          onSubmit={async (values) => {
+            await executeTestRun(values);
             setInputsDialogOpen(false);
-            void executeTestRun(values);
           }}
           onClose={() => setInputsDialogOpen(false)}
         />

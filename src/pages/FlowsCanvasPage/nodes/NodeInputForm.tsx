@@ -111,6 +111,19 @@ function unknownZoneOf(value: unknown): string | undefined {
   }
 }
 
+/** An HH:mm time string outside 00:00–23:59. */
+function invalidTimeOf(value: unknown): string | undefined {
+  if (typeof value !== 'string') return undefined;
+  const trimmed = value.trim();
+  if (!trimmed) return undefined;
+  const m = /^(\d{1,2}):(\d{2})$/.exec(trimmed);
+  if (!m) return trimmed;
+  const hour = Number(m[1]);
+  const minute = Number(m[2]);
+  if (hour < 0 || hour > 23 || minute < 0 || minute > 59) return trimmed;
+  return undefined;
+}
+
 export function NodeInputForm({ manifest, data, organizationId, errors, incomingByInput, placeholders, nodeId, flowId, readOnly, onChange, onNormalize, onUpstreamSelect, allNodes, allEdges, manifests }: Props) {
   const { t } = useTranslation('canvas');
   const { t: tPicker } = useTranslation('template-picker');
@@ -187,6 +200,7 @@ export function NodeInputForm({ manifest, data, organizationId, errors, incoming
 
         const brokenJson = brokenJsonOf(input, currentValue);
         const unknownZone = isScheduleTrigger && input.name === 'timezone' ? unknownZoneOf(currentValue) : undefined;
+        const invalidTime = isScheduleTrigger && input.name === 'atTime' ? invalidTimeOf(currentValue) : undefined;
 
         const uneven = isScheduleTrigger && input.name === 'frequency' ? unevenIntervalOf(withDefaults(manifest.inputs, data)) : undefined;
 
@@ -196,7 +210,7 @@ export function NodeInputForm({ manifest, data, organizationId, errors, incoming
               label={input.displayName ?? input.name}
               required={'required' in input ? input.required : false}
               info={[(input as { info?: string }).info, providesSigningSecret && input.name === 'eventTypes' && t('input.deliveries.publishFirst')].filter(Boolean).join(' ') || undefined}
-              error={errors?.get(input.name)}
+              error={errors?.get(input.name) ?? (invalidTime && t('input.invalidTime', { time: invalidTime }))}
               onlyFor={openConditionsOf(input, manifest.inputs, wired)}
               warning={
                 (brokenJson && t('input.brokenJson', { message: brokenJson })) ??
@@ -294,6 +308,12 @@ export function NodeInputForm({ manifest, data, organizationId, errors, incoming
         <div data-input-row data-input-name="signingSecret" data-testid="signing-secret-block" className="flex flex-col gap-1">
           <SigningSecretBlock key={nodeId} orgId={organizationId} flowId={flowId} vertexId={nodeId} componentId={manifest.componentId} readOnly={readOnly} />
         </div>
+      )}
+
+      {isWebhookTrigger && (
+        <p className="text-[10px] leading-snug text-muted-fg" data-testid="webhook-auth-idempotency-note">
+          {t('input.webhook.authAndIdempotency')}
+        </p>
       )}
 
       {providesSigningSecret && nodeId && flowId && <RecentDeliveries key={nodeId} orgId={organizationId} flowId={flowId} vertexId={nodeId} />}
