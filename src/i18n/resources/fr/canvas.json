@@ -323,6 +323,8 @@
   "canvas.notFound.title": "Ce flux n'est pas disponible",
   "canvas.notFound.body": "Il a peut-être été supprimé, ou le lien pointe vers un flux d'une autre organisation.",
   "canvas.notFound.backToFlows": "Retour aux flux",
+  "canvas.phoneReadOnly.title": "Consultation du flux en lecture seule",
+  "canvas.phoneReadOnly.body": "Ouvrez ce flux sur un écran plus large pour le modifier.",
   "canvas.missingFlowId": "Identifiant de flux manquant",
   "canvas.readOnly": "Lecture seule — verrouillé par {{user}}",
   "canvas.testRun": "Exécution de test",

@@ -2163,4 +2163,33 @@ describe('FlowsCanvasPage', () => {
       });
     });
   });
+
+  describe('phone read-only view', () => {
+    it('shows the read-only phone notice and hides editing chrome below 768px', async () => {
+      const origMatchMedia = window.matchMedia;
+      window.matchMedia = vi.fn().mockImplementation((query: string) => ({
+        matches: query === '(max-width: 767px)',
+        media: query,
+        onchange: null,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+        dispatchEvent: vi.fn(),
+      }));
+      try {
+        setPermissions(['FLOW_READ', 'FLOW_EDIT', 'FLOW_EXECUTE', 'FLOW_PUBLISH']);
+        (getFlow as ReturnType<typeof vi.fn>).mockResolvedValue(flowWithNode);
+        render(wrap(<FlowsCanvasPage />));
+
+        expect(await screen.findByTestId('phone-readonly-notice')).toBeInTheDocument();
+        expect(screen.getByText('Viewing flow in read-only mode')).toBeInTheDocument();
+        expect(screen.queryByTestId('pill-container')).not.toBeInTheDocument();
+        expect(lastReactFlowProps['nodesDraggable']).toBe(false);
+        expect(lastReactFlowProps['nodesConnectable']).toBe(false);
+      } finally {
+        window.matchMedia = origMatchMedia;
+      }
+    });
+  });
 });

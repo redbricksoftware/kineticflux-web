@@ -30,6 +30,7 @@ import { useAuthStore } from '@/auth/authStore';
 import { useActiveOrgId } from '@/auth/useActiveOrgId';
 import { useAssistantStore } from '@/stores/assistantStore';
 import { useCanvasColorMode } from '@/canvas/useCanvasColorMode';
+import { useIsNarrowScreen } from '@/hooks/useIsNarrowScreen';
 import { useAlertStore } from '@/stores/alertStore';
 import { useQueryClient } from '@tanstack/react-query';
 import { useFlow, flowQueryKey } from '@/api/flows/useFlow';
@@ -118,6 +119,7 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
   const canSubmitProServiceQuote = hasPermission(organizationId, PermissionENUM.PRO_SERVICE_QUOTE_SUBMIT);
 
   const canvasColorMode = useCanvasColorMode();
+  const isPhone = useIsNarrowScreen(768);
 
   // activeFlowRunId is set by the RunButton via setSearchParams on successful run kickoff.
   const [searchParams, setSearchParams] = useSearchParams();
@@ -251,6 +253,7 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
   // Canvas is read-only if locked by another user, if the editor has no edit permission,
   // or if an explicit 'readOnly' mode was passed (e.g., platform-admin support view).
   const isReadOnly = mode === 'readOnly' || isLockedByOther || !canEdit;
+  const effectiveReadOnly = isReadOnly || isPhone;
   const dialogOpen = useHasOpenDialog();
 
   const losesEdits = dirty && (isRefusedWithEdits || (canEdit && !isLockedByOther));
@@ -1126,10 +1129,10 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
   }
 
   return (
-    <CanvasModeProvider value={isReadOnly ? 'readOnly' : 'edit'}>
+    <CanvasModeProvider value={effectiveReadOnly ? 'readOnly' : 'edit'}>
     <ShownVersionContext.Provider value={shownVersion}>
     <div className="h-full w-full flex">
-      {!isReadOnly && (
+      {!effectiveReadOnly && (
         <Palette
           selectedNodes={selectedNodes}
           manifestsById={manifestsById}
@@ -1195,19 +1198,19 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
                   forceColorMode={canvasColorMode}
                   onNodesChange={onNodesChange}
                   onBeforeDelete={onBeforeDelete}
-                  onNodesDelete={!isReadOnly ? onNodesDelete : undefined}
-                  onNodeDragStart={!isReadOnly ? onNodeDragStart : undefined}
-                  onNodeDragStop={!isReadOnly ? onNodeDragStop : undefined}
-                  onSelectionDragStart={!isReadOnly ? onNodeDragStart : undefined}
-                  onSelectionDragStop={!isReadOnly ? onNodeDragStop : undefined}
-                  deleteKeyCode={dialogOpen || isReadOnly ? null : ['Backspace', 'Delete']}
-                  onEdgesChange={!isReadOnly ? onEdgesChange : undefined}
-                  onConnect={!isReadOnly ? onConnect : undefined}
-                  onConnectEnd={!isReadOnly ? onConnectEnd : undefined}
-                  isValidConnection={!isReadOnly ? isValidConnection : undefined}
-                  nodesDraggable={!isReadOnly}
-                  nodesConnectable={!isReadOnly}
-                  edgesReconnectable={!isReadOnly}
+                  onNodesDelete={!effectiveReadOnly ? onNodesDelete : undefined}
+                  onNodeDragStart={!effectiveReadOnly ? onNodeDragStart : undefined}
+                  onNodeDragStop={!effectiveReadOnly ? onNodeDragStop : undefined}
+                  onSelectionDragStart={!effectiveReadOnly ? onNodeDragStart : undefined}
+                  onSelectionDragStop={!effectiveReadOnly ? onNodeDragStop : undefined}
+                  deleteKeyCode={dialogOpen || effectiveReadOnly ? null : ['Backspace', 'Delete']}
+                  onEdgesChange={!effectiveReadOnly ? onEdgesChange : undefined}
+                  onConnect={!effectiveReadOnly ? onConnect : undefined}
+                  onConnectEnd={!effectiveReadOnly ? onConnectEnd : undefined}
+                  isValidConnection={!effectiveReadOnly ? isValidConnection : undefined}
+                  nodesDraggable={!effectiveReadOnly}
+                  nodesConnectable={!effectiveReadOnly}
+                  edgesReconnectable={!effectiveReadOnly}
                   onInit={setRfInstance}
                   minZoom={0.15}
                   maxZoom={2}
@@ -1215,13 +1218,28 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
                   fitViewOptions={CANVAS_FIT_VIEW_OPTIONS}
                 >
                   <Background color="var(--color-border)" />
-                  <Controls fitViewOptions={CANVAS_FIT_VIEW_OPTIONS} />
-                  <MiniMap nodeColor="var(--color-muted)" maskColor="var(--color-bg)" />
+                  <Controls showInteractive={!isPhone} fitViewOptions={CANVAS_FIT_VIEW_OPTIONS} />
+                  {!isPhone && <MiniMap nodeColor="var(--color-muted)" maskColor="var(--color-bg)" />}
                 </ReactFlow>
               )}
             </RunStyledEdges>
           </PublishFailedContext.Provider>
 
+          {isPhone ? (
+            <div
+              data-testid="phone-readonly-notice"
+              role="status"
+              className="absolute inset-x-3 top-3 z-20 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-card-bg/95 px-3 py-2 text-xs text-fg shadow backdrop-blur"
+            >
+              <div className="min-w-0 flex-1">
+                <p className="font-semibold">{t('canvas.phoneReadOnly.title')}</p>
+                <p className="text-muted-fg">{t('canvas.phoneReadOnly.body')}</p>
+              </div>
+              <SecondaryButton type="button" onClick={() => void navigate('/flows')}>
+                {t('canvas.notFound.backToFlows')}
+              </SecondaryButton>
+            </div>
+          ) : (
           <div
             data-testid="canvas-toolbar-overlay"
             className="pointer-events-none absolute inset-x-3 top-3 z-10 flex flex-wrap items-center justify-center gap-2"
@@ -1329,6 +1347,7 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
               }}
             />
           </div>
+          )}
 
           {canCreatePlatformTemplate && (
             <SaveAsTemplateModal
@@ -1405,7 +1424,7 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
           )}
         </div>
 
-        {rightPanel && openPanelNode && openPanelManifest && (
+        {!isPhone && rightPanel && openPanelNode && openPanelManifest && (
           <NodeEditorPanelContextWrapper
             key={rightPanel.nodeId}
             orgId={organizationId}

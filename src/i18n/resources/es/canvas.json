@@ -323,6 +323,8 @@
   "canvas.notFound.title": "Este flujo no está disponible",
   "canvas.notFound.body": "Puede que se haya eliminado, o el enlace apunta a un flujo de otra organización.",
   "canvas.notFound.backToFlows": "Volver a los flujos",
+  "canvas.phoneReadOnly.title": "Viendo el flujo en modo de solo lectura",
+  "canvas.phoneReadOnly.body": "Abre en una pantalla más ancha para editar este flujo.",
   "canvas.missingFlowId": "Falta el ID del flujo",
   "canvas.readOnly": "Solo lectura — bloqueado por {{user}}",
   "canvas.testRun": "Ejecución de prueba",
