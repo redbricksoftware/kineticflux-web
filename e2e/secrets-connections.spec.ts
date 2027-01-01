@@ -287,7 +287,7 @@ test('connections page creates a connection and explains 409 in-use refusal insi
         if (path === `/organizations/${orgId}/connectors` && method === 'POST') {
           if (parsedBody) posts.push(parsedBody);
           const created = {
-            ...instances[0],
+            ...instances[0]!,
             connectorInstanceId: 'inst-new-1',
             name: String(parsedBody?.name ?? 'New HTTP'),
           };
