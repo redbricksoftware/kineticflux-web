@@ -6,6 +6,7 @@ import { readJsonTemplate } from '@kineticflux/shared-dto/template-expressions/j
 import { parseTemplate } from '@kineticflux/shared-dto/template-expressions/parser';
 import { InputTypeENUM } from '@kineticflux/shared-dto/enums/index';
 import { InputRow } from './inputs/InputRow';
+import { DelayInputForm } from './DelayInputForm';
 import { ScheduleTriggerForm } from './ScheduleTriggerForm';
 import { invalidTimeOf, unknownZoneOf } from './scheduleUtils';
 import { unevenIntervalOf } from './unevenInterval';
@@ -122,6 +123,7 @@ export function NodeInputForm({ manifest, data, organizationId, errors, incoming
   // and polling API key (new block rendered after the main input list).
   const isWebhookTrigger = manifest.componentId === 'generic.webhook_trigger';
   const isScheduleTrigger = manifest.componentId === 'generic.schedule_trigger';
+  const isDelayStep = manifest.componentId === 'core.delay';
   const isManualTrigger = manifest.componentId === 'generic.manual_trigger';
   const webhookSecretCache = useWebhookSecretCacheOptional();
   const webhookSecret = useWebhookSecret(nodeId ?? '');
@@ -165,6 +167,62 @@ export function NodeInputForm({ manifest, data, organizationId, errors, incoming
     const componentId = node.data.componentId as string | undefined;
     const manifest = componentId ? manifests.get(componentId) : undefined;
     return manifest?.displayName ?? componentId ?? nodeId;
+  }
+
+  if (isDelayStep) {
+    return (
+      <>
+        <DelayInputForm
+          manifest={manifest}
+          data={data}
+          organizationId={organizationId}
+          errors={errors}
+          incomingByInput={incomingByInput}
+          readOnly={readOnly}
+          onChange={onChange}
+          onUpstreamSelect={onUpstreamSelect}
+          onOpenTemplatePicker={
+            hasPicker ? (inputName, caretOffset) => setPickerState({ inputName, caretOffset }) : undefined
+          }
+          nodeDisplayName={nodeDisplayName}
+        />
+        {hasPicker && pickerState && nodeId && allNodes && allEdges && manifests && (
+          <TemplatePickerModal
+            open={true}
+            onClose={() => setPickerState(null)}
+            currentNodeId={nodeId}
+            nodes={allNodes}
+            edges={allEdges}
+            manifests={manifests}
+            onInsert={(expr) => {
+              const inputName = pickerState.inputName;
+              const existing = textShownBy(manifest.inputs.find((i) => i.name === inputName), data[inputName]);
+              if (existing === undefined) {
+                setReplacement({ inputName, expr });
+                return;
+              }
+              const caret = pickerState.caretOffset;
+              const next = existing.slice(0, caret) + expr + existing.slice(caret);
+              onChange(inputName, next);
+            }}
+            orgId={organizationId}
+            flowId={flowId ?? ''}
+          />
+        )}
+        <DangerConfirmDialog
+          open={replacement !== null}
+          onClose={() => setReplacement(null)}
+          onConfirm={() => {
+            if (replacement) onChange(replacement.inputName, replacement.expr);
+            setReplacement(null);
+          }}
+          title={t('input.replaceValue.title')}
+          description={t('input.replaceValue.body')}
+          confirmLabel={t('input.replaceValue.confirm')}
+          cancelLabel={t('input.replaceValue.cancel')}
+        />
+      </>
+    );
   }
 
   return (
