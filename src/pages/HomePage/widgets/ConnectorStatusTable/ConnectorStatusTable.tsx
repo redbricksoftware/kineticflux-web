@@ -15,7 +15,10 @@ export function ConnectorStatusTable({ orgId, range }: Props) {
   const { data, isLoading } = query;
 
   return (
-    <WidgetCard title={t('dashboard.connectorStatus.title')}>
+    <WidgetCard
+      title={t('dashboard.connectorStatus.title')}
+      subtitle={t('dashboard.connectorStatus.subtitle')}
+    >
       {isLoading && (
         <div className="space-y-2">
           {[0, 1, 2, 3, 4].map((i) => (

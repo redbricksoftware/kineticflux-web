@@ -30,6 +30,7 @@ describe('TopFlows', () => {
     vi.mocked(client.get).mockResolvedValueOnce(axiosResponse([]));
     renderWithClient(<TopFlows orgId="org-1" range={TimeRangeENUM.LAST_24H} />);
     await waitFor(() => expect(screen.getByText('No flow activity in this window.')).toBeInTheDocument());
+    expect(screen.getByText('Counts all runs')).toBeInTheDocument();
   });
 
   it('renders flow rows with formatted run count and success pct', async () => {

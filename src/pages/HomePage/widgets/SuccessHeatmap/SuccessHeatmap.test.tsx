@@ -35,6 +35,7 @@ describe('SuccessHeatmap', () => {
     vi.mocked(client.get).mockResolvedValueOnce(axiosResponse({ flowIds: [], flowNames: {}, cells: [] }));
     renderWithClient(<SuccessHeatmap orgId="org-1" />);
     await waitFor(() => expect(screen.getByText('Fixed 30d')).toBeInTheDocument());
+    expect(screen.getByText('Counts finished runs')).toBeInTheDocument();
   });
 
   it('renders flow rows with a labeled cell per populated day', async () => {

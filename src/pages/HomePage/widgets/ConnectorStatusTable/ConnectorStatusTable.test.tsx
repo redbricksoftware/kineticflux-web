@@ -37,6 +37,7 @@ describe('ConnectorStatusTable', () => {
     vi.mocked(client.get).mockResolvedValueOnce(axiosResponse([]));
     renderWithClient(<ConnectorStatusTable orgId="org-1" range={TimeRangeENUM.LAST_24H} />);
     await waitFor(() => expect(screen.getByText('No connector activity in this window.')).toBeInTheDocument());
+    expect(screen.getByText('Counts steps with a connector')).toBeInTheDocument();
   });
 
   it('renders rows with formatted error rate, latency, and run count', async () => {

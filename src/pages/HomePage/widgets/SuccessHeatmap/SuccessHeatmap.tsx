@@ -56,6 +56,7 @@ export function SuccessHeatmap({ orgId }: Props) {
   return (
     <WidgetCard
       title={t('dashboard.heatmap.title')}
+      subtitle={t('dashboard.heatmap.subtitle')}
       headerExtra={
         <span
           className="text-[10px] uppercase tracking-wide text-muted-fg"
