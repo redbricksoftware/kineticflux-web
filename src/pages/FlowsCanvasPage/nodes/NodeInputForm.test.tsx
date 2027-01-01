@@ -4,7 +4,6 @@ import { render, screen } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ComponentCategoryENUM, ComponentKindENUM, InputTypeENUM } from '@kineticflux/shared-dto/enums/index';
 import type { ComponentManifestDTO, InputDefinitionDTO } from '@kineticflux/shared-dto/components/component.dto';
-import { AdvancedPanel } from './AdvancedPanel';
 import { NodeInputForm } from './NodeInputForm';
 
 function withQueryClient(ui: ReactElement) {

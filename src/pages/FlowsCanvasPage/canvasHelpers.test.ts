@@ -22,6 +22,7 @@ import {
   openConditionsOf,
   sanitizeGraphEdges,
 } from './canvasHelpers';
+import { getBrowserTimezone } from './nodes/scheduleUtils';
 
 const PRODUCER: ComponentManifestDTO = {
   componentId: 'p', vendor: 'v', name: 'p', displayName: 'P', description: '', icon: '',
@@ -809,5 +810,22 @@ describe('findDroppedSameSideHandle', () => {
       otherTarget.remove();
       selfSource.remove();
     }
+  });
+});
+
+describe('insertComponentAtPosition — schedule timezone default', () => {
+  it('seeds browser timezone on newly inserted schedule trigger nodes', () => {
+    let nodes: Node[] = [];
+    insertComponentAtPosition('generic.schedule_trigger', { x: 10, y: 20 }, {
+      setNodes: (updater) => {
+        nodes = updater(nodes);
+      },
+      setDirty: vi.fn(),
+    });
+    expect(nodes).toHaveLength(1);
+    expect(nodes[0]?.data).toMatchObject({
+      componentId: 'generic.schedule_trigger',
+      timezone: getBrowserTimezone(),
+    });
   });
 });

@@ -11,7 +11,7 @@ import {
   validateSchedule,
 } from './scheduleUtils';
 
-function toIso(data: Record<string, unknown>, from: string, count = 3): string[] {
+function toIso(data: Record<string, unknown>, from: string, count = 3): (string | null)[] {
   return computeNextScheduleRuns(data, count, new Date(from)).map((dt) => dt.toUTC().toISO());
 }
 
