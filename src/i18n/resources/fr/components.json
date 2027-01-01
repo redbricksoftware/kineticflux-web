@@ -590,7 +590,7 @@
   "If a previous run is still running": "Si une exécution précédente est encore en cours",
   "Skip: do not start a new run while the previous one is still running (default). Allow: start anyway.": "Ignorer: ne démarre pas une nouvelle exécution tant que la précédente est encore en cours (par défaut). Autoriser: démarre quand même.",
   "Run priority": "Priorité d'exécution",
-  "Queue priority for runs this schedule starts. Leave as DEFAULT to use the org default.": "Priorité de file d'attente pour les exécutions démarrées par cette planification. Laissez DEFAULT pour utiliser la valeur par défaut de l'organisation.",
+  "Queue priority for runs this schedule starts. Leave as DEFAULT to use the org default.": "Priorité de file d'attente pour les exécutions démarrées par cette planification. Laissez Par défaut pour utiliser la valeur par défaut de l'organisation.",
   "ADP API Request": "Requête API ADP",
   "Call ADP REST APIs using mTLS + OAuth2 client credentials.": "Appelle les API REST d'ADP en utilisant mTLS + identifiants client OAuth2.",
   "ADP Connection": "Connexion ADP",

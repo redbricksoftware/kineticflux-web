@@ -306,11 +306,21 @@ export function CanvasToolbarPill(props: CanvasToolbarPillProps) {
       if (next > 0) setContainerWidth((prev) => (prev === next ? prev : next));
     };
     update(el.getBoundingClientRect().width);
+    let rafId: number | null = null;
+    let latestWidth = el.getBoundingClientRect().width;
     const ro = new ResizeObserver((entries) => {
-      update(entries[0]?.contentRect.width ?? el.getBoundingClientRect().width);
+      latestWidth = entries[0]?.contentRect.width ?? el.getBoundingClientRect().width;
+      if (rafId !== null) return;
+      rafId = requestAnimationFrame(() => {
+        rafId = null;
+        update(latestWidth);
+      });
     });
     ro.observe(el);
-    return () => ro.disconnect();
+    return () => {
+      if (rafId !== null) cancelAnimationFrame(rafId);
+      ro.disconnect();
+    };
   }, []);
 
   useEffect(() => {

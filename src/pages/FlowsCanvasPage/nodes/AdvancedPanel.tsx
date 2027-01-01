@@ -49,7 +49,26 @@ export function AdvancedPanel({ manifest, data, organizationId, errors, onClose,
   }
 
   const advanced = advancedInputs(manifest).filter((i) => mayBecomeActive(i, data, manifest.inputs, wired));
-  const uneven = manifest.componentId === 'generic.schedule_trigger' ? unevenIntervalOf(withDefaults(manifest.inputs, data)) : undefined;
+  const isSchedule = manifest.componentId === 'generic.schedule_trigger';
+  const uneven = isSchedule ? unevenIntervalOf(withDefaults(manifest.inputs, data)) : undefined;
+
+  const scheduleOptionLabels = (inputName: string): Readonly<Record<string, string>> | undefined => {
+    if (!isSchedule) return undefined;
+    if (inputName === 'overlapPolicy') {
+      return {
+        SKIP: t('schedule.option.overlapPolicy.SKIP'),
+        ALLOW: t('schedule.option.overlapPolicy.ALLOW'),
+      };
+    }
+    if (inputName === 'priorityTier') {
+      return {
+        DEFAULT: t('schedule.option.priorityTier.DEFAULT'),
+        HIGH: t('schedule.option.priorityTier.HIGH'),
+        LOW: t('schedule.option.priorityTier.LOW'),
+      };
+    }
+    return undefined;
+  };
 
   return (
     <div className="flex flex-col gap-2">
@@ -80,6 +99,7 @@ export function AdvancedPanel({ manifest, data, organizationId, errors, onClose,
             unsavedTriggerIdToken: t('input.webhookCurl.unsavedTriggerId'),
             onNormalize: onNormalize ? (v) => onNormalize(input.name, v) : undefined,
             readOnly,
+            optionLabels: scheduleOptionLabels(input.name),
           })}
         </InputRow>
         );

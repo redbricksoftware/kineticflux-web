@@ -21,9 +21,11 @@ interface Props {
   orgId: string;
   /** The id of the manifest, by which svc knows the component, not its `name`. */
   componentId: string;
+  /** Optional display labels keyed by raw option value (wire value stays unchanged). */
+  optionLabels?: Readonly<Record<string, string>>;
 }
 
-export function DropdownInput({ def, value, onChange, onNormalize, nodeData, orgId, componentId }: Props) {
+export function DropdownInput({ def, value, onChange, onNormalize, nodeData, orgId, componentId, optionLabels }: Props) {
   const { t } = useTranslation('canvas');
   const activeWhenMatches = useMemo(() => {
     if (!def.loadOptions) return false; // no loadOptions declared → no fetching
@@ -124,9 +126,9 @@ export function DropdownInput({ def, value, onChange, onNormalize, nodeData, org
         aria-describedby={isGone ? goneId : undefined}
       >
         {mustChoose ? value === '' && <option value="">{t('input.choose')}</option> : (mayBeEmpty || (optionsUnknown && value === '')) && <option value="">{t('input.notSet')}</option>}
-        {!isListed && <option value={value}>{value}</option>}
+        {!isListed && <option value={value}>{optionLabels?.[value] ?? value}</option>}
         {options.map((opt) => (
-          <option key={opt} value={opt}>{opt}</option>
+          <option key={opt} value={opt}>{optionLabels?.[opt] ?? opt}</option>
         ))}
       </select>
       {def.loadOptions && activeWhenMatches && (

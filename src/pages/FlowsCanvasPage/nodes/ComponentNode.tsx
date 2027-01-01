@@ -153,14 +153,26 @@ export const ComponentNode = React.memo(function ComponentNode({
 
     measure();
 
-    const ro = new ResizeObserver(measure);
+    let rafId: number | null = null;
+    const scheduleMeasure = () => {
+      if (rafId !== null) return;
+      rafId = requestAnimationFrame(() => {
+        rafId = null;
+        measure();
+      });
+    };
+
+    const ro = new ResizeObserver(scheduleMeasure);
     ro.observe(root);
     // Also observe each row so row-internal height changes (e.g., error messages
     // appearing/disappearing, text-wrap changes) trigger re-measure.
     const rows = root.querySelectorAll<HTMLElement>('[data-input-row]');
     rows.forEach((r) => ro.observe(r));
 
-    return () => ro.disconnect();
+    return () => {
+      if (rafId !== null) cancelAnimationFrame(rafId);
+      ro.disconnect();
+    };
   }, [manifest?.inputs]); // depend on manifest.inputs reference so reorder still triggers
 
   // ── Handle-dot row anchoring (outputs) ─────────────────────────────────────
@@ -186,14 +198,26 @@ export const ComponentNode = React.memo(function ComponentNode({
 
     measure();
 
-    const ro = new ResizeObserver(measure);
+    let rafId: number | null = null;
+    const scheduleMeasure = () => {
+      if (rafId !== null) return;
+      rafId = requestAnimationFrame(() => {
+        rafId = null;
+        measure();
+      });
+    };
+
+    const ro = new ResizeObserver(scheduleMeasure);
     ro.observe(root);
     const rows = root.querySelectorAll<HTMLElement>('[data-output-row]');
     rows.forEach((r) => ro.observe(r));
     // The form stands above these rows: when its height changes, they move without a change of their own size.
     if (formRef.current) ro.observe(formRef.current);
 
-    return () => ro.disconnect();
+    return () => {
+      if (rafId !== null) cancelAnimationFrame(rafId);
+      ro.disconnect();
+    };
   }, [manifest?.outputs]); // depend on manifest.outputs reference so reorder still triggers
 
   // xyflow measures the handles of a node only when its size changes, and before

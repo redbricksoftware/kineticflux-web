@@ -899,7 +899,20 @@ describe('ComponentNode — output handles follow their rows', () => {
     // Only the form changes its size: the row of the output keeps its own and just moves.
     formHeight = 160;
     const form = container.querySelector('header')!.nextElementSibling!;
-    act(() => observers.filter((o) => o.targets.includes(form)).forEach((o) => o.callback()));
+    const rafCallbacks: FrameRequestCallback[] = [];
+    const origRaf = globalThis.requestAnimationFrame;
+    vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => {
+      rafCallbacks.push(cb);
+      return rafCallbacks.length;
+    });
+    try {
+      act(() => observers.filter((o) => o.targets.includes(form)).forEach((o) => o.callback()));
+      act(() => {
+        while (rafCallbacks.length > 0) rafCallbacks.shift()!(performance.now());
+      });
+    } finally {
+      vi.stubGlobal('requestAnimationFrame', origRaf);
+    }
     expect(handle().style.top).toBe('200px');
   });
 });

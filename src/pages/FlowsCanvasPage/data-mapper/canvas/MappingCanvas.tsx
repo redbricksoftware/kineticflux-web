@@ -58,7 +58,16 @@ export function MappingCanvas({
     // Measure immediately so the initial paint has anchors.
     remeasure();
 
-    const observer = new ResizeObserver(remeasure);
+    let rafId: number | null = null;
+    const scheduleRemeasure = () => {
+      if (rafId !== null) return;
+      rafId = requestAnimationFrame(() => {
+        rafId = null;
+        remeasure();
+      });
+    };
+
+    const observer = new ResizeObserver(scheduleRemeasure);
     const src = sourcePaneRef.current;
     const tgt = targetPaneRef.current;
     if (src) observer.observe(src);
@@ -70,6 +79,7 @@ export function MappingCanvas({
       pane.addEventListener('scroll', remeasure, { capture: true, passive: true }); // of a list inside: it does not bubble
     }
     return () => {
+      if (rafId !== null) cancelAnimationFrame(rafId);
       observer.disconnect();
       rows.disconnect();
       for (const pane of panes) pane.removeEventListener('scroll', remeasure, { capture: true });

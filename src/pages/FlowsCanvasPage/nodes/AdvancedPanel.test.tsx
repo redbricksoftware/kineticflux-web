@@ -3,6 +3,12 @@ import { render, screen } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ComponentCategoryENUM, ComponentKindENUM, InputTypeENUM } from '@kineticflux/shared-dto/enums/index';
 import type { ComponentManifestDTO } from '@kineticflux/shared-dto/components/component.dto';
+import { I18nextProvider } from 'react-i18next';
+import { createInstance } from 'i18next';
+import { initReactI18next } from 'react-i18next';
+import enCanvas from '@/i18n/resources/en/canvas.json';
+import esCanvas from '@/i18n/resources/es/canvas.json';
+import frCanvas from '@/i18n/resources/fr/canvas.json';
 import { AdvancedPanel } from './AdvancedPanel';
 
 vi.mock('@/components/SecretPicker/SecretPicker', () => ({
@@ -116,8 +122,47 @@ describe('AdvancedPanel', () => {
     );
     expect(screen.getByText('If a previous run is still running')).toBeInTheDocument();
     expect(screen.getByText('Run priority')).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'Skip' })).toHaveValue('SKIP');
+    expect(screen.getByRole('option', { name: 'Allow overlap' })).toHaveValue('ALLOW');
+    expect(screen.getByRole('option', { name: 'Default' })).toHaveValue('DEFAULT');
+    expect(screen.getByRole('option', { name: 'High' })).toHaveValue('HIGH');
+    expect(screen.getByRole('option', { name: 'Low' })).toHaveValue('LOW');
     expect(screen.queryByText('Every N')).not.toBeInTheDocument();
     expect(screen.queryByText('Days of week')).not.toBeInTheDocument();
     expect(screen.queryByText('Day of month')).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['en', enCanvas, { SKIP: 'Skip', ALLOW: 'Allow overlap', DEFAULT: 'Default', HIGH: 'High', LOW: 'Low' }],
+    ['es', esCanvas, { SKIP: 'Omitir', ALLOW: 'Permitir superposición', DEFAULT: 'Predeterminada', HIGH: 'Alta', LOW: 'Baja' }],
+    ['fr', frCanvas, { SKIP: 'Ignorer', ALLOW: 'Autoriser le chevauchement', DEFAULT: 'Par défaut', HIGH: 'Haute', LOW: 'Basse' }],
+  ])('localizes Schedule Advanced enum option labels in %s while preserving wire values', async (lng, canvasBundle, labels) => {
+    const i18n = createInstance();
+    await i18n.use(initReactI18next).init({
+      lng,
+      resources: { [lng]: { canvas: canvasBundle } },
+      defaultNS: 'canvas',
+      interpolation: { escapeValue: false },
+    });
+    const schedule: ComponentManifestDTO = {
+      ...manifest,
+      componentId: 'generic.schedule_trigger',
+      displayName: 'Schedule',
+      inputs: [
+        { type: InputTypeENUM.DROPDOWN, name: 'overlapPolicy', displayName: 'If a previous run is still running', options: ['SKIP', 'ALLOW'], value: 'SKIP' },
+        { type: InputTypeENUM.DROPDOWN, name: 'priorityTier', displayName: 'Run priority', options: ['DEFAULT', 'HIGH', 'LOW'], value: 'DEFAULT', advanced: true },
+      ],
+    };
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <I18nextProvider i18n={i18n}>
+        <QueryClientProvider client={qc}>
+          <AdvancedPanel manifest={schedule} data={{}} organizationId="o" onClose={vi.fn()} onChange={vi.fn()} />
+        </QueryClientProvider>
+      </I18nextProvider>,
+    );
+    for (const [value, label] of Object.entries(labels)) {
+      expect(screen.getByRole('option', { name: label })).toHaveValue(value);
+    }
   });
 });

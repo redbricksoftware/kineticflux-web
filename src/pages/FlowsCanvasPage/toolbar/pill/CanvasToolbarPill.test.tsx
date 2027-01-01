@@ -435,8 +435,14 @@ describe('CanvasToolbarPill', () => {
   describe('measured progressive collapse', () => {
     function setupMeasuredWidths(getHostWidth: () => number, widthForChild: (el: Element) => number) {
       const observers: Array<() => void> = [];
+      const rafCallbacks: FrameRequestCallback[] = [];
       const origResizeObserver = globalThis.ResizeObserver;
       const origGetBoundingClientRect = Element.prototype.getBoundingClientRect;
+      const origRaf = globalThis.requestAnimationFrame;
+      globalThis.requestAnimationFrame = ((cb: FrameRequestCallback) => {
+        rafCallbacks.push(cb);
+        return rafCallbacks.length;
+      }) as typeof requestAnimationFrame;
 
       class MockResizeObserver {
         cb: ResizeObserverCallback;
@@ -476,12 +482,14 @@ describe('CanvasToolbarPill', () => {
       const triggerResize = () => {
         act(() => {
           for (const notify of observers) notify();
+          while (rafCallbacks.length > 0) rafCallbacks.shift()!(performance.now());
         });
       };
 
       const restore = () => {
         globalThis.ResizeObserver = origResizeObserver;
         Element.prototype.getBoundingClientRect = origGetBoundingClientRect;
+        globalThis.requestAnimationFrame = origRaf;
       };
 
       return { triggerResize, restore };

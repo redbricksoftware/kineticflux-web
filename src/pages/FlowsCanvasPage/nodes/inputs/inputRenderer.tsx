@@ -86,6 +86,8 @@ interface RenderContext {
   onNormalize?: (v: unknown) => void;
   /** Shows the value and takes no change. */
   readOnly?: boolean;
+  /** Optional localized display labels for dropdown options (wire value stays unchanged). */
+  optionLabels?: Readonly<Record<string, string>>;
 }
 
 /** These show their content without being editable, so that it can be read and copied. */
@@ -233,6 +235,7 @@ function renderEditor(
           nodeData={ctx?.nodeData ?? {}}
           orgId={organizationId}
           componentId={ctx?.componentId ?? ''}
+          optionLabels={ctx?.optionLabels}
         />
       );
     }
