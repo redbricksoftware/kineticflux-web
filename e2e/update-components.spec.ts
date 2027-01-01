@@ -317,7 +317,7 @@ test('Update all clears outdated step in dialog on the real controlled canvas', 
   await expect(dialog).toBeVisible();
   await expect(dialog).toContainText('v9 → v10');
 
-  await dialog.getByRole('button', { name: /^(Upgrade|Update) all$/i }).click();
+  await dialog.getByRole('button', { name: /^Update all$/i }).click();
   await expect(dialog).not.toContainText('v9 → v10', { timeout: 5_000 });
   await expect(dialog).toContainText(/Updated\. Save and publish to use it\./i);
 
@@ -337,7 +337,7 @@ test('Update all clears outdated step in dialog on the real controlled canvas', 
   await expect(dialog.getByRole('button', { name: /Undo last update/i })).toHaveCount(0);
 
   // Re-apply update, close with Done, verify dirty + canvas Undo restores v9
-  await dialog.getByRole('button', { name: /^(Upgrade|Update) all$/i }).click();
+  await dialog.getByRole('button', { name: /^Update all$/i }).click();
   await expect(dialog).toContainText(/Updated\. Save and publish to use it\./i, { timeout: 5_000 });
   await dialog.getByRole('button', { name: /^Done$/i }).click();
   await expect(dialog).toBeHidden();

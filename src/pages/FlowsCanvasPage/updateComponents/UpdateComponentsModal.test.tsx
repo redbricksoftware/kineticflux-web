@@ -144,7 +144,7 @@ describe('UpdateComponentsModal', () => {
     svc = ({ graph }) => ({ graph, steps: [] });
     open();
     expect(await screen.findByText(/all components up to date/i)).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /upgrade all/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: /update all/i })).toBeNull();
     fireEvent.click(button(/done/i));
     expect(onClose).toHaveBeenCalled();
   });
@@ -153,7 +153,7 @@ describe('UpdateComponentsModal', () => {
     svc = () => HttpResponse.json({}, { status: 500 });
     open();
     expect(await screen.findByText('Could not check what the update would change.')).toBeInTheDocument();
-    expect(button('Upgrade all')).toBeDisabled();
+    expect(button('Update all')).toBeDisabled();
     svc = example;
     fireEvent.click(button('Retry'));
     expect(await screen.findByRole('listbox')).toBeInTheDocument();
@@ -170,7 +170,7 @@ describe('UpdateComponentsModal', () => {
     expect(onUpgraded).not.toHaveBeenCalled();
   });
 
-  it('"Upgrade all" takes the steps that are ready, with the wires and fields that read them, and undo takes all of it back', async () => {
+  it('"Update all" takes the steps that are ready, with the wires and fields that read them, and undo takes all of it back', async () => {
     const [nodes, edges] = [canvas.nodes, canvas.edges];
     open();
     await screen.findByRole('listbox');
@@ -178,7 +178,7 @@ describe('UpdateComponentsModal', () => {
     fireEvent.click(rows()[2]!);
     expect(screen.getByRole('region', { name: 'Outputs with a new name' })).toHaveTextContent('data is now passthrough. 1 wire follows. Also changed in: Send mail: body.');
 
-    fireEvent.click(button('Upgrade all'));
+    fireEvent.click(button('Update all'));
     await waitFor(() => expect(rows()).toHaveLength(1));
     expect(asked.at(-2)!.nodeIds).toEqual(['deal', 'wait']);
     expect(dataOf('deal')).toMatchObject({ value: '1000', componentVersion: 4 });
@@ -201,13 +201,13 @@ describe('UpdateComponentsModal', () => {
     const question = screen.getByRole('region', { name: 'Price' });
     expect(question).toHaveTextContent(/asked for cents/);
     expect(within(question).getByText('1999')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Upgrade this vertex' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Update this step' })).toBeNull();
     const field = within(question).getByRole('textbox');
     expect(field).toHaveValue('19.99');
     fireEvent.change(field, { target: { value: '20.50' } });
     fireEvent.click(within(question).getByRole('button', { name: 'Use this value' }));
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Upgrade this vertex' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Update this step' }));
     await waitFor(() => expect(dataOf('product')).toMatchObject({ price: '20.50', weight: '3', componentVersion: 3 }));
     expect(asked.at(-1)!.decisions).toEqual({ product: { price: { value: '20.50' } } });
     expect(dataOf('deal')).toMatchObject({ componentVersion: 3 });
@@ -218,7 +218,7 @@ describe('UpdateComponentsModal', () => {
     await screen.findByRole('listbox');
     fireEvent.click(rows()[1]!);
     fireEvent.click(button('Keep the old value'));
-    await screen.findByRole('button', { name: 'Upgrade this vertex' });
+    await screen.findByRole('button', { name: 'Update this step' });
     expect(asked.at(-1)!.decisions).toEqual({ product: { price: { value: 1999 } } });
     await idle();
     fireEvent.click(button('Change my answers'));
@@ -251,7 +251,7 @@ describe('UpdateComponentsModal', () => {
     const question = await screen.findByRole('region', { name: 'Raw event' });
     expect(question).toHaveTextContent(/It is one level up\..*Send mail: body read all of this output/);
     fireEvent.click(within(question).getByRole('button', { name: 'Give them the new content' }));
-    expect(await screen.findByRole('button', { name: 'Upgrade this vertex' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Update this step' })).toBeInTheDocument();
     expect(asked.at(-1)!.decisions).toEqual({ wait: { raw: { keep: true } } });
   });
 
@@ -267,7 +267,7 @@ describe('UpdateComponentsModal', () => {
     fireEvent.click(within(question).getByRole('button', { name: /^Show: / }));
     expect(question).toHaveTextContent('kX9');
     fireEvent.click(within(question).getByRole('button', { name: 'Let this value go' }));
-    expect(await screen.findByRole('button', { name: 'Upgrade without these values' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Update without these values' })).toBeInTheDocument();
     expect(asked.at(-1)!.decisions).toEqual({ v1: { login: { keep: true } } });
   });
 
@@ -308,7 +308,7 @@ describe('UpdateComponentsModal', () => {
     expect(within(moved).getAllByRole('listitem').map((item) => item.textContent)).toEqual(['raw.raw.*.id is now raw.*.id. Also changed in: Send mail: body.']);
     const faults = screen.getByRole('note', { name: 'What did not fit before either' });
     expect(within(faults).getAllByRole('listitem').map((item) => item.textContent)).toEqual(['No output zz. Read by: Send mail: body.', 'Zz is required.']);
-    expect(button('Upgrade this vertex')).toBeEnabled();
+    expect(button('Update this step')).toBeEnabled();
   });
 
   it('asks how old a step without a version is', async () => {
@@ -316,9 +316,9 @@ describe('UpdateComponentsModal', () => {
     svc = ({ graph, unstamped }) => ({ graph, steps: [step({ nodeId: 'deal', componentId: 'pipedrive.pipedrive_create_deal', from: null, to: 4, status: unstamped['deal'] ? 'upgraded' : 'unstamped' })] });
     open();
     expect(await screen.findByText('When was it made?')).toBeInTheDocument();
-    expect(button('Upgrade all')).toBeDisabled();
+    expect(button('Update all')).toBeDisabled();
     fireEvent.click(button('Long ago, with v1'));
-    await screen.findByRole('button', { name: 'Upgrade this vertex' });
+    await screen.findByRole('button', { name: 'Update this step' });
     expect(asked.at(-1)!.unstamped).toEqual({ deal: 'first' });
   });
 
@@ -329,7 +329,7 @@ describe('UpdateComponentsModal', () => {
     svc = ({ graph }) => ({ graph, steps: [step({ nodeId: 'deal', status, failedAt: 2 })] });
     open();
     expect(await screen.findByText(words)).toBeInTheDocument();
-    expect(button('Upgrade all')).toBeDisabled();
+    expect(button('Update all')).toBeDisabled();
   });
 
   it('updates nothing when a step changed while svc was asked, or when svc fails', async () => {
@@ -339,13 +339,13 @@ describe('UpdateComponentsModal', () => {
       if (body.nodeIds) canvas.nodes = (canvas.nodes as StepNode[]).map((n) => (n.id === 'deal' ? node('deal', n.data.componentId, 3, { value: 7 }) : n));
       return example(body);
     };
-    fireEvent.click(button('Upgrade this vertex'));
+    fireEvent.click(button('Update this step'));
     expect(await screen.findByRole('alert')).toHaveTextContent(/changed in the meantime/);
     expect(dataOf('deal')).toMatchObject({ value: 7, componentVersion: 3 });
 
     await idle();
     svc = () => HttpResponse.json({}, { status: 500 });
-    fireEvent.click(button('Upgrade this vertex'));
+    fireEvent.click(button('Update this step'));
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(/Nothing was changed/));
     expect(onUpgraded).not.toHaveBeenCalled();
   });
@@ -365,7 +365,7 @@ describe('UpdateComponentsModal', () => {
       return screen.findByRole('note', { name: /removes these values/i });
     }
 
-    it('is shown whole before the update, without empty fields, and "Upgrade all" says so', async () => {
+    it('is shown whole before the update, without empty fields, and "Update all" says so', async () => {
       const lost = await losing({ amount: 1999, headers: { a: 1 }, note: ' ', long: 'x'.repeat(400) });
       // A field that is gone may have been one for a secret, whatever its name: the page no longer knows.
       expect(lost).not.toHaveTextContent(/1999|"a"|xxx/);
@@ -376,7 +376,7 @@ describe('UpdateComponentsModal', () => {
       expect(lost).not.toHaveTextContent('note');
       expect(rows()[0]).toHaveTextContent('loses values');
       expect(screen.getByText(/removes values from 1 step/)).toBeInTheDocument();
-      expect(button('Upgrade without these values')).toBeEnabled();
+      expect(button('Update without these values')).toBeEnabled();
     });
 
     it('may be a secret: dots until somebody wants to see it, and copied whole either way, also when svc left it out', async () => {
@@ -436,7 +436,31 @@ describe('UpdateComponentsModal', () => {
       published: { flowVersionId: 'pv', computedAt: 'now', drift: [breakingRow] },
     };
     open({ report });
-    expect(screen.getByText(/upgrade the components above/i)).toBeInTheDocument();
+    expect(screen.getByText(/update the steps above/i)).toBeInTheDocument();
     expect(screen.queryByTestId('modal-publish-stub')).toBeNull();
+  });
+
+  it('shows post-update guidance after updating all steps', async () => {
+    canvas.nodes = [node('deal', 'pipedrive.pipedrive_create_deal', 3, { value: 1000 })];
+    open();
+    await screen.findByRole('listbox');
+    fireEvent.click(button('Update all'));
+    expect(await screen.findByText('Updated. Save and publish to use it.')).toBeInTheDocument();
+  });
+
+  it.each([
+    [1, '1 component behind on the running version.'],
+    [2, '2 components behind on the running version.'],
+  ])('uses singular/plural for %i published component(s) behind', (count, expected) => {
+    const published = Array.from({ length: count }, (_, idx) => ({
+      vertexId: `v${idx}`,
+      componentId: 'test.x',
+      stampedVersion: 1,
+      liveVersion: 2,
+      hasBreaking: false,
+      entries: [],
+    }));
+    open({ report: report([], published) });
+    expect(screen.getByText(expected)).toBeInTheDocument();
   });
 });
