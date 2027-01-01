@@ -152,6 +152,8 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
   const clearHistory = history.clear;
   // xyflow removes the edges of a step and then the step, one right after the other: one step to undo.
   const skipNextRemoveHistoryRef = useRef(false);
+  // xyflow fires onNodesDelete immediately before onNodesChange(remove) for the same deletion.
+  const justPushedDeleteToastRef = useRef(false);
   const handleUndoRef = useRef<() => void>(() => {});
   const [rfInstance, setRfInstance] = useState<ReactFlowInstance<Node, Edge> | null>(null);
   // Derived at render time from the loaded flow — null when flow is not yet
@@ -166,11 +168,18 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
   const [hasOwnEdits, setHasOwnEdits] = useState(false);
   /** Counts the edits, so that a save knows whether there was one while it was on its way. */
   const editsRef = useRef(0);
+  const dismissStepDeletedToast = useCallback(() => {
+    const alert = useAlertStore.getState().alerts.find((a) => a.dedupeKey === 'canvas-step-deleted');
+    if (alert) useAlertStore.getState().dismiss(alert.id);
+  }, []);
   const setDirty = useCallback((isEdited: boolean) => {
-    if (isEdited) editsRef.current += 1;
+    if (isEdited) {
+      editsRef.current += 1;
+      if (!justPushedDeleteToastRef.current) dismissStepDeletedToast();
+    }
     setDirtyState(isEdited);
     setHasOwnEdits(isEdited);
-  }, []);
+  }, [dismissStepDeletedToast]);
   /** An older flow can be unsaved as soon as it is loaded, which is nobody's work. */
   const setDirtyOnLoad = useCallback((isMigrated: boolean) => {
     setDirty(isMigrated);
@@ -337,6 +346,11 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
   // unsaved edits, so this is no longer a data-loss path, but a post-409 refetch
   // buys nothing and replaces the dialog the user is answering with a second one
   // about the same versions. useUpdateFlow invalidates in onSuccess ONLY.
+  const onVersionApplied = useCallback(() => {
+    clearHistory();
+    dismissStepDeletedToast();
+  }, [clearHistory, dismissStepDeletedToast]);
+
   const {
     incomingConflict,
     keepEditing: dismissIncomingConflict,
@@ -355,7 +369,7 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
     setEdges,
     setDirty: setDirtyOnLoad,
     // Undo must not go back to before a version of somebody else: the next save would remove it.
-    onApplied: clearHistory,
+    onApplied: onVersionApplied,
   });
 
   const shownVersion = useCallback(() => savedVersionIdRef.current, [savedVersionIdRef]);
@@ -405,6 +419,14 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
       history.pushSnapshot(nodesRef.current, edgesRef.current);
       skipNextRemoveHistoryRef.current = true;
       queueMicrotask(() => { skipNextRemoveHistoryRef.current = false; });
+    } else {
+      const movedIds = list
+        .filter((c): c is Extract<typeof c, { type: 'position' }> => c.type === 'position' && c.position !== undefined && c.dragging === undefined)
+        .map((c) => c.id)
+        .sort();
+      if (movedIds.length > 0) {
+        history.recordInputEdit(`move:${movedIds.join(',')}`, nodesRef.current, edgesRef.current);
+      }
     }
     onNodesChangeRaw(changes);
     if (list.some(c => c.type !== 'select' && c.type !== 'dimensions')) {
@@ -446,6 +468,8 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
   const onNodesDelete = useCallback(
     (deleted: Node[]) => {
       if (isReadOnly || deleted.length === 0) return;
+      justPushedDeleteToastRef.current = true;
+      queueMicrotask(() => { justPushedDeleteToastRef.current = false; });
       push({
         variant: 'info',
         title: t('canvas.stepDeleted', { count: deleted.length }),
@@ -455,13 +479,12 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
           label: t('canvas.undo'),
           onClick: () => {
             handleUndoRef.current();
-            const alert = useAlertStore.getState().alerts.find((a) => a.dedupeKey === 'canvas-step-deleted');
-            if (alert) useAlertStore.getState().dismiss(alert.id);
+            dismissStepDeletedToast();
           },
         },
       });
     },
-    [isReadOnly, push, t],
+    [isReadOnly, push, t, dismissStepDeletedToast],
   );
   const onNodeDragStart = useCallback(() => {
     if (isReadOnly) return;
@@ -634,8 +657,9 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
     setNodes(flippedNodes as Node[]);
     setEdges(graph.edges as Edge[]);
     history.clear();
+    dismissStepDeletedToast();
     setDirty(false);
-  }, [flow, setNodes, setEdges, setDirty, history]);
+  }, [flow, setNodes, setEdges, setDirty, history, dismissStepDeletedToast]);
 
   // W9.4 — "Discard mine and load theirs" from the SAVE-conflict dialog. One of
   // only two paths that throw away the user's unsaved graph, and only because
@@ -667,19 +691,21 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
     if (isReadOnly) return;
     const prev = history.undo(nodesRef.current, edgesRef.current);
     if (!prev) return;
+    dismissStepDeletedToast();
     setNodes(prev.nodes);
     setEdges(prev.edges);
     setDirty(true);
-  }, [isReadOnly, history, setNodes, setEdges, setDirty]);
+  }, [isReadOnly, history, dismissStepDeletedToast, setNodes, setEdges, setDirty]);
 
   const handleRedo = useCallback(() => {
     if (isReadOnly) return;
     const next = history.redo(nodesRef.current, edgesRef.current);
     if (!next) return;
+    dismissStepDeletedToast();
     setNodes(next.nodes);
     setEdges(next.edges);
     setDirty(true);
-  }, [isReadOnly, history, setNodes, setEdges, setDirty]);
+  }, [isReadOnly, history, dismissStepDeletedToast, setNodes, setEdges, setDirty]);
 
   useEffect(() => {
     handleUndoRef.current = handleUndo;

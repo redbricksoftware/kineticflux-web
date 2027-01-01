@@ -235,6 +235,7 @@ function renderEditor(
         <DataMapperConfigInput
           value={value as DataMapperConfigDTO | undefined}
           onChange={onDataMapperChange}
+          onSilentSync={ctx?.onNormalize ? (v) => ctx.onNormalize!(v) : undefined}
         />
       );
     }

@@ -364,6 +364,30 @@ describe('DataMapperModal', () => {
     );
   });
 
+  it('uses onSilentSync instead of onSave for background upstream resolution when provided', async () => {
+    const onSave = vi.fn();
+    const onSilentSync = vi.fn();
+    vi.mocked(getLatestVertexOutput).mockResolvedValue({
+      output: { response: { greeting: 'hi' } },
+      flowRunId: 'run-1',
+      capturedAt: '2026-08-01T00:00:00.000Z',
+    });
+    render(
+      <DataMapperModal open initial={initialUpstream} onOpenChange={() => {}} onSave={onSave} onSilentSync={onSilentSync} />,
+      { wrapper: routedWrapper },
+    );
+    await waitFor(() => expect(onSilentSync).toHaveBeenCalledWith(
+      expect.objectContaining({
+        source: expect.objectContaining({
+          kind: 'upstream',
+          data: { greeting: 'hi' },
+          capturedFromRunId: 'run-1',
+        }),
+      }),
+    ));
+    expect(onSave).not.toHaveBeenCalled();
+  });
+
   describe('what a mapping starts from and ends in', () => {
     // Not by a selector with the path: jsdom's takes $.firstName for $.FirstName.
     const pip = (path: string) => [...document.querySelectorAll<HTMLElement>('[data-mapper-pip]')].find((el) => el.dataset['fieldPath'] === path);

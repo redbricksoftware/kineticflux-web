@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import type { UseMutationResult } from '@tanstack/react-query';
@@ -8,10 +8,12 @@ import type { AtlasPageDTO, ReconcileResultDTO } from '@/api/dependency-graph/in
 import { PermissionENUM, NodeTypeENUM, EdgeKindENUM } from '@kineticflux/shared-dto/enums/index';
 import type { useDependencyAtlas } from '@/api/dependency-graph/useDependencyAtlas';
 import { DependencyGraphPage } from './index';
+import * as layoutModule from './layout';
 
 // Track the last ReactFlow props for assertion
 let lastReactFlowNodes: Node[] = [];
 let lastReactFlowEdges: Edge[] = [];
+let lastOnNodeClick: ((e: React.MouseEvent, node: Node) => void) | undefined;
 
 vi.mock('@xyflow/react', () => {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -21,13 +23,16 @@ vi.mock('@xyflow/react', () => {
       children,
       nodes,
       edges,
+      onNodeClick,
     }: {
       children?: React.ReactNode;
       nodes: Node[];
       edges: Edge[];
+      onNodeClick?: (e: React.MouseEvent, node: Node) => void;
     }) => {
       lastReactFlowNodes = nodes ?? [];
       lastReactFlowEdges = edges ?? [];
+      lastOnNodeClick = onNodeClick;
       return React.createElement('div', { 'data-testid': 'react-flow' }, children);
     },
     Background: () => null,
@@ -354,5 +359,22 @@ describe('DependencyGraphPage', () => {
     expect(nodeIds()).toEqual(['ci-1', 'flow-1', 'flow-2', 'sr-1']);
     expect(edgeIds()).toEqual(['e1', 'e2', 'e3']);
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
+  });
+
+  it('does not re-run layoutGraph when selecting a node', () => {
+    const spy = vi.spyOn(layoutModule, 'layoutGraph');
+    mockUseDependencyAtlas.mockReturnValue(atlas([PAGE]));
+    render(<DependencyGraphPage />, { wrapper });
+    expect(spy).toHaveBeenCalledTimes(1);
+
+    const flowNode = lastReactFlowNodes.find((n) => n.id === 'flow-1')!;
+    expect(flowNode.selected).toBe(false);
+    act(() => {
+      lastOnNodeClick?.({} as React.MouseEvent, flowNode);
+    });
+    expect(spy).toHaveBeenCalledTimes(1);
+    expect(lastReactFlowNodes.find((n) => n.id === 'flow-1')?.selected).toBe(true);
+    expect(lastReactFlowNodes.find((n) => n.id === 'ci-1')?.selected).toBe(false);
+    spy.mockRestore();
   });
 });

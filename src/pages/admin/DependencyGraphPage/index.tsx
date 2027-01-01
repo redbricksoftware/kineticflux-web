@@ -81,7 +81,7 @@ export function DependencyGraphPage() {
     });
   };
 
-  const laid = useMemo(() => {
+  const baseLayout = useMemo(() => {
     if (!data) return { nodes: [] as Node[], edges: [] as Edge[] };
     const shown = new Map(
       data.pages.flatMap((p) => p.nodes).filter((n) => nodeTypeFilter.includes(n.type)).map((n) => [n.id, n]),
@@ -92,7 +92,6 @@ export function DependencyGraphPage() {
     const ns: Node[] = [...shown.values()].map((n) => ({
       id: n.id,
       type: nodeTypeKey(n.type),
-      selected: n.id === selectedNode?.id,
       position: { x: 0, y: 0 },
       data: { label: n.name ?? n.id, name: n.name, id: n.id, nodeType: n.type },
     }));
@@ -103,7 +102,16 @@ export function DependencyGraphPage() {
       style: e.kind === EdgeKindENUM.FLOW_USES_SECRET_REF ? { strokeDasharray: '4 4' } : undefined,
     }));
     return layoutGraph(ns, es);
-  }, [data, nodeTypeFilter, selectedNode?.id]);
+  }, [data, nodeTypeFilter]);
+
+  const laidNodes = useMemo(
+    () => baseLayout.nodes.map((n) => ({ ...n, selected: n.id === selectedNode?.id })),
+    [baseLayout.nodes, selectedNode?.id],
+  );
+  const laid = useMemo(
+    () => ({ nodes: laidNodes, edges: baseLayout.edges }),
+    [laidNodes, baseLayout.edges],
+  );
 
   if (isError && !data) {
     return (

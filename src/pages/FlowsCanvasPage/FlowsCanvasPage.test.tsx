@@ -2031,6 +2031,46 @@ describe('FlowsCanvasPage', () => {
       await waitFor(() => expect(screen.getAllByTestId(/^mock-node-/)).toHaveLength(1));
     });
 
+    it('dismisses the Step deleted toast on a subsequent edit', async () => {
+      render(wrap(<FlowsCanvasPage />));
+      expect(await screen.findByTestId('mock-node-n1')).toBeInTheDocument();
+
+      const onNodesDelete = lastReactFlowProps['onNodesDelete'] as (deleted: { id: string }[]) => void;
+      const onNodesChange = lastReactFlowProps['onNodesChange'] as (c: unknown) => void;
+
+      await act(async () => {
+        onNodesDelete([{ id: 'n1' }]);
+        onNodesChange({ toArray: () => [{ type: 'remove', id: 'n1' }] });
+      });
+      expect(useAlertStore.getState().alerts.find((a) => a.dedupeKey === 'canvas-step-deleted')).toBeDefined();
+
+      // After the microtask clears the paired-remove guard, another edit dismisses the toast.
+      await act(async () => {
+        await Promise.resolve();
+      });
+      act(() => {
+        lastPaletteProps?.onAddComponent?.('core.http');
+      });
+      expect(useAlertStore.getState().alerts.find((a) => a.dedupeKey === 'canvas-step-deleted')).toBeUndefined();
+    });
+
+    it('records non-drag position changes in undo history and ignores drag frames', async () => {
+      render(wrap(<FlowsCanvasPage />));
+      expect(await screen.findByTestId('mock-node-n1')).toBeInTheDocument();
+      expect(screen.getByTestId('canvas-undo-button')).toBeDisabled();
+
+      const onNodesChange = lastReactFlowProps['onNodesChange'] as (c: unknown) => void;
+      act(() => {
+        onNodesChange({ toArray: () => [{ type: 'position', id: 'n1', position: { x: 10, y: 20 }, dragging: true }] });
+      });
+      expect(screen.getByTestId('canvas-undo-button')).toBeDisabled();
+
+      act(() => {
+        onNodesChange({ toArray: () => [{ type: 'position', id: 'n1', position: { x: 10, y: 20 } }] });
+      });
+      await waitFor(() => expect(screen.getByTestId('canvas-undo-button')).toBeEnabled());
+    });
+
     it('does not undo to before a graph that came from somebody else or from the assistant', async () => {
       const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
       const tidyUpAndSave = async () => {

@@ -10,9 +10,10 @@ import { useTranslatedManifestsCtx } from '../TranslatedManifestsContext';
 interface Props {
   value: DataMapperConfigDTO | undefined;
   onChange: (v: DataMapperConfigDTO) => void;
+  onSilentSync?: (v: DataMapperConfigDTO) => void;
 }
 
-export function DataMapperConfigInput({ value, onChange }: Props) {
+export function DataMapperConfigInput({ value, onChange, onSilentSync }: Props) {
   const [open, setOpen] = useState(false);
   // Clone the shared default so no mutation from this instance can affect
   // EMPTY_DATA_MAPPER_CONFIG or any other instance using it as a default.
@@ -53,6 +54,7 @@ export function DataMapperConfigInput({ value, onChange }: Props) {
           onOpenChange={setOpen}
           initial={config}
           onSave={onChange}
+          onSilentSync={onSilentSync}
           wiredUpstream={wiredUpstream}
           upstreamName={upstreamName}
         />

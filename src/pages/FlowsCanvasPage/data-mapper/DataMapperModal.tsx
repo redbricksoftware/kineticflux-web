@@ -40,6 +40,8 @@ interface Props {
   onOpenChange: (open: boolean) => void;
   initial: DataMapperConfigDTO;
   onSave: (next: DataMapperConfigDTO) => void;
+  /** Persists background upstream schema snapshots without pushing canvas undo history. */
+  onSilentSync?: (next: DataMapperConfigDTO) => void;
   title?: string;
   /**
    * The upstream vertex+output handle currently wired into this Data Mapper's
@@ -83,7 +85,7 @@ export function DataMapperModal(props: Props) {
   );
 }
 
-function DataMapperModalContent({ open, onOpenChange, initial, onSave, title, wiredUpstream, upstreamName }: Props) {
+function DataMapperModalContent({ open, onOpenChange, initial, onSave, onSilentSync, title, wiredUpstream, upstreamName }: Props) {
   const { t } = useTranslation('canvas');
   const kbd = useKeyboardMapping();
   const readOnly = useIsCanvasReadOnly();
@@ -134,9 +136,9 @@ function DataMapperModalContent({ open, onOpenChange, initial, onSave, title, wi
       // to disk as a side-effect of the background upstream schema fetch.
       // cfg.snapshot is the last committed value — the user's unsaved edits stay
       // local to cfg.draft and are not written until they click Save.
-      onSave({ ...cfg.snapshot, source: next });
+      (onSilentSync ?? onSave)({ ...cfg.snapshot, source: next });
     },
-    [cfg, onSave],
+    [cfg, onSave, onSilentSync],
   );
   const upstream = useUpstreamSourceSync({
     open,
