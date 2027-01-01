@@ -292,7 +292,7 @@ describe('MembersTab (invitationMode)', () => {
       .map((opt) => (opt as HTMLOptionElement).value);
     expect(optionValues).toEqual([RoleENUM.VIEWER, RoleENUM.MEMBER]);
     expect(
-      dialog.getByText(/Can build, publish and delete flows/i),
+      dialog.getByText(/Can build, publish, run and delete flows/i),
     ).toBeInTheDocument();
   });
 });
