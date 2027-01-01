@@ -472,7 +472,7 @@
   "dataMapper.source.fieldCount_one": "{{count}} campo",
   "dataMapper.source.fieldCount_other": "{{count}} campos",
   "dataMapper.source.upstreamCaptured": "De {{vertexId}} › {{outputName}} · capturado {{when}} · {{count}} campo(s)",
-  "dataMapper.source.upstreamNoRunYet": "De {{vertexId}} › {{outputName}} · aún sin ejecución — haz clic en Probar para capturar",
+  "dataMapper.source.upstreamNoRunYet": "De {{vertexId}} › {{outputName}} · aún sin ejecución — haz clic en Ejecutar prueba para capturar",
   "dataMapper.source.upstreamOf": "De {{vertexId}} › {{outputName}}",
   "dataMapper.source.upstreamTooLarge": "En la última ejecución, esta salida era demasiado grande para guardarse, así que no se puede mostrar aquí. Pega una muestra para ver sus campos.",
   "dataMapper.source.upstreamRefresh": "Actualizar desde la última ejecución",

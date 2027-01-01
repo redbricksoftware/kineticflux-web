@@ -157,15 +157,35 @@ describe('SchemaTree', () => {
       },
     };
 
-    it('have a row and a pip of their own, but not those of a list or of a field that a run cannot read', () => {
+    it('expands objects and arrays of objects, skipping fields that a run cannot read', () => {
       render(<SchemaTree side="source" schema={schema} />);
       expect([...document.querySelectorAll('[data-mapper-pip]')].map((p) => p.getAttribute('data-field-path'))).toEqual([
-        '$.totals', '$.totals.subtotal', "$.totals['tax-rate']", '$.lineItems',
+        '$.totals', '$.totals.subtotal', "$.totals['tax-rate']", '$.lineItems', '$.lineItems[0].unit',
       ]);
       expect(screen.getByText(/cannot be used here/)).toHaveTextContent(/: a\{b\}$/);
     });
 
-    it('show their sample, which the object then does not repeat', () => {
+    it('hides array item fields when the parent array is collapsed and previews item 0 values when expanded', () => {
+      const { rerender } = render(
+        <SchemaTree side="source" schema={schema} values={{ totals: { subtotal: 880 }, lineItems: [{ unit: 'kg' }] }} onToggle={vi.fn()} />,
+      );
+      expect(screen.getByText('"kg"')).toBeInTheDocument();
+      expect(screen.queryByText(/\[\{"unit":"kg"\}\]/)).not.toBeInTheDocument();
+
+      rerender(
+        <SchemaTree
+          side="source"
+          schema={schema}
+          values={{ totals: { subtotal: 880 }, lineItems: [{ unit: 'kg' }] }}
+          collapsed={new Set(['$.lineItems'])}
+          onToggle={vi.fn()}
+        />,
+      );
+      expect(screen.queryByText('unit')).not.toBeInTheDocument();
+      expect(screen.getByText('[{"unit":"kg"}]')).toBeInTheDocument();
+    });
+
+    it('shows their sample, which the object then does not repeat, while keeping empty arrays visible', () => {
       render(<SchemaTree side="source" schema={schema} values={{ totals: { subtotal: 880 }, lineItems: [] }} />);
       expect(screen.getByText('880')).toBeInTheDocument();
       expect(screen.getByText('[]')).toBeInTheDocument();

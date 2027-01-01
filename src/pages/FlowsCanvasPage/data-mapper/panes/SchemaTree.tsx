@@ -2,7 +2,7 @@ import { ChevronDown, ChevronRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { IconButton } from '@/components/ui';
 import type { SchemaTreeDTO } from '@kineticflux/shared-dto/components/data-mapper/schema-tree.dto';
-import { fieldPath, isReadablePath, sourceFields, type SourceField } from '../dmUtils';
+import { isReadablePath, readPathUi, sourceFields, type SourceField } from '../dmUtils';
 import { UnusableFields } from './UnusableFields';
 
 interface Props {
@@ -24,16 +24,14 @@ interface Props {
   keyboardPickedPath?: string | null;
 }
 
-const hasFields = ({ type }: SourceField): boolean => type.kind === 'object' && Object.keys(type.fields).length > 0;
+const hasFields = ({ type }: SourceField): boolean =>
+  (type.kind === 'object' && Object.keys(type.fields).length > 0) ||
+  (type.kind === 'array' && type.element.kind === 'object' && Object.keys(type.element.fields).length > 0);
 
-/** What the sample has at these names. */
-function sampleAt({ names }: SourceField, values: Record<string, unknown> | undefined): unknown {
-  let value: unknown = values;
-  for (const name of names) {
-    if (typeof value !== 'object' || value === null || !Object.hasOwn(value, name)) return undefined;
-    value = (value as Record<string, unknown>)[name];
-  }
-  return value;
+/** What the sample has at this field path. */
+function sampleAt(field: SourceField, values: Record<string, unknown> | undefined): unknown {
+  if (!values) return undefined;
+  return readPathUi(values, field.path);
 }
 
 const NONE: ReadonlySet<string> = new Set();
@@ -41,7 +39,7 @@ const NONE: ReadonlySet<string> = new Set();
 export function SchemaTree({ schema, side, collapsed = NONE, onToggle, values, onPipKeyboardActivate, keyboardPickedPath }: Props) {
   const { t } = useTranslation('canvas');
   const all = sourceFields(schema);
-  const isHidden = ({ names }: SourceField) => names.some((_, i) => i > 0 && collapsed.has(fieldPath(...names.slice(0, i))));
+  const isHidden = (f: SourceField) => f.ancestorPaths.some((p) => collapsed.has(p));
 
   return (
     <div className="flex flex-col text-xs" data-testid={`schema-tree-${side}`}>
@@ -50,16 +48,20 @@ export function SchemaTree({ schema, side, collapsed = NONE, onToggle, values, o
         const canBeMapped = isReadablePath(f.path);
         const canCollapse = canBeMapped && onToggle !== undefined && hasFields(f);
         const isCollapsed = canCollapse && collapsed.has(f.path);
-        // An object whose fields are shown below it needs no sample of its own.
-        const value = hasFields(f) && !isCollapsed ? undefined : sampleAt(f, values);
+        // A container whose children show its sample needs no sample of its own; keep empty arrays visible.
+        const rawSample = sampleAt(f, values);
+        const value =
+          hasFields(f) && !isCollapsed && (f.type.kind === 'object' || (Array.isArray(rawSample) && rawSample.length > 0))
+            ? undefined
+            : rawSample;
         return (
           <div
             key={f.path}
             data-mapper-row="true"
-            className={`${side === 'source' && canBeMapped ? 'cursor-grab select-none ' : ''}grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-center gap-2 px-2 py-1 hover:bg-muted`}
-            title={f.names.join('.')}
+            className={`${side === 'source' && canBeMapped ? 'cursor-grab select-none ' : ''}flex items-center gap-2 px-2 py-1 hover:bg-muted`}
+            title={f.path}
           >
-            <div className="flex min-w-0 items-center gap-1.5" style={{ paddingInlineStart: `${f.names.length - 1}rem` }}>
+            <div className="flex min-w-0 flex-1 items-center gap-1.5" style={{ paddingInlineStart: `${(f.names.length - 1) * 0.75}rem` }}>
               {side === 'target' && canBeMapped && (
                 <Pip
                   side="left"
@@ -87,9 +89,11 @@ export function SchemaTree({ schema, side, collapsed = NONE, onToggle, values, o
                 {f.type.optional ? '?' : ''}
               </span>
             </div>
-            <span className="truncate font-mono text-[10px] text-indigo-600 dark:text-indigo-400">
-              {value !== undefined && JSON.stringify(value)}
-            </span>
+            {value !== undefined && (
+              <span className="max-w-[35%] shrink truncate text-right font-mono text-[10px] text-indigo-600 dark:text-indigo-400">
+                {JSON.stringify(value)}
+              </span>
+            )}
             {side === 'source' && canBeMapped && (
               <Pip
                 side="right"

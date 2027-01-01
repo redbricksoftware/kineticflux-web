@@ -21,7 +21,7 @@ export function DataMapperNodeBody({ config, onOpen }: Props) {
 
   return (
     <div className="px-2.5 py-2 border-b border-border">
-      <div className="flex items-center justify-between text-[10px] text-muted-fg uppercase tracking-wide mb-2">
+      <div className="flex items-center justify-between gap-2 text-[10px] text-muted-fg uppercase tracking-wide mb-2">
         <span>{t('dataMapper.nodeBody.mapping')}</span>
         <span className="normal-case tracking-normal text-muted-fg">{sourceFields} {t('dataMapper.nodeBody.src')} → {targetFields} {t('dataMapper.nodeBody.tgt')}</span>
       </div>

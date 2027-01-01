@@ -472,7 +472,7 @@
   "dataMapper.source.fieldCount_one": "{{count}} champ",
   "dataMapper.source.fieldCount_other": "{{count}} champs",
   "dataMapper.source.upstreamCaptured": "De {{vertexId}} › {{outputName}} · capturé {{when}} · {{count}} champ(s)",
-  "dataMapper.source.upstreamNoRunYet": "De {{vertexId}} › {{outputName}} · aucune exécution — cliquez sur Tester pour capturer",
+  "dataMapper.source.upstreamNoRunYet": "De {{vertexId}} › {{outputName}} · aucune exécution — cliquez sur Lancer le test pour capturer",
   "dataMapper.source.upstreamOf": "Depuis {{vertexId}} › {{outputName}}",
   "dataMapper.source.upstreamTooLarge": "Lors de la dernière exécution, cette sortie était trop volumineuse pour être conservée : elle ne peut pas être affichée ici. Collez un exemple pour voir ses champs.",
   "dataMapper.source.upstreamRefresh": "Actualiser depuis la dernière exécution",

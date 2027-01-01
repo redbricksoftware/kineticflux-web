@@ -4,6 +4,7 @@
  */
 
 import { DATA_PATH_SEGMENT, formatDataPath } from '@kineticflux/shared-dto/components/data-mapper/dataPath';
+import type { PathStep } from '@kineticflux/shared-dto/template-expressions/grammar';
 import type { DataMapperConfigDTO } from '@kineticflux/shared-dto/components/data-mapper/data-mapper-config.dto';
 import type { AiConfigDTO } from '@kineticflux/shared-dto/components/data-mapper/ai-config.dto';
 import type { SchemaTreeDTO } from '@kineticflux/shared-dto/components/data-mapper/schema-tree.dto';
@@ -60,17 +61,35 @@ export interface SourceField {
   names: string[];
   path: string;
   type: SchemaTreeDTO;
+  ancestorPaths: string[];
 }
 
 /**
- * The fields that a line can start from: those of the source, and those inside of its objects.
- * An array comes as a whole, and nothing is inside of a field that a run cannot read.
+ * The fields that a line can start from: those of the source, those inside of its objects,
+ * and the fields of the first item of an array of objects.
+ * Nothing is inside of a field that a run cannot read.
  */
-export function sourceFields(schema: SchemaTreeDTO, names: string[] = []): SourceField[] {
+export function sourceFields(
+  schema: SchemaTreeDTO,
+  names: string[] = [],
+  steps: PathStep[] = [],
+  ancestorPaths: string[] = [],
+): SourceField[] {
   if (schema.kind !== 'object') return [];
   return Object.entries(schema.fields).flatMap(([name, type]) => {
-    const field = { names: [...names, name], path: fieldPath(...names, name), type };
-    return isReadablePath(field.path) ? [field, ...sourceFields(type, field.names)] : [field];
+    const fieldNames = [...names, name];
+    const fieldSteps: PathStep[] = [...steps, { kind: 'prop', name }];
+    const path = formatDataPath(fieldSteps) ?? `$.${fieldNames.join('.')}`;
+    const field: SourceField = { names: fieldNames, path, type, ancestorPaths };
+    if (!isReadablePath(field.path)) return [field];
+    const nextAncestors = [...ancestorPaths, field.path];
+    if (type.kind === 'object') {
+      return [field, ...sourceFields(type, fieldNames, fieldSteps, nextAncestors)];
+    }
+    if (type.kind === 'array' && type.element.kind === 'object') {
+      return [field, ...sourceFields(type.element, fieldNames, [...fieldSteps, { kind: 'index', index: 0 }], nextAncestors)];
+    }
+    return [field];
   });
 }
 

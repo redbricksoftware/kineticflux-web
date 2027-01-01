@@ -93,7 +93,7 @@
   "Source": "Origen",
   "Input record(s) to map. Wired from upstream in the canvas.": "Registro(s) de entrada a mapear. Se conecta desde un nodo anterior en el lienzo.",
   "Mapping configuration": "Configuración de mapeo",
-  "Saved DataMapperConfigDTO. Edited via the data-mapper modal.": "DataMapperConfigDTO guardado. Se edita mediante el modal del mapeador de datos.",
+  "Saved DataMapperConfigDTO. Edited via the data-mapper modal.": "Configuración de mapeo de campos. Se edita en el mapeador de datos.",
   "Language Model": "Modelo de lenguaje",
   "Required for AI mapper mode and LLM dynamic fields. Wire from an LLM component.": "Obligatorio para el modo de mapeo con IA y los campos dinámicos de LLM. Conéctalo desde un componente LLM.",
   "Current Date": "Fecha actual",

@@ -473,7 +473,7 @@
   "dataMapper.source.fieldCount_one": "{{count}} field",
   "dataMapper.source.fieldCount_other": "{{count}} fields",
   "dataMapper.source.upstreamCaptured": "From {{vertexId}} › {{outputName}} · captured {{when}} · {{count}} field(s)",
-  "dataMapper.source.upstreamNoRunYet": "From {{vertexId}} › {{outputName}} · no run yet — click Test run to capture",
+  "dataMapper.source.upstreamNoRunYet": "From {{vertexId}} › {{outputName}} · no run yet — click Run test to capture",
   "dataMapper.source.upstreamOf": "From {{vertexId}} › {{outputName}}",
   "dataMapper.source.upstreamTooLarge": "In the last run, this output was too large to be kept, so it cannot be shown here. Paste a sample to see its fields.",
   "dataMapper.source.upstreamRefresh": "Refresh from latest run",
