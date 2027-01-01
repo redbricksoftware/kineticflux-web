@@ -142,8 +142,23 @@ test('Step connection can be edited in the step panel, cleared to public address
         if (path === '/auth/useraccess') {
           return respond(200, { userPermissions: [{ organizationId: orgId, permissions: perms }] });
         }
+        if (path === '/organizations') {
+          return respond(200, [{ organizationId: orgId, name: 'Acme Corp', slug: 'acme' }]);
+        }
+        if (path === `/organizations/${orgId}`) {
+          return respond(200, { organizationId: orgId, name: 'Acme Corp', slug: 'acme' });
+        }
         if (path === `/organizations/${orgId}/flows`) return respond(200, { items: [flow], nextCursor: null });
         if (path === `/organizations/${orgId}/flows/${flowId}` && method === 'GET') return respond(200, flow);
+        if (path === `/organizations/${orgId}/flows/${flowId}` && method === 'PATCH') {
+          const parsedBody = typeof body === 'string' ? (JSON.parse(body) as { data?: typeof flow.draftVersion.data }) : {};
+          const savedPayloads = ((window as unknown as { __savedFlowPayloads?: unknown[] }).__savedFlowPayloads ??= []);
+          savedPayloads.push(parsedBody);
+          if (parsedBody.data) {
+            flow.draftVersion = { ...flow.draftVersion, data: parsedBody.data };
+          }
+          return respond(200, flow);
+        }
         if (path === `/organizations/${orgId}/flows/${flowId}/versions`) {
           return respond(200, {
             items: [{ flowVersionId: 'ver-1', flowId, versionNumber: 1, createdAt: '2026-06-01T00:00:00.000Z' }],
@@ -275,4 +290,35 @@ test('Step connection can be edited in the step panel, cleared to public address
   await page.getByTestId('connector-instance-combobox-empty-option').dispatchEvent('mousedown');
   await expect(cardBadge).toContainText('No connection (public address)');
   await expect(combo).toHaveValue('No connection (public address)');
+
+  // Save the flow and confirm the cleared connection key is removed (not saved as "")
+  await page.getByTestId('save-button').click();
+  await expect
+    .poll(() =>
+      page.evaluate(() => (window as unknown as { __savedFlowPayloads?: unknown[] }).__savedFlowPayloads?.length ?? 0),
+    )
+    .toBe(1);
+  const savedNodeData = await page.evaluate(() => {
+    const payloads = (window as unknown as { __savedFlowPayloads?: Array<{ data?: { nodes?: Array<{ data?: Record<string, unknown> }> } }> }).__savedFlowPayloads ?? [];
+    return payloads[0]?.data?.nodes?.[0]?.data ?? {};
+  });
+  expect(Object.hasOwn(savedNodeData, 'connectorInstanceId')).toBe(false);
+
+  // Navigate away and back to confirm the persisted graph still shows no connection
+  await page.evaluate(() => {
+    window.history.pushState({}, '', '/flows');
+    window.dispatchEvent(new PopStateEvent('popstate'));
+  });
+  await expect(page).toHaveURL(/\/flows$/, { timeout: 10_000 });
+  await page.evaluate(
+    (targetUrl) => {
+      window.history.pushState({}, '', targetUrl);
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    },
+    `/flows/${FLOW_ID}`,
+  );
+  await expect(page.getByTestId('connector-instance-card-connectorInstanceId')).toContainText(
+    'No connection (public address)',
+    { timeout: 15_000 },
+  );
 });

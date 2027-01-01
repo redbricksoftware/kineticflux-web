@@ -122,8 +122,23 @@ test('Delay step preserves decimal typing and keeps unit synced between canvas a
             userPermissions: [{ organizationId: orgId, permissions: ownerPermissions }],
           });
         }
+        if (path === '/organizations') {
+          return respond(200, [{ organizationId: orgId, name: 'Acme Corp', slug: 'acme' }]);
+        }
+        if (path === `/organizations/${orgId}`) {
+          return respond(200, { organizationId: orgId, name: 'Acme Corp', slug: 'acme' });
+        }
         if (path === `/organizations/${orgId}/flows`) return respond(200, { items: [flow], nextCursor: null });
-        if (path === `/organizations/${orgId}/flows/${flowId}`) return respond(200, flow);
+        if (path === `/organizations/${orgId}/flows/${flowId}` && method === 'GET') return respond(200, flow);
+        if (path === `/organizations/${orgId}/flows/${flowId}` && method === 'PATCH') {
+          const parsedBody = typeof body === 'string' ? (JSON.parse(body) as { data?: typeof flow.draftVersion.data }) : {};
+          const savedPayloads = ((window as unknown as { __delaySavedPayloads?: unknown[] }).__delaySavedPayloads ??= []);
+          savedPayloads.push(parsedBody);
+          if (parsedBody.data) {
+            flow.draftVersion = { ...flow.draftVersion, data: parsedBody.data };
+          }
+          return respond(200, flow);
+        }
         if (path === `/organizations/${orgId}/runs`) return respond(200, []);
         if (path.includes('/consent/pending')) return respond(200, []);
         if (path.includes('/notifications/unread-count')) return respond(200, { count: 0 });
@@ -208,6 +223,7 @@ test('Delay step preserves decimal typing and keeps unit synced between canvas a
   await page.getByRole('button', { name: /sign in/i }).click();
   await expect(page).toHaveURL(/\/home(?:$|\?)/, { timeout: 15_000 });
   await expect(page.locator('#main-content')).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole('heading').first()).toBeVisible({ timeout: 15_000 });
 
   await page.evaluate(
     (targetUrl) => {
@@ -219,7 +235,8 @@ test('Delay step preserves decimal typing and keeps unit synced between canvas a
 
   const node = page.locator('.react-flow__node').first();
   await expect(node).toBeVisible({ timeout: 10_000 });
-  await node.click();
+  // Click the header strip rather than the node center so we never hit inner inputs/selects.
+  await node.locator('header').click();
 
   const panel = page.locator('aside');
   await expect(panel).toBeVisible({ timeout: 5_000 });
@@ -254,4 +271,21 @@ test('Delay step preserves decimal typing and keeps unit synced between canvas a
   await expect(panel.getByTestId('delay-duration-value')).toHaveCount(0);
   await expect(node.getByTestId('delay-until-input')).toBeVisible();
   await expect(panel.getByTestId('delay-until-input')).toBeVisible();
+
+  await node.getByTestId('delay-mode').selectOption('duration');
+  await panel.getByTestId('delay-duration-value').fill('1.5');
+  await panel.getByTestId('delay-duration-unit').selectOption('minutes');
+  await page.getByTestId('save-button').click();
+
+  await expect
+    .poll(() =>
+      page.evaluate(() => (window as unknown as { __delaySavedPayloads?: Array<{ data?: { nodes?: Array<{ data?: Record<string, unknown> }> } }> }).__delaySavedPayloads?.length ?? 0),
+    )
+    .toBe(1);
+  const savedNodeData = await page.evaluate(() => {
+    const payloads = (window as unknown as { __delaySavedPayloads?: Array<{ data?: { nodes?: Array<{ data?: Record<string, unknown> }> } }> }).__delaySavedPayloads ?? [];
+    return payloads[0]?.data?.nodes?.[0]?.data;
+  });
+  expect(savedNodeData?.mode).toBe('duration');
+  expect(savedNodeData?.durationMs).toBe(90_000);
 });
