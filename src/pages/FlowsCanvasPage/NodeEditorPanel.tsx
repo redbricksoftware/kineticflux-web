@@ -159,7 +159,7 @@ export function NodeEditorPanel({
       // Wider default + media-query bump for laptop+ since JSON outputs are
       // commonly deep (per meta task #30). w-80 felt cramped — w-[28rem]
       // (~448px) gives room without dominating the canvas.
-      className="w-[28rem] lg:w-[34rem] shrink-0 border-l border-border bg-card-bg flex flex-col overflow-hidden shadow-lg select-text"
+      className="max-sm:fixed max-sm:inset-0 max-sm:z-40 max-sm:w-full max-sm:border-l-0 sm:w-[min(28rem,100vw)] lg:w-[min(34rem,100vw)] shrink-0 border-l border-border bg-card-bg flex flex-col overflow-hidden shadow-lg select-text"
       data-testid="node-editor-panel"
       data-step-settings
     >

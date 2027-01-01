@@ -373,5 +373,21 @@ test.describe('Narrow screens (390px and 768px)', () => {
     await expect(page.getByTestId('phone-readonly-notice')).toHaveCount(0);
     await expect(page.getByTestId('pill-container')).toBeVisible();
     await expect(page.getByTestId('save-button')).toBeVisible();
+
+    // Open a step drawer at 390px and verify it never overflows the screen
+    await page.locator('.react-flow__node').first().click({ position: { x: 40, y: 18 } });
+    const panel = page.getByTestId('node-editor-panel');
+    await expect(panel).toBeVisible();
+    const box = await panel.boundingBox();
+    expect(box).not.toBeNull();
+    expect(box!.x).toBeGreaterThanOrEqual(0);
+    expect(box!.width).toBeLessThanOrEqual(390);
+    expect(box!.x + box!.width).toBeLessThanOrEqual(390);
+    const scrollWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+    expect(scrollWidth).toBeLessThanOrEqual(390);
+    await expect(panel.getByRole('button', { name: /close/i })).toBeVisible();
+    const closeBox = await panel.getByRole('button', { name: /close/i }).boundingBox();
+    expect(closeBox).not.toBeNull();
+    expect(closeBox!.x + closeBox!.width).toBeLessThanOrEqual(390);
   });
 });
