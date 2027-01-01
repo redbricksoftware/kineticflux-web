@@ -211,6 +211,22 @@ describe('CreditsCard', () => {
     expect(screen.getByRole('button', { name: /issue grant/i })).toBeInTheDocument();
   });
 
+  it('shows used credits and no limit set without a negative number for an unconfigured org with spend', async () => {
+    mockBalance({
+      ...UNCONFIGURED_BALANCE,
+      spentCredits: '23',
+      remainingCredits: '-23',
+      effectiveLimitCredits: '0',
+    });
+    await loginPlatformAdmin();
+    renderCard();
+
+    const text = await screen.findByTestId('credits-unconfigured');
+    expect(text).toHaveTextContent(/23 credits used/i);
+    expect(text).toHaveTextContent(/no limit set/i);
+    expect(text).not.toHaveTextContent(/-23/);
+  });
+
   it('shows the active status and balance summary for a configured org', async () => {
     mockBalance(CONFIGURED_ACTIVE_BALANCE);
     await loginPlatformAdmin();

@@ -159,6 +159,7 @@
   "orgDetail.credits.loadError": "Impossible de charger le résumé des crédits.",
   "orgDetail.credits.retry": "Réessayer",
   "orgDetail.credits.notConfigured": "Cette organisation n'a pas de forfait de crédits — l'utilisation n'est pas mesurée.",
+  "orgDetail.credits.notConfiguredUsed": "Cette organisation n'a pas de forfait de crédits — {{count}} crédits utilisés (aucune limite définie).",
   "orgDetail.credits.none": "Aucun",
   "orgDetail.credits.status.active": "Actif",
   "orgDetail.credits.status.blocked": "Bloqué",

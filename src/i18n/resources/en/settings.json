@@ -234,6 +234,7 @@
   "connectors.auth.signInEnds": "Sign-in ends {{date}}",
   "credits.meter.title": "Credit balance",
   "credits.meter.notConfigured": "Credit tracking is not configured for this organization.",
+  "credits.meter.notConfiguredUsed": "Credit tracking is not configured — {{count}} credits used (no limit set).",
   "credits.meter.pctUsed": "{{pct}}% used",
   "credits.meter.creditsLeft": "{{count}} credits left",
   "credits.meter.overAllotment": "{{count}} credits over your allotment",

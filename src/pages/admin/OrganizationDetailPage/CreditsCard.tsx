@@ -288,9 +288,17 @@ export function CreditsCard({ orgId }: CreditsCardProps) {
         )}
 
         {!isError && <RefreshFailed query={balance.isError ? balance : policy} />}
-        {!isLoading && !isError && balance.data && !balance.data.configured && (
-          <Text data-testid="credits-unconfigured">{t('orgDetail.credits.notConfigured')}</Text>
-        )}
+        {!isLoading && !isError && balance.data && !balance.data.configured && (() => {
+          const rawSpent = BigInt(balance.data.spentCredits ?? '0');
+          const spentBig = rawSpent > 0n ? rawSpent : 0n;
+          return (
+            <Text data-testid="credits-unconfigured">
+              {spentBig > 0n
+                ? t('orgDetail.credits.notConfiguredUsed', { count: formatCredits(spentBig.toString(), locale) })
+                : t('orgDetail.credits.notConfigured')}
+            </Text>
+          );
+        })()}
 
         {!isLoading && !isError && balance.data?.configured && (
           <>

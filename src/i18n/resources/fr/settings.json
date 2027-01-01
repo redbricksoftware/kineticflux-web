@@ -213,6 +213,7 @@
   "connectors.category.google": "Google",
   "credits.meter.title": "Solde de crédits",
   "credits.meter.notConfigured": "Le suivi des crédits n'est pas configuré pour cette organisation.",
+  "credits.meter.notConfiguredUsed": "Le suivi des crédits n'est pas configuré — {{count}} crédits utilisés (aucune limite définie).",
   "credits.meter.pctUsed": "{{pct}} % utilisés",
   "credits.meter.creditsLeft": "{{count}} crédits restants",
   "credits.meter.overAllotment": "{{count}} crédits au-delà de votre dotation",

@@ -159,6 +159,7 @@
   "orgDetail.credits.loadError": "No se pudo cargar el resumen de créditos.",
   "orgDetail.credits.retry": "Reintentar",
   "orgDetail.credits.notConfigured": "Esta organización no tiene un plan de créditos — el uso no está medido.",
+  "orgDetail.credits.notConfiguredUsed": "Esta organización no tiene un plan de créditos — {{count}} créditos usados (sin límite establecido).",
   "orgDetail.credits.none": "Ninguno",
   "orgDetail.credits.status.active": "Activo",
   "orgDetail.credits.status.blocked": "Bloqueado",

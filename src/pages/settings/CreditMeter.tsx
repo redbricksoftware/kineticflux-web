@@ -102,10 +102,16 @@ export function CreditMeter({ orgId }: CreditMeterProps) {
   }
 
   if (!data || !data.configured) {
+    const rawSpent = BigInt(data?.spentCredits ?? '0');
+    const spentBig = rawSpent > 0n ? rawSpent : 0n;
     return (
       <Section title={t('credits.meter.title')}>
         <RefreshFailed query={query} />
-        <Text>{t('credits.meter.notConfigured')}</Text>
+        <Text>
+          {spentBig > 0n
+            ? t('credits.meter.notConfiguredUsed', { count: formatCredits(spentBig.toString()) })
+            : t('credits.meter.notConfigured')}
+        </Text>
       </Section>
     );
   }

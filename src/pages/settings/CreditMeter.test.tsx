@@ -190,6 +190,21 @@ describe('CreditMeter', () => {
     expect(screen.queryByText(/% used/)).not.toBeInTheDocument();
   });
 
+  it('shows used credits and no limit set without a negative balance when unconfigured', () => {
+    mockBalance({
+      configured: false,
+      allotmentCredits: '0',
+      grantedCredits: '0',
+      spentCredits: '23',
+      remainingCredits: '-23',
+      effectiveLimitCredits: '0',
+    });
+    render(<CreditMeter orgId="org-1" />);
+    expect(screen.getByText(/23 credits used/i)).toBeInTheDocument();
+    expect(screen.getByText(/no limit set/i)).toBeInTheDocument();
+    expect(screen.queryByText(/-23/)).not.toBeInTheDocument();
+  });
+
   it('says that the reload failed when credit tracking is not configured (web-923-05)', () => {
     (useCreditBalance as ReturnType<typeof vi.fn>).mockReturnValue({ data: { configured: false }, isLoading: false, isError: true, refetch: vi.fn() });
     render(<CreditMeter orgId="org-1" />);

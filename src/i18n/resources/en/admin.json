@@ -159,6 +159,7 @@
   "orgDetail.credits.loadError": "Could not load the credit summary.",
   "orgDetail.credits.retry": "Retry",
   "orgDetail.credits.notConfigured": "This organization is not on a credit plan — usage is unmetered.",
+  "orgDetail.credits.notConfiguredUsed": "This organization is not on a credit plan — {{count}} credits used (no limit set).",
   "orgDetail.credits.none": "None",
   "orgDetail.credits.status.active": "Active",
   "orgDetail.credits.status.blocked": "Blocked",
