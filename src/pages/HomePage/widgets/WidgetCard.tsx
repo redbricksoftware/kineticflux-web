@@ -5,17 +5,21 @@ import { SecondaryButton } from '@/components/ui';
 
 interface Props {
   title?: string;
+  subtitle?: string;
   headerExtra?: ReactNode;
   className?: string;
   children: ReactNode;
 }
 
-export function WidgetCard({ title, headerExtra, className, children }: Props) {
+export function WidgetCard({ title, subtitle, headerExtra, className, children }: Props) {
   return (
     <section className={cn('rounded-lg border border-border bg-card-bg p-4', className)}>
-      {(title || headerExtra) && (
-        <header className="mb-3 flex items-center justify-between">
-          {title ? <h2 className="text-sm font-semibold text-fg">{title}</h2> : <span />}
+      {(title || subtitle || headerExtra) && (
+        <header className="mb-3 flex items-start justify-between gap-2">
+          <div className="min-w-0">
+            {title && <h2 className="text-sm font-semibold text-fg">{title}</h2>}
+            {subtitle && <p className="mt-0.5 text-[11px] text-muted-fg">{subtitle}</p>}
+          </div>
           {headerExtra}
         </header>
       )}

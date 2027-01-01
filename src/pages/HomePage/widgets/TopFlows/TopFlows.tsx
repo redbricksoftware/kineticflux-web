@@ -18,7 +18,7 @@ export function TopFlows({ orgId, range }: Props) {
   const nav = useNavigate();
 
   return (
-    <WidgetCard title={t('dashboard.topFlows.title')}>
+    <WidgetCard title={t('dashboard.topFlows.title')} subtitle={t('dashboard.topFlows.subtitle')}>
       {isLoading && (
         <div className="space-y-2">
           {[0, 1, 2, 3, 4].map((i) => (

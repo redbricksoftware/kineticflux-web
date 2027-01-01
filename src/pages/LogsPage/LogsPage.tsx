@@ -190,6 +190,7 @@ function FailureLine({ error }: { error: FlowRun['error'] | undefined }) {
 
 export function LogsPage() {
   const { t, i18n } = useTranslation(['runs', 'common']);
+  const { t: tFailure } = useTranslation(RUN_FAILURE_NAMESPACES);
   const orgId = useActiveOrgId() ?? '';
   const { data: flows } = useListFlows(orgId);
   const { data: flowOptions } = useFlowFilterOptions(orgId);
@@ -432,10 +433,12 @@ export function LogsPage() {
       const q = search.trim().toLowerCase();
       result = result.filter((r) => {
         const name = flowsById.get(r.flowId)?.name ?? '';
+        const failureText = runFailureOf(r.error, tFailure)?.text ?? '';
         return (
           name.toLowerCase().includes(q) ||
           r.flowRunId.toLowerCase().includes(q) ||
-          r.status.toLowerCase().includes(q)
+          r.status.toLowerCase().includes(q) ||
+          failureText.toLowerCase().includes(q)
         );
       });
     }
@@ -450,7 +453,7 @@ export function LogsPage() {
       }
       return sort.dir === 'asc' ? cmp : -cmp;
     });
-  }, [runs, filterStatuses, filterTrigger, filterFlowId, search, sort, flowsById]);
+  }, [runs, filterStatuses, filterTrigger, filterFlowId, search, sort, flowsById, tFailure]);
 
   function askRerunFailed() {
     const failed = filtered

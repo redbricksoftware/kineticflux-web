@@ -1409,4 +1409,50 @@ describe('LogsPage', () => {
       expect(navigateMock).not.toHaveBeenCalled();
     });
   });
+
+  describe('search matches displayed error text', () => {
+    it('matches both raw error messages and translated failure reasons', async () => {
+      vi.mocked(useListRunsModule.useListRuns).mockReturnValue({
+        data: [
+          {
+            ...mockRuns[0]!,
+            flowRunId: 'run-ok',
+            status: RunStatusENUM.SUCCEEDED,
+            error: null,
+          },
+          {
+            ...mockRuns[0]!,
+            flowRunId: 'run-503',
+            status: RunStatusENUM.FAILED,
+            error: { type: 'HttpError', message: '503 Service Unavailable' },
+          },
+          {
+            ...mockRuns[0]!,
+            flowRunId: 'run-timeout',
+            status: RunStatusENUM.TIMED_OUT,
+            error: { type: 'timeout', message: 'raw timeout token' },
+          },
+        ],
+        isLoading: false,
+        isError: false,
+        isPlaceholderData: false,
+        refetch: vi.fn(),
+      } as unknown as RunsQueryResult);
+
+      const user = userEvent.setup();
+      renderPage();
+
+      const searchInput = screen.getByRole('searchbox');
+      await user.type(searchInput, '503 service');
+      expect(screen.getByTestId('run-row-run-503')).toBeInTheDocument();
+      expect(screen.queryByTestId('run-row-run-ok')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('run-row-run-timeout')).not.toBeInTheDocument();
+
+      await user.clear(searchInput);
+      await user.type(searchInput, 'time limit');
+      expect(screen.getByTestId('run-row-run-timeout')).toBeInTheDocument();
+      expect(screen.queryByTestId('run-row-run-503')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('run-row-run-ok')).not.toBeInTheDocument();
+    });
+  });
 });
