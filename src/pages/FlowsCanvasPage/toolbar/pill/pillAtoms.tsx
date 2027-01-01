@@ -11,7 +11,7 @@ export function PillContainer({ children }: { children: ReactNode }) {
   return (
     <div
       data-testid="pill-container"
-      className="pointer-events-auto flex max-w-full flex-wrap items-center justify-center gap-0.5 rounded-3xl border border-black/10 bg-white/55 p-1.5 shadow-lg backdrop-blur-[14px] dark:border-white/10 dark:bg-[#151E2D]/60"
+      className="pointer-events-auto flex max-w-full flex-wrap lg:flex-nowrap items-center justify-center gap-0.5 rounded-3xl border border-black/10 bg-white/55 p-1 shadow-lg backdrop-blur-[14px] dark:border-white/10 dark:bg-[#151E2D]/60 xl:p-1.5"
     >
       {children}
     </div>
@@ -23,7 +23,7 @@ export function PillDivider() {
     <span
       data-testid="pill-divider"
       aria-hidden="true"
-      className="mx-1 h-6 w-px shrink-0 self-center bg-black/10 dark:bg-white/15"
+      className="mx-0.5 h-5 w-px shrink-0 self-center bg-black/10 dark:bg-white/15 xl:mx-1 xl:h-6"
     />
   );
 }
@@ -40,8 +40,8 @@ export const PillQuietButton = forwardRef<HTMLButtonElement, QuietProps>(
       <button
         ref={ref}
         type={type}
-        className={`inline-flex items-center gap-1.5 rounded-full text-xs font-medium whitespace-nowrap text-foreground/80 hover:bg-black/5 disabled:opacity-50 dark:hover:bg-white/10 xl:text-sm ${
-          iconOnly ? 'px-2 py-1.5 xl:px-2.5 xl:py-2' : 'px-2.5 py-1.5 xl:px-3 xl:py-2'
+        className={`inline-flex shrink-0 items-center gap-1.5 rounded-full text-xs font-medium whitespace-nowrap text-foreground/80 hover:bg-black/5 disabled:opacity-50 dark:hover:bg-white/10 xl:text-sm ${
+          iconOnly ? 'p-1.5 xl:px-2.5 xl:py-2' : 'px-2 py-1.5 xl:px-3 xl:py-2'
         } ${active ? 'bg-black/10 dark:bg-white/15' : ''} ${className}`}
         {...props}
       />
@@ -95,11 +95,15 @@ export function PillStatusChip({
   tone,
   pulse,
   children,
+  className = '',
+  title,
   'data-testid': dataTestId = 'pill-status-chip',
 }: {
   tone: 'amber' | 'blue' | 'green' | 'muted';
   pulse?: boolean;
   children: ReactNode;
+  className?: string;
+  title?: string;
   /** Override when a caller may render more than one chip at once (e.g. the
    *  lifecycle chip + a separate stream-status chip) and needs to address
    *  them independently in tests. */
@@ -108,7 +112,8 @@ export function PillStatusChip({
   return (
     <span
       data-testid={dataTestId}
-      className="inline-flex items-center gap-1.5 rounded-full bg-black/5 px-2.5 py-1.5 text-xs font-medium whitespace-nowrap text-muted-foreground dark:bg-white/10"
+      title={title}
+      className={`inline-flex min-w-0 items-center gap-1 rounded-full bg-black/5 px-2 py-1.5 text-xs font-medium whitespace-nowrap text-muted-foreground dark:bg-white/10 xl:gap-1.5 xl:px-2.5 ${className}`}
     >
       <span
         data-testid="pill-chip-dot"

@@ -119,7 +119,7 @@ describe('deriveToolbarModel — utilities (section A) & overflow', () => {
     expect(model.showLock).toBe(true);
     expect(model.showSettings).toBe(true);
     expect(model.showAssist).toBe(true);
-    expect(model.showProServices).toBe(true);
+    expect(model.overflow).toContain('proServices');
   });
   it('lock follows existing gate: flow && (canEdit || canForceUnlock)', () => {
     expect(m({ hasFlow: false }).showLock).toBe(false);
@@ -129,7 +129,7 @@ describe('deriveToolbarModel — utilities (section A) & overflow', () => {
     const model = m({ isReadOnly: true, canSubmitProServiceQuote: true, authSectionsPresent: true });
     expect(model.showAssist).toBe(false);
     expect(model.showAuth).toBe(false);
-    expect(model.showProServices).toBe(false);
+    expect(model.overflow).not.toContain('proServices');
     expect(model.showSettings).toBe(true);
   });
   it('auth toggle shown only when the canvas has connector-instance targets', () => {
@@ -142,7 +142,7 @@ describe('deriveToolbarModel — utilities (section A) & overflow', () => {
   it('utilities stay visible while running', () => {
     const model = m({ running: true, canSubmitProServiceQuote: true });
     expect(model.showAssist).toBe(true);
-    expect(model.showProServices).toBe(true);
+    expect(model.overflow).toContain('proServices');
   });
   it('overflow always contains dependencies; createTemplate only with platform perm', () => {
     expect(m({}).overflow).toContain('dependencies');

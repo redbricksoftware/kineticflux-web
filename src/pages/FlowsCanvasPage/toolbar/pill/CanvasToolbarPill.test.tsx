@@ -270,12 +270,28 @@ describe('CanvasToolbarPill', () => {
     expect(screen.queryByTestId('pill-stream-status-chip')).not.toBeInTheDocument();
   });
 
-  it('shows a version badge and a Cancelled pill when runStatus is cancelled', () => {
+  it('combines version badge and status chip, and shows Cancelled pill with inline Hide this run ×', async () => {
+    const onClearRun = vi.fn();
     mockRunStatus = 'cancelled';
-    render(pill({ ...baseProps, draftVersionId: 'd4', publishedVersionId: 'p3', draftVersionNumber: 4, publishedVersionNumber: 3, activeFlowRunId: 'r1' }));
+    render(pill({ ...baseProps, draftVersionId: 'd4', publishedVersionId: 'p3', draftVersionNumber: 4, publishedVersionNumber: 3, activeFlowRunId: 'r1', onClearRun }));
 
+    const chip = screen.getByTestId('pill-status-chip');
+    expect(chip).toHaveTextContent('v4·Draft ahead of published');
     expect(screen.getByTestId('pill-version-badge')).toHaveTextContent('v4');
     expect(screen.getByTestId('run-cancelled-pill')).toHaveTextContent('Cancelled');
+    const clearBtn = screen.getByTestId('clear-run-button');
+    expect(clearBtn).toHaveAttribute('title', 'Hide this run');
+    expect(screen.getByTestId('run-cancelled-pill')).toContainElement(clearBtn);
+    await userEvent.click(clearBtn);
+    expect(onClearRun).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows Finished pill with inline Hide this run × when runStatus is succeeded', () => {
+    mockRunStatus = 'succeeded';
+    render(pill({ ...baseProps, activeFlowRunId: 'r1', onClearRun: vi.fn() }));
+
+    expect(screen.getByTestId('run-finished-pill')).toHaveTextContent('Finished');
+    expect(screen.getByTestId('run-finished-pill')).toContainElement(screen.getByTestId('clear-run-button'));
   });
 
   it('readOnly: viewOnly chip + quiet Run; assist/auth/pro-services hidden', () => {
@@ -311,9 +327,10 @@ describe('CanvasToolbarPill', () => {
     expect(await screen.findByTestId('deps-pane-toggle')).toBeInTheDocument();
     expect(screen.queryByTestId('create-template-button')).not.toBeInTheDocument();
 
-    rerender(pill({ ...baseProps, canCreatePlatformTemplate: true }));
+    rerender(pill({ ...baseProps, canCreatePlatformTemplate: true, canSubmitProServiceQuote: true }));
     await openOverflow();
     expect(await screen.findByTestId('create-template-button')).toBeInTheDocument();
+    expect(screen.getByTestId('request-pro-services-button')).toBeInTheDocument();
   });
 
   it('shows Saved ✓ for ~2s after a save completes', async () => {
