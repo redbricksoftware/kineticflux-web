@@ -109,6 +109,17 @@ export function buildTriggerRunInputs(
 }
 
 /**
+ * Extracts the JSON body string from a webhook trigger's latest vertex output
+ * envelope (`{ body, headers, query }`), or null when none is available.
+ */
+export function extractWebhookBodyJson(output: unknown): string | null {
+  if (!output || typeof output !== 'object' || !('body' in output)) return null;
+  const body = (output as { body?: unknown }).body;
+  if (body === undefined) return null;
+  return JSON.stringify(body, null, 2);
+}
+
+/**
  * Finds a Data Mapper sample payload ONLY when the mapper connects directly
  * from the given trigger node's output into the mapper's `source` input.
  */

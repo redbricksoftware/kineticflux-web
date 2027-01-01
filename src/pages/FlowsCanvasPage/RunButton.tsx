@@ -6,7 +6,9 @@ import { canBeSaved } from '@/canvas/stepsAreSaved';
 import { useRunFlow } from '@/api/flows/useRunFlow';
 import { useRunNodeStatusContext } from './runs/RunEventsContext';
 import { RunWithInputsDialog } from './RunWithInputsDialog';
+import { RunTestDataDialog } from './RunTestDataDialog';
 import { usePublishedRunInputFields } from './hooks/usePublishedRunInputFields';
+import { useWebhookRunDialog } from './hooks/useWebhookRunDialog';
 import { PillCtaButton, PillQuietButton } from './toolbar/pill/pillAtoms';
 
 // ── Types ──────────────────────────────────────────────────────────────────────
@@ -44,10 +46,18 @@ export function RunButton({
   const mutation = useRunFlow(orgId, flow.flowId);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [inputsDialogOpen, setInputsDialogOpen] = useState(false);
+  const [webhookDialogOpen, setWebhookDialogOpen] = useState(false);
+  const [webhookDialogKey, setWebhookDialogKey] = useState(0);
 
   // RunButton always executes mode:'prod' (flow.publishedVersionId) — the
   // normalized-first data source is correct here (unlike TestRunButton).
   const { inputFields, hasTypedInputs } = usePublishedRunInputFields(orgId, flow.flowId);
+  const {
+    webhookTriggers,
+    hasWebhookTriggers,
+    seedForTrigger,
+    asyncSeedForTrigger,
+  } = useWebhookRunDialog(orgId, flow.flowId);
 
   // Compute disabled state + tooltip
   const isInFlight = runStatus === 'running';
@@ -77,24 +87,29 @@ export function RunButton({
     onStarted(result.flowRunId);
   }
 
-  async function handleClick(): Promise<void> {
-    // The published version runs, with or without a save: say so.
-    if (dirty || !canBeSaved()) {
-      setDialogOpen(true);
-    } else if (hasTypedInputs) {
+  function openRunInputOrExecute(): void {
+    if (hasTypedInputs) {
       setInputsDialogOpen(true);
+    } else if (hasWebhookTriggers) {
+      setWebhookDialogKey((k) => k + 1);
+      setWebhookDialogOpen(true);
     } else {
-      await executeRun();
+      void executeRun();
     }
   }
 
-  async function handleRunAnyway(): Promise<void> {
-    setDialogOpen(false);
-    if (hasTypedInputs) {
-      setInputsDialogOpen(true);
+  function handleClick(): void {
+    // The published version runs, with or without a save: say so.
+    if (dirty || !canBeSaved()) {
+      setDialogOpen(true);
     } else {
-      await executeRun();
+      openRunInputOrExecute();
     }
+  }
+
+  function handleRunAnyway(): void {
+    setDialogOpen(false);
+    openRunInputOrExecute();
   }
 
   return (
@@ -149,6 +164,29 @@ export function RunButton({
             setInputsDialogOpen(false);
           }}
           onClose={() => setInputsDialogOpen(false)}
+        />
+      )}
+
+      {!hasTypedInputs && webhookDialogOpen && hasWebhookTriggers && (
+        <RunTestDataDialog
+          key={webhookDialogKey}
+          open={webhookDialogOpen}
+          flowId={flow.flowId}
+          triggers={webhookTriggers}
+          seedForTrigger={seedForTrigger}
+          asyncSeedForTrigger={asyncSeedForTrigger}
+          title={t('canvas.run.webhookDialog.title')}
+          description={t('canvas.run.webhookDialog.description')}
+          submitLabel={t('canvas.run')}
+          onSendEmpty={() => {
+            setWebhookDialogOpen(false);
+            void executeRun({});
+          }}
+          onSubmit={(values) => {
+            setWebhookDialogOpen(false);
+            void executeRun(values);
+          }}
+          onClose={() => setWebhookDialogOpen(false)}
         />
       )}
     </>

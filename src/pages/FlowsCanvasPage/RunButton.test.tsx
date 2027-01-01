@@ -1,6 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor, act } from '@testing-library/react';
+import { render, screen, waitFor, act, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { ComponentKindENUM } from '@kineticflux/shared-dto/enums/index';
+import type { ComponentManifestDTO } from '@kineticflux/shared-dto/components/component.dto';
 import { RunButton } from './RunButton';
 import { RunNodeStatusContext } from './runs/RunEventsContext';
 import { flowInterfaceQueryKey } from '@/api/flows/useFlowInterface';
@@ -8,11 +10,25 @@ import type { RunStatus, VertexStatus } from '@/lib/runStatus';
 
 // ------------------------------------------------------------------
 // Mock @xyflow/react — useNodes is called by RunButton to check for
-// a flow_input_trigger node with typed inputs. Default: no nodes
-// (keeps existing direct-enqueue behavior for all current tests).
+// a flow_input_trigger node with typed inputs and webhook triggers.
+// Default: no nodes/edges (keeps existing direct-enqueue behavior).
 // ------------------------------------------------------------------
 vi.mock('@xyflow/react', () => ({
   useNodes: vi.fn(() => []),
+  useEdges: vi.fn(() => []),
+}));
+
+const webhookManifest = {
+  componentId: 'generic.webhook_trigger',
+  displayName: 'Webhook',
+  kind: ComponentKindENUM.TRIGGER,
+  webhookSignature: true,
+  outputs: [{ name: 'body', displayName: 'Body', type: 'HANDLE' }],
+} as unknown as ComponentManifestDTO;
+let mockManifests = new Map<string, ComponentManifestDTO>();
+
+vi.mock('./nodes/TranslatedManifestsContext', () => ({
+  useTranslatedManifestsCtx: () => mockManifests,
 }));
 
 // ------------------------------------------------------------------
@@ -33,6 +49,8 @@ vi.mock('@/api/client', () => {
 });
 
 import * as clientModule from '@/api/client';
+import { useNodes, useEdges } from '@xyflow/react';
+import userEvent from '@testing-library/user-event';
 const postMock = (clientModule as unknown as { __postMock: ReturnType<typeof vi.fn> }).__postMock;
 const getMock = (clientModule as unknown as { __getMock: ReturnType<typeof vi.fn> }).__getMock;
 
@@ -85,6 +103,12 @@ function wrap(ui: React.ReactNode, runStatus: RunStatus = 'idle') {
 describe('RunButton', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    postMock.mockReset();
+    getMock.mockReset().mockRejectedValue(new Error('FLOW_NOT_CALLABLE'));
+    mockManifests = new Map();
+    vi.mocked(useNodes).mockReturnValue([]);
+    vi.mocked(useEdges).mockReturnValue([]);
+    sessionStorage.clear();
   });
 
   it('click POSTs and calls onStarted with returned flowRunId', async () => {
@@ -262,5 +286,138 @@ describe('RunButton', () => {
     expect(screen.getByTestId('run-button').className).toContain('bg-emerald-600');
     rerender(wrap(<RunButton {...baseProps} appearance="quiet" />));
     expect(screen.getByTestId('run-button').className).not.toContain('bg-emerald-600');
+  });
+
+  describe('webhook flow dialog', () => {
+    const webhookNode = {
+      id: 'wh-1',
+      type: 'component',
+      position: { x: 0, y: 0 },
+      data: { componentId: 'generic.webhook_trigger' },
+    };
+
+    beforeEach(() => {
+      mockManifests = new Map([['generic.webhook_trigger', webhookManifest]]);
+      vi.mocked(useNodes).mockReturnValue([webhookNode]);
+      vi.mocked(useEdges).mockReturnValue([]);
+    });
+
+    it('prefills last received webhook body and sends edited JSON on Run', async () => {
+      const user = userEvent.setup();
+      getMock.mockImplementation((url: string) => {
+        if (url.includes('/latest-output')) {
+          return Promise.resolve({
+            data: {
+              output: { body: { dueDate: '2026-06-01' }, headers: {}, query: {} },
+              flowRunId: 'run-prev',
+              capturedAt: '2026-06-01T00:00:00.000Z',
+            },
+          });
+        }
+        return Promise.reject(new Error('FLOW_NOT_CALLABLE'));
+      });
+      postMock.mockResolvedValueOnce({ data: { flowRunId: 'run-wh-1' } });
+      const onStarted = vi.fn();
+
+      render(wrap(<RunButton {...baseProps} onStarted={onStarted} />));
+      await user.click(screen.getByTestId('run-button'));
+
+      const input = await screen.findByLabelText('Body of the webhook');
+      await waitFor(() => expect(input).toHaveValue(JSON.stringify({ dueDate: '2026-06-01' }, null, 2)));
+
+      await user.clear(input);
+      await user.click(input);
+      await user.paste('{"dueDate":"2026-07-01"}');
+      await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Run' }));
+
+      await waitFor(() => expect(onStarted).toHaveBeenCalledWith('run-wh-1'));
+      expect(postMock).toHaveBeenCalledWith(
+        `/organizations/${defaultOrgId}/flows/${defaultFlow.flowId}/runs`,
+        {
+          inputs: { 'wh-1': { body: { dueDate: '2026-07-01' }, headers: {}, query: {} } },
+          mode: 'prod',
+        },
+      );
+    });
+
+    it('Send empty posts empty inputs without blocking', async () => {
+      const user = userEvent.setup();
+      getMock.mockImplementation((url: string) => {
+        if (url.includes('/latest-output')) {
+          return Promise.resolve({ data: { output: null, flowRunId: null, capturedAt: null } });
+        }
+        return Promise.reject(new Error('FLOW_NOT_CALLABLE'));
+      });
+      postMock.mockResolvedValueOnce({ data: { flowRunId: 'run-empty' } });
+      const onStarted = vi.fn();
+
+      render(wrap(<RunButton {...baseProps} onStarted={onStarted} />));
+      await user.click(screen.getByTestId('run-button'));
+
+      expect(await screen.findByRole('dialog', { name: /Webhook body for this run/i })).toBeInTheDocument();
+      await user.click(screen.getByTestId('webhook-send-empty-button'));
+
+      await waitFor(() => expect(onStarted).toHaveBeenCalledWith('run-empty'));
+      expect(postMock).toHaveBeenCalledWith(
+        `/organizations/${defaultOrgId}/flows/${defaultFlow.flowId}/runs`,
+        { inputs: {}, mode: 'prod' },
+      );
+    });
+
+    it('falls back to connected mapper sample when latest-output is null', async () => {
+      const user = userEvent.setup();
+      const mapperNode = {
+        id: 'dm-1',
+        type: 'component',
+        position: { x: 200, y: 0 },
+        data: {
+          componentId: 'core.data-mapper',
+          config: { source: { kind: 'sample', data: { customer: 'Ada' } } },
+        },
+      };
+      vi.mocked(useNodes).mockReturnValue([webhookNode, mapperNode]);
+      vi.mocked(useEdges).mockReturnValue([
+        { id: 'e1', source: 'wh-1', sourceHandle: 'body', target: 'dm-1', targetHandle: 'source' },
+      ]);
+      getMock.mockImplementation((url: string) => {
+        if (url.includes('/latest-output')) {
+          return Promise.resolve({ data: { output: null, flowRunId: null, capturedAt: null } });
+        }
+        return Promise.reject(new Error('FLOW_NOT_CALLABLE'));
+      });
+
+      render(wrap(<RunButton {...baseProps} />));
+      await user.click(screen.getByTestId('run-button'));
+
+      const input = await screen.findByLabelText('Body of the webhook');
+      expect(input).toHaveValue(JSON.stringify({ customer: 'Ada' }, null, 2));
+    });
+
+    it('does not overwrite user edits when latest-output resolves late', async () => {
+      const user = userEvent.setup();
+      let resolveLatest!: (v: unknown) => void;
+      getMock.mockImplementation((url: string) => {
+        if (url.includes('/latest-output')) {
+          return new Promise((resolve) => {
+            resolveLatest = resolve;
+          });
+        }
+        return Promise.reject(new Error('FLOW_NOT_CALLABLE'));
+      });
+
+      render(wrap(<RunButton {...baseProps} />));
+      await user.click(screen.getByTestId('run-button'));
+
+      const input = await screen.findByLabelText('Body of the webhook');
+      await user.clear(input);
+      await user.click(input);
+      await user.paste('{"mine":true}');
+
+      await act(async () => {
+        resolveLatest({ data: { output: { body: { old: true } }, flowRunId: 'r1', capturedAt: '2026-06-01T00:00:00Z' } });
+      });
+
+      expect(input).toHaveValue('{"mine":true}');
+    });
   });
 });
