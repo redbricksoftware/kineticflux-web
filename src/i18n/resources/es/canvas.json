@@ -6,6 +6,7 @@
   "canvas.stepDeleted_other": "{{count}} pasos eliminados",
   "input.manualTrigger.info": "Este flujo se activa manualmente. Haz clic en Ejecutar para iniciarlo.",
   "input.brokenJson": "Esto no se puede publicar: el texto alrededor de las variables no es JSON válido ({{message}}).",
+  "input.invalidUrl": "No parece una URL válida. Usa una dirección completa con http:// o https:// (o una plantilla {{…}}).",
   "input.unknownZone": "Esto no se puede publicar: {{zone}} no es una zona horaria. Usa un nombre como America/New_York o UTC.",
   "input.invalidTime": "Introduce una hora válida de 24 horas (00:00–23:59), no «{{time}}».",
   "input.onlyFor": "Solo cuenta si una ejecución tiene {{choices}}.",
@@ -373,6 +374,11 @@
   "publish.preflightMissingTitle_other": "A {{count}} pasos les faltan campos obligatorios:",
   "publish.preflightMissingStep": "{{step}}: {{fields}}",
   "publish.preflightJumpToStep": "Abrir paso",
+  "publish.preflightIssuesTitle_one": "{{count}} paso tiene un posible problema de configuración:",
+  "publish.preflightIssuesTitle_other": "{{count}} pasos tienen posibles problemas de configuración:",
+  "publish.preflightIssueStep": "{{step}}: {{details}}",
+  "publish.preflightInvalidUrl": "URL no válida ({{fields}})",
+  "publish.preflightInvalidJs": "error de sintaxis de JavaScript ({{fields}})",
   "publish.success": "Flujo publicado",
   "publish.neverRuns_one": "Flujo publicado, pero {{count}} paso nunca puede ejecutarse",
   "publish.neverRuns_other": "Flujo publicado, pero {{count}} pasos nunca pueden ejecutarse",
@@ -1008,5 +1014,6 @@
   "saveConflict.incoming.title": "Este flujo cambió mientras usted editaba",
   "saveConflict.incoming.description": "{{who}} guardó una nueva versión de este flujo. No la hemos cargado: sus ediciones sin guardar están tal como las dejó.",
   "saveConflict.incoming.descriptionWithTime": "{{who}} guardó una nueva versión de este flujo ({{when}}). No la hemos cargado: sus ediciones sin guardar están tal como las dejó.",
-  "saveConflict.incoming.overwrite": "Conservar la mía y sobrescribir la suya"
+  "saveConflict.incoming.overwrite": "Conservar la mía y sobrescribir la suya",
+  "dataMapper.transform.js.syntaxWarning": "Error de sintaxis de JavaScript cerca de la línea {{line}}. Revisa llaves, comillas y palabras clave antes de ejecutar."
 }

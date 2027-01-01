@@ -7,6 +7,7 @@ import type { SchemaTreeDTO } from '@kineticflux/shared-dto/components/data-mapp
 import { isDynamicName } from '../dmUtils.js';
 import { JsCode } from '../transforms/JsCode.js';
 import type { JsScope } from '../transforms/jsCompletion.js';
+import { jsSyntaxErrorOf } from '../../preRunValidation.js';
 import { TemplateTab } from './TemplateTab.js';
 import { LlmTab } from './LlmTab.js';
 
@@ -78,6 +79,7 @@ export function DynamicFieldEditor({
   }
 
   const activeTab = resolvedTab ?? 0;
+  const jsSyntaxError = field.kind === 'js' ? jsSyntaxErrorOf((field.js ?? EMPTY_JS).source) : undefined;
 
   function handleTabChange(index: number) {
     setSelectedTab(index);
@@ -156,6 +158,15 @@ export function DynamicFieldEditor({
                 label={t('dataMapper.dynamicField.tabJavaScript')}
                 placeholder="return $source;"
               />
+              {jsSyntaxError && (
+                <p
+                  role="status"
+                  data-testid="dynamic-js-syntax-warning"
+                  className="rounded border border-amber-200 dark:border-amber-900 bg-amber-50 dark:bg-amber-950/60 px-2 py-1 text-xs text-amber-800 dark:text-amber-300"
+                >
+                  {t('dataMapper.transform.js.syntaxWarning', { line: jsSyntaxError.line })}
+                </p>
+              )}
             </div>
           </TabPanel>
           <TabPanel>

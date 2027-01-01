@@ -73,4 +73,14 @@ describe('JsTab', () => {
     expect(result[0]).toMatchObject({ kind: 'builtin', op: 'TRIM' });
     expect(result[1]).toMatchObject({ kind: 'builtin', op: 'UPPERCASE' });
   });
+
+  it('shows a syntax warning with line number for invalid JS and hides it when valid', () => {
+    const { rerender } = render(<JsTab scope={{ value: null }} steps={[js('return {{{')]} onChange={() => {}} />);
+    const warning = screen.getByTestId('js-step-syntax-warning-0');
+    expect(warning).toHaveAttribute('role', 'status');
+    expect(warning).toHaveTextContent(/syntax error near line 1/i);
+
+    rerender(<JsTab scope={{ value: null }} steps={[js('return value;')]} onChange={() => {}} />);
+    expect(screen.queryByTestId('js-step-syntax-warning-0')).not.toBeInTheDocument();
+  });
 });

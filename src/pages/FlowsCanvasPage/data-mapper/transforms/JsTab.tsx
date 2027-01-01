@@ -4,6 +4,7 @@ import type { TransformStepDTO } from '@kineticflux/shared-dto/components/data-m
 import type { JsScope } from './jsCompletion';
 import { JsCode } from './JsCode';
 import { stepId } from './stepId';
+import { jsSyntaxErrorOf } from '../../preRunValidation';
 
 interface Props {
   steps: TransformStepDTO[];
@@ -46,7 +47,9 @@ export function JsTab({ steps, scope, onChange }: Props) {
         <div className="font-mono"><span className="text-blue-600 dark:text-blue-400">{t('dataMapper.transform.js.source')}</span> {t('dataMapper.transform.js.sourceDesc')}</div>
         <div>{t('dataMapper.transform.js.suggestions')}</div>
       </div>
-      {jsStepsWithIndex.map(({ step, idx }, listIdx) => (
+      {jsStepsWithIndex.map(({ step, idx }, listIdx) => {
+        const syntaxError = jsSyntaxErrorOf(step.source);
+        return (
         // W10: stable per-item key using a stable id derived from position (position is
         // stable across edits; same JS step at same index in the full chain).
         <div key={stepId(step, idx)} className="border border-border rounded">
@@ -63,8 +66,18 @@ export function JsTab({ steps, scope, onChange }: Props) {
             placeholder="return value.toUpperCase();"
             testId={`js-step-${listIdx}`}
           />
+          {syntaxError && (
+            <p
+              role="status"
+              data-testid={`js-step-syntax-warning-${listIdx}`}
+              className="border-t border-amber-200 dark:border-amber-900 bg-amber-50 dark:bg-amber-950/60 px-2 py-1 text-[10px] text-amber-800 dark:text-amber-300"
+            >
+              {t('dataMapper.transform.js.syntaxWarning', { line: syntaxError.line })}
+            </p>
+          )}
         </div>
-      ))}
+        );
+      })}
       <CancelButton
         type="button"
         onClick={addStep}

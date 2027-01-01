@@ -3,6 +3,7 @@ import type { ComponentManifestDTO } from '@kineticflux/shared-dto/components/co
 import type { DataMapperConfigDTO } from '@kineticflux/shared-dto/components/data-mapper/data-mapper-config.dto';
 import { advancedInputs, isDataMapper } from './advancedInputs';
 import { unevenIntervalOf } from './unevenInterval';
+import { invalidUrlOf } from '../preRunValidation';
 import { InputRow } from './inputs/InputRow';
 import { renderInput } from './inputs/inputRenderer';
 import { DataMapperAdvancedSettings } from '../data-mapper/advanced/DataMapperAdvancedSettings';
@@ -55,7 +56,9 @@ export function AdvancedPanel({ manifest, data, organizationId, errors, onClose,
       <div className="text-[10px] text-muted-fg">
         {t('node.additionalConfig', { name: manifest.displayName })}
       </div>
-      {advanced.map((input) => (
+      {advanced.map((input) => {
+        const invalidUrl = !wired.has(input.name) ? invalidUrlOf(input, data[input.name]) : undefined;
+        return (
         <InputRow
           key={input.name}
           label={input.displayName ?? input.name}
@@ -63,7 +66,10 @@ export function AdvancedPanel({ manifest, data, organizationId, errors, onClose,
           info={'info' in input ? (input as { info?: string }).info : undefined}
           error={errors?.get(input.name)}
           onlyFor={openConditionsOf(input, manifest.inputs, wired)}
-          warning={input.name === 'interval' && uneven ? t(`input.unevenInterval.${uneven.unit}`, uneven) : undefined}
+          warning={
+            (invalidUrl && t('input.invalidUrl')) ??
+            (input.name === 'interval' && uneven ? t(`input.unevenInterval.${uneven.unit}`, uneven) : undefined)
+          }
         >
           {renderInput(input, data[input.name], (v) => onChange(input.name, v), organizationId, {
             nodeData: withDefaults(manifest.inputs, data),
@@ -76,7 +82,8 @@ export function AdvancedPanel({ manifest, data, organizationId, errors, onClose,
             readOnly,
           })}
         </InputRow>
-      ))}
+        );
+      })}
       {advanced.length === 0 && (
         <div className="text-[11px] text-muted-fg italic">{t('node.noAdvancedInputs')}</div>
       )}

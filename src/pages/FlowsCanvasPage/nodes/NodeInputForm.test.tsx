@@ -312,4 +312,26 @@ describe('NodeInputForm', () => {
     expect(container.querySelector('script')).toBeNull();
     expect(screen.getByTestId('webhook-auth-idempotency-note')).toHaveTextContent(/HTTP 401/i);
   });
+
+  it('warns inline for a malformed URL, but not for valid or templated URLs', () => {
+    const httpManifest = {
+      ...manifest,
+      componentId: 'core.http-request',
+      inputs: [{ type: InputTypeENUM.STRING, name: 'url', displayName: 'URL', required: true }] as InputDefinitionDTO[],
+    };
+    const { rerender } = render(
+      <NodeInputForm manifest={httpManifest} data={{ url: 'not-a-valid-url' }} organizationId="o" onChange={vi.fn()} />,
+    );
+    expect(screen.getByRole('status')).toHaveTextContent(/does not look like a valid URL/i);
+
+    rerender(
+      <NodeInputForm manifest={httpManifest} data={{ url: 'https://example.com/{{id}}' }} organizationId="o" onChange={vi.fn()} />,
+    );
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+
+    rerender(
+      <NodeInputForm manifest={httpManifest} data={{ url: 'https://postman-echo.com/post' }} organizationId="o" onChange={vi.fn()} />,
+    );
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+  });
 });

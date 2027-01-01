@@ -6,6 +6,7 @@
   "canvas.stepDeleted_other": "{{count}} steps deleted",
   "input.manualTrigger.info": "This flow is triggered manually. Click Run to execute.",
   "input.brokenJson": "This cannot be published: the text around the variables is not valid JSON ({{message}}).",
+  "input.invalidUrl": "This does not look like a valid URL. Use a full http:// or https:// address (or a {{…}} template).",
   "input.unknownZone": "This cannot be published: {{zone}} is not a time zone. Use a name such as America/New_York or UTC.",
   "input.invalidTime": "Enter a valid 24-hour time (00:00–23:59), not \"{{time}}\".",
   "input.onlyFor": "Counts only when a run has {{choices}}.",
@@ -374,6 +375,11 @@
   "publish.preflightMissingTitle_other": "{{count}} steps are missing required inputs:",
   "publish.preflightMissingStep": "{{step}}: {{fields}}",
   "publish.preflightJumpToStep": "Open step",
+  "publish.preflightIssuesTitle_one": "{{count}} step has a possible configuration issue:",
+  "publish.preflightIssuesTitle_other": "{{count}} steps have possible configuration issues:",
+  "publish.preflightIssueStep": "{{step}}: {{details}}",
+  "publish.preflightInvalidUrl": "invalid URL ({{fields}})",
+  "publish.preflightInvalidJs": "JavaScript syntax error ({{fields}})",
   "publish.success": "Flow published",
   "publish.neverRuns_one": "Flow published, but {{count}} step can never run",
   "publish.neverRuns_other": "Flow published, but {{count}} steps can never run",
@@ -1008,5 +1014,6 @@
   "saveConflict.incoming.title": "This flow changed while you were editing",
   "saveConflict.incoming.description": "{{who}} saved a new version of this flow. We have not loaded it — your unsaved edits are exactly as you left them.",
   "saveConflict.incoming.descriptionWithTime": "{{who}} saved a new version of this flow at {{when}}. We have not loaded it — your unsaved edits are exactly as you left them.",
-  "saveConflict.incoming.overwrite": "Keep mine and save over theirs"
+  "saveConflict.incoming.overwrite": "Keep mine and save over theirs",
+  "dataMapper.transform.js.syntaxWarning": "JavaScript syntax error near line {{line}}. Check brackets, quotes, and keywords before running."
 }

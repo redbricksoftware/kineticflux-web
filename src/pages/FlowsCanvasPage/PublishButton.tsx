@@ -17,6 +17,7 @@ import { useComponentManifests } from '@/hooks/useComponentManifests';
 import { reportError } from '@/lib/reportError';
 import { computeMissingRequiredInputs } from './nodes/nodeCompleteness';
 import { wiredInputsOf } from './canvasHelpers';
+import { collectFlowPreflightWarnings } from './preRunValidation';
 import { PillCtaButton } from './toolbar/pill/pillAtoms';
 import { useAuthStore } from '@/auth/authStore';
 import type { FlowVersionConflict } from './SaveConflictDialog';
@@ -112,6 +113,13 @@ export function PublishButton({
       }
     }
     return items;
+  }, [flow, manifests]);
+
+  const preflightWarnings = useMemo(() => {
+    if (!flow || !manifests) return [];
+    const graph = resolveFlowGraph(flow);
+    if (!graph) return [];
+    return collectFlowPreflightWarnings(graph.nodes ?? [], graph.edges ?? [], manifests);
   }, [flow, manifests]);
 
   if (!canPublish) return null;
@@ -254,30 +262,62 @@ export function PublishButton({
       <Dialog open={confirmOpen} onClose={() => setConfirmOpen(false)}>
         <DialogTitle>{isFirstPublish ? t('publish.confirmFirstTitle') : t('publish.confirmTitle')}</DialogTitle>
         <DialogDescription>{isFirstPublish ? t('publish.confirmFirstBody') : t('publish.confirmBody')}</DialogDescription>
-        {missingByStep.length > 0 && (
-          <DialogBody>
-            <Banner intent="warning" title={t('publish.preflightMissingTitle', { count: missingByStep.length })}>
-              <ul className="mt-1 space-y-1 text-xs">
-                {missingByStep.map((item) => (
-                  <li key={item.nodeId} className="flex flex-wrap items-center justify-between gap-2">
-                    <span>{t('publish.preflightMissingStep', { step: item.stepName, fields: item.fields.join(', ') })}</span>
-                    {onSelectNode && (
-                      // eslint-disable-next-line no-restricted-syntax -- inline jump link inside warning banner
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setConfirmOpen(false);
-                          onSelectNode(item.nodeId);
-                        }}
-                        className="font-medium underline underline-offset-2 hover:opacity-80"
-                      >
-                        {t('publish.preflightJumpToStep')}
-                      </button>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            </Banner>
+        {(missingByStep.length > 0 || preflightWarnings.length > 0) && (
+          <DialogBody className="space-y-3">
+            {missingByStep.length > 0 && (
+              <Banner intent="warning" title={t('publish.preflightMissingTitle', { count: missingByStep.length })}>
+                <ul className="mt-1 space-y-1 text-xs">
+                  {missingByStep.map((item) => (
+                    <li key={item.nodeId} className="flex flex-wrap items-center justify-between gap-2">
+                      <span>{t('publish.preflightMissingStep', { step: item.stepName, fields: item.fields.join(', ') })}</span>
+                      {onSelectNode && (
+                        // eslint-disable-next-line no-restricted-syntax -- inline jump link inside warning banner
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setConfirmOpen(false);
+                            onSelectNode(item.nodeId);
+                          }}
+                          className="font-medium underline underline-offset-2 hover:opacity-80"
+                        >
+                          {t('publish.preflightJumpToStep')}
+                        </button>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </Banner>
+            )}
+            {preflightWarnings.length > 0 && (
+              <Banner intent="warning" title={t('publish.preflightIssuesTitle', { count: preflightWarnings.length })}>
+                <ul className="mt-1 space-y-1 text-xs">
+                  {preflightWarnings.map((item) => {
+                    const details = [
+                      item.invalidUrls.length > 0 && t('publish.preflightInvalidUrl', { fields: item.invalidUrls.join(', ') }),
+                      item.invalidJsTargets.length > 0 && t('publish.preflightInvalidJs', { fields: item.invalidJsTargets.join(', ') }),
+                    ].filter(Boolean).join('; ');
+                    return (
+                      <li key={item.nodeId} className="flex flex-wrap items-center justify-between gap-2">
+                        <span>{t('publish.preflightIssueStep', { step: item.stepName, details })}</span>
+                        {onSelectNode && (
+                          // eslint-disable-next-line no-restricted-syntax -- inline jump link inside warning banner
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setConfirmOpen(false);
+                              onSelectNode(item.nodeId);
+                            }}
+                            className="font-medium underline underline-offset-2 hover:opacity-80"
+                          >
+                            {t('publish.preflightJumpToStep')}
+                          </button>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </Banner>
+            )}
           </DialogBody>
         )}
         <DialogActions>

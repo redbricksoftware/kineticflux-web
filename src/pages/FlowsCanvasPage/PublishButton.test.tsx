@@ -153,6 +153,77 @@ describe('PublishButton', () => {
     expect(onSelectNode).toHaveBeenCalledWith('http-1');
   });
 
+  it('warns about malformed URLs and invalid JavaScript without blocking publish', async () => {
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
+    qc.setQueryData(flowQueryKey('org-1', 'flow-1'), {
+      draftVersion: {
+        data: {
+          nodes: [
+            { id: 'http-1', data: { componentId: 'core.http-request', url: 'not-a-valid-url' } },
+            {
+              id: 'dm-1',
+              data: {
+                componentId: 'core.data-mapper',
+                config: {
+                  mappings: [
+                    {
+                      id: 'm-1',
+                      scope: '$',
+                      sourcePath: '$.a',
+                      targetPath: '$.greeting',
+                      transforms: [{ kind: 'js', source: 'return {{{' }],
+                    },
+                  ],
+                  dynamicFields: [],
+                },
+              },
+            },
+          ],
+          edges: [],
+        },
+      },
+    });
+    qc.setQueryData(componentsQueryKey('org-1'), [
+      {
+        componentId: 'core.http-request',
+        name: 'http-request',
+        displayName: 'HTTP Request',
+        inputs: [{ type: 'STRING', name: 'url', displayName: 'URL', required: true }],
+      },
+      {
+        componentId: 'core.data-mapper',
+        name: 'data-mapper',
+        displayName: 'Data Mapper',
+        inputs: [{ type: 'DATA_MAPPER_CONFIG', name: 'config', displayName: 'Config', required: true }],
+      },
+    ]);
+    const onSelectNode = vi.fn();
+    render(
+      <QueryClientProvider client={qc}>
+        <PublishButton
+          orgId="org-1"
+          flowId="flow-1"
+          dirty={false}
+          draftVersionId="draft-1"
+          publishedVersionId="pub-1"
+          canPublish
+          onSelectNode={onSelectNode}
+        />
+      </QueryClientProvider>,
+    );
+    fireEvent.click(screen.getByTestId('publish-button'));
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog).toHaveTextContent('2 steps have possible configuration issues:');
+    expect(dialog).toHaveTextContent('HTTP Request: invalid URL (URL)');
+    expect(dialog).toHaveTextContent('Data Mapper: JavaScript syntax error ($.greeting)');
+    const openButtons = within(dialog).getAllByRole('button', { name: 'Open step' });
+    expect(openButtons).toHaveLength(2);
+    const submitBtn = within(dialog).getByRole('button', { name: 'Publish' });
+    expect(submitBtn).toBeEnabled();
+    fireEvent.click(submitBtn);
+    await waitFor(() => expect(mockMutateAsync).toHaveBeenCalledTimes(1));
+  });
+
   it('says which steps can never run, and keeps that on the screen', async () => {
     mockMutateAsync.mockResolvedValue({
       warnings: [

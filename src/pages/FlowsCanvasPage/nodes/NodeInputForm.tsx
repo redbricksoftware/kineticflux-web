@@ -10,6 +10,7 @@ import { DelayInputForm } from './DelayInputForm';
 import { ScheduleTriggerForm } from './ScheduleTriggerForm';
 import { invalidTimeOf, unknownZoneOf } from './scheduleUtils';
 import { unevenIntervalOf } from './unevenInterval';
+import { invalidUrlOf } from '../preRunValidation';
 import { renderInput } from './inputs/inputRenderer';
 import { MultilineStringInput } from './inputs/MultilineStringInput';
 import { RecentDeliveries } from './RecentDeliveries';
@@ -251,6 +252,7 @@ export function NodeInputForm({ manifest, data, organizationId, errors, incoming
           currentValue.includes('{{');
 
         const brokenJson = brokenJsonOf(input, currentValue);
+        const invalidUrl = !incoming ? invalidUrlOf(input, currentValue) : undefined;
         const unknownZone = isScheduleTrigger && input.name === 'timezone' ? unknownZoneOf(currentValue) : undefined;
         const invalidTime = isScheduleTrigger && input.name === 'atTime' ? invalidTimeOf(currentValue) : undefined;
 
@@ -266,6 +268,7 @@ export function NodeInputForm({ manifest, data, organizationId, errors, incoming
               onlyFor={openConditionsOf(input, manifest.inputs, wired)}
               warning={
                 (brokenJson && t('input.brokenJson', { message: brokenJson })) ??
+                (invalidUrl && t('input.invalidUrl')) ??
                 (unknownZone && t('input.unknownZone', { zone: unknownZone })) ??
                 (uneven && t(`input.unevenInterval.${uneven.unit}`, uneven))
               }
