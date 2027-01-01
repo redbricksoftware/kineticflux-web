@@ -360,7 +360,7 @@ async function installMockXhr(page: Page, opts: XhrInstallOptions) {
       };
 
       const origFetch = window.fetch.bind(window);
-      const notificationsStreamPath = `/organizations/${orgId}/notifications/stream`;
+      const notificationsStreamPaths = [orgId, invitedOrgId].map((id) => `/organizations/${id}/notifications/stream`);
       window.fetch = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
         const rawUrl =
           typeof input === 'string'
@@ -374,7 +374,7 @@ async function installMockXhr(page: Page, opts: XhrInstallOptions) {
         } catch {
           return origFetch(input, init);
         }
-        if (parsed.pathname === notificationsStreamPath) {
+        if (notificationsStreamPaths.includes(parsed.pathname)) {
           const stream = new ReadableStream<Uint8Array>({
             start(controller) {
               const onAbort = () => {
