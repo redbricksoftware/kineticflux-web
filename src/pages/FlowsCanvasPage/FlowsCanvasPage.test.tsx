@@ -1025,19 +1025,19 @@ describe('FlowsCanvasPage', () => {
       const search = await open('failed');
       expect(search()).toBe('?run=fr-1');
       expect(screen.getByTestId('run-error-pill')).toBeInTheDocument();
-      fireEvent.click(screen.getByRole('button', { name: 'Clear run results' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Hide this run' }));
       expect(search()).toBe('');
       expect(screen.queryByTestId('run-error-pill')).toBeNull();
-      expect(screen.queryByRole('button', { name: 'Clear run results' })).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Hide this run' })).toBeNull();
     });
 
     it('that succeeded stays too, and a run that goes on cannot be put away', async () => {
       const search = await open('succeeded');
       expect(search()).toBe('?run=fr-1');
-      expect(screen.getByRole('button', { name: 'Clear run results' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Hide this run' })).toBeInTheDocument();
       cleanup();
       await open('running');
-      expect(screen.queryByRole('button', { name: 'Clear run results' })).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Hide this run' })).toBeNull();
     });
   });
 
