@@ -3,6 +3,7 @@ import {
   apiLogin,
   createPublishedFlow,
   deleteFlowQuietly,
+  expectRunStatus,
   loadState,
   loginInBrowser,
   resetVendorStub,
@@ -71,10 +72,9 @@ test('failed run is inspected from logs, repaired, republished, and rerun as a 2
       .toBe('FAILED');
 
     await page.goto('/logs');
-    await expect(page.getByText(flowName).first()).toBeVisible();
-    await page.getByText(flowName).first().click();
-    await expect(page).toHaveURL(new RegExp(`/runs/${firstRunId}`));
-    await expect(page.getByText(/failed/i).first()).toBeVisible();
+    await page.getByTestId(`run-row-${firstRunId}`).getByRole('link', { name: flowName }).click();
+    await expect(page).toHaveURL(new RegExp(`/runs/${firstRunId}/inspect$`));
+    await expectRunStatus(page, 'Error');
 
     const patched = await svcApi('PATCH', `/organizations/${state.orgA.id}/flows/${flowId}`, token, {
       data: graphWithUrl(`${VENDOR_URL}/echo`),
@@ -87,8 +87,8 @@ test('failed run is inspected from logs, repaired, republished, and rerun as a 2
     await page.getByRole('button', { name: /re-run/i }).first().click();
 
     await expect(page).not.toHaveURL(new RegExp(`/runs/${firstRunId}`), { timeout: 15_000 });
-    await expect(page.getByText(/succeeded/i).first()).toBeVisible({ timeout: 30_000 });
-    await expect(page.getByText(/2 runs|chain/i).first()).toBeVisible();
+    await expectRunStatus(page, 'Completed');
+    await expect(page.getByRole('list', { name: 'Rerun chain' }).getByRole('listitem')).toHaveCount(2);
 
     await expect
       .poll(async () => {

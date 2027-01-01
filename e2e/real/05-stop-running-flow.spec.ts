@@ -3,9 +3,11 @@ import {
   apiLogin,
   createPublishedFlow,
   deleteFlowQuietly,
+  expectRunStatus,
   loadState,
   loginInBrowser,
   resetVendorStub,
+  runPage,
   svcApi,
   VENDOR_URL,
   vendorRequests,
@@ -68,12 +70,9 @@ test('stopping an active run transitions to Cancelled and aborts the in-flight H
       }, { intervals: [200], timeout: 20_000 })
       .toBe(true);
 
-    await page.goto(`/runs/${runId}`);
-    const stopButton = page.getByRole('button', { name: /^stop$/i });
-    await expect(stopButton).toBeVisible();
-    await stopButton.click();
-
-    await expect(page.getByText(/cancelled/i).first()).toBeVisible({ timeout: 20_000 });
+    await page.goto(runPage(state.orgA.id, runId));
+    await page.getByTestId('inspect-stop-button').click();
+    await expectRunStatus(page, 'Cancelled');
 
     await expect
       .poll(async () => {

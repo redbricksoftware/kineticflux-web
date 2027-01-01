@@ -30,7 +30,7 @@ test('organization invitation email leads to account creation, session persisten
   const inviteePage = await inviteeContext.newPage();
   try {
     await inviteePage.goto(`/invite#token=${linkMatch![1]}`);
-    await expect(inviteePage.getByText(state.orgA.name)).toBeVisible();
+    await expect(inviteePage.getByText(`You have been invited to join ${state.orgA.name}.`)).toBeVisible();
     await inviteePage.getByLabel(/full name/i).fill('New Invited Member');
     await inviteePage.getByLabel(/^new password$/i).fill(testPassword());
     await inviteePage.getByLabel(/confirm new password/i).fill(testPassword());

@@ -152,12 +152,44 @@ export function signWebhook(rawBody: string, secret: string, timestampSec: strin
   return `sha256=${hex}`;
 }
 
+/** By the id of the step. */
+type TriggerSecrets = Record<string, { signingSecret?: string; pollingSecret?: string }>;
+
+export const runPage = (orgId: string, flowRunId: string): string => `/organizations/${orgId}/runs/${flowRunId}/inspect`;
+
+export async function expectRunStatus(page: Page, status: 'Completed' | 'Error' | 'Cancelled'): Promise<void> {
+  await expect(page.locator('header').getByText(status, { exact: true })).toBeVisible({ timeout: 30_000 });
+}
+
+/** Reads the live events of a run from the gateway until it has ended. */
+export async function readRunEvents(token: string, orgId: string, flowRunId: string): Promise<string[]> {
+  const res = await fetch(`${GATEWAY_URL}/organizations/${orgId}/runs/${flowRunId}/events`, {
+    headers: { authorization: `Bearer ${token}`, accept: 'text/event-stream' },
+    signal: AbortSignal.timeout(30_000),
+  });
+  expect(res.status).toBe(200);
+  expect(res.headers.get('content-type')).toContain('text/event-stream');
+  const events: string[] = [];
+  let text = '';
+  const decoder = new TextDecoder();
+  for await (const chunk of res.body as unknown as AsyncIterable<Uint8Array>) {
+    text += decoder.decode(chunk, { stream: true });
+    const lines = text.split('\n');
+    text = lines.pop() ?? '';
+    for (const line of lines) {
+      if (line.startsWith('event:')) events.push(line.slice('event:'.length).trim());
+    }
+    if (events.includes('run-finished')) break;
+  }
+  return events;
+}
+
 export async function createPublishedFlow(
   token: string,
   orgId: string,
   name: string,
   graph: unknown,
-): Promise<{ flowId: string; triggerSecrets: Array<{ vertexId: string; signingSecret?: string; pollingSecret?: string }> }> {
+): Promise<{ flowId: string; triggerSecrets: TriggerSecrets }> {
   const created = await svcApi<{ flowId: string }>('POST', `/organizations/${orgId}/flows`, token, {
     name,
     description: '',
@@ -165,16 +197,13 @@ export async function createPublishedFlow(
   expect(created.status, `create flow: ${JSON.stringify(created.body)}`).toBe(201);
   const flowId = created.body.flowId;
 
-  const patched = await svcApi('PATCH', `/organizations/${orgId}/flows/${flowId}`, token, { data: graph });
+  // The secrets of a new trigger are shown once: in the answer to the save that brings it.
+  const patched = await svcApi<{ triggerSecrets?: TriggerSecrets }>('PATCH', `/organizations/${orgId}/flows/${flowId}`, token, { data: graph });
   expect(patched.status, `patch flow: ${JSON.stringify(patched.body)}`).toBe(200);
 
-  const published = await svcApi<{ triggerSecrets?: Array<{ vertexId: string; signingSecret?: string; pollingSecret?: string }> }>(
-    'POST',
-    `/organizations/${orgId}/flows/${flowId}/publish`,
-    token,
-  );
+  const published = await svcApi('POST', `/organizations/${orgId}/flows/${flowId}/publish`, token);
   expect(published.status, `publish flow: ${JSON.stringify(published.body)}`).toBe(200);
-  return { flowId, triggerSecrets: published.body.triggerSecrets ?? [] };
+  return { flowId, triggerSecrets: patched.body.triggerSecrets ?? {} };
 }
 
 export async function deleteFlowQuietly(token: string, orgId: string, flowId: string | undefined): Promise<void> {

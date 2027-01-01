@@ -3,14 +3,16 @@ import {
   apiLogin,
   createPublishedFlow,
   deleteFlowQuietly,
+  GATEWAY_URL,
   loadState,
   loginInBrowser,
+  readRunEvents,
   resetVendorStub,
   svcApi,
   VENDOR_URL,
 } from './helpers';
 
-test('live SSE run updates arrive through the gateway without reconnecting pills', async ({ page }) => {
+test('a run is followed live on the canvas through the event stream of the gateway', async ({ page }) => {
   const state = loadState();
   const token = await apiLogin(state.users.orgAOwner.email);
   const flowName = `Real Live SSE ${Date.now()}`;
@@ -66,18 +68,27 @@ test('live SSE run updates arrive through the gateway without reconnecting pills
     const created = await createPublishedFlow(token, state.orgA.id, flowName, graph);
     flowId = created.flowId;
 
-    const enqueued = await svcApi<{ flowRunId: string }>(
-      'POST',
-      `/organizations/${state.orgA.id}/flows/${flowId}/runs`,
-      token,
-      { inputs: {} },
-    );
-    expect(enqueued.status).toBe(201);
+    // Started on the canvas, so the page listens from the first step on.
+    await page.goto(`/flows/${flowId}`);
+    const stream = page.waitForResponse((res) => /\/runs\/[^/]+\/events/.test(res.url()));
+    await page.getByTestId('test-run-button').click();
+    const response = await stream;
+    expect(response.status()).toBe(200);
+    expect(response.headers()['content-type']).toContain('text/event-stream');
+    expect(response.url().startsWith(GATEWAY_URL)).toBe(true);
 
-    await page.goto(`/runs/${enqueued.body.flowRunId}`);
-    await expect(page.getByText(/reconnecting|live updates lost/i)).toHaveCount(0);
-    await expect(page.getByText(/succeeded/i).first()).toBeVisible({ timeout: 30_000 });
-    await expect(page.getByText(/reconnecting|live updates lost/i)).toHaveCount(0);
+    // The slow step is seen while it works, which only a live event can show in time.
+    await expect(page.locator('.react-flow__node[data-id="s1"] [data-status="building"]')).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByTestId('run-finished-pill')).toBeVisible({ timeout: 30_000 });
+    await expect(page.locator('[data-status="built"]')).toHaveCount(3);
+    await expect(page.getByTestId('pill-stream-status-chip')).toHaveCount(0);
+
+    // The same stream, read without the page: the events come from the gateway, in order.
+    const second = await svcApi<{ flowRunId: string }>('POST', `/organizations/${state.orgA.id}/flows/${flowId}/runs`, token, { inputs: {} });
+    expect(second.status).toBe(201);
+    const events = await readRunEvents(token, state.orgA.id, second.body.flowRunId);
+    expect(events.filter((name) => name === 'vertex-built')).toHaveLength(3);
+    expect(events.at(-1)).toBe('run-finished');
   } finally {
     await deleteFlowQuietly(token, state.orgA.id, flowId);
   }

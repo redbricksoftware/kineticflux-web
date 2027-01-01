@@ -3,9 +3,11 @@ import {
   apiLogin,
   createPublishedFlow,
   deleteFlowQuietly,
+  expectRunStatus,
   loadState,
   loginInBrowser,
   resetVendorStub,
+  runPage,
   signWebhook,
   svcApi,
   SVC_URL,
@@ -55,8 +57,8 @@ test('incoming signed webhook triggers an HTTP POST to the vendor stub and recor
 
     const created = await createPublishedFlow(token, state.orgA.id, flowName, graph);
     flowId = created.flowId;
-    const secret = created.triggerSecrets.find((t) => t.vertexId === 'wh1')?.signingSecret;
-    expect(secret, 'publish must reveal one-time webhook signingSecret').toBeTruthy();
+    const secret = created.triggerSecrets['wh1']?.signingSecret;
+    expect(secret, 'saving a new webhook must reveal its signing secret once').toBeTruthy();
 
     const triggersRes = await svcApi<Array<{ triggerId: string; vertexId: string }>>(
       'GET',
@@ -96,8 +98,8 @@ test('incoming signed webhook triggers an HTTP POST to the vendor stub and recor
     expect(hit?.headers['x-e2e-source']).toBe('webhook-journey');
     expect(hit?.body).toEqual({ orderId: 'ord-real-42', total: 199 });
 
-    await page.goto(`/runs/${hookBody.flowRunId}`);
-    await expect(page.getByText(/succeeded/i).first()).toBeVisible({ timeout: 20_000 });
+    await page.goto(runPage(state.orgA.id, hookBody.flowRunId!));
+    await expectRunStatus(page, 'Completed');
   } finally {
     await deleteFlowQuietly(token, state.orgA.id, flowId);
   }

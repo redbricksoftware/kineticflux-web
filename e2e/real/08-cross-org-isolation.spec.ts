@@ -6,6 +6,7 @@ import {
   GATEWAY_URL,
   loadState,
   loginInBrowser,
+  readRunEvents,
   svcApi,
   VENDOR_URL,
 } from './helpers';
@@ -65,6 +66,9 @@ test('organizations cannot read or mutate each other across REST APIs or SSE str
       `/organizations/${state.orgB.id}/invitations`,
     ];
     for (const path of paths) {
+      // Otherwise a wrong address would look like a refusal.
+      const own = await svcApi('GET', path, tokenB);
+      expect(own.status, `expected Org B to read ${path}`).toBe(200);
       const res = await svcApi('GET', path, tokenA);
       expect([403, 404], `expected Org A refused on ${path}, got ${res.status}`).toContain(res.status);
     }
@@ -79,6 +83,7 @@ test('organizations cannot read or mutate each other across REST APIs or SSE str
     });
     expect([401, 403, 404], `expected Org A refused on Org B SSE stream, got ${sseRes.status}`).toContain(sseRes.status);
     sseController.abort();
+    expect(await readRunEvents(tokenB, state.orgB.id, orgBRunId)).toContain('run-finished');
 
     await loginInBrowser(page, state.users.orgAViewer.email);
     await page.goto('/home');

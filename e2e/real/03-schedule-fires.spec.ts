@@ -3,9 +3,11 @@ import {
   apiLogin,
   createPublishedFlow,
   deleteFlowQuietly,
+  expectRunStatus,
   loadState,
   loginInBrowser,
   resetVendorStub,
+  runPage,
   svcApi,
   VENDOR_URL,
   vendorRequests,
@@ -72,17 +74,19 @@ test('published 30-second schedule fires automatically and executes to completio
       }, { intervals: [1_000], timeout: 75_000 })
       .toBe(true);
 
-    const runsRes = await svcApi<Array<{ flowRunId: string; status: string }>>(
-      'GET',
-      `/organizations/${state.orgA.id}/flows/${flowId}/runs`,
-      token,
-    );
-    expect(runsRes.status).toBe(200);
-    const finished = runsRes.body.find((r) => r.status === 'SUCCEEDED');
-    expect(finished, `expected a SUCCEEDED scheduled run, got ${JSON.stringify(runsRes.body)}`).toBeTruthy();
+    // The vendor has the request a moment before the run has ended.
+    let finishedRunId: string | undefined;
+    await expect
+      .poll(async () => {
+        const runs = await svcApi<Array<{ flowRunId: string; status: string }>>('GET', `/organizations/${state.orgA.id}/runs?flowId=${flowId}`, token);
+        expect(runs.status).toBe(200);
+        finishedRunId = runs.body.find((r) => r.status === 'SUCCEEDED')?.flowRunId;
+        return runs.body.map((r) => r.status);
+      }, { intervals: [500], timeout: 20_000 })
+      .toContain('SUCCEEDED');
 
-    await page.goto(`/runs/${finished!.flowRunId}`);
-    await expect(page.getByText(/succeeded/i).first()).toBeVisible();
+    await page.goto(runPage(state.orgA.id, finishedRunId!));
+    await expectRunStatus(page, 'Completed');
   } finally {
     await deleteFlowQuietly(token, state.orgA.id, flowId);
   }
