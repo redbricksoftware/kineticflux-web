@@ -154,6 +154,11 @@ const LOCALIZED_SERVER_ERROR_KEYS: Readonly<Record<string, string>> = {
   SECRET_NOT_ALLOWED: 'secretNotAllowed',
   SECRET_UNAVAILABLE: 'secretUnavailable',
   PARTIAL_RUN_NEEDS_MASKED_OUTPUT: 'partialRunNeedsMaskedOutput',
+  MAIL_NOT_SET_UP: 'mailNotSetUp',
+  IMPERSONATION_NOT_ALLOWED: 'impersonationNotAllowed',
+  INVITATION_ALREADY_EXISTS: 'invitationAlreadyExists',
+  INVITATION_RATE_LIMITED: 'invitationRateLimited',
+  ALREADY_MEMBER: 'alreadyMember',
 };
 
 /**
