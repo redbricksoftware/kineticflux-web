@@ -56,12 +56,20 @@ export interface InstanceAssignment {
   instanceId: string;
 }
 
-/** Writes each connection into the input that its step has for it. Two components may name it differently. */
+/**
+ * Writes each connection into the input that its step has for it. Two components may name it differently.
+ * Without a connection (an empty `instanceId`) the input is removed: a run refuses an empty text as an id.
+ */
 export function assignInstances(nodes: Node[], assignments: ReadonlyArray<InstanceAssignment>): Node[] {
   return nodes.map((node) => {
     const own = assignments.filter((a) => a.nodeId === node.id);
     if (own.length === 0) return node;
-    return { ...node, data: { ...node.data, ...Object.fromEntries(own.map((a) => [a.inputName, a.instanceId])) } };
+    const data: Record<string, unknown> = { ...node.data };
+    for (const { inputName, instanceId } of own) {
+      if (instanceId) data[inputName] = instanceId;
+      else delete data[inputName];
+    }
+    return { ...node, data };
   });
 }
 

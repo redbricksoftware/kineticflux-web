@@ -71,4 +71,12 @@ describe('assignInstances', () => {
     const targets = deriveConnectorInstanceTargets(nodes, manifests).map((t) => ({ ...t, instanceId: `ci-${t.vendor}` }));
     expect(assignInstances(nodes, targets)[0]?.data).toMatchObject({ openai: 'ci-openai', postgres: 'ci-postgres' });
   });
+
+  it('leaves nothing behind when a connection is taken away: a run refuses an empty text as an id', () => {
+    const nodes = [node('a', 'http', { connectorInstanceId: 'ci', url: 'https://api.example.com' })];
+    const targets = deriveConnectorInstanceTargets(nodes, manifests).map((t) => ({ ...t, instanceId: '' }));
+    const [cleared] = assignInstances(nodes, targets);
+    expect(cleared?.data).toStrictEqual({ componentId: 'http', url: 'https://api.example.com' });
+    expect(deriveConnectorInstanceTargets([cleared!], manifests)[0]?.currentInstanceId).toBe('');
+  });
 });
