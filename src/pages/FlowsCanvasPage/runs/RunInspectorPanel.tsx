@@ -10,6 +10,7 @@ import { InputTypeENUM } from '@kineticflux/shared-dto/enums/index';
 import { CANVAS_TERMINAL_RUN_STATUSES } from '@/lib/runStatus';
 import { useRunError } from '@/api/runs/useRunError';
 import { redactRunText } from '@/lib/redactRunOutput';
+import { RUN_FAILURE_NAMESPACES, runFailureOf } from '@/modals/shared/runErrors';
 import { useRunNodeStatusContext } from './RunEventsContext';
 import { buildInputRows, type InputRow } from './inputDisplay';
 import { JsonTree } from './JsonTree';
@@ -48,7 +49,7 @@ interface UpstreamModalState {
 }
 
 export function RunInspectorPanel(props: Props) {
-  const { t } = useTranslation('canvas');
+  const { t } = useTranslation(['canvas', ...RUN_FAILURE_NAMESPACES]);
   const { orgId, flowRunId, nodeId, nodeData, manifest, edges, nodes, manifestsById, sseError, outputSummary } = props;
   const { runStatus, vertexStatus } = useRunNodeStatusContext();
   const status = vertexStatus.get(nodeId);
@@ -119,16 +120,38 @@ export function RunInspectorPanel(props: Props) {
 
   return (
     <div className="flex flex-col gap-3" data-testid="run-inspector-panel">
-      {isFailed && sseError && (
-        <section>
-          <SectionLabel>{t('run.error')}</SectionLabel>
-          <div className="mt-1 rounded bg-red-50 p-2 text-[11px] text-red-900 font-mono dark:bg-red-950 dark:text-red-200">
-            <div className="font-semibold">{sseError.errorType}</div>
-            <div>{redactRunText(sseError.message)}</div>
-            {sseError.userMessage && sseError.userMessage !== sseError.message && (
-              <div className="mt-1 font-sans">{redactRunText(sseError.userMessage)}</div>
-            )}
-          </div>
+      {isFailed && sseError && (() => {
+        const failure = runFailureOf(
+          { ...sseError, details: { vertexId: nodeId } },
+          t,
+          nodes ?? [{ id: nodeId, data: { ...nodeData, componentId: manifest.componentId } }],
+          manifestsById ? [...manifestsById.values()] : [manifest],
+        );
+        const rawMsg = redactRunText(sseError.message);
+        return (
+          <section>
+            <SectionLabel>{t('run.error')}</SectionLabel>
+            <div className="mt-1 rounded bg-red-50 p-2 text-[11px] text-red-900 font-mono dark:bg-red-950 dark:text-red-200">
+              <div className="font-semibold">{sseError.errorType}</div>
+              {failure?.translated ? (
+                <>
+                  <div className="mt-0.5 font-sans">{failure.text}</div>
+                  {failure.text !== rawMsg && (
+                    <details className="mt-1 font-sans">
+                      <summary className="cursor-pointer text-[11px] text-red-800/80 hover:text-red-900 dark:text-red-200/80 dark:hover:text-red-100">
+                        {t('runs:snapshotInspector.errorDetail.rawDetails')}
+                      </summary>
+                      <div className="mt-1 font-mono whitespace-pre-wrap">{rawMsg}</div>
+                    </details>
+                  )}
+                </>
+              ) : (
+                <div>{rawMsg}</div>
+              )}
+              {sseError.userMessage && sseError.userMessage !== sseError.message && (
+                <div className="mt-1 font-sans">{redactRunText(sseError.userMessage)}</div>
+              )}
+            </div>
           {errorQ.data?.error?.details?.vertexId === nodeId && errorQ.data.error.stack && (
             // web-26-F6 / web-07-F4: the stack is redacted on two layers before it
             // reaches here — the runner strips absolute FS paths at write time
@@ -145,7 +168,8 @@ export function RunInspectorPanel(props: Props) {
             </details>
           )}
         </section>
-      )}
+        );
+      })()}
 
       <section>
         <SectionLabel>{t('run.inputsAuthored')}</SectionLabel>
@@ -202,7 +226,7 @@ export function RunInspectorPanel(props: Props) {
 }
 
 export function VertexStatusDot({ status }: { status: VertexStatus | string }) {
-  const { t } = useTranslation('canvas');
+  const { t } = useTranslation(['canvas', ...RUN_FAILURE_NAMESPACES]);
   const color =
     status === 'built' ? 'bg-emerald-500' :
     status === 'failed' || status === 'failed-handled' ? 'bg-red-500' :
@@ -230,7 +254,7 @@ function SectionLabel({ children }: { children: React.ReactNode }) {
 }
 
 function RetryRow({ message, onRetry }: { message: string; onRetry: () => void }) {
-  const { t } = useTranslation('canvas');
+  const { t } = useTranslation(['canvas', ...RUN_FAILURE_NAMESPACES]);
   return (
     <div role="alert" className="mt-1 flex items-center justify-between rounded bg-amber-50 p-2 text-[11px] text-amber-900 dark:bg-amber-950 dark:text-amber-200">
       <span>{message}</span>
@@ -248,7 +272,7 @@ function InputRowView({
   vertexName?: string;
   onPillClick?: (sourceVertexId: string, sourcePort: string) => void;
 }) {
-  const { t } = useTranslation('canvas');
+  const { t } = useTranslation(['canvas', ...RUN_FAILURE_NAMESPACES]);
   if (row.kind === 'secret-ref') {
     return (
       <div className="flex items-baseline gap-2 text-[11px]">
@@ -296,7 +320,7 @@ function InputRowView({
 }
 
 function ManualLoadOutput(props: { orgId: string; flowRunId: string; vertexId: string; status: VertexStatus | undefined }) {
-  const { t } = useTranslation('canvas');
+  const { t } = useTranslation(['canvas', ...RUN_FAILURE_NAMESPACES]);
   const [load, setLoad] = useState(false);
   const q = useVertexOutput({
     orgId: props.orgId,

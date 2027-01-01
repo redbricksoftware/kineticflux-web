@@ -1,17 +1,20 @@
 import { useState } from 'react';
 import { AlertTriangle, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import type { ComponentManifestDTO } from '@kineticflux/shared-dto/components/component.dto';
 import { useRunNodeStatusContext } from './RunEventsContext';
 import { RunErrorModal } from './RunErrorModal';
 
 interface Props {
   orgId: string;
   flowRunId: string;
+  steps?: readonly { id: string; data?: unknown }[];
+  manifests?: readonly ComponentManifestDTO[];
   onJumpToVertex: (vertexId: string) => void;
   onClear?: () => void;
 }
 
-export function RunErrorPill({ orgId, flowRunId, onJumpToVertex, onClear }: Props) {
+export function RunErrorPill({ orgId, flowRunId, steps, manifests, onJumpToVertex, onClear }: Props) {
   const { t } = useTranslation('canvas');
   const { runStatus } = useRunNodeStatusContext();
   const [open, setOpen] = useState(false);
@@ -49,6 +52,8 @@ export function RunErrorPill({ orgId, flowRunId, onJumpToVertex, onClear }: Prop
         <RunErrorModal
           orgId={orgId}
           flowRunId={flowRunId}
+          steps={steps}
+          manifests={manifests}
           onClose={() => setOpen(false)}
           onJumpToVertex={(v) => {
             setOpen(false);

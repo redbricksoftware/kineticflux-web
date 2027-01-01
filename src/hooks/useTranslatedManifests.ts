@@ -83,10 +83,10 @@ export function useTranslatedManifest(componentId: string): ComponentManifestDTO
   }, [data, componentId, i18n.language, t]);
 }
 
-export function useTranslatedManifests(): Map<string, ComponentManifestDTO> {
+export function useTranslatedManifests(enabled = true): Map<string, ComponentManifestDTO> {
   const { t, i18n } = useTranslation('components');
   const orgId = useActiveOrgId() ?? '';
-  const { data } = useComponentManifests(orgId);
+  const { data } = useComponentManifests(enabled ? orgId : '');
   return useMemo(() => {
     if (!data) return new Map<string, ComponentManifestDTO>();
     return getTranslatedCatalog(data, i18n.language, t);

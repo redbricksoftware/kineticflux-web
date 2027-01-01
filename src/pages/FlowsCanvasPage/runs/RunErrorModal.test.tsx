@@ -10,6 +10,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { RunNodeStatusContext } from './RunEventsContext';
 import type { RunEventsState } from '@/api/runs/useRunEvents';
 import { axiosResponse } from '@/test/axiosResponse';
+import type { ComponentManifestDTO } from '@kineticflux/shared-dto/components/component.dto';
 import { RunErrorModal } from './RunErrorModal';
 
 vi.mock('@/api/client', () => ({ client: { get: vi.fn() } }));
@@ -146,5 +147,36 @@ describe('RunErrorModal', () => {
     expect(screen.queryByText('FlowRuns.error')).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /close/i }));
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows a human-readable step summary above raw JSON error details', async () => {
+    const raw =
+      "Component 'core.data-mapper' at vertex 'efb8dd8e-1234' threw: runMapping: $.dueDate → $.dueDate: runPipeline: step 1 (JS) failed: cannot read property 'slice' of undefined";
+    vi.mocked(client.get).mockResolvedValueOnce(
+      axiosResponse({
+        error: { type: 'Error', message: raw, details: { vertexId: 'efb8dd8e-1234' } },
+      }),
+    );
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={qc}>
+        <RunNodeStatusContext.Provider value={idleCtx}>
+          <RunErrorModal
+            orgId="org-1"
+            flowRunId="fr-1"
+            steps={[{ id: 'efb8dd8e-1234', data: { label: 'Format dates' } }]}
+            manifests={[{ componentId: 'core.data-mapper', displayName: 'Data Mapper' } as unknown as ComponentManifestDTO]}
+            onClose={vi.fn()}
+            onJumpToVertex={vi.fn()}
+          />
+        </RunNodeStatusContext.Provider>
+      </QueryClientProvider>,
+    );
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      "Format dates, field dueDate: cannot read property 'slice' of undefined. The value was empty.",
+    );
+    // Raw message stays in the JSON details tree
+    expect(screen.getByText(JSON.stringify(raw))).toBeInTheDocument();
   });
 });

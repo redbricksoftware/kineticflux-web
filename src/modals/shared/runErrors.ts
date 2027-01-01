@@ -43,8 +43,86 @@ const KEYS: Readonly<Record<string, string>> = {
   VaultMigrationInProgressRunError: 'failure.vaultMigration',
 };
 
+const RUNNER_COMPONENT_RE = /^Component '([^']+)' at vertex '([^']+)' threw:\s*/;
+const RUN_MAPPING_RE = /^runMapping:\s*([^\s:]+)\s*(?:→|->)\s*([^\s:]+):\s*/;
+const RUN_PIPELINE_RE = /^runPipeline:\s*step\s+\d+\s*(?:\([^)]+\))?\s*failed:\s*/i;
+const EMPTY_VALUE_RE = /\bcannot read propert(?:y\s+['"]?[^'"]+['"]?\s+of|ies\s+of)\s+(?:undefined|null)\b/i;
+
 /** The namespaces of the texts, for `useTranslation` of who calls `runFailureOf`. */
 export const RUN_FAILURE_NAMESPACES = ['runs', 'canvas', 'errors'];
+
+function resolveStepLabel(
+  vertexId: string | undefined,
+  componentId: string | undefined,
+  steps: readonly { id: string; data?: unknown }[],
+  manifests: readonly ComponentManifestDTO[],
+): string | undefined {
+  if (vertexId && steps.some((s) => s.id === vertexId)) {
+    return stepNames(steps, manifests)(vertexId);
+  }
+  if (componentId) {
+    const manifest = manifests.find((m) => m.componentId === componentId);
+    if (manifest?.displayName) return manifest.displayName;
+  }
+  return undefined;
+}
+
+function formatRunnerMessage(
+  rawMessage: string,
+  errorType: string,
+  vertexId: string | undefined,
+  t: TFunction,
+  steps: readonly { id: string; data?: unknown }[],
+  manifests: readonly ComponentManifestDTO[],
+): { text: string; vertexId?: string } | null {
+  let body = rawMessage.trim();
+  const runnerMatch = RUNNER_COMPONENT_RE.exec(body);
+  let componentId: string | undefined;
+  let effectiveVertexId = vertexId;
+  if (runnerMatch) {
+    componentId = runnerMatch[1];
+    effectiveVertexId = effectiveVertexId ?? runnerMatch[2];
+    body = body.slice(runnerMatch[0].length);
+  }
+
+  let field: string | undefined;
+  const mappingMatch = RUN_MAPPING_RE.exec(body);
+  if (mappingMatch) {
+    const target = mappingMatch[2] || mappingMatch[1] || '';
+    field = target.replace(/^\$\./, '') || undefined;
+    body = body.slice(mappingMatch[0].length);
+  }
+
+  const pipelineMatch = RUN_PIPELINE_RE.exec(body);
+  if (pipelineMatch) {
+    body = body.slice(pipelineMatch[0].length);
+  }
+
+  const isScriptContext = Boolean(pipelineMatch || runnerMatch) || /^(?:TypeError|ScriptError|JsError|DataMapperError)$/i.test(errorType);
+  const addEmptyHint = isScriptContext && EMPTY_VALUE_RE.test(body);
+
+  if (!runnerMatch && !mappingMatch && !pipelineMatch && !addEmptyHint) {
+    return null;
+  }
+
+  let message = body.trim() || rawMessage.trim();
+  if (addEmptyHint) {
+    const sep = /[.!?]$/.test(message) ? ' ' : '. ';
+    message = `${message}${sep}${t('failure.emptyValueHint', { ns: 'runs' })}`;
+  }
+
+  const step = resolveStepLabel(effectiveVertexId, componentId, steps, manifests);
+  const text =
+    step && field
+      ? t('failure.stepField', { ns: 'runs', step, field, message })
+      : step
+        ? t('failure.stepMessage', { ns: 'runs', step, message })
+        : field
+          ? t('failure.fieldMessage', { ns: 'runs', field, message })
+          : message;
+
+  return { text: redactRunText(text), vertexId: effectiveVertexId };
+}
 
 /** Why a run failed, in the language of the user where we have words for it; otherwise what the server says. */
 export function runFailureOf(error: object | null | undefined, t: TFunction, steps: readonly { id: string; data?: unknown }[] = [], manifests: readonly ComponentManifestDTO[] = []): RunFailure | null {
@@ -61,6 +139,12 @@ export function runFailureOf(error: object | null | undefined, t: TFunction, ste
     const nameOf = stepNames(steps, manifests);
     const inCanvas = ((key: string, options?: object) => t(key, { ns: 'canvas', ...options })) as unknown as TFunction;
     return ours(t(KEYS[type]!, { ns: 'runs' }), wrong.map((d) => redactRunText(formatValidationError(d, inCanvas, nameOf))));
+  }
+  if (!userMessage && typeof message === 'string') {
+    const formatted = formatRunnerMessage(message, type, vertexId, t, steps, manifests);
+    if (formatted) {
+      return { text: formatted.text, details: [], translated: true, vertexId: formatted.vertexId };
+    }
   }
   const text = userMessage || message || type;
   return text ? { text: redactRunText(text), details: [], translated: false, vertexId } : null;
