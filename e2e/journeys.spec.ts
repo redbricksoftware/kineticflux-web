@@ -2,15 +2,16 @@ import { test, expect, type Page } from '@playwright/test';
 
 // ---------------------------------------------------------------------------
 // Core mocked user journeys (no backend required):
-//   1. First flow: open → publish → run test with prefilled sample → logs → inspect
-//   2. Repair a failed run: logs → inspect failure → edit URL → save → re-run → succeed
+//   1. First flow: empty canvas → add steps → connect → map → publish → run test → logs → inspect
+//   2. Repair a failed run: logs → inspect failure → edit URL → save → re-run → UI shows success
 //   3. Map nested data: paste nested JSON → guard Backspace/Delete → replace wire
-//      → undo → disconnect → invalid rename errors → save & reopen persistence
+//      → undo (assert restored value) → disconnect → map nested city → save & reopen
 //
-// Intercepts XMLHttpRequest and EventSource inside the page via addInitScript
-// so tests stay deterministic under VITE_USE_MOCKS=true (where MSW's service
-// worker otherwise shadows page.route() and lacks consent/notifications/drift/
-// runs-inspect endpoints). Auth login/profile/useraccess continue through MSW.
+// Intercepts XMLHttpRequest, fetch (SSE run events), and EventSource inside
+// the page via addInitScript so tests stay deterministic under VITE_USE_MOCKS=true
+// (where MSW's service worker otherwise shadows page.route() and lacks
+// consent/notifications/drift/runs-inspect endpoints). Auth login/profile/
+// useraccess continue through MSW.
 // ---------------------------------------------------------------------------
 
 const ORG_ID = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
@@ -25,7 +26,7 @@ const WEBHOOK_MANIFEST = {
   displayName: 'Webhook',
   description: 'Receives HTTP webhooks',
   icon: 'Webhook',
-  category: 'TRIGGERS',
+  category: 'TRIGGER',
   kind: 'TRIGGER',
   version: 1,
   changelog: [],
@@ -45,7 +46,7 @@ const DATA_MAPPER_MANIFEST = {
   displayName: 'Data Mapper',
   description: 'Maps fields from source to target JSON',
   icon: 'Shuffle',
-  category: 'DATA',
+  category: 'LOGIC',
   kind: 'ACTION',
   version: 1,
   changelog: [],
@@ -330,13 +331,15 @@ async function installMockBackend(page: Page, seed: SeedState): Promise<void> {
         };
       };
 
-      const buildRun = (flowId: string, runId: string, httpUrl: string, triggeredBy: string): MockRunState => {
+      const buildRun = (flow: MockFlowState, runId: string, triggeredBy: string): MockRunState => {
         const now = new Date().toISOString();
+        const httpNode = flow.draftData.nodes.find((n) => n.data['componentId'] === 'generic.http_request');
+        const httpUrl = String(httpNode?.data['url'] ?? 'https://postman-echo.com/post');
         const failed = httpUrl.includes('503') || !httpUrl.startsWith('http');
         return {
           flowRunId: runId,
           organizationId: orgId,
-          flowId,
+          flowId: flow.flowId,
           status: failed ? 'FAILED' : 'SUCCEEDED',
           kind: 'FULL',
           triggeredBy,
@@ -348,25 +351,28 @@ async function installMockBackend(page: Page, seed: SeedState): Promise<void> {
             ? {
                 type: 'EngineError',
                 message: `HTTP POST ${httpUrl} returned status 503`,
-                details: { vertexId: httpId },
+                details: { vertexId: httpNode?.id ?? httpId },
               }
             : null,
-          vertexResults: [
-            { flowRunId: runId, vertexId: whId, componentId: 'generic.webhook_trigger', status: 'BUILT', durationMs: 2, startedAt: now, finishedAt: now, error: null },
-            { flowRunId: runId, vertexId: dmId, componentId: 'core.data-mapper', status: 'BUILT', durationMs: 4, startedAt: now, finishedAt: now, error: null },
-            {
+          vertexResults: flow.draftData.nodes.map((n) => {
+            const compId = String(n.data['componentId'] ?? '');
+            const isHttp = n.id === httpNode?.id;
+            return {
               flowRunId: runId,
-              vertexId: httpId,
-              componentId: 'generic.http_request',
-              status: failed ? 'FAILED' : 'BUILT',
-              durationMs: 35,
+              vertexId: n.id,
+              componentId: compId,
+              status: isHttp && failed ? 'FAILED' : 'BUILT',
+              durationMs: isHttp ? 35 : compId === 'generic.webhook_trigger' ? 2 : 4,
               startedAt: now,
               finishedAt: now,
-              error: failed ? { type: 'EngineError', message: `HTTP POST ${httpUrl} returned status 503` } : null,
-            },
-          ],
+              error: isHttp && failed ? { type: 'EngineError', message: `HTTP POST ${httpUrl} returned status 503` } : null,
+            };
+          }),
         };
       };
+
+      const unusedIds = [whId, dmId];
+      void unusedIds;
 
       const origOpen = XMLHttpRequest.prototype.open;
       const origSend = XMLHttpRequest.prototype.send;
@@ -450,6 +456,16 @@ async function installMockBackend(page: Page, seed: SeedState): Promise<void> {
         if (path.includes('/consent/pending')) return respond(200, []);
         if (path.includes('/notifications/unread-count')) return respond(200, { count: 0 });
         if (path.includes('/notifications')) return respond(200, { items: [], nextCursor: null });
+        if (path === `/organizations/${orgId}/dashboard/kpis` && method === 'GET') {
+          const zero = { current: 0, previous: 0, deltaPct: 0, deltaDirection: 'FLAT' };
+          return respond(200, {
+            activeConnectors: zero,
+            eventsPerMin: zero,
+            errorRatePct: zero,
+            avgLatencyMs: zero,
+            slaCompliancePct: zero,
+          });
+        }
         if (path.includes('/components') && !path.includes('component-drift')) return respond(200, manifests);
         if (path.includes('/component-drift')) return respond(200, { draft: { drift: [], total: 0 }, published: { drift: [], total: 0 } });
         if (path.includes('/flow-drift-summary')) return respond(200, { items: [] });
@@ -458,7 +474,44 @@ async function installMockBackend(page: Page, seed: SeedState): Promise<void> {
         if (path.includes('/deliveries')) return respond(200, { deliveries: [] });
         if (path.includes('/triggers')) {
           const m = path.match(/\/flows\/([^/]+)\/triggers/);
-          return respond(200, [{ triggerId: 'trig-1', vertexId: whId, flowId: m?.[1] ?? '', type: 'webhook', enabled: true }]);
+          const fid = m?.[1] ?? '';
+          const flow = state.flows.get(fid);
+          const whNode = flow?.draftData.nodes.find((n) => n.data['componentId'] === 'generic.webhook_trigger');
+          if (!whNode) return respond(200, []);
+          return respond(200, [{ triggerId: 'trig-1', vertexId: whNode.id, flowId: fid, type: 'webhook', enabled: true }]);
+        }
+        const latestOutputMatch = path.match(new RegExp(`^/organizations/${orgId}/flows/([^/]+)/vertices/([^/]+)/latest-output$`));
+        if (latestOutputMatch && method === 'GET') {
+          return respond(200, { output: null, flowRunId: null, capturedAt: null });
+        }
+        const versionsListMatch = path.match(new RegExp(`^/organizations/${orgId}/flows/([^/]+)/versions$`));
+        if (versionsListMatch && method === 'GET') {
+          const flow = state.flows.get(versionsListMatch[1]!);
+          if (!flow) return respond(404, { message: 'Not found' });
+          return respond(200, {
+            items: [
+              {
+                flowVersionId: flow.draftVersionId,
+                flowId: flow.flowId,
+                versionNumber: flow.versionCounter,
+                createdAt: new Date().toISOString(),
+                createdByUserId: '33333333-3333-3333-3333-333333333333',
+              },
+            ],
+            hasMore: false,
+          });
+        }
+        const versionDetailMatch = path.match(new RegExp(`^/organizations/${orgId}/flows/([^/]+)/versions/([^/]+)$`));
+        if (versionDetailMatch && method === 'GET') {
+          const flow = state.flows.get(versionDetailMatch[1]!);
+          if (!flow) return respond(404, { message: 'Not found' });
+          return respond(200, {
+            flowVersionId: versionDetailMatch[2]!,
+            flowId: flow.flowId,
+            versionNumber: flow.versionCounter,
+            data: flow.draftData,
+            createdAt: new Date().toISOString(),
+          });
         }
         if (path.includes('/todos')) return respond(200, []);
         if (path.includes('/interface')) return respond(200, { inputs: [], outputs: [] });
@@ -492,9 +545,7 @@ async function installMockBackend(page: Page, seed: SeedState): Promise<void> {
           if (!flow) return respond(404, { message: 'Not found' });
           const payload = typeof body === 'string' && body ? (JSON.parse(body) as Record<string, unknown>) : {};
           state.lastRunPayload = payload;
-          const httpNode = flow.draftData.nodes.find((n) => n.id === httpId);
-          const httpUrl = String(httpNode?.data['url'] ?? 'https://postman-echo.com/post');
-          const run = buildRun(flow.flowId, `run-${state.runs.length + 1}`, httpUrl, String(payload['triggeredBy'] ?? 'API'));
+          const run = buildRun(flow, `run-${state.runs.length + 1}`, String(payload['triggeredBy'] ?? 'API'));
           state.runs.unshift(run);
           return respond(201, { flowRunId: run.flowRunId });
         }
@@ -528,9 +579,98 @@ async function installMockBackend(page: Page, seed: SeedState): Promise<void> {
           if (sub === 'artifacts') return respond(200, []);
           if (sub === 'dropped-usage') return respond(200, []);
           if (sub === 'step-trace') return respond(200, '');
+          if (sub === 'chain') {
+            return respond(200, [
+              {
+                flowRunId: run.flowRunId,
+                parentFlowRunId: null,
+                kind: run.kind,
+                status: run.status,
+                enqueuedAt: run.enqueuedAt,
+                startedAt: run.startedAt,
+                finishedAt: run.finishedAt,
+              },
+            ]);
+          }
         }
 
         return (origSend as unknown as (...args: unknown[]) => void).apply(this, [body, ...rest]);
+      };
+
+      // Intercept fetch for SSE streams used by @microsoft/fetch-event-source.
+      const origFetch = window.fetch.bind(window);
+      const eventsPattern = new RegExp(`^/organizations/${orgId}/runs/([^/]+)/events$`);
+      const notificationsStreamPath = `/organizations/${orgId}/notifications/stream`;
+      window.fetch = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+        const rawUrl = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+        let parsed: URL;
+        try {
+          parsed = new URL(rawUrl, window.location.origin);
+        } catch {
+          return origFetch(input, init);
+        }
+        if (parsed.pathname === notificationsStreamPath) {
+          const stream = new ReadableStream<Uint8Array>({
+            start(controller) {
+              const onAbort = () => {
+                try { controller.close(); } catch { /* already closed */ }
+              };
+              init?.signal?.addEventListener('abort', onAbort, { once: true });
+            },
+          });
+          return new Response(stream, {
+            status: 200,
+            headers: { 'Content-Type': 'text/event-stream' },
+          });
+        }
+        const eventsMatch = parsed.pathname.match(eventsPattern);
+        if (eventsMatch) {
+          const run = state.runs.find((r) => r.flowRunId === eventsMatch[1]);
+          if (!run) {
+            return new Response(JSON.stringify({ message: 'Not found' }), {
+              status: 404,
+              headers: { 'Content-Type': 'application/json' },
+            });
+          }
+          const encoder = new TextEncoder();
+          const stream = new ReadableStream<Uint8Array>({
+            start(controller) {
+              const now = Date.now();
+              let seq = 1;
+              const emit = (payload: Record<string, unknown>) => {
+                controller.enqueue(encoder.encode(`id: ${seq++}\ndata: ${JSON.stringify(payload)}\n\n`));
+              };
+              emit({ type: 'run-started', flowRunId: run.flowRunId, ts: now });
+              for (const vr of run.vertexResults) {
+                const vertexId = String(vr['vertexId'] ?? '');
+                const status = String(vr['status'] ?? '');
+                if (status === 'FAILED') {
+                  emit({
+                    type: 'vertex-failed',
+                    flowRunId: run.flowRunId,
+                    vertexId,
+                    ts: now,
+                    error: vr['error'] ?? { type: 'EngineError', message: 'Failed' },
+                  });
+                } else {
+                  emit({
+                    type: 'vertex-built',
+                    flowRunId: run.flowRunId,
+                    vertexId,
+                    ts: now,
+                  });
+                }
+              }
+              emit({ type: 'run-finished', flowRunId: run.flowRunId, status: run.status, ts: now });
+              controller.close();
+            },
+          });
+          return new Response(stream, {
+            status: 200,
+            headers: { 'Content-Type': 'text/event-stream' },
+          });
+        }
+        return origFetch(input, init);
       };
 
       // Stub EventSource cleanly so SSE run streams emit no console errors.
@@ -569,8 +709,41 @@ async function signIn(page: Page): Promise<void> {
   await expect(page).not.toHaveURL(/\/login/, { timeout: 10_000 });
 }
 
+async function connectHandles(
+  page: Page,
+  from: ReturnType<Page['locator']>,
+  to: ReturnType<Page['locator']>,
+): Promise<void> {
+  await from.scrollIntoViewIfNeeded();
+  await to.scrollIntoViewIfNeeded();
+  const fromBox = await from.boundingBox();
+  const toBox = await to.boundingBox();
+  if (!fromBox || !toBox) {
+    throw new Error('Could not resolve handle bounding boxes for connection');
+  }
+  await page.mouse.move(fromBox.x + fromBox.width / 2, fromBox.y + fromBox.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(toBox.x + toBox.width / 2, toBox.y + toBox.height / 2, { steps: 12 });
+  await page.mouse.up();
+}
+
 test.describe('Core user journeys (mocked)', () => {
-  test('first flow: publish, run test with prefilled sample, verify Test badge and inspect run', async ({ page }) => {
+  let unmocked501s: string[] = [];
+
+  test.beforeEach(({ page }) => {
+    unmocked501s = [];
+    page.on('response', (res) => {
+      if (res.status() === 501) {
+        unmocked501s.push(`${res.request().method()} ${res.url()}`);
+      }
+    });
+  });
+
+  test.afterEach(() => {
+    expect(unmocked501s, 'No unmocked API routes should return HTTP 501').toEqual([]);
+  });
+
+  test('first flow: build from empty canvas, connect, map, publish, run test and inspect run', async ({ page }) => {
     const flowId = 'flow-first-1';
     await installMockBackend(page, {
       flows: [
@@ -580,7 +753,7 @@ test.describe('Core user journeys (mocked)', () => {
           draftVersionId: 'ver-1',
           publishedVersionId: null,
           versionCounter: 1,
-          draftData: flowGraphWithMapper('https://postman-echo.com/post'),
+          draftData: { nodes: [], edges: [], viewport: { x: 0, y: 0, zoom: 1 } },
           publishedData: null,
         },
       ],
@@ -593,6 +766,64 @@ test.describe('Core user journeys (mocked)', () => {
     await page.getByTestId(`flow-row-${flowId}`).click();
     await expect(page).toHaveURL(new RegExp(`/flows/${flowId}$`));
     await expect(page.getByTestId('flow-canvas-drop')).toBeVisible({ timeout: 15_000 });
+    await expect(page.locator('.react-flow__node')).toHaveCount(0);
+
+    // Open the palette and add Webhook, Data Mapper, and HTTP Request
+    await page.getByRole('button', { name: /triggers/i }).click();
+    await page.locator('button[data-component-id="generic.webhook_trigger"]').click();
+    await page.locator('button[data-component-id="core.data-mapper"]').click();
+    await page.locator('button[data-component-id="generic.http_request"]').click();
+    await page.keyboard.press('Escape');
+
+    await expect(page.locator('.react-flow__node')).toHaveCount(3);
+    await page.locator('.react-flow__controls-fitview').click();
+
+    const webhookNode = page.locator('.react-flow__node', { hasText: 'Webhook' });
+    const dmNode = page.locator('.react-flow__node', { hasText: 'Data Mapper' });
+    const httpNode = page.locator('.react-flow__node', { hasText: 'HTTP Request' });
+
+    // Wire Webhook.body → DataMapper.source and DataMapper.result → HTTP.body
+    await connectHandles(
+      page,
+      webhookNode.locator('.react-flow__handle.source[data-handleid="body"]'),
+      dmNode.locator('.react-flow__handle.target[data-handleid="source"]'),
+    );
+    await connectHandles(
+      page,
+      dmNode.locator('.react-flow__handle.source[data-handleid="result"]'),
+      httpNode.locator('.react-flow__handle.target[data-handleid="body"]'),
+    );
+    await expect(page.locator('.react-flow__edge')).toHaveCount(2);
+
+    // Configure Data Mapper with sample JSON and a mapping
+    await dmNode.getByTestId('open-data-mapper').click();
+    const dmDialog = page.getByRole('dialog');
+    await expect(dmDialog).toBeVisible();
+    await dmDialog.getByTestId('source-paste-sample').click();
+    const pasteDialog = page.getByRole('dialog').last();
+    await pasteDialog.locator('textarea').fill(JSON.stringify({ customer: { name: 'Ada', amount: 42 } }));
+    await pasteDialog.getByRole('button', { name: 'Use as source' }).click();
+    await dmDialog.getByRole('button', { name: /add field/i }).click();
+    await dmDialog.getByTestId('field-name-newField').fill('customerName');
+    await dmDialog.locator('[data-mapper-pip="true"][data-side="right"][data-field-path="$.customer.name"]').press('Enter');
+    await dmDialog.locator('[data-mapper-pip="true"][data-side="left"][data-field-path="$.customerName"]').press('Enter');
+    await dmDialog.getByTestId('modal-save').click();
+    await expect(dmDialog).toBeHidden();
+
+    // Configure HTTP Request URL
+    await httpNode.locator('[data-input-row][data-input-name="url"] input').fill('https://postman-echo.com/post');
+
+    // Save the flow draft and verify all 3 nodes + 2 edges are stored
+    await page.getByTestId('save-button').click();
+    await expect
+      .poll(() =>
+        page.evaluate((fid) => {
+          const st = (window as unknown as { __mockState: { flows: Map<string, MockFlowState> } }).__mockState;
+          const draft = st.flows.get(fid)?.draftData;
+          return { nodes: draft?.nodes.length ?? 0, edges: draft?.edges.length ?? 0 };
+        }, flowId),
+      )
+      .toEqual({ nodes: 3, edges: 2 });
 
     // Publish the draft
     await page.getByTestId('publish-button').click();
@@ -606,6 +837,12 @@ test.describe('Core user journeys (mocked)', () => {
     await expect(runDialog.locator('textarea')).toHaveValue(/Ada/);
     await runDialog.getByRole('button', { name: /run test/i }).click();
 
+    const createdWhId = await page.evaluate((fid) => {
+      const st = (window as unknown as { __mockState: { flows: Map<string, MockFlowState> } }).__mockState;
+      return st.flows.get(fid)?.draftData.nodes.find((n) => n.data['componentId'] === 'generic.webhook_trigger')?.id ?? '';
+    }, flowId);
+    expect(createdWhId).toBeTruthy();
+
     await expect
       .poll(() =>
         page.evaluate(() => (window as unknown as { __mockState: { lastRunPayload: unknown } }).__mockState.lastRunPayload),
@@ -614,7 +851,7 @@ test.describe('Core user journeys (mocked)', () => {
         mode: 'test',
         triggeredBy: 'MANUAL_UI',
         inputs: {
-          [WH_ID]: {
+          [createdWhId]: {
             body: { customer: { name: 'Ada', amount: 42 } },
             headers: {},
             query: {},
@@ -667,13 +904,9 @@ test.describe('Core user journeys (mocked)', () => {
     await expect(page).toHaveURL(new RegExp(`/flows/${flowId}$`));
     await expect(page.getByTestId('flow-canvas-drop')).toBeVisible({ timeout: 15_000 });
 
-    const urlInput = page.locator('input[value="https://postman-echo.com/status/503"]');
-    if ((await urlInput.count()) > 0) {
-      await urlInput.first().fill('https://postman-echo.com/post');
-    } else {
-      await page.getByText('HTTP Request').first().click();
-      await page.getByLabel(/url/i).first().fill('https://postman-echo.com/post');
-    }
+    const urlInput = page.locator('[data-input-row][data-input-name="url"] input');
+    await expect(urlInput).toHaveValue('https://postman-echo.com/status/503');
+    await urlInput.fill('https://postman-echo.com/post');
 
     await page.getByTestId('save-button').click();
     await expect
@@ -690,14 +923,23 @@ test.describe('Core user journeys (mocked)', () => {
 
     await page.getByTestId('test-run-button').click();
     await page.getByRole('dialog').getByRole('button', { name: /run test/i }).click();
-    await expect
-      .poll(() =>
-        page.evaluate(() => (window as unknown as { __mockState: { runs: MockRunState[] } }).__mockState.runs[0]?.status),
-      )
-      .toBe('SUCCEEDED');
+
+    // Verify success on the visible canvas via streamed SSE status
+    await expect(page.locator('[data-status="built"]')).toHaveCount(3, { timeout: 10_000 });
+
+    // Also verify the new run appears as completed on Logs and Inspect pages
+    await page.getByRole('link', { name: /runs & logs/i }).click();
+    await expect(page).toHaveURL(/\/logs$/);
+    const newRunRow = page.getByTestId('run-row-run-2');
+    await expect(newRunRow).toBeVisible({ timeout: 10_000 });
+    await expect(newRunRow).toContainText('Flaky HTTP Flow');
+    await expect(newRunRow).not.toContainText('503');
+    await newRunRow.getByRole('link', { name: 'Flaky HTTP Flow' }).click();
+    await expect(page).toHaveURL(new RegExp(`/organizations/${ORG_ID}/runs/run-2/inspect$`));
+    await expect(page.getByText(/completed/i).first()).toBeVisible({ timeout: 10_000 });
   });
 
-  test('map nested data: guard keys, replace wire, undo, disconnect, and inline rename errors', async ({ page }) => {
+  test('map nested data: guard keys, replace wire, undo, disconnect, and persist nested mappings', async ({ page }) => {
     const flowId = 'flow-mapper-1';
     const graph = flowGraphWithMapper('https://postman-echo.com/post');
     graph.nodes[1]!.data['config'] = emptyDataMapperConfig();
@@ -763,32 +1005,70 @@ test.describe('Core user journeys (mocked)', () => {
     await targetInput.blur();
     await expect(dialog.getByTestId('field-name-customerName')).toHaveValue('customerName');
 
+    // Open preview pane so every mapping and undo is verified by actual output
+    await dialog.getByTestId('toolbar-preview-toggle').click();
+    const previewOutput = dialog.locator('pre').last();
+
     // Map customer.name → customerName via keyboard, then replace with total and Undo
     await dialog.locator('[data-mapper-pip="true"][data-side="right"][data-field-path="$.customer.name"]').press('Enter');
     await dialog.locator('[data-mapper-pip="true"][data-side="left"][data-field-path="$.customerName"]').press('Enter');
     await expect(dialog.getByTestId('disconnect-field-customerName')).toBeVisible();
+    await expect(previewOutput).toContainText('"customerName": "Ada"');
 
     await dialog.locator('[data-mapper-pip="true"][data-side="right"][data-field-path="$.total"]').press('Enter');
     await dialog.locator('[data-mapper-pip="true"][data-side="left"][data-field-path="$.customerName"]').press('Enter');
     await expect(dialog.getByTestId('pillchain-remove')).toHaveCount(1);
+    await expect(previewOutput).toContainText('"customerName": 42');
 
     await dialog.getByTestId('mapper-undo').click();
     await expect(dialog.getByTestId('disconnect-field-customerName')).toBeVisible();
+    await expect(previewOutput).toContainText('"customerName": "Ada"');
+    await expect(previewOutput).not.toContainText('"customerName": 42');
 
-    // Disconnect at target field without removing the field, then re-map cleanly
+    // Disconnect at target field without removing the field
     await dialog.getByTestId('disconnect-field-customerName').click();
     await expect(dialog.getByTestId('field-name-customerName')).toBeVisible();
     await expect(dialog.getByTestId('disconnect-field-customerName')).toHaveCount(0);
+    await expect(previewOutput).not.toContainText('"customerName"');
 
+    // Re-map customer.name → customerName and map nested customer.address.city → city
     await dialog.locator('[data-mapper-pip="true"][data-side="right"][data-field-path="$.customer.name"]').press('Enter');
     await dialog.locator('[data-mapper-pip="true"][data-side="left"][data-field-path="$.customerName"]').press('Enter');
+    await dialog.locator('[data-mapper-pip="true"][data-side="right"][data-field-path="$.customer.address.city"]').press('Enter');
+    await dialog.locator('[data-mapper-pip="true"][data-side="left"][data-field-path="$.city"]').press('Enter');
+    await expect(previewOutput).toContainText('"customerName": "Ada"');
+    await expect(previewOutput).toContainText('"city": "London"');
 
     await dialog.getByTestId('modal-save').click();
     await expect(dialog).toBeHidden();
     await expect(page.getByTestId('open-data-mapper').first()).toBeVisible();
 
-    // Reopen and confirm mapping persisted
+    // Persist the flow draft and verify saved mappings include both exact paths
+    await page.getByTestId('save-button').click();
+    await expect
+      .poll(() =>
+        page.evaluate(
+          ({ fid, did }) => {
+            const st = (window as unknown as { __mockState: { flows: Map<string, MockFlowState> } }).__mockState;
+            const cfg = st.flows.get(fid)?.draftData.nodes.find((n) => n.id === did)?.data['config'] as
+              | { mappings?: Array<{ sourcePath: string; targetPath: string }> }
+              | undefined;
+            return (cfg?.mappings ?? []).map((m) => ({ sourcePath: m.sourcePath, targetPath: m.targetPath }));
+          },
+          { fid: flowId, did: DM_ID },
+        ),
+      )
+      .toEqual([
+        { sourcePath: '$.customer.name', targetPath: '$.customerName' },
+        { sourcePath: '$.customer.address.city', targetPath: '$.city' },
+      ]);
+
+    // Reopen and confirm both mappings still produce expected output
     await page.getByTestId('open-data-mapper').first().click();
-    await expect(page.getByRole('dialog').getByTestId('disconnect-field-customerName')).toBeVisible();
+    const reopened = page.getByRole('dialog');
+    await reopened.getByTestId('toolbar-preview-toggle').click();
+    const reopenedPreview = reopened.locator('pre').last();
+    await expect(reopenedPreview).toContainText('"customerName": "Ada"');
+    await expect(reopenedPreview).toContainText('"city": "London"');
   });
 });
