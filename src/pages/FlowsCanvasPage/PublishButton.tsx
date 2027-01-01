@@ -1,19 +1,22 @@
-import { useContext, useState } from 'react';
+import { useContext, useMemo, useState } from 'react';
 import { dateTimeOrNull } from '@/lib/format/dateTime';
 import { useQueryClient } from '@tanstack/react-query';
 import { Upload, AlertTriangle, Check } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { ValidationError } from '@kineticflux/shared-dto/validators/types';
-import { ConfirmDialog } from '@/components/ui';
+import { Banner, CancelButton, Dialog, DialogActions, DialogBody, DialogDescription, DialogTitle, PrimaryButton } from '@/components/ui';
 import { canBeSaved } from '@/canvas/stepsAreSaved';
 import { usePublishFlow } from '@/api/flows/usePublishFlow';
 import { useAlertStore } from '@/stores/alertStore';
 import { refusalReasonOf } from '@/lib/httpError';
 import { formatNeverRuns, formatValidationError, lockedByText } from '@/lib/saveErrors';
 import { stepNames } from '@/lib/stepNames';
+import { withModelSource } from '@/lib/tierBadge';
 import { flowQueryKey, useFlow } from '@/api/flows/useFlow';
 import { useComponentManifests } from '@/hooks/useComponentManifests';
 import { reportError } from '@/lib/reportError';
+import { computeMissingRequiredInputs } from './nodes/nodeCompleteness';
+import { wiredInputsOf } from './canvasHelpers';
 import { PillCtaButton } from './toolbar/pill/pillAtoms';
 import { useAuthStore } from '@/auth/authStore';
 import type { FlowVersionConflict } from './SaveConflictDialog';
@@ -39,6 +42,8 @@ interface Props {
    * highlight them.
    */
   onPublishFailed?: (nodeIds: string[]) => void;
+  /** Jumps to and highlights a step flagged by pre-flight validation. */
+  onSelectNode?: (nodeId: string) => void;
 }
 
 type PublishState = 'unsaved' | 'unpublished' | 'published';
@@ -64,6 +69,7 @@ export function PublishButton({
   canPublish,
   onPublished,
   onPublishFailed,
+  onSelectNode,
 }: Props) {
   const { t } = useTranslation('canvas');
   const publish = usePublishFlow(orgId, flowId);
@@ -77,6 +83,36 @@ export function PublishButton({
   const [confirmOpen, setConfirmOpen] = useState(false);
   // What was on the screen when the person chose to publish. Behind the dialog a version of somebody else can arrive.
   const [chosenVersionId, setChosenVersionId] = useState<string | null>(null);
+
+  const missingByStep = useMemo(() => {
+    if (!flow || !manifests) return [];
+    const graph = resolveFlowGraph(flow);
+    if (!graph) return [];
+    const nodes = graph.nodes ?? [];
+    const edges = graph.edges ?? [];
+    const manifestById = new Map(manifests.map((m) => [m.componentId, m]));
+    const nameOf = stepNames(nodes, manifests);
+    const items: Array<{ nodeId: string; stepName: string; fields: string[] }> = [];
+    for (const node of nodes) {
+      const data = (node.data ?? {}) as Record<string, unknown>;
+      const componentId = typeof data.componentId === 'string' ? data.componentId : '';
+      const manifest = manifestById.get(componentId);
+      if (!manifest || !Array.isArray(manifest.inputs)) continue;
+      const missing = computeMissingRequiredInputs(
+        manifest,
+        withModelSource(manifest.name, data),
+        wiredInputsOf(node.id, edges),
+      );
+      if (missing.length > 0) {
+        items.push({
+          nodeId: node.id,
+          stepName: nameOf(node.id),
+          fields: missing.map((m) => m.displayName),
+        });
+      }
+    }
+    return items;
+  }, [flow, manifests]);
 
   if (!canPublish) return null;
 
@@ -214,16 +250,42 @@ export function PublishButton({
         {label}
       </PillCtaButton>
 
-      <ConfirmDialog
-        open={confirmOpen}
-        onClose={() => setConfirmOpen(false)}
-        onConfirm={() => void handlePublish()}
-        title={t('publish.confirmTitle')}
-        description={t('publish.confirmBody')}
-        confirmLabel={publish.isPending ? t('publish.pendingLabel') : t('publish.confirmSubmit')}
-        cancelLabel={t('publish.confirmCancel')}
-        busy={publish.isPending}
-      />
+      <Dialog open={confirmOpen} onClose={() => setConfirmOpen(false)}>
+        <DialogTitle>{t('publish.confirmTitle')}</DialogTitle>
+        <DialogDescription>{t('publish.confirmBody')}</DialogDescription>
+        {missingByStep.length > 0 && (
+          <DialogBody>
+            <Banner intent="warning" title={t('publish.preflightMissingTitle', { count: missingByStep.length })}>
+              <ul className="mt-1 space-y-1 text-xs">
+                {missingByStep.map((item) => (
+                  <li key={item.nodeId} className="flex flex-wrap items-center justify-between gap-2">
+                    <span>{t('publish.preflightMissingStep', { step: item.stepName, fields: item.fields.join(', ') })}</span>
+                    {onSelectNode && (
+                      // eslint-disable-next-line no-restricted-syntax -- inline jump link inside warning banner
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setConfirmOpen(false);
+                          onSelectNode(item.nodeId);
+                        }}
+                        className="font-medium underline underline-offset-2 hover:opacity-80"
+                      >
+                        {t('publish.preflightJumpToStep')}
+                      </button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </Banner>
+          </DialogBody>
+        )}
+        <DialogActions>
+          <CancelButton onClick={() => setConfirmOpen(false)}>{t('publish.confirmCancel')}</CancelButton>
+          <PrimaryButton onClick={() => void handlePublish()} disabled={publish.isPending}>
+            {publish.isPending ? t('publish.pendingLabel') : t('publish.confirmSubmit')}
+          </PrimaryButton>
+        </DialogActions>
+      </Dialog>
     </>
   );
 }

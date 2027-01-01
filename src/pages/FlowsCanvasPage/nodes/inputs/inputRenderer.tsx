@@ -38,12 +38,13 @@ import { JsonSchemaInput } from './JsonSchemaInput';
 function substitutePlaceholders(
   value: unknown,
   placeholders: { backendUrl?: string; flowId?: string; triggerId?: string } | undefined,
+  unsavedTriggerIdToken?: string,
 ): unknown {
   if (typeof value !== 'string' || !placeholders) return value;
   return value
     .replace(/\{\{backendUrl\}\}/g, placeholders.backendUrl ?? '{{backendUrl}}')
     .replace(/\{\{flowId\}\}/g, placeholders.flowId ?? '{{flowId}}')
-    .replace(/\{\{triggerId\}\}/g, placeholders.triggerId ?? '{{triggerId}}');
+    .replace(/\{\{triggerId\}\}/g, placeholders.triggerId ?? unsavedTriggerIdToken ?? '{{triggerId}}');
 }
 
 interface RenderContext {
@@ -53,6 +54,10 @@ interface RenderContext {
   /** Substituted into string/multilineString values at render time when the
    *  input declares readOnly: true (so the user sees the live URL). */
   placeholders?: { backendUrl?: string; flowId?: string; triggerId?: string };
+  /** Placeholder shown for read-only URL inputs before a trigger id exists (unsaved node). */
+  unsavedTriggerPlaceholder?: string;
+  /** Token substituted for `{{triggerId}}` in multiline cURL examples before save. */
+  unsavedTriggerIdToken?: string;
   /** When set, replaces the rendered value of the `apiKey` input on the
    *  `webhook_trigger` component with the cached plaintext secret.
    *  When undefined, the field renders empty with a masked placeholder. */
@@ -124,13 +129,24 @@ function renderEditor(
       const rawValue = value !== undefined && value !== null
         ? value
         : sDef.value;
-      const effectiveValue = sDef.readOnly ? substitutePlaceholders(rawValue, ctx?.placeholders) : rawValue;
+      const awaitsTriggerId =
+        Boolean(sDef.readOnly) &&
+        typeof rawValue === 'string' &&
+        rawValue.includes('{{triggerId}}') &&
+        !ctx?.placeholders?.triggerId &&
+        Boolean(ctx?.unsavedTriggerPlaceholder);
+      const effectiveValue = awaitsTriggerId
+        ? ''
+        : sDef.readOnly
+          ? substitutePlaceholders(rawValue, ctx?.placeholders, ctx?.unsavedTriggerIdToken)
+          : rawValue;
       return (
         <StringInput
           value={effectiveValue}
           onChange={onChange as (v: string) => void}
           readOnly={sDef.readOnly}
-          copyButton={sDef.copyButton}
+          copyButton={awaitsTriggerId ? false : sDef.copyButton}
+          placeholder={awaitsTriggerId ? ctx?.unsavedTriggerPlaceholder : undefined}
         />
       );
     }
@@ -170,7 +186,7 @@ function renderEditor(
       if (isWebhookCurl) {
         const requireSig = ctx?.nodeData?.requireSignature === true;
         const rawValue = requireSig ? WEBHOOK_CURL_EXAMPLE_HMAC : (mDef.value ?? '');
-        const effectiveValue = substitutePlaceholders(rawValue, ctx?.placeholders);
+        const effectiveValue = substitutePlaceholders(rawValue, ctx?.placeholders, ctx?.unsavedTriggerIdToken);
         return (
           <MultilineStringInput
             value={effectiveValue}
@@ -185,7 +201,9 @@ function renderEditor(
       const rawValue = value !== undefined && value !== null
         ? value
         : mDef.value;
-      const effectiveValue = mDef.readOnly ? substitutePlaceholders(rawValue, ctx?.placeholders) : rawValue;
+      const effectiveValue = mDef.readOnly
+        ? substitutePlaceholders(rawValue, ctx?.placeholders, ctx?.unsavedTriggerIdToken)
+        : rawValue;
       return (
         <MultilineStringInput
           value={effectiveValue}

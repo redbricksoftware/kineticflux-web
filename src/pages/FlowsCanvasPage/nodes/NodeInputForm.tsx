@@ -239,6 +239,8 @@ export function NodeInputForm({ manifest, data, organizationId, errors, incoming
                 componentName: manifest.name,
                 componentId: manifest.componentId,
                 placeholders,
+                unsavedTriggerPlaceholder: t('input.webhookUrl.unsavedPlaceholder'),
+                unsavedTriggerIdToken: t('input.webhookCurl.unsavedTriggerId'),
                 webhookSecret: isApiKey ? webhookSecret : undefined,
                 webhookSecretPlaceholder: isApiKey ? t('input.webhookSecret.masked') : undefined,
                 onWebhookSecretSeen: isApiKey && nodeId ? () => webhookSecretCache?.markSeen(nodeId, 'signing') : undefined,

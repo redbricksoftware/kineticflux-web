@@ -95,9 +95,50 @@ describe('PublishButton', () => {
     expect(btn).toHaveAttribute('data-state', 'published');
   });
 
-  it('does not render the publish-state-indicator pill', () => {
+    it('does not render the publish-state-indicator pill', () => {
     renderBtn({ dirty: true });
     expect(screen.queryByTestId('publish-state-indicator')).not.toBeInTheDocument();
+  });
+
+  it('warns about missing required inputs inside the confirm dialog and jumps to the step', async () => {
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
+    qc.setQueryData(flowQueryKey('org-1', 'flow-1'), {
+      draftVersion: {
+        data: {
+          nodes: [{ id: 'http-1', data: { componentId: 'core.http', url: '' } }],
+          edges: [],
+        },
+      },
+    });
+    qc.setQueryData(componentsQueryKey('org-1'), [
+      {
+        componentId: 'core.http',
+        name: 'http',
+        displayName: 'HTTP Request',
+        inputs: [{ type: 'STRING', name: 'url', displayName: 'URL', required: true }],
+      },
+    ]);
+    const onSelectNode = vi.fn();
+    render(
+      <QueryClientProvider client={qc}>
+        <PublishButton
+          orgId="org-1"
+          flowId="flow-1"
+          dirty={false}
+          draftVersionId="draft-1"
+          publishedVersionId="pub-1"
+          canPublish
+          onSelectNode={onSelectNode}
+        />
+      </QueryClientProvider>,
+    );
+    fireEvent.click(screen.getByTestId('publish-button'));
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog).toHaveTextContent('1 step is missing required inputs:');
+    expect(dialog).toHaveTextContent('HTTP Request: URL');
+    expect(within(dialog).getByRole('button', { name: 'Publish' })).toBeEnabled();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Open step' }));
+    expect(onSelectNode).toHaveBeenCalledWith('http-1');
   });
 
   it('says which steps can never run, and keeps that on the screen', async () => {

@@ -7,9 +7,10 @@ interface Props {
   onChange: (v: string) => void;
   readOnly?: boolean;
   copyButton?: boolean;
+  placeholder?: string;
 }
 
-export function StringInput({ value, onChange, readOnly, copyButton }: Props) {
+export function StringInput({ value, onChange, readOnly, copyButton, placeholder }: Props) {
   const { t } = useTranslation('canvas');
   const v = typeof value === 'string' ? value : '';
   const [copied, setCopied] = useState(false);
@@ -40,6 +41,7 @@ export function StringInput({ value, onChange, readOnly, copyButton }: Props) {
         value={v}
         onChange={(e) => onChange(e.target.value)}
         readOnly={readOnly}
+        placeholder={placeholder}
         className={
           'rounded border border-input bg-card-bg text-fg placeholder:text-muted-fg px-2 py-1 text-[11px] w-full ' +
           (readOnly ? 'bg-muted cursor-text select-all ' : '') +

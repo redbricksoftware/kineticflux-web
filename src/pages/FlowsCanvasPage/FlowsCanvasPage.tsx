@@ -48,6 +48,7 @@ import {
   DEFAULT_NODE_HEIGHT,
   DEFAULT_NODE_WIDTH,
   explainRejectedConnection,
+  findDroppedSameSideHandle,
   findNonOverlappingPosition,
   insertComponentAtPosition,
   layoutCanvasNodes,
@@ -830,26 +831,35 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
   // Only fires when the drag ended ON a handle that refused (isValid ===
   // false); releasing over empty canvas yields isValid === null → no toast.
   const onConnectEnd: OnConnectEnd = useCallback(
-    (_event, connectionState) => {
-      if (connectionState.isValid !== false) return;
+    (event, connectionState) => {
       const { fromHandle, toHandle } = connectionState;
-      if (!fromHandle || !toHandle) return;
-      const rejection = explainRejectedConnection(fromHandle, toHandle, nodes, manifestsById, edges);
-      push({
-        variant: 'info',
-        title: t('connect.rejected.title'),
-        description:
-          rejection.kind === 'type-mismatch'
-            ? t('connect.rejected.typeMismatch', {
-                sourceLabel: rejection.sourceLabel,
-                sourceType: rejection.sourceType,
-                targetLabel: rejection.targetLabel,
-                accepts: rejection.accepts.join(', '),
-              })
-            : rejection.kind === 'same-side'
-              ? t('connect.rejected.sameSide')
-              : t('connect.rejected.generic'),
-      });
+      if (!fromHandle) return;
+      if (connectionState.isValid === false && toHandle) {
+        const rejection = explainRejectedConnection(fromHandle, toHandle, nodes, manifestsById, edges);
+        push({
+          variant: 'info',
+          title: t('connect.rejected.title'),
+          description:
+            rejection.kind === 'type-mismatch'
+              ? t('connect.rejected.typeMismatch', {
+                  sourceLabel: rejection.sourceLabel,
+                  sourceType: rejection.sourceType,
+                  targetLabel: rejection.targetLabel,
+                  accepts: rejection.accepts.join(', '),
+                })
+              : rejection.kind === 'same-side'
+                ? t('connect.rejected.sameSide')
+                : t('connect.rejected.generic'),
+        });
+        return;
+      }
+      if (connectionState.isValid !== true && !toHandle && findDroppedSameSideHandle(event, fromHandle)) {
+        push({
+          variant: 'info',
+          title: t('connect.rejected.title'),
+          description: t('connect.rejected.sameSide'),
+        });
+      }
     },
     [nodes, manifestsById, edges, push, t],
   );
@@ -975,6 +985,22 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
   // (node drag/select/dirty toggle — nodes state lives here) pushed a fresh
   // context value to ComponentNode/VertexRunButton, forcing them to re-render
   // regardless of their own memoization.
+  // Single discriminated state so the palette drawer and the auth panel are
+  // mutually exclusive — opening one closes the other.
+  const [activeSidebar, setActiveSidebar] = useState<'palette' | 'auth' | 'deps' | null>(null);
+  const paletteOpen = activeSidebar === 'palette';
+  const authPanelOpen = activeSidebar === 'auth';
+  const depsPaneOpen = activeSidebar === 'deps';
+  const openAuthPanel = useCallback(() => setActiveSidebar('auth'), []);
+  const toggleAuthPanel = useCallback(
+    () => setActiveSidebar((curr) => (curr === 'auth' ? null : 'auth')),
+    [],
+  );
+  const toggleDepsPane = useCallback(
+    () => setActiveSidebar((curr) => (curr === 'deps' ? null : 'deps')),
+    [],
+  );
+
   const runControlsValue = useMemo(
     () => ({
       flowId,
@@ -985,8 +1011,9 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
       onRunStarted,
       onNodeInputChange,
       onNodeInputNormalize: writeNodeInput,
+      onOpenAuthPanel: openAuthPanel,
     }),
-    [flowId, activeFlowRunId, canExecute, dirty, handleSave, onRunStarted, onNodeInputChange, writeNodeInput],
+    [flowId, activeFlowRunId, canExecute, dirty, handleSave, onRunStarted, onNodeInputChange, writeNodeInput, openAuthPanel],
   );
 
   const openPanelNode = useMemo(
@@ -997,22 +1024,24 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
     ? manifestsById.get((openPanelNode.data as ComponentNodeData)?.componentId ?? '')
     : undefined;
 
-  // Single discriminated state so the palette drawer and the auth panel are
-  // mutually exclusive — opening one closes the other.
-  const [activeSidebar, setActiveSidebar] = useState<'palette' | 'auth' | 'deps' | null>(null);
-  const paletteOpen = activeSidebar === 'palette';
-  const authPanelOpen = activeSidebar === 'auth';
-  const depsPaneOpen = activeSidebar === 'deps';
   const handlePaletteOpenChange = useCallback((open: boolean) => {
     setActiveSidebar(open ? 'palette' : null);
   }, []);
-  const toggleAuthPanel = useCallback(
-    () => setActiveSidebar((curr) => (curr === 'auth' ? null : 'auth')),
-    [],
-  );
-  const toggleDepsPane = useCallback(
-    () => setActiveSidebar((curr) => (curr === 'deps' ? null : 'deps')),
-    [],
+
+  const handleSelectNodeForPublish = useCallback(
+    (nodeId: string) => {
+      setNodes((nds) =>
+        nds.map((n) => (n.id === nodeId ? { ...n, selected: true } : { ...n, selected: false })),
+      );
+      setRightPanel({ nodeId, initialTab: 'config' });
+      setPublishFailedNodes(new Set([nodeId]));
+      if (rfInstance) {
+        requestAnimationFrame(() => {
+          void rfInstance.fitView({ ...CANVAS_FIT_VIEW_OPTIONS, nodes: [{ id: nodeId }], maxZoom: 1.0, duration: 300 });
+        });
+      }
+    },
+    [rfInstance, setNodes],
   );
 
   const jumpToVertex = useCallback(
@@ -1252,6 +1281,7 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
                 setNeverRunNodes(new Set(neverRunIds));
               }}
               onPublishFailed={(ids) => setPublishFailedNodes(new Set(ids))}
+              onSelectNode={handleSelectNodeForPublish}
               onUpgraded={() => {
                 history.pushSnapshot(nodesRef.current, edgesRef.current);
                 setDirty(true);

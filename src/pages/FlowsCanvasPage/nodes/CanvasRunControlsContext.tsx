@@ -28,6 +28,8 @@ export interface CanvasRunControls {
   onNodeInputChange: (nodeId: string, inputName: string, value: unknown) => void;
   /** For a value that the form of a card corrects by itself: written like an edit, but the flow is not unsaved for it. */
   onNodeInputNormalize: (nodeId: string, inputName: string, value: unknown) => void;
+  /** Opens the canvas Authentication panel sidebar when available. */
+  onOpenAuthPanel?: () => void;
 }
 
 const noopAsync = async (): Promise<boolean> => true;

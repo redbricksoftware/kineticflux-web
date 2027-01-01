@@ -302,6 +302,49 @@ export function explainRejectedConnection(
   return { kind: 'generic' };
 }
 
+const SAME_SIDE_DROP_RADIUS_PX = 24;
+
+/**
+ * Checks whether a connection drag ended on or near another handle of the same
+ * direction (`source`→`source` or `target`→`target`). xyflow's closest-handle
+ * lookup ignores same-side handles, so `onConnectEnd` receives `toHandle: null`
+ * unless the pointer lands directly on a handle element.
+ */
+export function findDroppedSameSideHandle(
+  event: MouseEvent | TouchEvent,
+  fromHandle: { nodeId: string; id?: string | null; type: 'source' | 'target' },
+): boolean {
+  const point = 'changedTouches' in event ? event.changedTouches[0] : event;
+  if (!point || !Number.isFinite(point.clientX) || !Number.isFinite(point.clientY)) return false;
+  const { clientX, clientY } = point;
+
+  const isSameSideOther = (el: Element): boolean => {
+    if (!el.classList.contains('react-flow__handle')) return false;
+    const nodeId = el.getAttribute('data-nodeid');
+    const handleId = el.getAttribute('data-handleid') ?? null;
+    if (nodeId === fromHandle.nodeId && handleId === (fromHandle.id ?? null)) return false;
+    const side = el.classList.contains('source') ? 'source' : el.classList.contains('target') ? 'target' : null;
+    return side === fromHandle.type;
+  };
+
+  const underPointer = typeof document.elementsFromPoint === 'function'
+    ? document.elementsFromPoint(clientX, clientY)
+    : [];
+  if (underPointer.some(isSameSideOther)) return true;
+
+  const handles = document.querySelectorAll('.react-flow__handle');
+  for (const el of handles) {
+    if (!isSameSideOther(el)) continue;
+    const rect = el.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    if (Math.hypot(clientX - cx, clientY - cy) <= SAME_SIDE_DROP_RADIUS_PX) {
+      return true;
+    }
+  }
+  return false;
+}
+
 /**
  * Returns the Loop vertex ID whose body `vertexId` is in, the innermost one if loops
  * are nested, or `null` if the vertex is not inside any loop body.

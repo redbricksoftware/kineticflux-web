@@ -1,4 +1,5 @@
 import React, { createElement, type DragEvent } from 'react';
+import { Plug2, Webhook } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { ComponentManifestDTO } from '@kineticflux/shared-dto/components/component.dto';
 import { resolveIcon } from '@/lib/resolveIcon';
@@ -30,7 +31,7 @@ export const PaletteItem = React.memo(function PaletteItem({ manifest, stripVend
     e.dataTransfer.effectAllowed = 'move';
   };
 
-  const iconCmp = resolveIcon(manifest.icon);
+  const iconCmp = resolveIcon(manifest.icon) ?? (manifest.category?.toUpperCase() === 'TRIGGER' ? Webhook : Plug2);
 
   return (
     // eslint-disable-next-line no-restricted-syntax -- drag source with draggable/onDragStart xyflow wiring; intent buttons cannot carry DnD attributes
@@ -44,9 +45,7 @@ export const PaletteItem = React.memo(function PaletteItem({ manifest, stripVend
       data-component-id={manifest.componentId}
     >
       <span className="mt-0.5 shrink-0 text-muted-fg" aria-hidden="true">
-        {iconCmp
-          ? createElement(iconCmp, { size: 16 })
-          : <span className="inline-block h-4 w-4" />}
+        {createElement(iconCmp, { size: 16 })}
       </span>
       <span className="flex flex-col text-left">
         <span className="font-medium leading-tight">{visibleLabel}</span>

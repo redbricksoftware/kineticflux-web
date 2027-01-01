@@ -155,6 +155,40 @@ describe('renderInput dispatcher', () => {
       expect(v1).not.toContain('X-Kf-Signature');
       expect(v1).not.toContain('openssl dgst');
     });
+
+    it('shows a friendly placeholder instead of literal {{triggerId}} when unsaved', () => {
+      render(
+        <>{renderInput(
+          { type: InputTypeENUM.STRING, name: 'webhookUrl', displayName: 'Webhook URL', value: '{{backendUrl}}/webhooks/{{flowId}}/{{triggerId}}', readOnly: true, copyButton: true },
+          undefined, vi.fn(), 'org-1',
+          {
+            componentName: 'webhook_trigger',
+            componentId: 'generic.webhook_trigger',
+            nodeData: {},
+            placeholders: { backendUrl: 'http://api', flowId: 'F', triggerId: undefined },
+            unsavedTriggerPlaceholder: 'Save flow to generate URL',
+            unsavedTriggerIdToken: '<trigger-id-after-save>',
+          },
+        )}</>,
+      );
+      const input = screen.getByRole('textbox') as HTMLInputElement;
+      expect(input.value).toBe('');
+      expect(input).toHaveAttribute('placeholder', 'Save flow to generate URL');
+      expect(screen.queryByRole('button')).not.toBeInTheDocument();
+
+      const { container } = render(
+        <>{renderInput(def, undefined, vi.fn(), 'org-1', {
+          componentName: 'webhook_trigger',
+          componentId: 'generic.webhook_trigger',
+          nodeData: {},
+          placeholders: { backendUrl: 'http://api', flowId: 'F', triggerId: undefined },
+          unsavedTriggerIdToken: '<trigger-id-after-save>',
+        })}</>,
+      );
+      const textarea = container.querySelector('textarea') as HTMLTextAreaElement;
+      expect(textarea.value).toContain('/webhooks/F/<trigger-id-after-save>/runs/{flowRunId}');
+      expect(textarea.value).not.toContain('{{triggerId}}');
+    });
   });
 
   describe('read-only', () => {

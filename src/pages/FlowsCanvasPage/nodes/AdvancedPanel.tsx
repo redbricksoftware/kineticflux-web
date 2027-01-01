@@ -70,6 +70,8 @@ export function AdvancedPanel({ manifest, data, organizationId, errors, onClose,
             componentName: manifest.name,
             componentId: manifest.componentId,
             placeholders,
+            unsavedTriggerPlaceholder: t('input.webhookUrl.unsavedPlaceholder'),
+            unsavedTriggerIdToken: t('input.webhookCurl.unsavedTriggerId'),
             onNormalize: onNormalize ? (v) => onNormalize(input.name, v) : undefined,
             readOnly,
           })}

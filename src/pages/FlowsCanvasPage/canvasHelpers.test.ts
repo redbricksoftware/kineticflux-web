@@ -10,6 +10,7 @@ import {
   DEFAULT_NODE_HEIGHT,
   DEFAULT_NODE_WIDTH,
   explainRejectedConnection,
+  findDroppedSameSideHandle,
   findNonOverlappingPosition,
   insertComponentAtPosition,
   isInputActive,
@@ -772,6 +773,41 @@ describe('layoutCanvasNodes', () => {
         );
         expect(collides).toBe(false);
       }
+    }
+  });
+});
+
+describe('findDroppedSameSideHandle', () => {
+  it('returns true when dropped near another handle of the same side and false otherwise', () => {
+    const otherSource = document.createElement('div');
+    otherSource.className = 'react-flow__handle source';
+    otherSource.setAttribute('data-nodeid', 'n2');
+    otherSource.setAttribute('data-handleid', 'out');
+    otherSource.getBoundingClientRect = () => ({ left: 100, top: 100, width: 10, height: 10, right: 110, bottom: 110, x: 100, y: 100, toJSON: () => ({}) });
+
+    const otherTarget = document.createElement('div');
+    otherTarget.className = 'react-flow__handle target';
+    otherTarget.setAttribute('data-nodeid', 'n3');
+    otherTarget.setAttribute('data-handleid', 'in');
+    otherTarget.getBoundingClientRect = () => ({ left: 200, top: 100, width: 10, height: 10, right: 210, bottom: 110, x: 200, y: 100, toJSON: () => ({}) });
+
+    const selfSource = document.createElement('div');
+    selfSource.className = 'react-flow__handle source';
+    selfSource.setAttribute('data-nodeid', 'n1');
+    selfSource.setAttribute('data-handleid', 'out');
+    selfSource.getBoundingClientRect = () => ({ left: 300, top: 100, width: 10, height: 10, right: 310, bottom: 110, x: 300, y: 100, toJSON: () => ({}) });
+
+    document.body.append(otherSource, otherTarget, selfSource);
+    try {
+      const from = { nodeId: 'n1', id: 'out', type: 'source' as const };
+      expect(findDroppedSameSideHandle(new MouseEvent('mouseup', { clientX: 115, clientY: 105 }), from)).toBe(true);
+      expect(findDroppedSameSideHandle(new MouseEvent('mouseup', { clientX: 205, clientY: 105 }), from)).toBe(false);
+      expect(findDroppedSameSideHandle(new MouseEvent('mouseup', { clientX: 305, clientY: 105 }), from)).toBe(false);
+      expect(findDroppedSameSideHandle(new MouseEvent('mouseup', { clientX: 500, clientY: 500 }), from)).toBe(false);
+    } finally {
+      otherSource.remove();
+      otherTarget.remove();
+      selfSource.remove();
     }
   });
 });

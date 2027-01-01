@@ -64,6 +64,7 @@ export interface CanvasToolbarPillProps {
   onRunStarted: (flowRunId: string) => void;
   onPublished: (neverRunIds: string[]) => void;
   onPublishFailed: (nodeIds: string[]) => void;
+  onSelectNode?: (nodeId: string) => void;
   onUpgraded: () => void;
   onCreateTemplate: () => void;
   onRequestProServices: () => void;
@@ -116,6 +117,7 @@ export function CanvasToolbarPill(props: CanvasToolbarPillProps) {
     onRunStarted,
     onPublished,
     onPublishFailed,
+    onSelectNode,
     onUpgraded,
     onCreateTemplate,
     onRequestProServices,
@@ -267,6 +269,7 @@ export function CanvasToolbarPill(props: CanvasToolbarPillProps) {
             canPublish={canPublish}
             onPublished={onPublished}
             onPublishFailed={onPublishFailed}
+            onSelectNode={onSelectNode}
           />
         );
       case 'run':

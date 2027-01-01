@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ChevronDown } from 'lucide-react';
 import { PermissionENUM } from '@kineticflux/shared-dto/enums/index';
@@ -7,6 +7,24 @@ import { useAuthStore } from '@/auth/authStore';
 import { useGetOrg } from '@/api/organizations/useGetOrg';
 import { OrgSwitcherModal } from './OrgSwitcherModal';
 import { MemberOrgSwitcherModal } from './MemberOrgSwitcherModal';
+
+const ORG_NAME_CACHE_PREFIX = 'kf_org_name:';
+
+function readCachedOrgName(orgId: string): string | null {
+  try {
+    return sessionStorage.getItem(`${ORG_NAME_CACHE_PREFIX}${orgId}`);
+  } catch {
+    return null;
+  }
+}
+
+function writeCachedOrgName(orgId: string, name: string): void {
+  try {
+    sessionStorage.setItem(`${ORG_NAME_CACHE_PREFIX}${orgId}`, name);
+  } catch {
+    // ignore storage quota / privacy mode errors
+  }
+}
 
 /**
  * Shows the active organization name in the topbar, or hides itself on
@@ -32,9 +50,15 @@ export function OrgLabel() {
   const [switcherOpen, setSwitcherOpen] = useState(false);
   const [memberSwitcherOpen, setMemberSwitcherOpen] = useState(false);
 
+  useEffect(() => {
+    if (activeOrgId && org?.name) {
+      writeCachedOrgName(activeOrgId, org.name);
+    }
+  }, [activeOrgId, org?.name]);
+
   if (!activeOrgId) return null;
 
-  const label = org?.name ?? '…';
+  const label = org?.name ?? readCachedOrgName(activeOrgId) ?? '…';
 
   if (isPlatformAdmin) {
     return (

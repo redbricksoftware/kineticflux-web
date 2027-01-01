@@ -2,6 +2,7 @@ import { ShieldCheck } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useConnectorInstances } from '@/api/connectors/useConnectorInstances';
 import { cn } from '@/lib/utils';
+import { useCanvasRunControls } from '../CanvasRunControlsContext';
 
 interface ConnectorInstanceInputProps {
   orgId: string;
@@ -14,6 +15,7 @@ interface ConnectorInstanceInputProps {
 // resolves to.
 export function ConnectorInstanceInput({ orgId, vendor, value }: ConnectorInstanceInputProps) {
   const { t } = useTranslation('canvas');
+  const { onOpenAuthPanel } = useCanvasRunControls();
   const { data: instances } = useConnectorInstances(orgId);
   const match = (instances ?? []).find(
     (i) => i.connectorInstanceId === value && i.connectorVendor === vendor,
@@ -32,9 +34,22 @@ export function ConnectorInstanceInput({ orgId, vendor, value }: ConnectorInstan
       <span className="flex-1 truncate">
         {match ? match.name : t('connectorInstanceInput.notSet')}
       </span>
-      <span className="text-[10px] text-muted-fg whitespace-nowrap">
-        {t('connectorInstanceInput.boundVia')}
-      </span>
+      {onOpenAuthPanel ? (
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            onOpenAuthPanel();
+          }}
+          className="nodrag nopan whitespace-nowrap text-[10px] text-indigo-600 underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring dark:text-indigo-400"
+        >
+          {t('connectorInstanceInput.boundVia')}
+        </button>
+      ) : (
+        <span className="text-[10px] text-muted-fg whitespace-nowrap">
+          {t('connectorInstanceInput.boundVia')}
+        </span>
+      )}
     </div>
   );
 }

@@ -97,4 +97,24 @@ describe('PaletteItem — keyboard/click add (WEB-XUX-004)', () => {
     render(<PaletteItem manifest={m} onAdd={onAdd} />);
     expect(screen.getByRole('button', { name: 'Add ADP API Request to the canvas' })).toBeInTheDocument();
   });
+
+  it('renders fallback icons when manifest icon is unregistered', () => {
+    const triggerManifest: ComponentManifestDTO = {
+      ...m,
+      componentId: 'custom.trigger',
+      icon: 'nonexistent-trigger-icon',
+      category: ComponentCategoryENUM.TRIGGER,
+      kind: ComponentKindENUM.TRIGGER,
+    };
+    const { container, rerender } = render(<PaletteItem manifest={triggerManifest} />);
+    expect(container.querySelector('svg.lucide-webhook')).toBeInTheDocument();
+
+    const actionManifest: ComponentManifestDTO = {
+      ...m,
+      componentId: 'custom.action',
+      icon: 'nonexistent-action-icon',
+    };
+    rerender(<PaletteItem manifest={actionManifest} />);
+    expect(container.querySelector('svg.lucide-plug-2')).toBeInTheDocument();
+  });
 });
