@@ -152,6 +152,23 @@ describe('RunButton', () => {
     expect(btn.getAttribute('title')).toMatch(/in flight/i);
   });
 
+  it('is disabled with "Publish first" tooltip when no published version exists', () => {
+    render(wrap(
+      <RunButton
+        flow={defaultFlow}
+        orgId={defaultOrgId}
+        canExecute={true}
+        dirty={false}
+        publishedVersionId={null}
+        onStarted={vi.fn()}
+      />,
+    ));
+
+    const btn = screen.getByTestId('run-button');
+    expect(btn).toBeDisabled();
+    expect(btn).toHaveAttribute('title', 'Publish first to run this flow.');
+  });
+
   it('is disabled when canExecute is false', () => {
     render(wrap(
       <RunButton

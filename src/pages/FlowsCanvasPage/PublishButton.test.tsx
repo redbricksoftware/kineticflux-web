@@ -87,6 +87,18 @@ describe('PublishButton', () => {
     expect(btn).toHaveAttribute('data-state', 'unpublished');
   });
 
+  it('renders first-publish button and dialog copy when never published yet', async () => {
+    renderBtn({ dirty: false, draftVersionId: 'draft-1', publishedVersionId: null });
+    const btn = screen.getByTestId('publish-button');
+    expect(btn).toHaveTextContent(/^Publish$/);
+    expect(btn).toBeEnabled();
+    fireEvent.click(btn);
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog).toHaveTextContent('Publish this flow?');
+    expect(dialog).toHaveTextContent('This makes the flow live so its triggers and schedules can start runs.');
+    expect(dialog).not.toHaveTextContent(/changes since|current draft/i);
+  });
+
   it('renders Published state (disabled) when in sync', () => {
     renderBtn({ dirty: false, draftVersionId: 'same', publishedVersionId: 'same' });
     const btn = screen.getByTestId('publish-button');

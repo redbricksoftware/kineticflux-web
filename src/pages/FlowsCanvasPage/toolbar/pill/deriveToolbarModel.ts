@@ -8,7 +8,7 @@
 
 export type PillLifecycle = 'editing' | 'savedAhead' | 'publishedClean' | 'running' | 'readOnly';
 export type PillCta = 'save' | 'publish' | 'run' | 'stop' | null;
-export type PillChip = 'unsaved' | 'saved' | 'draftAhead' | 'published' | 'running' | 'viewOnly' | null;
+export type PillChip = 'unsaved' | 'saved' | 'draft' | 'draftAhead' | 'published' | 'running' | 'viewOnly' | null;
 export type PillTestButton = 'saveAndTest' | 'runTest' | null;
 export type PillOverflowItem = 'dependencies' | 'createTemplate' | 'runPublished';
 
@@ -69,7 +69,7 @@ export function deriveToolbarModel(f: ToolbarFlags): ToolbarModel {
       cta = 'save';
       break;
     case 'savedAhead':
-      chip = f.justSaved ? 'saved' : 'draftAhead';
+      chip = f.justSaved ? 'saved' : hasPublished ? 'draftAhead' : 'draft';
       cta = f.canPublish ? 'publish' : null;
       break;
     case 'publishedClean':

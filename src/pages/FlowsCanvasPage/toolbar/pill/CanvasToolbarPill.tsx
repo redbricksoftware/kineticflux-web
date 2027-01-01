@@ -82,6 +82,7 @@ export interface CanvasToolbarPillProps {
 const CHIP_TONE: Record<Exclude<PillChip, null>, 'amber' | 'blue' | 'green' | 'muted'> = {
   unsaved: 'amber',
   saved: 'green',
+  draft: 'blue',
   draftAhead: 'blue',
   published: 'green',
   running: 'blue',
@@ -210,11 +211,13 @@ export function CanvasToolbarPill(props: CanvasToolbarPillProps) {
             ? 'pill.chip.running'
             : chip === 'unsaved'
               ? 'pill.chip.unsaved'
-              : chip === 'draftAhead'
-                ? 'pill.chip.draftAhead'
-                : chip === 'published'
-                  ? 'pill.chip.published'
-                  : 'pill.chip.viewOnly';
+              : chip === 'draft'
+                ? 'pill.chip.draft'
+                : chip === 'draftAhead'
+                  ? 'pill.chip.draftAhead'
+                  : chip === 'published'
+                    ? 'pill.chip.published'
+                    : 'pill.chip.viewOnly';
         return (
           <PillStatusChip tone={tone} pulse={chip === 'running'}>
             {t(labelKey)}

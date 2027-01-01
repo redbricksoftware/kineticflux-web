@@ -88,7 +88,10 @@ describe('deriveToolbarModel — status chip', () => {
     expect(m({ justSaved: true, draftVersionId: 'd2' }).chip).toBe('saved');
     expect(m({ justSaved: true }).chip).toBe('saved');
   });
-  it('savedAhead → draftAhead', () => expect(m({ draftVersionId: 'd2' }).chip).toBe('draftAhead'));
+  it('savedAhead → draftAhead when a published version already exists', () =>
+    expect(m({ draftVersionId: 'd2', publishedVersionId: 'p1' }).chip).toBe('draftAhead'));
+  it('savedAhead → draft when never published yet', () =>
+    expect(m({ draftVersionId: 'd1', publishedVersionId: null }).chip).toBe('draft'));
   it('publishedClean → published', () => expect(m({}).chip).toBe('published'));
   it('running → running', () => expect(m({ running: true }).chip).toBe('running'));
   it('readOnly → viewOnly', () => expect(m({ isReadOnly: true }).chip).toBe('viewOnly'));

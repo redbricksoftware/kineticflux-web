@@ -175,6 +175,20 @@ export const flowsHandlers = [
     return new HttpResponse(null, { status: 204 });
   }),
 
+  http.post('/organizations/:orgId/flows/:flowId/publish', ({ request, params }) => {
+    const auth = requireBearer(request);
+    if (!auth.ok) return authError(auth);
+    const orgId = String(params.orgId);
+    if (!callerHasPermissionForOrg(auth.sub, orgId, PermissionENUM.FLOW_PUBLISH)) {
+      return HttpResponse.json({ message: 'Forbidden' }, { status: 403 });
+    }
+    const flow = mockFlows.find((f) => f.flowId === params.flowId && f.organizationId === orgId);
+    if (!flow) return HttpResponse.json({ message: 'Not found' }, { status: 404 });
+    flow.publishedVersionId = flow.draftVersionId;
+    flow.updatedAt = new Date().toISOString();
+    return HttpResponse.json({ publishedVersionId: flow.publishedVersionId, warnings: [] });
+  }),
+
   http.post('/organizations/:orgId/flows/:flowId/runs', async ({ request, params }) => {
     const auth = requireBearer(request);
     if (!auth.ok) return authError(auth);
@@ -184,6 +198,10 @@ export const flowsHandlers = [
     }
     const flow = mockFlows.find((f) => f.flowId === params.flowId && f.organizationId === orgId);
     if (!flow) return HttpResponse.json({ message: 'Not found' }, { status: 404 });
+    const body = (await request.json().catch(() => ({}))) as { mode?: 'prod' | 'test' };
+    if (body.mode === 'prod' && !flow.publishedVersionId) {
+      return HttpResponse.json({ message: 'Publish the flow first.' }, { status: 422 });
+    }
     const now = new Date().toISOString();
     const flowRunId = genFlowMockId('run');
     // Mocked suite has no worker, so runs resolve to SUCCEEDED synchronously —

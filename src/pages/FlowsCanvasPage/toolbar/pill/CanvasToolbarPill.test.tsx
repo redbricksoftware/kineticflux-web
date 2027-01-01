@@ -184,6 +184,17 @@ describe('CanvasToolbarPill', () => {
     expect(screen.getByTestId('test-run-button')).toHaveTextContent('Save and test');
   });
 
+  it('never published: Draft chip + Publish button, no Published or Run published', async () => {
+    render(pill({ ...baseProps, draftVersionId: 'v1', publishedVersionId: null }));
+
+    expect(screen.getByTestId('pill-status-chip')).toHaveTextContent(/^Draft$/);
+    expect(screen.getByTestId('publish-button')).toHaveTextContent(/^Publish$/);
+    expect(screen.queryByTestId('run-button')).not.toBeInTheDocument();
+
+    await openOverflow();
+    expect(screen.queryByTestId('run-published-item')).not.toBeInTheDocument();
+  });
+
   it('savedAhead: Publish CTA + Draft-ahead chip; run-button absent from pill; Run published in overflow', async () => {
     render(pill({ ...baseProps, draftVersionId: 'v2', publishedVersionId: 'v1' }));
 

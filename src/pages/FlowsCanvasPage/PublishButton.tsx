@@ -117,6 +117,7 @@ export function PublishButton({
   if (!canPublish) return null;
 
   const state = computePublishState(dirty, draftVersionId, publishedVersionId);
+  const isFirstPublish = publishedVersionId === null;
 
   const isDisabled = publish.isPending || state === 'unsaved' || state === 'published';
 
@@ -133,7 +134,7 @@ export function PublishButton({
     title = t('publish.savingTooltip');
   } else if (state === 'unpublished') {
     icon = <Upload size={12} />;
-    label = t('publish.draftLabel');
+    label = isFirstPublish ? t('publish.firstLabel') : t('publish.draftLabel');
   } else {
     icon = <Check size={12} />;
     label = t('publish.publishedLabel');
@@ -251,8 +252,8 @@ export function PublishButton({
       </PillCtaButton>
 
       <Dialog open={confirmOpen} onClose={() => setConfirmOpen(false)}>
-        <DialogTitle>{t('publish.confirmTitle')}</DialogTitle>
-        <DialogDescription>{t('publish.confirmBody')}</DialogDescription>
+        <DialogTitle>{isFirstPublish ? t('publish.confirmFirstTitle') : t('publish.confirmTitle')}</DialogTitle>
+        <DialogDescription>{isFirstPublish ? t('publish.confirmFirstBody') : t('publish.confirmBody')}</DialogDescription>
         {missingByStep.length > 0 && (
           <DialogBody>
             <Banner intent="warning" title={t('publish.preflightMissingTitle', { count: missingByStep.length })}>
