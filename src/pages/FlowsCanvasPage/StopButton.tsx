@@ -1,8 +1,10 @@
 import { useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { Square } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useRunNodeStatusContext } from './runs/RunEventsContext';
 import { cancelRun } from '@/api/runs';
+import { runQueryKey } from '@/api/runs/useRun';
 import { httpStatusOf, messageFor } from '@/lib/httpError';
 import { useAlertStore } from '@/stores/alertStore';
 import { PillCtaButton } from './toolbar/pill/pillAtoms';
@@ -23,6 +25,7 @@ interface StopButtonProps {
 
 export function StopButton({ activeFlowRunId, orgId, canExecute }: StopButtonProps) {
   const { t } = useTranslation('canvas');
+  const qc = useQueryClient();
   const { runStatus } = useRunNodeStatusContext();
   const pushAlert = useAlertStore((s) => s.push);
   const [cancellingRunId, setCancellingRunId] = useState<string | null>(null);
@@ -39,11 +42,14 @@ export function StopButton({ activeFlowRunId, orgId, canExecute }: StopButtonPro
         setCancellingRunId(runId);
         try {
           await cancelRun(orgId, runId);
+          void qc.invalidateQueries({ queryKey: runQueryKey(orgId, runId) });
         } catch (e) {
           // 409 = run already terminal (race between user click and SSE
           // delivering run-finished). Keep showing Cancelling… until status
           // leaves 'running'. After anything else the run goes on.
-          if (httpStatusOf(e) !== 409) {
+          if (httpStatusOf(e) === 409) {
+            void qc.invalidateQueries({ queryKey: runQueryKey(orgId, runId) });
+          } else {
             setCancellingRunId((prev) => (prev === runId ? null : prev));
             pushAlert({ variant: 'error', title: t('stop.failed'), description: messageFor(e, t) });
           }

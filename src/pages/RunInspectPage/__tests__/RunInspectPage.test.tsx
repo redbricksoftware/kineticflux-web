@@ -965,3 +965,56 @@ describe('version field in metadata bar', () => {
     expect(screen.queryByTestId('run-version-field')).toBeNull();
   });
 });
+
+describe('RunInspectPage — Stop ends Cancelling… promptly via polling', () => {
+  it('transitions from Cancelling… to Cancelled within one poll interval', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      useAuthStore.setState({
+        userPermissions: [
+          { organizationId: 'org-1', permissions: [PermissionENUM.FLOW_READ, PermissionENUM.FLOW_EXECUTE] },
+        ],
+      });
+      let currentStatus: RunStatusENUM = RunStatusENUM.RUNNING;
+      vi.mocked(client.get).mockImplementation(((url: string) => {
+        if (url.includes('/vertex-results')) return Promise.resolve(axiosResponse([]));
+        if (url.includes('/chain')) return Promise.resolve(axiosResponse([]));
+        return Promise.resolve(
+          axiosResponse({
+            flowRunId: 'run-abc123',
+            organizationId: 'org-1',
+            flowId: 'flow-1',
+            status: currentStatus,
+            enqueuedAt: '2026-05-01T10:00:00Z',
+            startedAt: '2026-05-01T10:00:01Z',
+            finishedAt: currentStatus === RunStatusENUM.CANCELLED ? '2026-05-01T10:00:05Z' : null,
+            flowSnapshot: {
+              nodes: [{ id: 'v1', type: 'component', position: { x: 0, y: 0 }, data: { componentId: 'core.webhook' } }],
+              edges: [],
+              viewport: { x: 0, y: 0, zoom: 1 },
+            },
+            inputs: {},
+            totalCostMicros: '0',
+          }),
+        );
+      }) as typeof client.get);
+      vi.mocked(client.post).mockResolvedValueOnce(axiosResponse({ ok: true }));
+
+      renderPage();
+
+      const stopBtn = await screen.findByTestId('inspect-stop-button');
+      fireEvent.click(stopBtn);
+      await waitFor(() => expect(vi.mocked(client.post)).toHaveBeenCalledWith('/organizations/org-1/runs/run-abc123/cancel'));
+      expect(stopBtn).toBeDisabled();
+      expect(stopBtn).toHaveTextContent('Cancelling…');
+
+      currentStatus = RunStatusENUM.CANCELLED;
+      await vi.advanceTimersByTimeAsync(3_500);
+
+      await waitFor(() => expect(screen.queryByTestId('inspect-stop-button')).not.toBeInTheDocument());
+      expect(screen.getByText('Cancelled')).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
