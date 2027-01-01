@@ -29,8 +29,8 @@ export function ConnectorStatusTable({ orgId, range }: Props) {
       <WidgetError query={query} message={t('dashboard.connectorStatus.errorLoad')} />
       {data && data.length === 0 && <EmptyMessage>{t('dashboard.connectorStatus.empty')}</EmptyMessage>}
       {data && data.length > 0 && (
-        <div className="overflow-hidden rounded border border-border">
-          <table className="w-full text-sm">
+        <div className="overflow-x-auto rounded border border-border">
+          <table className="w-full min-w-[360px] text-sm">
             <thead>
               <tr className="border-b border-border bg-muted text-left text-xs font-medium text-muted-fg">
                 <th className="px-4 py-2.5">{t('dashboard.connectorStatus.column.connector')}</th>

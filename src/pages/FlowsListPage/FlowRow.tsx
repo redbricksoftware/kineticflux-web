@@ -138,7 +138,7 @@ export function FlowRow({ row, canEdit, canDelete, drift }: Props) {
       </div>
 
       {/* Main content */}
-      <div className="flex min-w-[8rem] flex-1 flex-col gap-0.5">
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <div className="flex min-w-0 items-center gap-2">
           <span className="min-w-0 truncate font-medium leading-tight" title={row.name}>{row.name}</span>
           {!row.isActive && (
@@ -165,7 +165,7 @@ export function FlowRow({ row, canEdit, canDelete, drift }: Props) {
         });
         return (
           <div
-            className="flex shrink-0 items-center gap-1.5 text-muted-foreground"
+            className="hidden shrink-0 items-center gap-1.5 text-muted-foreground sm:flex"
             aria-label={t('flows:row.componentsAriaLabel')}
           >
             {visibleIds.map((cid) => {

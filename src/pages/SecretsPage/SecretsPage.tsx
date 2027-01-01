@@ -235,8 +235,8 @@ export function SecretsPage() {
       )}
 
       {secrets && secrets.length > 0 && (
-        <div className="mt-6 overflow-hidden rounded-lg border border-border">
-          <table className="w-full text-sm">
+        <div className="mt-6 overflow-x-auto rounded-lg border border-border">
+          <table className="w-full min-w-[560px] text-sm">
             <thead>
               <tr className="border-b border-border bg-muted/40">
                 <th className="px-4 py-2.5 text-left font-medium text-muted-foreground">{t('settings:secrets.list.column.name')}</th>
