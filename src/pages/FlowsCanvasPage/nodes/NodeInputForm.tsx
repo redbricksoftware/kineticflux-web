@@ -173,6 +173,7 @@ export function NodeInputForm({ manifest, data, organizationId, errors, incoming
     return (
       <>
         <DelayInputForm
+          nodeId={nodeId}
           manifest={manifest}
           data={data}
           organizationId={organizationId}

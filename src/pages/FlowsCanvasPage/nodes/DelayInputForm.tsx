@@ -1,15 +1,13 @@
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Braces } from 'lucide-react';
 import type { ComponentManifestDTO, InputDefinitionDTO } from '@kineticflux/shared-dto/components/component.dto';
-import { Input, Select } from '@/components/ui';
+import { Input, Select, readNumber, useNumberText } from '@/components/ui';
 import { InputRow } from './inputs/InputRow';
 import { renderInput } from './inputs/inputRenderer';
 import { DecodedPreview } from './inputs/TemplatePickerModal';
+import { useDelayUnit, type DelayUnit } from './delayUnitStore';
 
 export const MAX_DELAY_MS = 900_000;
-
-type DelayUnit = 'seconds' | 'minutes';
 
 interface IncomingEdgeInfo {
   upstreamLabel: string;
@@ -18,6 +16,7 @@ interface IncomingEdgeInfo {
 }
 
 interface DelayInputFormProps {
+  nodeId?: string;
   manifest: ComponentManifestDTO;
   data: Record<string, unknown>;
   organizationId: string;
@@ -38,14 +37,8 @@ function isoToDatetimeLocal(iso: unknown): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
-function initialUnitFor(durationMs: unknown): DelayUnit {
-  if (typeof durationMs === 'number' && Number.isFinite(durationMs) && durationMs >= 60_000 && durationMs % 60_000 === 0) {
-    return 'minutes';
-  }
-  return 'seconds';
-}
-
 export function DelayInputForm({
+  nodeId,
   manifest,
   data,
   organizationId,
@@ -62,21 +55,36 @@ export function DelayInputForm({
 
   const mode: 'duration' | 'until' = data.mode === 'until' ? 'until' : 'duration';
   const rawDurationMs = data.durationMs;
-  const [unit, setUnit] = useState<DelayUnit>(() => initialUnitFor(rawDurationMs));
+  const [unit, setUnit] = useDelayUnit(nodeId, rawDurationMs);
 
   const unitMs = unit === 'minutes' ? 60_000 : 1_000;
   const durationNumber =
     typeof rawDurationMs === 'number' && Number.isFinite(rawDurationMs)
       ? rawDurationMs / unitMs
       : rawDurationMs === '' || rawDurationMs === null || rawDurationMs === undefined
-        ? ''
-        : Number(rawDurationMs) / unitMs;
+        ? undefined
+        : Number.isFinite(Number(rawDurationMs))
+          ? Number(rawDurationMs) / unitMs
+          : undefined;
 
-  const durationInputValue =
-    durationNumber === '' || Number.isNaN(durationNumber) ? '' : String(durationNumber);
+  function handleDurationParsed(parsed: number | undefined) {
+    if (parsed === undefined) {
+      onChange('durationMs', '');
+      return;
+    }
+    if (Number.isNaN(parsed)) return;
+    onChange('durationMs', Math.round(parsed * unitMs));
+  }
+
+  const { error: numberError, field: durationField } = useNumberText(
+    durationNumber,
+    handleDurationParsed,
+    { min: 0 },
+  );
 
   const durationError =
     errors?.get('durationMs') ??
+    numberError ??
     (typeof rawDurationMs === 'number' && rawDurationMs < 0
       ? t('delay.error.negative')
       : typeof rawDurationMs === 'number' && rawDurationMs > MAX_DELAY_MS
@@ -99,27 +107,16 @@ export function DelayInputForm({
   const showPassthroughPicker = Boolean(onOpenTemplatePicker && !passthroughIncoming && !readOnly);
   const showPassthroughPreview = showPassthroughPicker && typeof passthroughValue === 'string' && passthroughValue.includes('{{');
 
-  function handleDurationNumberChange(raw: string) {
-    if (raw === '') {
-      onChange('durationMs', '');
-      return;
-    }
-    const parsed = Number(raw);
-    if (!Number.isFinite(parsed)) {
-      onChange('durationMs', raw);
-      return;
-    }
-    onChange('durationMs', Math.round(parsed * unitMs));
-  }
-
   function handleUnitChange(nextUnit: DelayUnit) {
     setUnit(nextUnit);
-    if (typeof rawDurationMs === 'number' && Number.isFinite(rawDurationMs)) {
+    const nextUnitMs = nextUnit === 'minutes' ? 60_000 : 1_000;
+    const typed = readNumber(durationField.value, { min: 0 });
+    if (typeof typed === 'number' && Number.isFinite(typed)) {
       // Keep the displayed number stable when switching units.
+      onChange('durationMs', Math.round(typed * nextUnitMs));
+    } else if (typeof rawDurationMs === 'number' && Number.isFinite(rawDurationMs)) {
       const prevUnitMs = unit === 'minutes' ? 60_000 : 1_000;
-      const nextUnitMs = nextUnit === 'minutes' ? 60_000 : 1_000;
-      const displayed = rawDurationMs / prevUnitMs;
-      onChange('durationMs', Math.round(displayed * nextUnitMs));
+      onChange('durationMs', Math.round((rawDurationMs / prevUnitMs) * nextUnitMs));
     }
   }
 
@@ -176,16 +173,13 @@ export function DelayInputForm({
             <div className="flex items-center gap-1.5">
               <div className="nodrag nowheel w-20 shrink-0">
                 <Input
-                  type="number"
-                  min={0}
-                  step="any"
+                  type="text"
                   inputMode="decimal"
                   aria-label={t('delay.duration.aria')}
                   data-testid="delay-duration-value"
-                  value={durationInputValue}
                   disabled={readOnly}
                   invalid={Boolean(durationError)}
-                  onChange={(e) => handleDurationNumberChange(e.target.value)}
+                  {...durationField}
                 />
               </div>
               <Select
