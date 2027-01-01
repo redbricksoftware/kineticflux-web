@@ -15,7 +15,7 @@ import { VertexRunButton } from '../nodes/VertexRunButton';
 import { CanvasRunControlsContext } from '../nodes/CanvasRunControlsContext';
 import { DataInput } from '../nodes/inputs/DataInput';
 
-vi.mock('@xyflow/react', () => ({ useNodes: () => [], useEdges: () => [] }));
+vi.mock('@xyflow/react', () => ({ useNodes: () => [{ id: 'v1', data: {} }], useEdges: () => [] }));
 vi.mock('../hooks/usePublishedRunInputFields', () => ({ usePublishedRunInputFields: () => ({ inputFields: [], hasTypedInputs: false }) }));
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
