@@ -111,22 +111,24 @@ export function FlowRow({ row, canEdit, canDelete, drift }: Props) {
 
   return (
     <div
-      data-testid={`flow-row-${row.flowId}`}
-      role="button"
-      tabIndex={0}
-      onClick={handleRowClick}
-      onKeyDown={(e) => {
-        // Keys pressed in the menu or in a dialog of the row arrive here too.
-        if (e.target !== e.currentTarget || (e.key !== 'Enter' && e.key !== ' ')) return;
-        e.preventDefault();
-        handleRowClick();
-      }}
       className={cn(
-        'relative flex cursor-pointer items-center justify-between gap-3 rounded-lg border border-border bg-background px-4 py-3 transition-shadow hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
+        'relative flex items-center justify-between gap-3 rounded-lg border border-border bg-background px-4 py-3 transition-shadow hover:shadow-md',
         !row.isActive && 'opacity-60',
       )}
     >
-      {/* Icon swatch */}
+      <div
+        data-testid={`flow-row-${row.flowId}`}
+        role="button"
+        tabIndex={0}
+        onClick={handleRowClick}
+        onKeyDown={(e) => {
+          if (e.target !== e.currentTarget || (e.key !== 'Enter' && e.key !== ' ')) return;
+          e.preventDefault();
+          handleRowClick();
+        }}
+        className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+      >
+        {/* Icon swatch */}
       <div
         className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-white ${resolveGradient(row.gradient)}`}
         aria-hidden="true"
@@ -189,6 +191,7 @@ export function FlowRow({ row, canEdit, canDelete, drift }: Props) {
           </div>
         );
       })()}
+      </div>
 
       {/* Edit info modal */}
       <div onClick={(e) => e.stopPropagation()}>
