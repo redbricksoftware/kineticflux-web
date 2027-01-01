@@ -76,9 +76,9 @@ export function ErrorState({
   action?: ReactNode
 }) {
   return (
-    <div role="alert" className="rounded-lg border border-red-500/20 bg-red-500/5 p-6 text-center">
-      <Text className="font-medium text-red-700 dark:text-red-400">{title}</Text>
-      {description ? <Text className="mt-1 text-sm">{description}</Text> : null}
+    <div role="alert" className="min-w-0 break-words rounded-lg border border-red-500/20 bg-red-500/5 p-6 text-center">
+      <Text className="break-words font-medium text-red-700 dark:text-red-400">{title}</Text>
+      {description ? <Text className="mt-1 break-words text-sm">{description}</Text> : null}
       {action ? <div className="mt-4">{action}</div> : null}
     </div>
   )

@@ -32,6 +32,8 @@ interface Props {
   drift?: OrgFlowDriftSummaryRow;
 }
 
+const MAX_VISIBLE_ICONS = 4;
+
 // ── Component ─────────────────────────────────────────────────────────────────
 
 export function FlowRow({ row, canEdit, canDelete, drift }: Props) {
@@ -136,7 +138,7 @@ export function FlowRow({ row, canEdit, canDelete, drift }: Props) {
       </div>
 
       {/* Main content */}
-      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+      <div className="flex min-w-[8rem] flex-1 flex-col gap-0.5">
         <div className="flex min-w-0 items-center gap-2">
           <span className="min-w-0 truncate font-medium leading-tight" title={row.name}>{row.name}</span>
           {!row.isActive && (
@@ -154,23 +156,39 @@ export function FlowRow({ row, canEdit, canDelete, drift }: Props) {
       </div>
 
       {/* Component icon strip — right-aligned, between content and menu */}
-      {row.componentIds.length > 0 && (
-        <div
-          className="flex shrink-0 items-center gap-1.5 text-muted-foreground"
-          aria-label={t('flows:row.componentsAriaLabel')}
-        >
-          {row.componentIds.map((cid) => {
-            const manifest = manifestsById.get(cid);
-            const iconCmp = resolveIcon(manifest?.icon ?? null);
-            const title = manifest ? translateManifestDisplayName(manifest, tComponents) : cid;
-            return (
-              <span key={cid} title={title} aria-hidden="true">
-                {iconCmp ? createElement(iconCmp, { size: 16 }) : null}
+      {row.componentIds.length > 0 && (() => {
+        const visibleIds = row.componentIds.slice(0, MAX_VISIBLE_ICONS);
+        const hiddenIds = row.componentIds.slice(MAX_VISIBLE_ICONS);
+        const hiddenTitles = hiddenIds.map((cid) => {
+          const manifest = manifestsById.get(cid);
+          return manifest ? translateManifestDisplayName(manifest, tComponents) : cid;
+        });
+        return (
+          <div
+            className="flex shrink-0 items-center gap-1.5 text-muted-foreground"
+            aria-label={t('flows:row.componentsAriaLabel')}
+          >
+            {visibleIds.map((cid) => {
+              const manifest = manifestsById.get(cid);
+              const iconCmp = resolveIcon(manifest?.icon ?? null);
+              const title = manifest ? translateManifestDisplayName(manifest, tComponents) : cid;
+              return (
+                <span key={cid} title={title} aria-hidden="true">
+                  {iconCmp ? createElement(iconCmp, { size: 16 }) : null}
+                </span>
+              );
+            })}
+            {hiddenIds.length > 0 && (
+              <span
+                className="rounded bg-muted px-1 py-0.5 text-[10px] font-medium leading-none text-muted-foreground"
+                title={hiddenTitles.join(', ')}
+              >
+                +{hiddenIds.length}
               </span>
-            );
-          })}
-        </div>
-      )}
+            )}
+          </div>
+        );
+      })()}
 
       {/* Edit info modal */}
       <div onClick={(e) => e.stopPropagation()}>

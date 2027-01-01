@@ -192,7 +192,7 @@ function TemplatesCatalogModalInner({ onClose }: { onClose: () => void }) {
 
       {step === 1 ? (
         <>
-          <div className="flex flex-1 overflow-hidden">
+          <div className="flex flex-1 flex-col overflow-hidden sm:flex-row">
             <Sidebar activeKey={activeNavKey} onSelect={setActiveNavKey} />
             <div className="flex-1 overflow-y-auto p-5">{renderContent()}</div>
           </div>

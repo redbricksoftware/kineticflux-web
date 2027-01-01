@@ -607,7 +607,7 @@ export function LogsPage() {
             <p className="px-4 py-8 text-sm text-muted-fg">{t('runs:list.noMatch')}</p>
           )}
           {filtered.length > 0 && (
-            <table className="w-full text-sm">
+            <table className="w-full min-w-[640px] text-sm">
               <thead className="sticky top-0 z-10">
                 <tr className="border-b border-border bg-muted text-left text-xs font-medium text-muted-fg">
                   <th className="px-4 py-2.5">{t('runs:list.column.flow')}</th>

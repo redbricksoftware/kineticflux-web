@@ -195,6 +195,22 @@ describe('FlowsListPage', () => {
     expect(screen.queryByTestId('flow-row-flow-2')).not.toBeInTheDocument();
   });
 
+  it('shows an empty-search state with a Clear button when filters hide existing flows', () => {
+    mockRows = [
+      makeRow({ flowId: 'flow-1', name: 'Alpha Flow' }),
+    ];
+    renderPage();
+
+    const searchInput = screen.getByPlaceholderText(/search flows/i);
+    fireEvent.change(searchInput, { target: { value: 'does-not-exist' } });
+
+    expect(screen.getByText('No flows match your search')).toBeInTheDocument();
+    expect(screen.queryByText(/no flows yet/i)).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /clear/i }));
+    expect(screen.getByTestId('flow-row-flow-1')).toBeInTheDocument();
+  });
+
   // 4. Show disabled toggle
   it('hides disabled rows by default and shows them when toggle is checked', () => {
     mockRows = [

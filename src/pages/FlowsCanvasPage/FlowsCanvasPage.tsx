@@ -99,7 +99,7 @@ import { TranslatedManifestsProvider } from './nodes/TranslatedManifestsContext'
 const nodeTypes = { [COMPONENT_NODE_TYPE]: ComponentNode } as const;
 const defaultEdgeOptions = { type: 'default' } as const; // bezier (ReactFlow default)
 const CANVAS_FIT_VIEW_OPTIONS = {
-  padding: { top: '96px', right: '24px', bottom: '24px', left: '24px' },
+  padding: { top: '96px', right: '24px', bottom: '56px', left: '56px' },
 } as const;
 
 type RightPanel = { nodeId: string; initialTab?: 'config' | 'advanced' | 'output' } | null;

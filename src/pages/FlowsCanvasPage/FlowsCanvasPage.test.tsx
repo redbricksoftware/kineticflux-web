@@ -2128,7 +2128,7 @@ describe('FlowsCanvasPage', () => {
 
       expect(lastReactFlowProps['minZoom']).toBe(0.15);
       expect(lastReactFlowProps['fitViewOptions']).toEqual({
-        padding: { top: '96px', right: '24px', bottom: '24px', left: '24px' },
+        padding: { top: '96px', right: '24px', bottom: '56px', left: '56px' },
       });
 
       const beforeNodes = (lastReactFlowProps['nodes'] as Array<{ id: string; position: { x: number; y: number } }>).map((n) => ({

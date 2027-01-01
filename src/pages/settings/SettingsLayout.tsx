@@ -31,14 +31,14 @@ export function SettingsLayout() {
 
   return (
     <div className="mx-auto max-w-5xl p-6">
-      <nav aria-label={tSettings('navigationAriaLabel')}>
-        <ul className="flex gap-4 border-b border-zinc-950/10 dark:border-white/10 mb-6">
+      <nav aria-label={tSettings('navigationAriaLabel')} className="overflow-x-auto">
+        <ul className="mb-6 flex min-w-max gap-4 border-b border-zinc-950/10 dark:border-white/10">
           {items.map((item) => (
             <li key={item.to}>
               <NavLink
                 to={item.to}
                 className={({ isActive }) =>
-                  `block pb-2 text-sm font-medium ${isActive ? 'border-b-2 border-blue-600 text-blue-600' : 'text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white'}`
+                  `block whitespace-nowrap pb-2 text-sm font-medium ${isActive ? 'border-b-2 border-blue-600 text-blue-600' : 'text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white'}`
                 }
               >
                 {item.label}

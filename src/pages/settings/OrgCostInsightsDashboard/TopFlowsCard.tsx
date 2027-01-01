@@ -37,7 +37,7 @@ export function TopFlowsCard({ orgId, from, to }: Props) {
 
   if (topFlows.isError) {
     return (
-      <section className="rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 p-4">
+      <section className="min-w-0 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 p-4">
         <Subheading className="text-sm font-medium">{t('usage.dashboard.topFlows.title')}</Subheading>
         <ErrorState title={t('state.networkError')} action={<SecondaryButton type="button" onClick={() => void topFlows.refetch()}>{t('state.retry')}</SecondaryButton>} />
       </section>

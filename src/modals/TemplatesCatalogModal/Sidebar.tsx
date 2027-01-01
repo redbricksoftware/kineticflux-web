@@ -30,7 +30,7 @@ function NavRow({ label, navKey, activeKey, onSelect, icon }: NavRowProps) {
       aria-current={isActive ? 'true' : undefined}
       onClick={() => onSelect(navKey)}
       className={cn(
-        'flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm transition-colors text-left',
+        'flex w-auto shrink-0 items-center gap-2 whitespace-nowrap rounded-md px-3 py-2 text-left text-sm transition-colors sm:w-full',
         isActive
           ? 'bg-primary text-primary-foreground font-medium'
           : 'text-foreground hover:bg-accent',
@@ -56,7 +56,7 @@ export function Sidebar({ activeKey, onSelect }: SidebarProps) {
   return (
     <nav
       aria-label={t('templates.modal.sidebar.ariaLabel')}
-      className="flex h-full w-48 shrink-0 flex-col gap-0.5 overflow-y-auto border-r border-border bg-background p-2"
+      className="flex shrink-0 flex-row items-center gap-1 overflow-x-auto border-b border-border bg-background p-2 sm:h-full sm:w-48 sm:flex-col sm:items-stretch sm:gap-0.5 sm:overflow-y-auto sm:border-b-0 sm:border-r"
     >
       {/* Permanent rows */}
       <NavRow
@@ -91,7 +91,7 @@ export function Sidebar({ activeKey, onSelect }: SidebarProps) {
       {/* Divider + categories */}
       {categories.length > 0 && (
         <>
-          <hr className="my-1 border-border" />
+          <hr className="my-1 hidden border-border sm:block" />
           {categories.map((cat) => {
             const IconCmp = resolveIcon(cat.icon);
             return (

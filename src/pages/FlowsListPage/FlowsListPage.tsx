@@ -12,6 +12,7 @@ import { TemplatesCatalogModal } from '@/modals/TemplatesCatalogModal';
 import {
   PageHeader,
   PrimaryButton,
+  SecondaryButton,
   EmptyState,
   LoadingState,
   ErrorState,
@@ -94,6 +95,13 @@ export function FlowsListPage() {
   }, [connectorParam, setSearchParams]);
 
   const clearConnectorFilter = () => setConnectorVendor('');
+  const clearAllFilters = () => {
+    setSearch('');
+    setDriftOnly(false);
+    setConnectorVendor('');
+    if (!showDisabled) setShowDisabled(true);
+  };
+  const hasAnyFlows = (data?.length ?? 0) > 0;
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-8">
@@ -172,9 +180,20 @@ export function FlowsListPage() {
       )}
 
       {hasOrg && !isLoading && !error && filtered.length === 0 && (
-        <EmptyState
-          title={canEdit ? t('common:home.noFlowsHint') : t('common:home.noFlowsShort')}
-        />
+        hasAnyFlows ? (
+          <EmptyState
+            title={t('flows:list.emptySearch.title')}
+            action={
+              <SecondaryButton type="button" onClick={clearAllFilters}>
+                {t('common:actions.clear')}
+              </SecondaryButton>
+            }
+          />
+        ) : (
+          <EmptyState
+            title={canEdit ? t('common:home.noFlowsHint') : t('common:home.noFlowsShort')}
+          />
+        )
       )}
 
       {hasOrg && !isLoading && !error && filtered.length > 0 && (

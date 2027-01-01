@@ -318,6 +318,16 @@ describe('FlowRow', () => {
     expect(screen.queryByLabelText('Component count')).toBeNull();
   });
 
+  it('caps rendered component icons at 4 and shows an overflow count badge', () => {
+    renderRow({
+      ...activeRow,
+      componentIds: ['test.mock-component', 'b.step', 'c.step', 'd.step', 'e.step', 'f.step'],
+    });
+    const strip = screen.getByLabelText('Component count');
+    expect(within(strip).getByText('+2')).toHaveAttribute('title', 'e.step, f.step');
+    expect(within(strip).queryByTitle('e.step')).not.toBeInTheDocument();
+  });
+
   it('stays on the page when a key is pressed in one of its dialogs (web-048-01)', async () => {
     mockNavigate.mockClear();
     renderRow(activeRow);
