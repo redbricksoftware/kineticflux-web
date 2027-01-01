@@ -18,7 +18,6 @@ test.describe('Editor toolbar stays single-row from 1024px', () => {
               // ignore storage errors
             }
 
-            const origFetch = window.fetch.bind(window);
             const flow = {
               flowId,
               organizationId: orgId,
@@ -62,26 +61,83 @@ test.describe('Editor toolbar stays single-row from 1024px', () => {
               },
             };
 
-            const jsonResp = (body: unknown, status = 200) =>
-              new Response(JSON.stringify(body), {
-                status,
-                headers: { 'Content-Type': 'application/json' },
-              });
-
-            window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
-              const urlStr = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
-              let path = urlStr;
+            const origOpen = XMLHttpRequest.prototype.open;
+            const origSend = XMLHttpRequest.prototype.send;
+            XMLHttpRequest.prototype.open = function (method: string, url: string | URL, ...rest: unknown[]) {
+              (this as unknown as Record<string, string>)['__mockMethod'] = String(method).toUpperCase();
+              (this as unknown as Record<string, string>)['__mockUrl'] = String(url);
+              return (origOpen as unknown as (...args: unknown[]) => void).apply(this, [method, url, ...rest]);
+            };
+            XMLHttpRequest.prototype.send = function (body?: Document | XMLHttpRequestBodyInit | null, ...rest: unknown[]) {
+              const rawUrl = (this as unknown as Record<string, string>)['__mockUrl'] ?? '';
+              const method = (this as unknown as Record<string, string>)['__mockMethod'] ?? 'GET';
+              let parsed: URL;
               try {
-                path = new URL(urlStr, window.location.origin).pathname;
+                parsed = new URL(rawUrl, window.location.origin);
               } catch {
-                // keep raw
+                return (origSend as unknown as (...args: unknown[]) => void).apply(this, [body, ...rest]);
+              }
+              const path = parsed.pathname;
+
+              const respond = (status: number, data: unknown) => {
+                const text = JSON.stringify(data);
+                Object.defineProperty(this, 'readyState', { value: 4, configurable: true });
+                Object.defineProperty(this, 'status', { value: status, configurable: true });
+                Object.defineProperty(this, 'responseText', { value: text, configurable: true });
+                Object.defineProperty(this, 'response', { value: text, configurable: true });
+                Object.defineProperty(this, 'responseURL', { value: parsed.toString(), configurable: true });
+                setTimeout(() => {
+                  this.dispatchEvent(new Event('readystatechange'));
+                  this.dispatchEvent(new Event('load'));
+                  this.dispatchEvent(new Event('loadend'));
+                }, 0);
+              };
+
+              const ownerPermissions = [
+                'ORGANIZATION_READ',
+                'ORGANIZATION_UPDATE',
+                'FLOW_READ',
+                'FLOW_EDIT',
+                'FLOW_EXECUTE',
+                'FLOW_PUBLISH',
+                'FLOW_DELETE',
+              ];
+              if (path === '/auth/login' && method === 'POST') {
+                const b64u = (v: unknown) =>
+                  btoa(JSON.stringify(v)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+                const now = Math.floor(Date.now() / 1000);
+                const token = `${b64u({ alg: 'HS256', typ: 'JWT' })}.${b64u({
+                  sub: '33333333-3333-3333-3333-333333333333',
+                  username: 'bryce@acme.com',
+                  iat: now,
+                  exp: now + 900,
+                  tokenVersion: 0,
+                  userPermissions: [{ organizationId: orgId, permissions: ownerPermissions }],
+                })}.${b64u('mock-signature-not-cryptographic')}`;
+                return respond(200, {
+                  accessToken: token,
+                  user: {
+                    userId: '33333333-3333-3333-3333-333333333333',
+                    emailOrUserName: 'bryce@acme.com',
+                    name: 'Bryce Deneen',
+                    preferredLanguage: locale,
+                    preferredTheme: 'light',
+                    isAccountActive: true,
+                    mustChangePassword: false,
+                  },
+                });
+              }
+              if (path === '/auth/useraccess') {
+                return respond(200, {
+                  userPermissions: [{ organizationId: orgId, permissions: ownerPermissions }],
+                });
               }
               if (path === `/organizations/${orgId}/flows`) {
-                return jsonResp({ items: [flow], nextCursor: null });
+                return respond(200, { items: [flow], nextCursor: null });
               }
-              if (path === `/organizations/${orgId}/flows/${flowId}`) return jsonResp(flow);
+              if (path === `/organizations/${orgId}/flows/${flowId}`) return respond(200, flow);
               if (path === `/organizations/${orgId}/runs/run-cancelled-1`) {
-                return jsonResp({
+                return respond(200, {
                   flowRunId: 'run-cancelled-1',
                   organizationId: orgId,
                   flowId,
@@ -91,9 +147,37 @@ test.describe('Editor toolbar stays single-row from 1024px', () => {
                   finishedAt: '2026-06-01T00:00:02.000Z',
                 });
               }
-              if (path === `/organizations/${orgId}/runs/run-cancelled-1/vertex-results`) return jsonResp([]);
-              if (path === `/organizations/${orgId}/components` || path === `/admin/components`) {
-                return jsonResp([
+              if (path === `/organizations/${orgId}/runs/run-cancelled-1/vertex-results`) return respond(200, []);
+              if (path === `/organizations/${orgId}/runs`) return respond(200, []);
+              if (path.includes('/consent/pending')) return respond(200, []);
+              if (path.includes('/notifications/unread-count')) return respond(200, { count: 0 });
+              if (path.includes('/notifications')) return respond(200, { items: [], nextCursor: null });
+              if (path === `/organizations/${orgId}/dashboard/kpis`) {
+                const zero = { current: 0, previous: 0, deltaPct: 0, deltaDirection: 'FLAT' };
+                return respond(200, {
+                  activeConnectors: zero,
+                  eventsPerMin: zero,
+                  errorRatePct: zero,
+                  avgLatencyMs: zero,
+                  slaCompliancePct: zero,
+                });
+              }
+              if (path === `/organizations/${orgId}/flows/${flowId}/versions`) {
+                return respond(200, {
+                  items: [
+                    {
+                      flowVersionId: 'ver-16',
+                      flowId,
+                      versionNumber: 16,
+                      createdAt: '2026-06-01T00:00:00.000Z',
+                      createdByUserId: '33333333-3333-3333-3333-333333333333',
+                    },
+                  ],
+                  hasMore: false,
+                });
+              }
+              if (path === `/organizations/${orgId}/components` || path === '/admin/components') {
+                return respond(200, [
                   {
                     componentId: 'generic.manual_trigger',
                     vendor: 'generic',
@@ -111,13 +195,38 @@ test.describe('Editor toolbar stays single-row from 1024px', () => {
                 ]);
               }
               if (path.includes('/component-drift')) {
-                return jsonResp({ draft: { drift: [], total: 0 }, published: { drift: [], total: 0 } });
+                return respond(200, { draft: { drift: [], total: 0 }, published: { drift: [], total: 0 } });
               }
-              if (path.includes('/interface')) return jsonResp({ message: 'Not callable' }, 422);
-              if (path.includes('/todos')) return jsonResp({ items: [], openCount: 0 });
-              if (path.includes('/triggers')) return jsonResp([]);
-              if (path.includes('/events')) {
-                return new Response('', { status: 200, headers: { 'Content-Type': 'text/event-stream' } });
+              if (path.includes('/interface')) return respond(422, { message: 'Not callable' });
+              if (path.includes('/todos')) return respond(200, []);
+              if (path.includes('/triggers')) return respond(200, []);
+              if (path.includes('/diagnoses')) return respond(200, []);
+              if (path.includes('/flow-drift-summary')) return respond(200, { items: [] });
+
+              return (origSend as unknown as (...args: unknown[]) => void).apply(this, [body, ...rest]);
+            };
+
+            const origFetch = window.fetch.bind(window);
+            window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
+              const rawUrl = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+              let pathname = rawUrl;
+              try {
+                pathname = new URL(rawUrl, window.location.origin).pathname;
+              } catch {
+                // keep raw
+              }
+              if (pathname.endsWith('/events') || pathname.endsWith('/notifications/stream')) {
+                const stream = new ReadableStream<Uint8Array>({
+                  start(controller) {
+                    init?.signal?.addEventListener('abort', () => {
+                      try { controller.close(); } catch { /* closed */ }
+                    }, { once: true });
+                  },
+                });
+                return new Response(stream, {
+                  status: 200,
+                  headers: { 'Content-Type': 'text/event-stream' },
+                });
               }
               return origFetch(input, init);
             };
@@ -138,6 +247,7 @@ test.describe('Editor toolbar stays single-row from 1024px', () => {
           },
           `/flows/${FLOW_ID}?run=run-cancelled-1`,
         );
+
         const pill = page.getByTestId('pill-container');
         await expect(pill).toBeVisible({ timeout: 15_000 });
 
@@ -149,6 +259,13 @@ test.describe('Editor toolbar stays single-row from 1024px', () => {
         await expect(page.getByTestId('save-button')).toBeVisible({ timeout: 10_000 });
         await expect(page.getByTestId('run-cancelled-pill')).toBeVisible({ timeout: 10_000 });
 
+        // Close the node inspector drawer opened by clicking the node, and open the step list palette.
+        const closeEditorBtn = page.getByRole('button', { name: /Close editor|Cerrar editor|Fermer l'éditeur/i });
+        await expect(closeEditorBtn).toBeVisible({ timeout: 5_000 });
+        await closeEditorBtn.click();
+        await page.getByRole('button', { name: /Triggers|Disparadores|Déclencheurs/i }).click();
+        await expect(page.getByRole('button', { name: /Close palette|Cerrar paleta|Fermer la palette/i })).toBeVisible({ timeout: 5_000 });
+
         const metrics = await pill.evaluate((el) => {
           const rect = el.getBoundingClientRect();
           const parent = el.closest('[data-testid="canvas-toolbar-overlay"]')?.getBoundingClientRect();
@@ -156,6 +273,8 @@ test.describe('Editor toolbar stays single-row from 1024px', () => {
             height: rect.height,
             width: rect.width,
             parentWidth: parent?.width ?? 0,
+            scrollWidth: el.scrollWidth,
+            clientWidth: el.clientWidth,
           };
         });
 
@@ -163,6 +282,7 @@ test.describe('Editor toolbar stays single-row from 1024px', () => {
         if (metrics.parentWidth > 0) {
           expect(metrics.width).toBeLessThanOrEqual(metrics.parentWidth + 1);
         }
+        expect(metrics.scrollWidth).toBeLessThanOrEqual(metrics.clientWidth + 1);
       });
     }
   }

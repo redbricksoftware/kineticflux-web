@@ -11,7 +11,7 @@ export function PillContainer({ children }: { children: ReactNode }) {
   return (
     <div
       data-testid="pill-container"
-      className="pointer-events-auto flex max-w-full flex-wrap lg:flex-nowrap items-center justify-center gap-0.5 rounded-3xl border border-black/10 bg-white/55 p-1 shadow-lg backdrop-blur-[14px] dark:border-white/10 dark:bg-[#151E2D]/60 xl:p-1.5"
+      className="pointer-events-auto flex max-w-full flex-wrap lg:flex-nowrap items-center justify-center gap-0 rounded-3xl border border-black/10 bg-white/55 p-1 shadow-lg backdrop-blur-[14px] dark:border-white/10 dark:bg-[#151E2D]/60 xl:gap-0.5 xl:p-1.5"
     >
       {children}
     </div>
@@ -23,7 +23,7 @@ export function PillDivider() {
     <span
       data-testid="pill-divider"
       aria-hidden="true"
-      className="mx-0.5 h-5 w-px shrink-0 self-center bg-black/10 dark:bg-white/15 xl:mx-1 xl:h-6"
+      className="mx-px h-5 w-px shrink-0 self-center bg-black/10 dark:bg-white/15 xl:mx-1 xl:h-6"
     />
   );
 }
@@ -113,7 +113,7 @@ export function PillStatusChip({
     <span
       data-testid={dataTestId}
       title={title}
-      className={`inline-flex min-w-0 items-center gap-1 rounded-full bg-black/5 px-2 py-1.5 text-xs font-medium whitespace-nowrap text-muted-foreground dark:bg-white/10 xl:gap-1.5 xl:px-2.5 ${className}`}
+      className={`inline-flex min-w-0 items-center gap-1 rounded-full bg-black/5 px-1.5 py-1.5 text-xs font-medium whitespace-nowrap text-muted-foreground dark:bg-white/10 xl:gap-1.5 xl:px-2.5 ${className}`}
     >
       <span
         data-testid="pill-chip-dot"
