@@ -85,6 +85,7 @@ test('failed run is inspected from logs, repaired, republished, and rerun as a 2
 
     await page.reload();
     await page.getByRole('button', { name: /re-run/i }).first().click();
+    await page.getByRole('dialog').getByRole('button', { name: /run published v\d+/i }).click();
 
     await expect(page).not.toHaveURL(new RegExp(`/runs/${firstRunId}`), { timeout: 15_000 });
     await expectRunStatus(page, 'Completed');
