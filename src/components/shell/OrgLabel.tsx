@@ -67,10 +67,10 @@ export function OrgLabel() {
           onClick={() => setSwitcherOpen(true)}
           aria-label={t('orgSwitcher.trigger.ariaLabel')}
           aria-haspopup="dialog"
-          className="flex items-center gap-1 rounded-md border border-border bg-bg px-3 py-1 text-xs text-fg hover:bg-muted focus:outline-none focus:ring-2 focus:ring-ring"
+          className="flex min-w-0 max-w-[8.5rem] items-center gap-1 rounded-md border border-border bg-bg px-2 py-1 text-xs text-fg hover:bg-muted focus:outline-none focus:ring-2 focus:ring-ring sm:max-w-[14rem] sm:px-3 md:max-w-none"
         >
-          <span><span aria-hidden="true">🏢</span> {label}</span>
-          <ChevronDown className="h-3 w-3 text-muted-fg" aria-hidden />
+          <span className="truncate"><span aria-hidden="true">🏢</span> {label}</span>
+          <ChevronDown className="h-3 w-3 shrink-0 text-muted-fg" aria-hidden />
         </button>
         <OrgSwitcherModal
           open={switcherOpen}
@@ -89,10 +89,10 @@ export function OrgLabel() {
           onClick={() => setMemberSwitcherOpen(true)}
           aria-label={t('orgSwitcher.trigger.ariaLabel')}
           aria-haspopup="dialog"
-          className="flex items-center gap-1 rounded-md border border-border bg-bg px-3 py-1 text-xs text-fg hover:bg-muted focus:outline-none focus:ring-2 focus:ring-ring"
+          className="flex min-w-0 max-w-[8.5rem] items-center gap-1 rounded-md border border-border bg-bg px-2 py-1 text-xs text-fg hover:bg-muted focus:outline-none focus:ring-2 focus:ring-ring sm:max-w-[14rem] sm:px-3 md:max-w-none"
         >
-          <span><span aria-hidden="true">🏢</span> {label}</span>
-          <ChevronDown className="h-3 w-3 text-muted-fg" aria-hidden />
+          <span className="truncate"><span aria-hidden="true">🏢</span> {label}</span>
+          <ChevronDown className="h-3 w-3 shrink-0 text-muted-fg" aria-hidden />
         </button>
         <MemberOrgSwitcherModal
           open={memberSwitcherOpen}
@@ -104,7 +104,7 @@ export function OrgLabel() {
   }
 
   return (
-    <div className="rounded-md border border-border bg-bg px-3 py-1 text-xs text-fg">
+    <div className="min-w-0 max-w-[8.5rem] truncate rounded-md border border-border bg-bg px-2 py-1 text-xs text-fg sm:max-w-[14rem] sm:px-3 md:max-w-none">
       <span aria-hidden="true">🏢</span> {label}
     </div>
   );

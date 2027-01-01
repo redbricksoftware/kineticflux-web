@@ -46,6 +46,8 @@
   "home.noFlowsShort": "No flows yet.",
   "nav.home": "Home",
   "nav.skipToContent": "Skip to content",
+  "nav.openMenu": "Open menu",
+  "nav.closeMenu": "Close menu",
   "nav.flows": "Flows",
   "nav.runsAndLogs": "Runs & Logs",
   "nav.admin": "Admin",

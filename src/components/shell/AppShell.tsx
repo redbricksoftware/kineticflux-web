@@ -1,5 +1,5 @@
-import { Suspense, useEffect } from 'react';
-import { Outlet } from 'react-router';
+import { Suspense, useEffect, useState } from 'react';
+import { Outlet, useLocation } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { Topbar } from './Topbar';
 import { Sidebar } from './Sidebar';
@@ -21,6 +21,13 @@ export function AppShell() {
   useTheme();
   const orgId = useActiveOrgId();
   const userId = useAuthStore((s) => s.user?.userId);
+  const { pathname } = useLocation();
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [prevPathname, setPrevPathname] = useState(pathname);
+  if (pathname !== prevPathname) {
+    setPrevPathname(pathname);
+    if (mobileNavOpen) setMobileNavOpen(false);
+  }
   useEffect(() => dropAllAfterRefusal, [orgId, userId]);
   const { t } = useTranslation();
 
@@ -34,21 +41,27 @@ export function AppShell() {
     // `t` here reads 'common' (CORE_NAMESPACES, always resident), so the
     // fallback label itself cannot suspend.
     <Suspense fallback={<LoadingState label={t('status.loading')} />}>
-      <div className="flex h-screen flex-col">
+      <div className="flex h-screen flex-col overflow-x-hidden">
         <a
           href="#main-content"
           className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-[100] focus:rounded-md focus:bg-primary focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:text-primary-fg focus:shadow-lg"
         >
           {t('nav.skipToContent')}
         </a>
-        <Topbar />
+        <Topbar
+          mobileNavOpen={mobileNavOpen}
+          onToggleMobileNav={() => setMobileNavOpen((open) => !open)}
+        />
         <OfflineBanner />
         <ImpersonationBanner />
         <VaultLockBanner />
         <RefusedBanner />
-        <div className="flex min-h-0 flex-1">
-          <Sidebar />
-          <main id="main-content" tabIndex={-1} className="flex-1 overflow-auto bg-bg focus:outline-none">
+        <div className="flex min-h-0 flex-1 overflow-hidden">
+          <Sidebar
+            mobileOpen={mobileNavOpen}
+            onCloseMobile={() => setMobileNavOpen(false)}
+          />
+          <main id="main-content" tabIndex={-1} className="min-w-0 flex-1 overflow-auto bg-bg focus:outline-none">
             {/* Catch-all readiness boundary (WEB-PERF-002): any authenticated page —
                 eager or lazy — suspends here while its i18n namespace chunk (or its
                 route chunk, for lazy routes without an inner boundary) loads. */}

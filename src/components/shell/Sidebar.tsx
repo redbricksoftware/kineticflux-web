@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { NavLink, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import {
@@ -41,6 +41,7 @@ import {
   PlugZap,
   Trash2,
   Ban,
+  X,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { PermissionENUM } from '@kineticflux/shared-dto/enums/index';
@@ -89,7 +90,12 @@ function NavItem({ to, icon: Icon, label, end }: NavItemProps) {
   );
 }
 
-export function Sidebar() {
+interface SidebarProps {
+  mobileOpen?: boolean;
+  onCloseMobile?: () => void;
+}
+
+export function Sidebar({ mobileOpen = false, onCloseMobile }: SidebarProps = {}) {
   const { t } = useTranslation(['common', 'admin', 'settings', 'flows', 'platform', 'org-assist']);
   const has = useAuthStore((s) => s.hasPermission);
   const primaryOrgId = useNavOrgId() ?? '';
@@ -131,9 +137,17 @@ export function Sidebar() {
 
   const navigate = useNavigate();
 
-  return (
-    <nav data-acts-at-once className="flex w-56 shrink-0 flex-col overflow-y-auto border-r border-border bg-sidebar-bg p-3">
+  useEffect(() => {
+    if (!mobileOpen || !onCloseMobile) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onCloseMobile();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [mobileOpen, onCloseMobile]);
 
+  const navContent = (
+    <>
       <SectionHeader label={t('common:nav.workspace')} />
       <NavItem to="/home" icon={Home} label={t('common:nav.home')} end />
       <NavItem to="/logs" icon={ScrollText} label={t('common:nav.runsAndLogs')} />
@@ -371,6 +385,49 @@ export function Sidebar() {
           </div>
         )}
       </div>
-    </nav>
+    </>
+  );
+
+  return (
+    <>
+      <nav
+        data-acts-at-once
+        className="hidden w-56 shrink-0 flex-col overflow-y-auto border-r border-border bg-sidebar-bg p-3 lg:flex"
+      >
+        {navContent}
+      </nav>
+      {mobileOpen && (
+        <div
+          data-testid="mobile-nav-drawer"
+          className="fixed inset-0 z-50 flex lg:hidden"
+        >
+          <div
+            aria-hidden="true"
+            className="fixed inset-0 bg-black/40"
+            onClick={onCloseMobile}
+          />
+          <nav
+            data-acts-at-once
+            aria-label={t('common:nav.workspace')}
+            onClick={(e) => {
+              if ((e.target as HTMLElement).closest('a')) onCloseMobile?.();
+            }}
+            className="relative z-10 flex h-full w-64 max-w-[80vw] shrink-0 flex-col overflow-y-auto border-r border-border bg-sidebar-bg p-3 shadow-xl"
+          >
+            <div className="mb-2 flex items-center justify-end">
+              <button
+                type="button"
+                aria-label={t('common:nav.closeMenu')}
+                onClick={onCloseMobile}
+                className="inline-flex h-8 w-8 items-center justify-center rounded-md text-fg hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <X size={18} aria-hidden="true" />
+              </button>
+            </div>
+            {navContent}
+          </nav>
+        </div>
+      )}
+    </>
   );
 }

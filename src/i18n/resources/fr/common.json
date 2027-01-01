@@ -46,6 +46,8 @@
   "home.noFlowsShort": "Aucun flux pour l'instant.",
   "nav.home": "Accueil",
   "nav.skipToContent": "Aller au contenu",
+  "nav.openMenu": "Ouvrir le menu",
+  "nav.closeMenu": "Fermer le menu",
   "nav.flows": "Flux",
   "nav.runsAndLogs": "Exécutions et journaux",
   "nav.admin": "Admin",
