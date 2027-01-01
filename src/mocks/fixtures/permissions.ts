@@ -2,7 +2,7 @@ import { PermissionENUM, RoleENUM } from '@kineticflux/shared-dto/enums/index';
 
 export const ROLE_PERMISSIONS: Record<RoleENUM, PermissionENUM[]> = {
   [RoleENUM.VIEWER]: [PermissionENUM.ORGANIZATION_READ, PermissionENUM.FLOW_READ],
-  [RoleENUM.MEMBER]: [PermissionENUM.ORGANIZATION_READ, PermissionENUM.FLOW_READ, PermissionENUM.FLOW_EDIT],
+  [RoleENUM.MEMBER]: [PermissionENUM.ORGANIZATION_READ, PermissionENUM.FLOW_READ, PermissionENUM.FLOW_EDIT, PermissionENUM.FLOW_EXECUTE, PermissionENUM.FLOW_PUBLISH, PermissionENUM.FLOW_DELETE],
   [RoleENUM.OPERATOR]: [PermissionENUM.ORGANIZATION_READ, PermissionENUM.FLOW_READ, PermissionENUM.FLOW_EXECUTE],
   [RoleENUM.ADMIN]: [
     PermissionENUM.ORGANIZATION_READ, PermissionENUM.ORGANIZATION_UPDATE,

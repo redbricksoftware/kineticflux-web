@@ -695,7 +695,7 @@
   "orgRole.PLATFORM_ADMIN": "Platform admin",
   "orgRole.SUPER_ADMIN": "Super admin",
   "orgRoleDescription.VIEWER": "Can look at flows and their runs, but can't change or run them.",
-  "orgRoleDescription.MEMBER": "Can build, publish and delete flows, but can't start runs or manage connections.",
+  "orgRoleDescription.MEMBER": "Can build, publish, run and delete flows, but can't manage connections.",
   "orgRoleDescription.OPERATOR": "Can start, stop and follow runs, but can't change flows.",
   "orgRoleDescription.ADMIN": "Can do everything with flows, connections and secrets, and manages members and billing.",
   "orgRoleDescription.OWNER": "Can do everything an admin can, and also manages owners and can delete the organization.",

@@ -695,7 +695,7 @@
   "orgRole.PLATFORM_ADMIN": "Administrateur de plateforme",
   "orgRole.SUPER_ADMIN": "Super administrateur",
   "orgRoleDescription.VIEWER": "Peut consulter les flux et leurs exécutions, mais pas les modifier ni les exécuter.",
-  "orgRoleDescription.MEMBER": "Peut créer, publier et supprimer des flux, mais pas lancer d'exécutions ni gérer les connexions.",
+  "orgRoleDescription.MEMBER": "Peut créer, publier, exécuter et supprimer des flux, mais pas gérer les connexions.",
   "orgRoleDescription.OPERATOR": "Peut lancer, arrêter et suivre les exécutions, mais pas modifier les flux.",
   "orgRoleDescription.ADMIN": "Peut tout faire avec les flux, connexions et secrets, et gère les membres et la facturation.",
   "orgRoleDescription.OWNER": "Peut faire tout ce que fait un administrateur, gère aussi les propriétaires et peut supprimer l'organisation.",

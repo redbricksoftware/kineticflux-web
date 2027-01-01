@@ -695,7 +695,7 @@
   "orgRole.PLATFORM_ADMIN": "Administrador de plataforma",
   "orgRole.SUPER_ADMIN": "Súper administrador",
   "orgRoleDescription.VIEWER": "Puede ver los flujos y sus ejecuciones, pero no cambiarlos ni ejecutarlos.",
-  "orgRoleDescription.MEMBER": "Puede crear, publicar y eliminar flujos, pero no iniciar ejecuciones ni gestionar conexiones.",
+  "orgRoleDescription.MEMBER": "Puede crear, publicar, ejecutar y eliminar flujos, pero no gestionar conexiones.",
   "orgRoleDescription.OPERATOR": "Puede iniciar, detener y seguir ejecuciones, pero no cambiar flujos.",
   "orgRoleDescription.ADMIN": "Puede hacer todo con flujos, conexiones y secretos, y gestiona miembros y facturación.",
   "orgRoleDescription.OWNER": "Puede hacer todo lo que hace un administrador, y además gestiona propietarios y puede eliminar la organización.",
