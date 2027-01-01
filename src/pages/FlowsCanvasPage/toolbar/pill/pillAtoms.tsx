@@ -13,10 +13,14 @@ import type { ButtonHTMLAttributes, ReactNode } from 'react';
 
 const PillCompactContext = createContext(false);
 
-export function PillContainer({ compact = false, children }: { compact?: boolean; children: ReactNode }) {
+export const PillContainer = forwardRef<
+  HTMLDivElement,
+  { compact?: boolean; children: ReactNode }
+>(function PillContainer({ compact = false, children }, ref) {
   return (
     <PillCompactContext.Provider value={compact}>
       <div
+        ref={ref}
         data-testid="pill-container"
         className={`pointer-events-auto flex max-w-full min-w-0 flex-wrap items-center justify-center rounded-3xl border border-black/10 bg-white/55 shadow-lg backdrop-blur-[14px] dark:border-white/10 dark:bg-[#151E2D]/60 ${
           compact ? 'gap-0 p-1' : 'gap-0.5 p-1.5'
@@ -26,7 +30,7 @@ export function PillContainer({ compact = false, children }: { compact?: boolean
       </div>
     </PillCompactContext.Provider>
   );
-}
+});
 
 export function PillDivider({ compact }: { compact?: boolean }) {
   const ctxCompact = useContext(PillCompactContext);

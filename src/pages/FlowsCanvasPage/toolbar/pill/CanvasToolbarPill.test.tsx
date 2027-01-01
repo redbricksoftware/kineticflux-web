@@ -431,4 +431,229 @@ describe('CanvasToolbarPill', () => {
       }),
     );
   });
+
+  describe('measured progressive collapse', () => {
+    function setupMeasuredWidths(getHostWidth: () => number, widthForChild: (el: Element) => number) {
+      const observers: Array<() => void> = [];
+      const origResizeObserver = globalThis.ResizeObserver;
+      const origGetBoundingClientRect = Element.prototype.getBoundingClientRect;
+
+      class MockResizeObserver {
+        cb: ResizeObserverCallback;
+        target: Element | null = null;
+        constructor(cb: ResizeObserverCallback) {
+          this.cb = cb;
+          observers.push(() => {
+            if (this.target) {
+              this.cb(
+                [{ target: this.target, contentRect: { width: getHostWidth() } as DOMRectReadOnly } as ResizeObserverEntry],
+                this as unknown as ResizeObserver,
+              );
+            }
+          });
+        }
+        observe(target: Element) {
+          this.target = target;
+        }
+        unobserve() {}
+        disconnect() {}
+      }
+
+      globalThis.ResizeObserver = MockResizeObserver as unknown as typeof ResizeObserver;
+      Element.prototype.getBoundingClientRect = function (this: Element) {
+        if (this.firstElementChild?.getAttribute('data-testid') === 'pill-container') {
+          const w = getHostWidth();
+          return { x: 0, y: 0, left: 0, right: w, top: 0, bottom: 40, width: w, height: 40, toJSON: () => ({}) } as DOMRect;
+        }
+        const parent = this.parentElement;
+        if (parent?.getAttribute('data-testid') === 'pill-container') {
+          const w = widthForChild(this);
+          return { x: 0, y: 0, left: 0, right: w, top: 2, bottom: 38, width: w, height: 36, toJSON: () => ({}) } as DOMRect;
+        }
+        return origGetBoundingClientRect.call(this);
+      };
+
+      const triggerResize = () => {
+        act(() => {
+          for (const notify of observers) notify();
+        });
+      };
+
+      const restore = () => {
+        globalThis.ResizeObserver = origResizeObserver;
+        Element.prototype.getBoundingClientRect = origGetBoundingClientRect;
+      };
+
+      return { triggerResize, restore };
+    }
+
+    function measureChildWidth(el: Element): number {
+      const testId = el.getAttribute('data-testid');
+      if (testId === 'canvas-flow-name') return 140;
+      if (testId === 'test-run-button') return el.textContent?.trim() ? 90 : 32;
+      if (testId === 'canvas-tidy-up-button') return 36;
+      if (testId === 'assist-toggle-button') return 36;
+      if (testId === 'auth-panel-toggle') return 36;
+      if (testId === 'canvas-undo-button') return 36;
+      if (testId === 'canvas-redo-button') return 36;
+      if (testId === 'pill-status-chip') return el.textContent?.includes('Published') ? 105 : 40;
+      if (testId === 'pill-divider') return 1;
+      return 30;
+    }
+
+    const fullToolbarProps: CanvasToolbarPillProps = {
+      ...baseProps,
+      flow: { isActive: true, name: 'Order Sync Flow' },
+      draftVersionId: 'v3',
+      publishedVersionId: 'v3',
+      draftVersionNumber: 3,
+      publishedVersionNumber: 3,
+      authSectionsPresent: true,
+      canUndo: true,
+      canRedo: true,
+      onUndo: vi.fn(),
+      onRedo: vi.fn(),
+      onTidyUp: vi.fn(),
+      canTidyUp: true,
+    };
+
+    it('keeps Undo/Redo and status word visible when measured row fits inside 630px', () => {
+      const hostWidth = 630;
+      const harness = setupMeasuredWidths(
+        () => hostWidth,
+        (el) => (el.getAttribute('data-testid') === 'canvas-flow-name' ? 80 : 25),
+      );
+      try {
+        render(pill(fullToolbarProps));
+        harness.triggerResize();
+        expect(screen.getByTestId('canvas-flow-name')).toBeVisible();
+        expect(screen.getByTestId('canvas-undo-button')).toBeVisible();
+        expect(screen.getByTestId('canvas-redo-button')).toBeVisible();
+        expect(screen.getByTestId('pill-status-chip')).toHaveTextContent('v3·Published');
+      } finally {
+        harness.restore();
+      }
+    });
+
+    it('collapses controls in exact priority order as available width narrows', () => {
+      let hostWidth = 1000;
+      const harness = setupMeasuredWidths(() => hostWidth, (el) => {
+        const isCompact = el.parentElement?.className.includes('gap-0 p-1') ?? false;
+        const testId = el.getAttribute('data-testid');
+        if (testId === 'pill-status-chip') return el.textContent?.includes('Published') ? 120 : 40;
+        if (testId === 'canvas-flow-name') return 100;
+        if (testId === 'test-run-button') return el.textContent?.trim() ? 100 : 32;
+        const base = measureChildWidth(el);
+        return isCompact && testId !== 'pill-divider' ? base - 4 : base;
+      });
+
+      const getVisibleChildCountWidth = () => {
+        const container = screen.getByTestId('pill-container');
+        let sum = 0;
+        for (const child of Array.from(container.children)) {
+          sum += child.getBoundingClientRect().width;
+        }
+        return sum;
+      };
+
+      try {
+        render(pill(fullToolbarProps));
+        harness.triggerResize();
+
+        // Level 0: everything visible
+        expect(screen.getByTestId('canvas-flow-name')).toBeInTheDocument();
+        expect(screen.getByTestId('test-run-button')).toHaveTextContent('Run test');
+        expect(screen.getByTestId('canvas-tidy-up-button')).toBeInTheDocument();
+        expect(screen.getByTestId('assist-toggle-button')).toBeInTheDocument();
+        expect(screen.getByTestId('auth-panel-toggle')).toBeInTheDocument();
+        expect(screen.getByTestId('canvas-undo-button')).toBeInTheDocument();
+        expect(screen.getByTestId('pill-status-chip')).toHaveTextContent('Published');
+
+        // Level 1: flow name hides first
+        hostWidth = getVisibleChildCountWidth() - 5;
+        harness.triggerResize();
+        expect(screen.queryByTestId('canvas-flow-name')).not.toBeInTheDocument();
+        expect(screen.getByTestId('test-run-button')).toHaveTextContent('Run test');
+        expect(screen.getByTestId('canvas-tidy-up-button')).toBeInTheDocument();
+
+        // Level 2: Test label hides (icon-only)
+        hostWidth = getVisibleChildCountWidth() - 5;
+        harness.triggerResize();
+        expect(screen.getByTestId('test-run-button').textContent?.trim()).toBe('');
+        expect(screen.getByTestId('pill-container').className).toContain('p-1.5');
+        expect(screen.getByTestId('canvas-tidy-up-button')).toBeInTheDocument();
+
+        // Level 3: compact spacing
+        hostWidth = getVisibleChildCountWidth() - 5;
+        harness.triggerResize();
+        expect(screen.getByTestId('pill-container').className).toContain('gap-0 p-1');
+        expect(screen.getByTestId('canvas-tidy-up-button')).toBeInTheDocument();
+
+        // Level 4: Tidy up moves into overflow
+        hostWidth = getVisibleChildCountWidth() - 5;
+        harness.triggerResize();
+        expect(screen.queryByTestId('canvas-tidy-up-button')).not.toBeInTheDocument();
+        expect(screen.getByTestId('assist-toggle-button')).toBeInTheDocument();
+
+        // Level 5: Assist moves into overflow
+        hostWidth = getVisibleChildCountWidth() - 5;
+        harness.triggerResize();
+        expect(screen.queryByTestId('assist-toggle-button')).not.toBeInTheDocument();
+        expect(screen.getByTestId('auth-panel-toggle')).toBeInTheDocument();
+
+        // Level 6: Auth moves into overflow
+        hostWidth = getVisibleChildCountWidth() - 5;
+        harness.triggerResize();
+        expect(screen.queryByTestId('auth-panel-toggle')).not.toBeInTheDocument();
+        expect(screen.getByTestId('canvas-undo-button')).toBeInTheDocument();
+
+        // Level 7: Undo/Redo move into overflow
+        hostWidth = getVisibleChildCountWidth() - 5;
+        harness.triggerResize();
+        expect(screen.queryByTestId('canvas-undo-button')).not.toBeInTheDocument();
+        expect(screen.getByTestId('pill-status-chip')).toHaveTextContent('Published');
+
+        // Level 8: status word hides last, keeping version badge
+        hostWidth = getVisibleChildCountWidth() - 5;
+        harness.triggerResize();
+        expect(screen.getByTestId('pill-status-chip')).toHaveTextContent('v3');
+        expect(screen.getByTestId('pill-status-chip')).not.toHaveTextContent('Published');
+      } finally {
+        harness.restore();
+      }
+    });
+
+    it('applies hysteresis before restoring a collapsed control', () => {
+      let hostWidth = 900;
+      const harness = setupMeasuredWidths(() => hostWidth, measureChildWidth);
+      try {
+        render(pill(fullToolbarProps));
+        harness.triggerResize();
+
+        const container = screen.getByTestId('pill-container');
+        let fullWidth = 0;
+        for (const child of Array.from(container.children)) {
+          fullWidth += child.getBoundingClientRect().width;
+        }
+        fullWidth = Math.ceil(fullWidth);
+
+        // Shrink 1px below natural width -> flow name hides
+        hostWidth = fullWidth - 1;
+        harness.triggerResize();
+        expect(screen.queryByTestId('canvas-flow-name')).not.toBeInTheDocument();
+
+        // Grow back to exact natural width (< fullWidth + 16) -> stays collapsed (no flicker)
+        hostWidth = fullWidth + 10;
+        harness.triggerResize();
+        expect(screen.queryByTestId('canvas-flow-name')).not.toBeInTheDocument();
+
+        // Grow by >= 16px above required width -> restores flow name
+        hostWidth = fullWidth + 16;
+        harness.triggerResize();
+        expect(screen.getByTestId('canvas-flow-name')).toBeInTheDocument();
+      } finally {
+        harness.restore();
+      }
+    });
+  });
 });
