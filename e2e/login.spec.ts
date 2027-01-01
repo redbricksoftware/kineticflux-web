@@ -66,16 +66,35 @@ test.describe('Login (mocked)', () => {
     await expect(page).toHaveURL(/\/flows$/, { timeout: 10_000 });
   });
 
-  test('logout via the user menu returns to /login and the session no longer authenticates', async ({ page }) => {
+  test('logout via the user menu returns to /login and clears session and tab storage', async ({ page }) => {
+    const logoutPaths: string[] = [];
+    page.on('request', (req) => {
+      if (req.method() === 'POST' && new URL(req.url()).pathname === '/auth/logout') {
+        logoutPaths.push('/auth/logout');
+      }
+    });
+
     await page.goto('/login');
     await page.getByLabel(/email or username/i).fill('bryce@acme.com');
     await page.getByLabel(/password/i).fill('password');
     await page.getByRole('button', { name: /sign in/i }).click();
     await expect(page).not.toHaveURL(/\/login/, { timeout: 10_000 });
 
+    await page.evaluate(() => {
+      sessionStorage.setItem('kf_org_name:test-org', 'Acme Corp');
+      sessionStorage.setItem('kf_test_run_input:flow1:t1', '{"hello":"world"}');
+    });
+
     await page.getByRole('button', { name: /user menu/i }).click();
     await page.getByRole('menuitem', { name: /log out/i }).click();
     await expect(page).toHaveURL(/\/login/, { timeout: 10_000 });
+
+    expect(logoutPaths).toEqual(['/auth/logout']);
+    const remainingKeys = await page.evaluate(() => ({
+      orgName: sessionStorage.getItem('kf_org_name:test-org'),
+      testInput: sessionStorage.getItem('kf_test_run_input:flow1:t1'),
+    }));
+    expect(remainingKeys).toEqual({ orgName: null, testInput: null });
 
     // Protected route now bounces back to /login — the server-side session
     // (mock refresh cookie) was actually cleared, not just client state.
