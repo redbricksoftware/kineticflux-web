@@ -261,7 +261,8 @@ async function signIn(page: Page) {
   await page.getByLabel(/email/i).fill('bryce@acme.com');
   await page.getByLabel(/password/i).fill('password');
   await page.getByRole('button', { name: /sign in/i }).click();
-  await expect(page).not.toHaveURL(/\/login/, { timeout: 10_000 });
+  await expect(page).toHaveURL(/\/home(?:$|\?)/, { timeout: 15_000 });
+  await expect(page.locator('#main-content')).toBeVisible({ timeout: 15_000 });
 }
 
 test.describe('Narrow screens (390px and 768px)', () => {
@@ -363,8 +364,7 @@ test.describe('Narrow screens (390px and 768px)', () => {
     await assertTopbarAndDocumentFit(page);
     await expect(page.getByTestId('phone-readonly-notice')).toHaveCount(0);
 
-    // Mark canvas dirty via Tidy up inside the More overflow menu (canvas < 720px collapses secondary controls)
-    await page.getByRole('button', { name: 'More' }).click();
+    // Mark canvas dirty via Tidy up (visible directly on the measured toolbar at 768px)
     await page.getByTestId('canvas-tidy-up-button').click();
     await expect(page.getByTestId('save-button')).toBeVisible();
 
