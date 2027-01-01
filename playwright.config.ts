@@ -3,10 +3,10 @@ import { defineConfig, devices } from '@playwright/test';
 export default defineConfig({
   testDir: './e2e',
   // The default config is the MOCKED / no-backend suite (MSW via VITE_USE_MOCKS
-  // in the webServer below). The `e2e/live/**` specs require a real svc + DB +
-  // Redis stack and run exclusively under `playwright.live.config.ts`
-  // (`npm run e2e:live`); ignore them here so `npm run e2e` is CI-safe.
-  testIgnore: '**/live/**',
+  // in the webServer below). The `e2e/real/**` specs require an isolated real
+  // stack and run exclusively under `playwright.real.config.ts`
+  // (`npm run e2e:real`); ignore them here so `npm run e2e` is CI-safe.
+  testIgnore: '**/real/**',
   fullyParallel: false,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,

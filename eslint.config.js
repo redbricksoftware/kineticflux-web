@@ -19,15 +19,16 @@ export default defineConfig([
     // Playwright/coverage report bundles.
     'public/manual',
     'playwright-report',
-    'playwright-report-live',
+    'playwright-report-real',
+    'e2e-real-logs',
     'test-results',
     'coverage',
   ]),
   ...react,
   {
     // These run in Node, not in the browser.
-    files: ['scripts/**/*.mjs'],
-    languageOptions: { globals: { process: 'readonly' } },
+    files: ['scripts/**/*.mjs', 'e2e/real/**/*.mjs'],
+    languageOptions: { globals: { process: 'readonly', Buffer: 'readonly' } },
   },
   {
     files: ['**/*.{ts,tsx}'],

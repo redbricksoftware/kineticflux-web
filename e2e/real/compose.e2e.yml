@@ -1,0 +1,77 @@
+# Isolated backing services for real-stack browser tests.
+#
+# Only Postgres, Redis, Vault, and Mailpit run in Docker (with pinned tags).
+# svc, sse-gateway, the worker (Node or Rust), the web app, and the loopback
+# vendor stub are started as local processes by e2e/real/run.sh and stopped
+# strictly by their recorded PIDs.
+#
+# Every published port binds to 127.0.0.1 on a dedicated high port so this
+# stack can never collide with or touch a developer's running services.
+name: kf-ext-e2e
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    container_name: kf-ext-e2e-pg
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${KF_E2E_PG_PASSWORD:?KF_E2E_PG_PASSWORD is required}
+      POSTGRES_DB: kineticflux_e2e_test
+    ports:
+      - '127.0.0.1:15432:5432'
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres -d kineticflux_e2e_test']
+      interval: 2s
+      timeout: 3s
+      retries: 20
+    networks:
+      - kf-ext-e2e-net
+
+  redis:
+    image: redis:7.4-alpine
+    container_name: kf-ext-e2e-redis
+    ports:
+      - '127.0.0.1:16379:6379'
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 2s
+      timeout: 3s
+      retries: 20
+    networks:
+      - kf-ext-e2e-net
+
+  vault:
+    image: hashicorp/vault:1.18
+    container_name: kf-ext-e2e-vault
+    cap_add:
+      - IPC_LOCK
+    environment:
+      VAULT_DEV_ROOT_TOKEN_ID: ${KF_E2E_VAULT_TOKEN:?KF_E2E_VAULT_TOKEN is required}
+      VAULT_DEV_LISTEN_ADDRESS: '0.0.0.0:8200'
+    ports:
+      - '127.0.0.1:18200:8200'
+    healthcheck:
+      test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://127.0.0.1:8200/v1/sys/health']
+      interval: 2s
+      timeout: 3s
+      retries: 20
+    networks:
+      - kf-ext-e2e-net
+
+  mailpit:
+    image: axllent/mailpit:v1.35.1
+    container_name: kf-ext-e2e-mailpit
+    ports:
+      - '127.0.0.1:18025:8025'
+      - '127.0.0.1:11025:1025'
+    healthcheck:
+      test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://127.0.0.1:8025/livez']
+      interval: 2s
+      timeout: 3s
+      retries: 20
+    networks:
+      - kf-ext-e2e-net
+
+networks:
+  kf-ext-e2e-net:
+    name: kf-ext-e2e-net
