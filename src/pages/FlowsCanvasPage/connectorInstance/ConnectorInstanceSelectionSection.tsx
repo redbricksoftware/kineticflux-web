@@ -6,6 +6,7 @@ import { useActiveOrgId } from '@/auth/useActiveOrgId';
 import { PrimaryButton } from '@/components/ui';
 import { ConnectorInstanceCombobox } from './ConnectorInstanceCombobox';
 import { CredentialModal } from './CredentialModal';
+import { noConnectionLabelFor } from './noConnectionLabel';
 import { getConnectorVendorLabel, supportsInCanvasCreate as resolveSupportsInCanvasCreate } from './supportsInCanvasCreate';
 
 export interface ConnectorInstanceVertex {
@@ -151,10 +152,16 @@ export function ConnectorInstanceSelectionSection({
               instances={usable}
               value={currentSelection}
               disabled={readOnly}
+              isLoading={instancesLoading}
+              disabledMatchName={
+                currentSelection !== ''
+                  ? availableInstances.find((i) => i.connectorInstanceId === currentSelection && !i.enabled)?.name
+                  : undefined
+              }
               ariaLabel={t('canvas:auth.instances.connectionLabel')}
               emptyOptionLabel={
                 vertices.length > 0 && vertices.every((v) => v.optional)
-                  ? t('canvas:auth.instances.noConnection')
+                  ? noConnectionLabelFor(vendor, t, 'canvas:')
                   : undefined
               }
               onChange={(id) => onAssignAll(vendor, id)}
@@ -177,8 +184,14 @@ export function ConnectorInstanceSelectionSection({
                     instances={usable}
                     value={v.currentInstanceId}
                     disabled={readOnly}
+                    isLoading={instancesLoading}
+                    disabledMatchName={
+                      v.currentInstanceId !== ''
+                        ? availableInstances.find((i) => i.connectorInstanceId === v.currentInstanceId && !i.enabled)?.name
+                        : undefined
+                    }
                     ariaLabel={v.label}
-                    emptyOptionLabel={v.optional ? t('canvas:auth.instances.noConnection') : undefined}
+                    emptyOptionLabel={v.optional ? noConnectionLabelFor(vendor, t, 'canvas:') : undefined}
                     onChange={(id) => onAssignVertex(vendor, v.nodeId, id)}
                     {...(supportsInCanvasCreate
                       ? { onCreate: () => openCreate(v.nodeId), onEdit: openEdit }

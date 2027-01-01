@@ -5,6 +5,7 @@ import { useConnectorInstances } from '@/api/connectors/useConnectorInstances';
 import { useCatalog } from '@/api/connectors/useCatalog';
 import { ConnectorInstanceCombobox } from '../../connectorInstance/ConnectorInstanceCombobox';
 import { CredentialModal } from '../../connectorInstance/CredentialModal';
+import { noConnectionLabelFor } from '../../connectorInstance/noConnectionLabel';
 import { supportsInCanvasCreate } from '../../connectorInstance/supportsInCanvasCreate';
 
 interface StepConnectorInstanceFieldProps {
@@ -47,7 +48,12 @@ export function StepConnectorInstanceField({
   const { data: catalog } = useCatalog();
   const [modalState, setModalState] = useState<ModalState>({ open: false });
 
-  const usable = (instances ?? []).filter((i) => i.connectorVendor === vendor && i.enabled);
+  const vendorInstances = (instances ?? []).filter((i) => i.connectorVendor === vendor);
+  const usable = vendorInstances.filter((i) => i.enabled);
+  const loading = Boolean(isLoading) || instances === undefined;
+  const disabledMatch = value !== ''
+    ? vendorInstances.find((i) => i.connectorInstanceId === value && !i.enabled)
+    : undefined;
   const catalogEntry = (catalog ?? []).find((c) => c.vendor === vendor);
   const canCreateInCanvas = supportsInCanvasCreate(vendor, catalogEntry?.supportsInCanvasCreate);
   const connectorsHref = orgId ? `/organizations/${orgId}/settings/connectors` : '/settings/connectors';
@@ -60,8 +66,10 @@ export function StepConnectorInstanceField({
         instances={usable}
         value={value}
         disabled={readOnly}
+        isLoading={loading}
+        disabledMatchName={disabledMatch?.name}
         ariaLabel={label}
-        emptyOptionLabel={optional ? t('auth.instances.noConnection') : undefined}
+        emptyOptionLabel={optional ? noConnectionLabelFor(vendor, t) : undefined}
         focusToken={focusToken}
         onChange={(id) => onAssignVertex(vendor, nodeId, id)}
         {...(canCreateInCanvas
@@ -71,7 +79,7 @@ export function StepConnectorInstanceField({
             }
           : {})}
       />
-      {!isLoading && usable.length === 0 && !canCreateInCanvas && (
+      {!loading && usable.length === 0 && !canCreateInCanvas && (
         <Link
           to={connectorsHref}
           target="_blank"

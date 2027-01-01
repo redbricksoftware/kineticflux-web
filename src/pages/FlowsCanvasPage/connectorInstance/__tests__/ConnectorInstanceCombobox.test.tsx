@@ -291,4 +291,58 @@ describe('ConnectorInstanceCombobox', () => {
     );
     expect(input).toHaveFocus();
   });
+
+  it('shows warning "Connection not found" for a deleted connection id even when optional', () => {
+    const onChange = vi.fn();
+    renderCombobox({
+      value: 'gone-id',
+      onChange,
+      emptyOptionLabel: 'No connection (public address)',
+    });
+    const input = screen.getByRole('combobox', { name: 'Connection' });
+    expect(input).toHaveValue('Connection not found');
+    expect(input).toHaveAttribute('placeholder', 'Connection not found');
+    expect(input).toHaveAttribute('data-status', 'missing');
+    expect(input.className).toContain('amber');
+
+    // Enter alone must not silently replace an unresolved id
+    fireEvent.focus(input);
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('shows warning switched-off label when the selected connection is disabled and hides it from options', () => {
+    const onChange = vi.fn();
+    renderCombobox({
+      instances: [
+        ...INSTANCES,
+        makeInstance({ connectorInstanceId: 'ci-off', name: 'Old HTTP', enabled: false }),
+      ],
+      value: 'ci-off',
+      onChange,
+      emptyOptionLabel: 'No connection (public address)',
+    });
+    const input = screen.getByRole('combobox', { name: 'Connection' });
+    expect(input).toHaveValue('Old HTTP (switched off)');
+    expect(input).toHaveAttribute('placeholder', 'Old HTTP (switched off)');
+    expect(input).toHaveAttribute('data-status', 'disabled');
+    expect(input.className).toContain('amber');
+
+    fireEvent.focus(input);
+    expect(screen.queryByRole('option', { name: /old http/i })).not.toBeInTheDocument();
+  });
+
+  it('shows neither "No connection" nor an error while connections are loading', () => {
+    renderCombobox({
+      instances: [],
+      value: 'ci-1',
+      isLoading: true,
+      emptyOptionLabel: 'No connection (public address)',
+    });
+    const input = screen.getByRole('combobox', { name: 'Connection' });
+    expect(input).toHaveValue('');
+    expect(input).toHaveAttribute('placeholder', 'Loading connections…');
+    expect(input).toHaveAttribute('data-status', 'loading');
+    expect(input.className).not.toContain('amber');
+  });
 });

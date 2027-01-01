@@ -32,6 +32,10 @@ interface ConnectorInstanceComboboxProps {
   emptyOptionLabel?: string;
   /** Incrementing token to focus this combobox from outside (e.g. clicking a node card badge). */
   focusToken?: number;
+  /** True while the organization's connections list is still loading. */
+  isLoading?: boolean;
+  /** Display name when the selected id matches a switched-off connection filtered out of `instances`. */
+  disabledMatchName?: string;
 }
 
 /**
@@ -48,7 +52,7 @@ interface ConnectorInstanceComboboxProps {
  * Click-outside closes the menu. The component is fully controlled — `value`
  * is the connectorInstanceId, never the displayed name string.
  */
-export function ConnectorInstanceCombobox({ instances, value, disabled = false, ariaLabel, onChange, onCreate, onEdit, emptyOptionLabel, focusToken }: ConnectorInstanceComboboxProps) {
+export function ConnectorInstanceCombobox({ instances, value, disabled = false, ariaLabel, onChange, onCreate, onEdit, emptyOptionLabel, focusToken, isLoading = false, disabledMatchName }: ConnectorInstanceComboboxProps) {
   const { t, i18n } = useTranslation(['canvas']);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -64,13 +68,26 @@ export function ConnectorInstanceCombobox({ instances, value, disabled = false, 
   // overflow:hidden / overflow-y:auto (the auth panel uses overflow-y:auto).
   const [listboxRect, setListboxRect] = useState<{ top: number; left: number; width: number } | null>(null);
 
-  const selected = instances.find((i) => i.connectorInstanceId === value) ?? null;
+  const enabledInstances = useMemo(() => instances.filter((i) => i.enabled !== false), [instances]);
+  const selected = value !== ''
+    ? enabledInstances.find((i) => i.connectorInstanceId === value) ?? null
+    : null;
+  const disabledInList = value !== '' && !selected
+    ? instances.find((i) => i.connectorInstanceId === value && i.enabled === false) ?? null
+    : null;
+  const resolvedDisabledName = disabledMatchName ?? disabledInList?.name;
+  const isUnresolved = value !== '' && !selected && !isLoading;
+  const unresolvedLabel = !isUnresolved
+    ? undefined
+    : resolvedDisabledName
+      ? t('canvas:auth.instances.connectionDisabled', { name: resolvedDisabledName })
+      : t('canvas:auth.instances.connectionNotFound');
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (q.length === 0) return instances;
-    return instances.filter((i) => i.name.toLowerCase().includes(q));
-  }, [instances, query]);
+    if (q.length === 0) return enabledInstances;
+    return enabledInstances.filter((i) => i.name.toLowerCase().includes(q));
+  }, [enabledInstances, query]);
 
   const showEmptyOption = Boolean(emptyOptionLabel) && (
     query.trim().length === 0 || emptyOptionLabel!.toLowerCase().includes(query.trim().toLowerCase())
@@ -184,11 +201,46 @@ export function ConnectorInstanceCombobox({ instances, value, disabled = false, 
 
   // The displayed text:
   // - When the menu is open and the user is typing → show their query.
-  // - Otherwise → show the selected instance's name, or emptyOptionLabel when optional.
-  const displayValue = open ? query : (selected?.name ?? emptyOptionLabel ?? '');
-  const placeholder = selected
-    ? selected.name
-    : (emptyOptionLabel ?? t('canvas:auth.instances.pickPrompt'));
+  // - Empty value → show emptyOptionLabel when optional, else empty.
+  // - Non-empty value while loading → show neither "No connection" nor an error.
+  // - Non-empty value without an enabled match → show warning label (disabled or not found).
+  // - Matched enabled connection → show its name.
+  let displayValue: string;
+  let placeholder: string;
+  if (open) {
+    displayValue = query;
+  } else if (value === '') {
+    displayValue = emptyOptionLabel ?? '';
+  } else if (selected) {
+    displayValue = selected.name;
+  } else if (isLoading) {
+    displayValue = '';
+  } else {
+    displayValue = unresolvedLabel ?? '';
+  }
+
+  if (value === '') {
+    placeholder = emptyOptionLabel ?? t('canvas:auth.instances.pickPrompt');
+  } else if (selected) {
+    placeholder = selected.name;
+  } else if (isLoading) {
+    placeholder = t('canvas:auth.instances.loading');
+  } else {
+    placeholder = unresolvedLabel ?? t('canvas:auth.instances.pickPrompt');
+  }
+
+  const inputToneClass = isUnresolved
+    ? 'border-amber-400 bg-amber-50/70 text-amber-900 placeholder:text-amber-800/80 dark:border-amber-600/70 dark:bg-amber-950/30 dark:text-amber-200 dark:placeholder:text-amber-300/80'
+    : 'border-input bg-background';
+  const statusAttr = value === ''
+    ? 'empty'
+    : selected
+      ? 'connected'
+      : isLoading
+        ? 'loading'
+        : resolvedDisabledName
+          ? 'disabled'
+          : 'missing';
 
   return (
     <div ref={containerRef} className="relative">
@@ -211,11 +263,12 @@ export function ConnectorInstanceCombobox({ instances, value, disabled = false, 
             setOpen(true);
           }}
           onKeyDown={onKeyDown}
-          className="w-full rounded border border-input bg-background px-2 py-1 pr-12 text-xs"
+          className={`w-full rounded border px-2 py-1 pr-12 text-xs ${inputToneClass}`}
           data-testid="connector-instance-combobox-input"
+          data-status={statusAttr}
         />
         <div className="pointer-events-none absolute right-1 top-1/2 flex -translate-y-1/2 items-center gap-1">
-          {selected && !disabled && (
+          {(selected || isUnresolved) && !disabled && (
             // eslint-disable-next-line no-restricted-syntax -- combobox auxiliary button with mouseDown semantics; inside role="combobox" ARIA region (rule d)
             <button
               type="button"
