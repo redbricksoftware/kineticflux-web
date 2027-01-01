@@ -171,6 +171,7 @@ describe('SchemaTree', () => {
       );
       expect(screen.getByText('"kg"')).toBeInTheDocument();
       expect(screen.queryByText(/\[\{"unit":"kg"\}\]/)).not.toBeInTheDocument();
+      expect(screen.getByText(/array · first item/)).toBeInTheDocument();
 
       rerender(
         <SchemaTree

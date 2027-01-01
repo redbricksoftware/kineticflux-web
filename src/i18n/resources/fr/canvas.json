@@ -517,6 +517,7 @@
   "dataMapper.advanced.fallback.hint": "Utilisé lorsque En cas d'erreur = secours. Doit être du JSON valide.",
   "dataMapper.schema.targetPhase1": "Le schéma cible doit être un objet en Phase 1.",
   "dataMapper.schema.addField": "Ajouter un champ",
+  "dataMapper.schema.firstItem": "premier élément",
   "dataMapper.schema.fieldsOf": "Champs de {{name}}",
   "dataMapper.schema.dropHint": "Ou faites glisser ici un champ depuis la gauche.",
   "dataMapper.schema.typeOf": "Type de {{name}}",

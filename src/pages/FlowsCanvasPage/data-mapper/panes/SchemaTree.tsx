@@ -87,6 +87,8 @@ export function SchemaTree({ schema, side, collapsed = NONE, onToggle, values, o
               <span className="shrink-0 text-muted-fg italic text-[10px]">
                 {f.type.kind === 'scalar' ? f.type.scalarType : f.type.kind}
                 {f.type.optional ? '?' : ''}
+                {/* What is below it is read from the first item only. */}
+                {f.type.kind === 'array' && hasFields(f) && canBeMapped && !isCollapsed && ` · ${t('dataMapper.schema.firstItem')}`}
               </span>
             </div>
             {value !== undefined && (

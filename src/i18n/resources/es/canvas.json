@@ -517,6 +517,7 @@
   "dataMapper.advanced.fallback.hint": "Se usa cuando En caso de error = respaldo. Debe ser JSON válido.",
   "dataMapper.schema.targetPhase1": "El esquema destino debe ser un objeto en Fase 1.",
   "dataMapper.schema.addField": "Agregar campo",
+  "dataMapper.schema.firstItem": "primer elemento",
   "dataMapper.schema.fieldsOf": "Campos de {{name}}",
   "dataMapper.schema.dropHint": "O arrastra aquí un campo desde la izquierda.",
   "dataMapper.schema.typeOf": "Tipo de {{name}}",
