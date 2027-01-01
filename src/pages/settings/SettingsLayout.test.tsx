@@ -188,4 +188,13 @@ describe('SettingsLayout nav', () => {
     expect(screen.getByRole('link', { name: 'Tier Policy' })).toHaveAttribute('href', '/organizations/org-A/settings/tier-policy');
     expect(screen.getByRole('link', { name: 'Billing' })).toHaveAttribute('href', '/organizations/org-A/settings/billing');
   });
+
+  it('wraps navigation tabs instead of forcing horizontal scroll', () => {
+    renderLayout('org-A', [PermissionENUM.ORGANIZATION_READ, PermissionENUM.BILLING_MANAGE]);
+    const nav = screen.getByRole('navigation');
+    const list = nav.querySelector('ul');
+    expect(nav.className).not.toContain('overflow-x-auto');
+    expect(list?.className).toContain('flex-wrap');
+    expect(list?.className).not.toContain('min-w-max');
+  });
 });

@@ -31,8 +31,8 @@ export function SettingsLayout() {
 
   return (
     <div className="mx-auto max-w-5xl p-6">
-      <nav aria-label={tSettings('navigationAriaLabel')} className="overflow-x-auto">
-        <ul className="mb-6 flex min-w-max gap-4 border-b border-zinc-950/10 dark:border-white/10">
+      <nav aria-label={tSettings('navigationAriaLabel')}>
+        <ul className="mb-6 flex flex-wrap gap-x-4 gap-y-2 border-b border-zinc-950/10 dark:border-white/10">
           {items.map((item) => (
             <li key={item.to}>
               <NavLink
