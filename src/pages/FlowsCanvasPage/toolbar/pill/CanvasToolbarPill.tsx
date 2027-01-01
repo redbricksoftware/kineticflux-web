@@ -6,7 +6,9 @@ import { Dropdown, DropdownButton, DropdownMenu, DropdownItem } from '@/componen
 import { useRunFlow } from '@/api/flows/useRunFlow';
 import { useRunNodeStatusContext } from '../../runs/RunEventsContext';
 import { usePublishedRunInputFields } from '../../hooks/usePublishedRunInputFields';
+import { useWebhookRunDialog } from '../../hooks/useWebhookRunDialog';
 import { RunWithInputsDialog } from '../../RunWithInputsDialog';
+import { RunTestDataDialog } from '../../RunTestDataDialog';
 import { LockToggle } from '../../LockToggle';
 import { PublishButton } from '../../PublishButton';
 import { TestRunButton } from '../../TestRunButton';
@@ -182,7 +184,15 @@ export function CanvasToolbarPill(props: CanvasToolbarPillProps) {
   // including its mode:'prod'-correct normalized-first input source.
   const runMutation = useRunFlow(orgId, flowId);
   const { inputFields, hasTypedInputs } = usePublishedRunInputFields(orgId, flowId);
+  const {
+    webhookTriggers,
+    hasWebhookTriggers,
+    seedForTrigger,
+    asyncSeedForTrigger,
+  } = useWebhookRunDialog(orgId, flowId);
   const [runPublishedInputsOpen, setRunPublishedInputsOpen] = useState(false);
+  const [runPublishedWebhookOpen, setRunPublishedWebhookOpen] = useState(false);
+  const [runPublishedWebhookKey, setRunPublishedWebhookKey] = useState(0);
 
   async function executeRunPublished(inputs: Record<string, unknown> = {}): Promise<void> {
     const result = await runMutation.mutateAsync({ inputs, mode: 'prod' });
@@ -192,6 +202,9 @@ export function CanvasToolbarPill(props: CanvasToolbarPillProps) {
   function handleRunPublished(): void {
     if (hasTypedInputs) {
       setRunPublishedInputsOpen(true);
+    } else if (hasWebhookTriggers) {
+      setRunPublishedWebhookKey((k) => k + 1);
+      setRunPublishedWebhookOpen(true);
     } else {
       void executeRunPublished();
     }
@@ -498,6 +511,29 @@ export function CanvasToolbarPill(props: CanvasToolbarPillProps) {
             setRunPublishedInputsOpen(false);
           }}
           onClose={() => setRunPublishedInputsOpen(false)}
+        />
+      )}
+
+      {!hasTypedInputs && runPublishedWebhookOpen && hasWebhookTriggers && (
+        <RunTestDataDialog
+          key={runPublishedWebhookKey}
+          open={runPublishedWebhookOpen}
+          flowId={flowId}
+          triggers={webhookTriggers}
+          seedForTrigger={seedForTrigger}
+          asyncSeedForTrigger={asyncSeedForTrigger}
+          title={t('canvas.run.webhookDialog.title')}
+          description={t('canvas.run.webhookDialog.description')}
+          submitLabel={t('canvas.run')}
+          onSendEmpty={() => {
+            setRunPublishedWebhookOpen(false);
+            void executeRunPublished({});
+          }}
+          onSubmit={(values) => {
+            setRunPublishedWebhookOpen(false);
+            void executeRunPublished(values);
+          }}
+          onClose={() => setRunPublishedWebhookOpen(false)}
         />
       )}
     </PillContainer>

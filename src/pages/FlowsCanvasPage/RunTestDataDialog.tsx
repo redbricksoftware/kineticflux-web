@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -44,6 +44,11 @@ interface RunTestDataDialogProps {
   flowId: string;
   triggers: ReadonlyArray<FlowTriggerOption>;
   seedForTrigger: (trigger: FlowTriggerOption) => string;
+  asyncSeedForTrigger?: (trigger: FlowTriggerOption) => Promise<string | null>;
+  title?: string;
+  description?: string;
+  submitLabel?: string;
+  onSendEmpty?: () => void;
   onSubmit: (inputs: Record<string, unknown>) => void;
   onClose: () => void;
 }
@@ -53,6 +58,11 @@ export function RunTestDataDialog({
   flowId,
   triggers,
   seedForTrigger,
+  asyncSeedForTrigger,
+  title,
+  description,
+  submitLabel,
+  onSendEmpty,
   onSubmit,
   onClose,
 }: RunTestDataDialogProps) {
@@ -60,13 +70,28 @@ export function RunTestDataDialog({
   const [selectedId, setSelectedId] = useState(triggers[0]?.id ?? '');
   const selectedTrigger = triggers.find((tr) => tr.id === selectedId) ?? triggers[0]!;
   const [raw, setRaw] = useState(() => seedForTrigger(selectedTrigger));
+  const editedRef = useRef(false);
 
   const isWebhook = selectedTrigger.kind === 'webhook';
   const parsed = parseTestJson(raw, !isWebhook);
 
+  useEffect(() => {
+    if (!open || !asyncSeedForTrigger) return;
+    let cancelled = false;
+    void asyncSeedForTrigger(selectedTrigger).then((loaded) => {
+      if (!cancelled && !editedRef.current && loaded !== null) {
+        setRaw(loaded);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [open, selectedTrigger, asyncSeedForTrigger]);
+
   function handleTriggerChange(nextId: string) {
     const nextTrigger = triggers.find((tr) => tr.id === nextId);
     if (!nextTrigger) return;
+    editedRef.current = false;
     setSelectedId(nextTrigger.id);
     setRaw(seedForTrigger(nextTrigger));
   }
@@ -80,7 +105,9 @@ export function RunTestDataDialog({
   return (
     <Dialog open={open} onClose={onClose} size="lg">
       <div className="flex items-start justify-between gap-2">
-        <DialogTitle className="min-w-0 flex-1">{t('canvas:canvas.testRun.dialog.title')}</DialogTitle>
+        <DialogTitle className="min-w-0 flex-1">
+          {title ?? t('canvas:canvas.testRun.dialog.title')}
+        </DialogTitle>
         <IconButton
           type="button"
           onClick={onClose}
@@ -91,9 +118,10 @@ export function RunTestDataDialog({
         </IconButton>
       </div>
       <DialogDescription>
-        {isWebhook
-          ? t('canvas:canvas.testRun.dialog.webhookDescription')
-          : t('canvas:canvas.testRun.dialog.description')}
+        {description ??
+          (isWebhook
+            ? t('canvas:canvas.testRun.dialog.webhookDescription')
+            : t('canvas:canvas.testRun.dialog.description'))}
       </DialogDescription>
       <DialogBody className="space-y-4">
         {triggers.length > 1 && (
@@ -124,7 +152,10 @@ export function RunTestDataDialog({
             id="test-run-json-input"
             rows={8}
             value={raw}
-            onChange={(e) => setRaw(e.target.value)}
+            onChange={(e) => {
+              editedRef.current = true;
+              setRaw(e.target.value);
+            }}
             onKeyDown={(e) => {
               // Pressing Enter inside the JSON box must add a newline, not submit the dialog.
               if (e.key === 'Enter') e.stopPropagation();
@@ -145,12 +176,21 @@ export function RunTestDataDialog({
         <CancelButton type="button" onClick={onClose}>
           {t('common:actions.cancel')}
         </CancelButton>
+        {onSendEmpty && (
+          <CancelButton
+            type="button"
+            data-testid="webhook-send-empty-button"
+            onClick={onSendEmpty}
+          >
+            {t('canvas:canvas.run.webhookDialog.sendEmpty')}
+          </CancelButton>
+        )}
         <PrimaryButton
           type="button"
           disabled={!parsed.valid}
           onClick={handleRun}
         >
-          {t('canvas:canvas.testRun.dialog.run')}
+          {submitLabel ?? t('canvas:canvas.testRun.dialog.run')}
         </PrimaryButton>
       </DialogActions>
     </Dialog>

@@ -1,6 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, act } from '@testing-library/react';
+import { render, screen, act, within, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { ComponentKindENUM } from '@kineticflux/shared-dto/enums/index';
+import type { ComponentManifestDTO } from '@kineticflux/shared-dto/components/component.dto';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { CanvasToolbarPill, type CanvasToolbarPillProps } from './CanvasToolbarPill';
@@ -11,9 +13,16 @@ import { useAlertStore } from '@/stores/alertStore';
 // Mock @xyflow/react — useNodes is called (via useFlowTypedInputs) by
 // TestRunButton/RunButton/CanvasToolbarPill's run-published action.
 // ------------------------------------------------------------------
+const mockUseNodes = vi.fn(() => [] as unknown[]);
+const mockUseEdges = vi.fn(() => [] as unknown[]);
 vi.mock('@xyflow/react', () => ({
-  useNodes: () => [],
-  useEdges: () => [],
+  useNodes: () => mockUseNodes(),
+  useEdges: () => mockUseEdges(),
+}));
+
+let mockManifests = new Map<string, ComponentManifestDTO>();
+vi.mock('../../nodes/TranslatedManifestsContext', () => ({
+  useTranslatedManifestsCtx: () => mockManifests,
 }));
 
 // ------------------------------------------------------------------
@@ -160,6 +169,10 @@ describe('CanvasToolbarPill', () => {
     vi.clearAllMocks();
     mockRunStatus = 'idle';
     mockConnectionStatus = 'connected';
+    mockUseNodes.mockReturnValue([]);
+    mockUseEdges.mockReturnValue([]);
+    mockManifests = new Map();
+    sessionStorage.clear();
     useAssistantStore.setState({ layoutMode: 'closed' });
     useAlertStore.setState({ alerts: [] });
   });
@@ -380,5 +393,42 @@ describe('CanvasToolbarPill', () => {
 
     rerender(pill({ ...baseProps, isReadOnly: true, onTidyUp, canTidyUp: true }));
     expect(screen.queryByTestId('canvas-tidy-up-button')).not.toBeInTheDocument();
+  });
+
+  it('overflow Run published opens webhook body dialog when flow has a webhook trigger', async () => {
+    const user = userEvent.setup();
+    mockManifests = new Map([
+      [
+        'generic.webhook_trigger',
+        {
+          componentId: 'generic.webhook_trigger',
+          displayName: 'Webhook',
+          kind: ComponentKindENUM.TRIGGER,
+          webhookSignature: true,
+          outputs: [],
+        } as unknown as ComponentManifestDTO,
+      ],
+    ]);
+    mockUseNodes.mockReturnValue([
+      { id: 'wh-1', type: 'component', position: { x: 0, y: 0 }, data: { componentId: 'generic.webhook_trigger' } },
+    ]);
+    render(pill({ ...baseProps, draftVersionId: 'v2', publishedVersionId: 'v1' }));
+
+    await openOverflow();
+    await user.click(await screen.findByTestId('run-published-item'));
+
+    const dialog = await screen.findByRole('dialog', { name: /Webhook body for this run/i });
+    const input = within(dialog).getByLabelText('Body of the webhook');
+    await user.clear(input);
+    await user.click(input);
+    await user.paste('{"orderId":42}');
+    await user.click(within(dialog).getByRole('button', { name: 'Run' }));
+
+    await waitFor(() =>
+      expect(runMutateAsync).toHaveBeenCalledWith({
+        inputs: { 'wh-1': { body: { orderId: 42 }, headers: {}, query: {} } },
+        mode: 'prod',
+      }),
+    );
   });
 });
