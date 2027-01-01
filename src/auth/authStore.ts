@@ -84,6 +84,8 @@ export interface AuthStore {
    * `user.mustChangePassword` already cleared server-side.
    */
   applySession(accessToken: string, user: AuthUser): void;
+  /** Patch fields on the cached signed-in user (e.g. after editing Profile). */
+  updateUser(patch: Partial<AuthUser>): void;
   hasPermission(orgId: string | null, perm: PermissionENUM): boolean;
   rehydrate(): Promise<void>;
   setDbUnavailable(v: boolean): void;
@@ -286,6 +288,10 @@ export const useAuthStore = create<AuthStore>((set, get) => {
 
     applySession(accessToken, user) {
       applyAccessToken(accessToken, user);
+    },
+
+    updateUser(patch) {
+      set((state) => (state.user ? { user: { ...state.user, ...patch } } : state));
     },
 
     hasPermission(orgId, perm) {

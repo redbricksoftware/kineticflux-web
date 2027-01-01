@@ -8,10 +8,12 @@ describe('<Toaster />', () => {
     useAlertStore.setState({ alerts: [] });
   });
 
-  it('renders title', () => {
+  it('renders title anchored bottom-right so it does not cover the sidebar', () => {
     useAlertStore.getState().push({ variant: 'error', title: 'Save failed', ttl: null });
-    render(<Toaster />);
+    const { container } = render(<Toaster />);
     expect(screen.getByText('Save failed')).toBeInTheDocument();
+    expect(container.firstChild).toHaveClass('bottom-4', 'right-4');
+    expect(container.firstChild).not.toHaveClass('left-4');
   });
 
   it('renders an action button and invokes onClick without dismissing the toast', () => {

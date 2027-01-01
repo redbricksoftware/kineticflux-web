@@ -5,7 +5,7 @@ import { ChevronRight } from 'lucide-react';
 import { RunStatusENUM } from '@kineticflux/shared-dto/enums/flowRun.enum';
 import { useFlowRuns } from '@/api/runs/useFlowRuns';
 import { Select, SecondaryButton, PrimaryButton, CancelButton, FormDialog, LoadFailed, RefreshFailed } from '@/components/ui';
-import { STATUS_DOT_CLASS } from '@/components/runs/statusLabels';
+import { STATUS_DOT_CLASS, STATUS_KEY } from '@/components/runs/statusLabels';
 import { formatRelativeTime } from '@/lib/format/relativeTime';
 import { formatDuration } from '@/lib/format/duration';
 import { leaveWithoutAsking } from '@/hooks/useUnsavedChangesGuard';
@@ -56,7 +56,7 @@ function formatRunDuration(startedAt: Date | null, finishedAt: Date | null): str
 }
 
 export function RunHistoryTab({ orgId, flowId, dirty, onSave, onDiscard }: RunHistoryTabProps) {
-  const { t } = useTranslation('canvas');
+  const { t } = useTranslation(['canvas', 'runs']);
   const navigate = useNavigate();
   const [statusFilter, setStatusFilter] = useState<string>('');
   const [pendingRunId, setPendingRunId] = useState<string | null>(null);
@@ -103,7 +103,8 @@ export function RunHistoryTab({ orgId, flowId, dirty, onSave, onDiscard }: RunHi
 
   const statusOptionLabel = (value: string) => {
     if (!value) return t('settings.tab.runHistory.statusAll');
-    return value.charAt(0) + value.slice(1).toLowerCase().replace(/_/g, ' ');
+    const key = STATUS_KEY[value as RunStatusENUM];
+    return key ? t(`runs:${key}`) : value;
   };
 
   return (
@@ -192,7 +193,7 @@ export function RunHistoryTab({ orgId, flowId, dirty, onSave, onDiscard }: RunHi
                       <span
                         className={`inline-flex items-center rounded px-1.5 py-0.5 text-xs font-medium ${statusBadgeClass(run.status)}`}
                       >
-                        {run.status.charAt(0) + run.status.slice(1).toLowerCase()}
+                        {t(`runs:${STATUS_KEY[run.status]}`)}
                       </span>
                       {/* Trigger badge */}
                       <span className="inline-flex items-center rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">

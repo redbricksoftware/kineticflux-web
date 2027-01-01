@@ -13,9 +13,9 @@ export interface DiagnosisPanelProps {
   flowRunId: string;
 }
 
-function formatDate(d: Date | string | null | undefined): string {
+function formatDate(d: Date | string | null | undefined, locale?: string): string {
   if (!d) return '—';
-  return new Date(d).toLocaleString(undefined, { dateStyle: 'short', timeStyle: 'short' });
+  return new Date(d).toLocaleString(locale || undefined, { dateStyle: 'short', timeStyle: 'short' });
 }
 
 const STATUS_ONE_LINER_KEY: Record<
@@ -62,7 +62,7 @@ const DIAGNOSIS_POLL_MS = 3000;
  * mechanism and why two earlier, simpler designs both proved racy.
  */
 export function DiagnosisPanel({ orgId, flowRunId }: DiagnosisPanelProps) {
-  const { t } = useTranslation('runs');
+  const { t, i18n } = useTranslation('runs');
   const navigate = useNavigate();
   const openAssistPanel = useAssistantStore((s) => s.open);
   const setPendingComposerDraft = useAssistantStore((s) => s.setPendingComposerDraft);
@@ -117,7 +117,7 @@ export function DiagnosisPanel({ orgId, flowRunId }: DiagnosisPanelProps) {
                 <span className="text-border" aria-hidden="true">·</span>
                 <span>
                   <span className="font-medium text-fg">{t('diagnosis.meta.generatedAt')}</span>{' '}
-                  {formatDate(diagnosis.standardFields?.createdDate)}
+                  {formatDate(diagnosis.standardFields?.createdDate, i18n.language)}
                 </span>
               </div>
               {relation === 'LATEST_FOR_FLOW' && (

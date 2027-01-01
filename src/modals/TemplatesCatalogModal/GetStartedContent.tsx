@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useListTemplates } from '@/api/templates/useListTemplates';
 import { TemplateCard } from './TemplateCard';
@@ -17,6 +18,15 @@ export function GetStartedContent({ selectedKey, onSelect }: GetStartedContentPr
   const { t } = useTranslation('flows');
   const { data: templates, isPending, isError, refetch } = useListTemplates({ scope: 'PLATFORM' });
   const featured = (templates ?? []).slice(0, 6);
+  const noTemplates = !isPending && !isError && featured.length === 0;
+  const autoSelectedRef = useRef(false);
+
+  useEffect(() => {
+    if (noTemplates && selectedKey === null && !autoSelectedRef.current) {
+      autoSelectedRef.current = true;
+      onSelect('blank');
+    }
+  }, [noTemplates, selectedKey, onSelect]);
 
   return (
     <TemplatesGridSection
@@ -24,7 +34,9 @@ export function GetStartedContent({ selectedKey, onSelect }: GetStartedContentPr
         <>
           <h2 className="text-base font-semibold text-foreground">{t('templates.modal.getStartedHeader')}</h2>
           <p className="mt-0.5 text-sm text-muted-foreground">
-            {t('templates.modal.getStartedSubtitle')}
+            {noTemplates
+              ? t('templates.modal.getStartedSubtitleBlankOnly')
+              : t('templates.modal.getStartedSubtitle')}
           </p>
         </>
       }

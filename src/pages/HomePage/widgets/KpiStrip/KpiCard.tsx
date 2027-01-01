@@ -11,7 +11,8 @@ interface Props {
 }
 
 export function KpiCard({ label, value, format, invertDeltaColor = false }: Props) {
-  const { t } = useTranslation('common');
+  const { t, i18n } = useTranslation('common');
+  const locale = i18n.language || undefined;
   if (!value) {
     return (
       <div className="rounded-lg border border-border bg-card-bg p-4">
@@ -37,7 +38,9 @@ export function KpiCard({ label, value, format, invertDeltaColor = false }: Prop
       <div className={cn('mt-2 flex items-center gap-1 text-xs tabular-nums', deltaCls)}>
         <Icon size={12} />
         <span>
-          {value.deltaPct == null ? '—' : `${value.deltaPct >= 0 ? '+' : ''}${value.deltaPct.toFixed(1)}%`}
+          {value.deltaPct == null
+            ? '—'
+            : `${value.deltaPct >= 0 ? '+' : ''}${new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(value.deltaPct)}%`}
         </span>
         <span className="text-muted-fg">{t('dashboard.connectorStatus.vsPrev')}</span>
       </div>

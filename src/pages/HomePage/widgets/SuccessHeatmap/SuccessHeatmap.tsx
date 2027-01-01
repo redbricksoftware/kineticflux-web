@@ -104,8 +104,8 @@ export function SuccessHeatmap({ orgId }: Props) {
                       const tooltip = t('dashboard.heatmap.tooltip.cell', {
                         name,
                         date: dateLabel,
-                        pct: cell.successPct.toFixed(1),
-                        runs: cell.totalRuns.toLocaleString(i18n.language),
+                        pct: new Intl.NumberFormat(i18n.language || undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(cell.successPct),
+                        runs: cell.totalRuns.toLocaleString(i18n.language || undefined),
                       });
                       return <div key={a.iso} className={cn('h-4 rounded-sm', cellColor(cell.successPct))} title={tooltip} aria-label={tooltip} />;
                     })}

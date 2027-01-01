@@ -10,7 +10,9 @@ interface Props {
 }
 
 export function TopFlows({ orgId, range }: Props) {
-  const { t } = useTranslation('common');
+  const { t, i18n } = useTranslation('common');
+  const locale = i18n.language || undefined;
+  const pctFmt = new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const query = useTopFlows(orgId, range);
   const { data, isLoading } = query;
   const nav = useNavigate();
@@ -42,13 +44,13 @@ export function TopFlows({ orgId, range }: Props) {
                 <div className="mb-1 flex items-center justify-between gap-2 text-xs">
                   <span className="truncate font-medium text-fg">{row.flowName}</span>
                   <span className="shrink-0 text-muted-fg tabular-nums">
-                    {t('dashboard.topFlows.runStats', { runs: row.totalRuns.toLocaleString(), pct: row.successPct.toFixed(1) })}
+                    {t('dashboard.topFlows.runStats', { runs: row.totalRuns.toLocaleString(locale), pct: pctFmt.format(row.successPct) })}
                   </span>
                 </div>
                 <div
                   className="flex h-1.5 w-full overflow-hidden rounded bg-muted"
                   role="img"
-                  aria-label={t('dashboard.topFlows.successFailureLabel', { successPct: successPct.toFixed(1), failurePct: failurePct.toFixed(1) })}
+                  aria-label={t('dashboard.topFlows.successFailureLabel', { successPct: pctFmt.format(successPct), failurePct: pctFmt.format(failurePct) })}
                 >
                   <div className="h-full bg-green-500" style={{ width: `${successPct}%` }} />
                   <div className="h-full bg-red-500" style={{ width: `${failurePct}%` }} />

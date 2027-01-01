@@ -23,7 +23,8 @@ interface Props {
 }
 
 export function ConnectorStatusRow({ row }: Props) {
-  const { t } = useTranslation('common');
+  const { t, i18n } = useTranslation('common');
+  const locale = i18n.language || undefined;
   const nav = useNavigate();
   const handleNav = () => nav(`/flows?connector=${encodeURIComponent(row.vendor)}`);
   return (
@@ -44,9 +45,11 @@ export function ConnectorStatusRow({ row }: Props) {
           {t(STATUS_KEYS[row.status])}
         </span>
       </td>
-      <td className="px-4 py-2.5 text-right tabular-nums text-muted-fg">{row.errorRatePct.toFixed(2)}%</td>
-      <td className="px-4 py-2.5 text-right tabular-nums text-muted-fg">{row.p50LatencyMs == null ? '—' : `${row.p50LatencyMs}ms`}</td>
-      <td className="px-4 py-2.5 text-right tabular-nums text-muted-fg">{row.totalRuns.toLocaleString()}</td>
+      <td className="px-4 py-2.5 text-right tabular-nums text-muted-fg">
+        {new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(row.errorRatePct)}%
+      </td>
+      <td className="px-4 py-2.5 text-right tabular-nums text-muted-fg">{row.p50LatencyMs == null ? '—' : `${new Intl.NumberFormat(locale).format(row.p50LatencyMs)}ms`}</td>
+      <td className="px-4 py-2.5 text-right tabular-nums text-muted-fg">{row.totalRuns.toLocaleString(locale)}</td>
     </tr>
   );
 }

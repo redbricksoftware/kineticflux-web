@@ -46,6 +46,7 @@ export function ProfilePage() {
   const updateProfile = useUpdateProfile();
   const changePassword = useChangePassword();
   const applySession = useAuthStore((s) => s.applySession);
+  const updateUser = useAuthStore((s) => s.updateUser);
   const pushAlert = useAlertStore((s) => s.push);
   const themePref = useThemeStore((s) => s.pref);
   const setPref = useThemeStore((s) => s.setPref);
@@ -81,8 +82,9 @@ export function ProfilePage() {
   const onSaveProfile = profileForm.handleSubmit(async (values) => {
     const nextTheme = themePref;
     await updateProfile.mutateAsync({ ...values, preferredTheme: nextTheme });
-    // Keep the local store in sync after a successful save
+    // Keep the local theme and cached header user name in sync after save
     setPref(nextTheme);
+    updateUser({ name: values.name, preferredTheme: nextTheme });
     pushAlert({ variant: 'success', title: t('profile.toast.updated') });
   });
 

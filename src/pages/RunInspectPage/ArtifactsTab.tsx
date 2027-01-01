@@ -26,9 +26,9 @@ function formatBytes(bytes: number | string): string {
   return `${(n / (1024 * 1024 * 1024)).toFixed(2)} GB`;
 }
 
-function formatDate(d: Date | string | null | undefined): string {
+function formatDate(d: Date | string | null | undefined, locale?: string): string {
   if (!d) return '—';
-  return new Date(d).toLocaleString(undefined, {
+  return new Date(d).toLocaleString(locale || undefined, {
     dateStyle: 'short',
     timeStyle: 'short',
   });
@@ -216,7 +216,7 @@ interface RowProps {
 }
 
 function ArtifactRow({ artifact, onDownload, onDelete, isDownloading }: RowProps) {
-  const { t } = useTranslation('runs');
+  const { t, i18n } = useTranslation('runs');
   const isS3 = isS3Artifact(artifact);
 
   return (
@@ -229,8 +229,8 @@ function ArtifactRow({ artifact, onDownload, onDelete, isDownloading }: RowProps
       </td>
       <td className="py-1 pr-3 text-muted-fg">{artifact.mimeType}</td>
       <td className="py-1 pr-3 tabular-nums">{formatBytes(artifact.sizeBytes)}</td>
-      <td className="py-1 pr-3 text-muted-fg">{formatDate(artifact.createdAt)}</td>
-      <td className="py-1 pr-3 text-muted-fg">{formatDate(artifact.expiresAt)}</td>
+      <td className="py-1 pr-3 text-muted-fg">{formatDate(artifact.createdAt, i18n.language)}</td>
+      <td className="py-1 pr-3 text-muted-fg">{formatDate(artifact.expiresAt, i18n.language)}</td>
       <td className="py-1">
         <span className="flex items-center gap-1">
           {/* Download or Copy-path */}

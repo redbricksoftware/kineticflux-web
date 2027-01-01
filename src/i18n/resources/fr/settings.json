@@ -92,6 +92,7 @@
   "secrets.create.errorNameRequired": "Le nom est requis.",
   "secrets.create.errorValueRequired": "La valeur est requise.",
   "secrets.create.errorSaveFailed": "Échec de l'enregistrement du secret. Vérifiez que le nom est unique et réessayez.",
+  "secrets.create.toastCreated": "Secret créé.",
   "secrets.create.noOrgHint": "Sélectionnez ou empruntez l'identité d'une organisation d'abord",
   "secrets.kind.apiKey": "Clé d'API",
   "secrets.kind.oauthToken": "Jeton OAuth",
@@ -398,10 +399,10 @@
   "connectedApps.disconnected": "{{app}} déconnectée",
   "tierPolicy": {
     "title": "Liste blanche des fournisseurs et divulgation",
-    "description": "Contrôlez les fournisseurs de modèles que KineticFlux peut utiliser pour acheminer votre trafic des paliers Flux Credit, et si le modèle servi est révélé dans l'historique des exécutions.",
+    "description": "Choisissez quels fournisseurs de modèles IA peuvent traiter les requêtes gérées de votre organisation et si l'historique des exécutions affiche le modèle utilisé.",
     "providers": {
       "title": "Liste blanche des fournisseurs",
-      "subtitle": "Activez chaque fournisseur que KineticFlux est autorisé à utiliser pour servir les étapes de niveau KF de votre organisation.",
+      "subtitle": "Activez chaque fournisseur autorisé à exécuter les étapes IA gérées de votre organisation.",
       "allowAll": "Autoriser tous les fournisseurs",
       "allowAllHelp": "Aucune restriction. Les nouveaux fournisseurs sont aussi utilisés dès que KineticFlux les propose.",
       "allAllowed": "Tous les fournisseurs sont autorisés",
@@ -416,7 +417,7 @@
     "disclosure": {
       "title": "Divulgation du modèle",
       "label": "Révéler le modèle servi dans l'historique des exécutions",
-      "description": "Lorsque cette option est activée, les utilisateurs détenant la permission de divulgation du modèle de palier peuvent voir quel fournisseur et quel modèle ont réellement servi chaque étape acheminée par palier."
+      "description": "Lorsque cette option est activée, les membres autorisés peuvent voir quel fournisseur et quel modèle ont réellement servi chaque étape IA gérée."
     },
     "save": "Enregistrer",
     "toast": {

@@ -6,7 +6,7 @@ export function Toaster() {
   const { alerts, dismiss } = useAlertStore();
   const { t } = useTranslation('errors');
   return (
-    <div className="pointer-events-none fixed bottom-4 left-4 z-50 flex flex-col gap-2">
+    <div className="pointer-events-none fixed bottom-4 right-4 z-50 flex flex-col gap-2">
       {alerts.map((a) => (
         <div
           key={a.id}

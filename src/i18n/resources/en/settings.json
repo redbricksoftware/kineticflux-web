@@ -113,6 +113,7 @@
   "secrets.create.errorNameRequired": "Name is required.",
   "secrets.create.errorValueRequired": "Value is required.",
   "secrets.create.errorSaveFailed": "Failed to save secret. Check the name is unique and try again.",
+  "secrets.create.toastCreated": "Secret created.",
   "secrets.create.noOrgHint": "Select or impersonate an organization first",
   "secrets.kind.apiKey": "API Key",
   "secrets.kind.oauthToken": "OAuth Token",
@@ -398,10 +399,10 @@
   },
   "tierPolicy": {
     "title": "Provider allowlist & disclosure",
-    "description": "Control which model providers KineticFlux may route your Flux Credit tier traffic through, and whether the served model is revealed in run history.",
+    "description": "Choose which AI model providers may handle your organization's managed model requests, and whether run history shows which model answered.",
     "providers": {
       "title": "Provider allowlist",
-      "subtitle": "Enable each provider KineticFlux is allowed to use to serve your organization's KF-tier steps.",
+      "subtitle": "Enable each provider allowed to run your organization's managed AI steps.",
       "allowAll": "Allow all providers",
       "allowAllHelp": "No restriction. New providers are used as well, as soon as KineticFlux offers them.",
       "allAllowed": "All providers are allowed",
@@ -416,7 +417,7 @@
     "disclosure": {
       "title": "Model disclosure",
       "label": "Reveal served model in run history",
-      "description": "When enabled, users holding the Tier Model Disclose permission can see which provider and model actually served each tier-routed step."
+      "description": "When enabled, authorized members can see which provider and model actually served each managed AI step."
     },
     "save": "Save",
     "toast": {

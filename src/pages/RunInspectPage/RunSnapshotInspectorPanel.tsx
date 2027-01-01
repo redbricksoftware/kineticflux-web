@@ -357,7 +357,7 @@ export function RunSnapshotInspectorPanel({
   vertexNodeData,
   onClose,
 }: Props) {
-  const { t } = useTranslation('runs');
+  const { t, i18n } = useTranslation('runs');
   const [activeTab, setActiveTab] = useState<TabId>('details');
 
   // Opaque tier badge — derived from the vertex's own flow-snapshot config
@@ -718,7 +718,7 @@ export function RunSnapshotInspectorPanel({
                 className="mx-3 mb-2 rounded border border-amber-800 bg-amber-950/40 px-3 py-2 text-xs text-amber-300"
               >
                 {t('snapshotInspector.payloadPurged', {
-                  date: new Date(payloadPurgedAt).toLocaleDateString(),
+                  date: new Date(payloadPurgedAt).toLocaleDateString(i18n.language || undefined),
                 })}
               </div>
             )}

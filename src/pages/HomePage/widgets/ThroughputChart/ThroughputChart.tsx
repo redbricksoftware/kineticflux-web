@@ -13,7 +13,8 @@ interface Props {
 }
 
 export function ThroughputChart({ orgId, range }: Props) {
-  const { t } = useTranslation('common');
+  const { t, i18n } = useTranslation('common');
+  const locale = i18n.language || undefined;
   const query = useDashboardThroughput(orgId, range);
   const { data, isLoading } = query;
   const hasTraffic = !!data && data.buckets.some((b) => b.successCount > 0 || b.errorCount > 0);
@@ -23,9 +24,9 @@ export function ThroughputChart({ orgId, range }: Props) {
       buildThroughputDefinition({
         buckets: data?.buckets ?? [],
         labels: { success: t('dashboard.throughput.successSeries'), error: t('dashboard.throughput.errorSeries') },
-        formatBucket: (iso) => formatBucketLabel(iso, range),
+        formatBucket: (iso) => formatBucketLabel(iso, range, locale),
       }),
-    [data, range, t],
+    [data, range, t, locale],
   );
 
   return (

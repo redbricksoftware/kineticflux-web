@@ -72,10 +72,10 @@ function flowHue(flowId: string): number {
   return hash % 360;
 }
 
-function absoluteTime(date: Date | string | null | undefined): string {
+function absoluteTime(date: Date | string | null | undefined, locale?: string): string {
   if (!date) return '';
   const d = typeof date === 'string' ? new Date(date) : date;
-  return d.toLocaleString();
+  return d.toLocaleString(locale || undefined);
 }
 
 function useTriggerLabels(): Record<RunTriggerENUM, string> {
@@ -189,7 +189,7 @@ function FailureLine({ error }: { error: FlowRun['error'] | undefined }) {
 }
 
 export function LogsPage() {
-  const { t } = useTranslation(['runs', 'common']);
+  const { t, i18n } = useTranslation(['runs', 'common']);
   const orgId = useActiveOrgId() ?? '';
   const { data: flows } = useListFlows(orgId);
   const { data: flowOptions } = useFlowFilterOptions(orgId);
@@ -403,9 +403,9 @@ export function LogsPage() {
         r.flowRunId,
         statusLabels[r.status],
         triggerLabels[r.triggeredBy],
-        absoluteTime(r.enqueuedAt),
-        absoluteTime(r.startedAt),
-        absoluteTime(r.finishedAt),
+        absoluteTime(r.enqueuedAt, i18n.language),
+        absoluteTime(r.startedAt, i18n.language),
+        absoluteTime(r.finishedAt, i18n.language),
         dur,
         formatUsdMicros(r.totalCostMicros),
       ].map((v) => escapeCsvCell(String(v))).join(',');
@@ -720,7 +720,7 @@ export function LogsPage() {
                           )}
                         </div>
                       </td>
-                      <td className="px-4 py-2.5 text-muted-fg" title={absoluteTime(run.enqueuedAt)}>
+                      <td className="px-4 py-2.5 text-muted-fg" title={absoluteTime(run.enqueuedAt, i18n.language)}>
                         <span className="flex items-center gap-1">
                           <Clock size={11} className="shrink-0" />
                           {run.enqueuedAt ? formatRelativeTime(new Date(run.enqueuedAt).getTime(), t) : '—'}

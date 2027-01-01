@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { AxiosError } from 'axios';
 import { useTranslation } from 'react-i18next';
 import { useUpdateFlowInfo } from '@/api/flows/useUpdateFlowInfo';
+import { useAlertStore } from '@/stores/alertStore';
 import IconPickerField from '@/components/common/IconPickerField';
 import GradientPickerField from '@/components/common/GradientPickerField';
 import {
@@ -48,6 +49,7 @@ export function FlowInfoForm({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const update = useUpdateFlowInfo(organizationId, flowId);
+  const pushAlert = useAlertStore((s) => s.push);
 
   const trimmedName = name.trim();
   const canSave = trimmedName.length > 0 && trimmedName.length <= NAME_MAX && !update.isPending;
@@ -62,6 +64,7 @@ export function FlowInfoForm({
     };
     try {
       await update.mutateAsync(body);
+      pushAlert({ variant: 'success', title: t('info.modal.toastSaved') });
       onSaved?.(body);
     } catch (err) {
       const ax = err as AxiosError<{ message?: string }>;

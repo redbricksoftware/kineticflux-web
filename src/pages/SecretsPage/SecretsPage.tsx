@@ -56,6 +56,7 @@ function AddSecretModal({ open, orgId, knowsAgents, onClose }: AddSecretModalPro
   const [error, setError] = useState('');
 
   const create = useCreateSecretRef(orgId);
+  const pushAlert = useAlertStore((s) => s.push);
 
   function handleClose() {
     setName('');
@@ -89,6 +90,7 @@ function AddSecretModal({ open, orgId, knowsAgents, onClose }: AddSecretModalPro
       // user pasted, failing at runtime with a misleading auth error. Only
       // the name (a display label, not a credential) is safe to trim.
       await create.mutateAsync({ name: name.trim(), value, kind, ...(allowedOnAgents && { allowedOnAgents }) });
+      pushAlert({ variant: 'success', title: t('settings:secrets.create.toastCreated') });
       handleClose();
     } catch (err: unknown) {
       setError(refusalReasonOf(err, t) ?? t('settings:secrets.create.errorSaveFailed'));

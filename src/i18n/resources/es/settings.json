@@ -92,6 +92,7 @@
   "secrets.create.errorNameRequired": "El nombre es obligatorio.",
   "secrets.create.errorValueRequired": "El valor es obligatorio.",
   "secrets.create.errorSaveFailed": "No se pudo guardar el secreto. Verifica que el nombre sea único e intenta de nuevo.",
+  "secrets.create.toastCreated": "Secreto creado.",
   "secrets.create.noOrgHint": "Selecciona o suplanta una organización primero",
   "secrets.kind.apiKey": "Clave de API",
   "secrets.kind.oauthToken": "Token OAuth",
@@ -398,10 +399,10 @@
   "connectedApps.disconnected": "{{app}} desconectada",
   "tierPolicy": {
     "title": "Lista de proveedores permitidos y divulgación",
-    "description": "Controla qué proveedores de modelos puede usar KineticFlux para enrutar el tráfico de tus niveles de Flux Credit, y si el modelo utilizado se revela en el historial de ejecuciones.",
+    "description": "Elige qué proveedores de modelos de IA pueden procesar las solicitudes gestionadas de tu organización y si el historial de ejecuciones muestra qué modelo respondió.",
     "providers": {
       "title": "Lista de proveedores permitidos",
-      "subtitle": "Habilita cada proveedor que KineticFlux tiene permitido usar para servir los pasos de nivel KF de tu organización.",
+      "subtitle": "Habilita cada proveedor autorizado para ejecutar los pasos de IA gestionados de tu organización.",
       "allowAll": "Permitir todos los proveedores",
       "allowAllHelp": "Sin restricciones. Los proveedores nuevos también se usan en cuanto KineticFlux los ofrece.",
       "allAllowed": "Todos los proveedores están permitidos",
@@ -416,7 +417,7 @@
     "disclosure": {
       "title": "Divulgación del modelo",
       "label": "Revelar el modelo utilizado en el historial de ejecuciones",
-      "description": "Cuando está habilitado, los usuarios con el permiso de divulgación de modelo de nivel pueden ver qué proveedor y modelo sirvieron realmente cada paso enrutado por nivel."
+      "description": "Cuando está habilitado, los miembros autorizados pueden ver qué proveedor y modelo sirvieron realmente cada paso de IA gestionado."
     },
     "save": "Guardar",
     "toast": {
