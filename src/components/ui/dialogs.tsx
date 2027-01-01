@@ -1,4 +1,6 @@
 import type { ReactNode } from 'react'
+import * as Headless from '@headlessui/react'
+import clsx from 'clsx'
 import { X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Dialog as CatalystDialog, DialogTitle, DialogDescription, DialogBody, DialogActions } from '@/components/catalyst/dialog'
@@ -100,5 +102,45 @@ export function FormDialog({
       <DialogBody>{children}</DialogBody>
       <DialogActions>{footer}</DialogActions>
     </Dialog>
+  )
+}
+
+interface DrawerProps {
+  open: boolean
+  onClose: () => void
+  ariaLabel: string
+  testId?: string
+  className?: string
+  panelClassName?: string
+  children: ReactNode
+}
+
+export function Drawer({
+  open,
+  onClose,
+  ariaLabel,
+  testId,
+  className,
+  panelClassName,
+  children,
+}: DrawerProps) {
+  return (
+    <Headless.Dialog
+      open={open}
+      onClose={onClose}
+      aria-label={ariaLabel}
+      className={clsx('fixed inset-0 z-50 flex', className)}
+    >
+      <Headless.DialogBackdrop
+        aria-hidden="true"
+        className="fixed inset-0 bg-black/40"
+      />
+      <Headless.DialogPanel
+        data-testid={testId}
+        className={clsx('relative z-10 flex h-full flex-col', panelClassName)}
+      >
+        {children}
+      </Headless.DialogPanel>
+    </Headless.Dialog>
   )
 }

@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { NavLink, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
+import { Drawer } from '@/components/ui';
 import {
   Home,
   ScrollText,
@@ -136,15 +137,6 @@ export function Sidebar({ mobileOpen = false, onCloseMobile }: SidebarProps = {}
   const canSeeDependencyAtlas = has(primaryOrgId, PermissionENUM.ORG_DEPENDENCY_GRAPH_READ);
 
   const navigate = useNavigate();
-
-  useEffect(() => {
-    if (!mobileOpen || !onCloseMobile) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onCloseMobile();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [mobileOpen, onCloseMobile]);
 
   const navContent = (
     <>
@@ -396,38 +388,36 @@ export function Sidebar({ mobileOpen = false, onCloseMobile }: SidebarProps = {}
       >
         {navContent}
       </nav>
-      {mobileOpen && (
-        <div
-          data-testid="mobile-nav-drawer"
-          className="fixed inset-0 z-50 flex lg:hidden"
+      <Drawer
+        open={mobileOpen}
+        onClose={onCloseMobile ?? (() => {})}
+        ariaLabel={t('common:nav.workspace')}
+        testId="mobile-nav-drawer"
+        className="lg:hidden"
+        panelClassName="w-64 max-w-[80vw] shrink-0 overflow-y-auto border-r border-border bg-sidebar-bg p-3 shadow-xl"
+      >
+        <nav
+          data-acts-at-once
+          aria-label={t('common:nav.workspace')}
+          onClick={(e) => {
+            if ((e.target as HTMLElement).closest('a')) onCloseMobile?.();
+          }}
+          className="flex flex-1 flex-col"
         >
-          <div
-            aria-hidden="true"
-            className="fixed inset-0 bg-black/40"
-            onClick={onCloseMobile}
-          />
-          <nav
-            data-acts-at-once
-            aria-label={t('common:nav.workspace')}
-            onClick={(e) => {
-              if ((e.target as HTMLElement).closest('a')) onCloseMobile?.();
-            }}
-            className="relative z-10 flex h-full w-64 max-w-[80vw] shrink-0 flex-col overflow-y-auto border-r border-border bg-sidebar-bg p-3 shadow-xl"
-          >
-            <div className="mb-2 flex items-center justify-end">
-              <button
-                type="button"
-                aria-label={t('common:nav.closeMenu')}
-                onClick={onCloseMobile}
-                className="inline-flex h-8 w-8 items-center justify-center rounded-md text-fg hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              >
-                <X size={18} aria-hidden="true" />
-              </button>
-            </div>
-            {navContent}
-          </nav>
-        </div>
-      )}
+          <div className="mb-2 flex items-center justify-end">
+            <button
+              type="button"
+              data-autofocus
+              aria-label={t('common:nav.closeMenu')}
+              onClick={onCloseMobile}
+              className="inline-flex h-8 w-8 items-center justify-center rounded-md text-fg hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <X size={18} aria-hidden="true" />
+            </button>
+          </div>
+          {navContent}
+        </nav>
+      </Drawer>
     </>
   );
 }

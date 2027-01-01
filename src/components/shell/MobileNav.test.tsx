@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
@@ -50,26 +50,31 @@ describe('Mobile navigation drawer', () => {
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
     expect(screen.queryByTestId('mobile-nav-drawer')).not.toBeInTheDocument();
 
-    // Open and close via Escape
+    // Open and close via Escape — verify dialog semantics, focus trap entry, and focus return
     await user.click(toggle);
     expect(toggle).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getByTestId('mobile-nav-drawer')).toBeInTheDocument();
-    fireEvent.keyDown(window, { key: 'Escape' });
-    expect(screen.queryByTestId('mobile-nav-drawer')).not.toBeInTheDocument();
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog).toHaveAttribute('aria-modal', 'true');
+    const drawer = screen.getByTestId('mobile-nav-drawer');
+    await waitFor(() => expect(drawer.contains(document.activeElement)).toBe(true));
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByTestId('mobile-nav-drawer')).not.toBeInTheDocument());
+    await waitFor(() => expect(toggle).toHaveFocus());
 
     // Open and close via Close button inside drawer
     await user.click(toggle);
-    const drawer = screen.getByTestId('mobile-nav-drawer');
-    const closeBtn = drawer.querySelector('button[aria-label="Close menu"]') as HTMLButtonElement;
+    const openDrawer = await screen.findByTestId('mobile-nav-drawer');
+    const closeBtn = openDrawer.querySelector('button[aria-label="Close menu"]') as HTMLButtonElement;
     expect(closeBtn).toBeTruthy();
     await user.click(closeBtn);
-    expect(screen.queryByTestId('mobile-nav-drawer')).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByTestId('mobile-nav-drawer')).not.toBeInTheDocument());
 
     // Open and navigate via a link — drawer closes automatically
     await user.click(toggle);
+    await screen.findByTestId('mobile-nav-drawer');
     const logsLinks = screen.getAllByRole('link', { name: /runs & logs/i });
     await user.click(logsLinks[logsLinks.length - 1]!);
     expect(screen.getByText('Logs page')).toBeInTheDocument();
-    expect(screen.queryByTestId('mobile-nav-drawer')).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByTestId('mobile-nav-drawer')).not.toBeInTheDocument());
   });
 });
