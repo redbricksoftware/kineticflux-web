@@ -72,7 +72,7 @@ test('live SSE run updates arrive through the gateway without reconnecting pills
       token,
       { inputs: {} },
     );
-    expect(enqueued.status).toBe(202);
+    expect(enqueued.status).toBe(201);
 
     await page.goto(`/runs/${enqueued.body.flowRunId}`);
     await expect(page.getByText(/reconnecting|live updates lost/i)).toHaveCount(0);

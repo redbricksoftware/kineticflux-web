@@ -60,7 +60,7 @@ test('failed run is inspected from logs, repaired, republished, and rerun as a 2
       token,
       { inputs: {} },
     );
-    expect(firstRun.status).toBe(202);
+    expect(firstRun.status).toBe(201);
     const firstRunId = firstRun.body.flowRunId;
 
     await expect

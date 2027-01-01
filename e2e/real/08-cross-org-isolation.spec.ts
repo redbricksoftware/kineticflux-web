@@ -54,7 +54,7 @@ test('organizations cannot read or mutate each other across REST APIs or SSE str
       tokenB,
       { inputs: {} },
     );
-    expect(orgBRun.status).toBe(202);
+    expect(orgBRun.status).toBe(201);
     const orgBRunId = orgBRun.body.flowRunId;
 
     const paths = [

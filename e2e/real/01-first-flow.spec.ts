@@ -116,7 +116,7 @@ test('creates a manual flow from an empty canvas, maps data, publishes, runs, an
       token,
       { inputs: { greeting: 'hello-real-stack' } },
     );
-    expect(enqueued.status).toBe(202);
+    expect(enqueued.status).toBe(201);
 
     await page.goto(`/runs/${enqueued.body.flowRunId}`);
     await expect(page.getByText(/succeeded/i).first()).toBeVisible({ timeout: 30_000 });

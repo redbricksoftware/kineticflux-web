@@ -346,11 +346,12 @@ export KF_E2E_SUPER_ADMIN_EMAIL="$SUPER_ADMIN_EMAIL"
 KF_E2E_PG_DB="$DB_NAME" NODE_ENV=test KF_ALLOW_SEED=1 node "${SCRIPT_DIR}/seed.mjs"
 
 # 6. Build and serve the web app against the isolated loopback stack.
+# The preview server needs the addresses as well: its Content-Security-Policy names them.
+export VITE_USE_MOCKS=false
+export VITE_API_BASE_URL="http://127.0.0.1:${SVC_PORT}"
+export VITE_SSE_GATEWAY_URL="http://127.0.0.1:${GATEWAY_PORT}"
 (
   cd "$WEB_DIR"
-  VITE_USE_MOCKS=false \
-  VITE_API_BASE_URL="http://127.0.0.1:${SVC_PORT}" \
-  VITE_SSE_GATEWAY_URL="http://127.0.0.1:${GATEWAY_PORT}" \
   npx vite build --mode development --outDir "${TMP_RUNTIME_DIR}/web-dist"
 ) >"${TMP_RUNTIME_DIR}/logs/web-build.log" 2>&1
 

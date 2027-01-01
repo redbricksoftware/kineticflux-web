@@ -58,7 +58,7 @@ test('stopping an active run transitions to Cancelled and aborts the in-flight H
       token,
       { inputs: {} },
     );
-    expect(enqueued.status).toBe(202);
+    expect(enqueued.status).toBe(201);
     const runId = enqueued.body.flowRunId;
 
     await expect
