@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import axios, { AxiosError, type AxiosResponse } from 'axios';
 import { PermissionENUM } from '@kineticflux/shared-dto/enums/index';
 import { decodeAccessToken } from './jwt';
+import { forgetSignedInTabStorage } from '@/lib/signedInTabStorage';
 import { MUTE_KEY } from '@/stores/errorConsoleStore';
 import { clearCachedElevationReason } from '@/auth/impersonation/elevationCache';
 import { httpStatusOf } from '@/lib/httpError';
@@ -213,6 +214,7 @@ export const useAuthStore = create<AuthStore>((set, get) => {
       // visible to (or, pre-WEB-SEC-004, reusable by) whatever session comes
       // next on this tab.
       clearCachedElevationReason();
+      forgetSignedInTabStorage();
       storeLastSignInAgain();
       loadPage(to);
     },

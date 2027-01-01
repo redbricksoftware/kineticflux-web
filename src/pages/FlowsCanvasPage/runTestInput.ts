@@ -1,7 +1,7 @@
 import { ComponentKindENUM } from '@kineticflux/shared-dto/enums/index';
 import type { ComponentManifestDTO } from '@kineticflux/shared-dto/components/component.dto';
+import { TEST_RUN_INPUT_KEY_PREFIX } from '@/lib/signedInTabStorage';
 
-const STORAGE_PREFIX = 'kf_test_run_input:';
 const FLOW_INPUT_TRIGGER_ID = 'generic.flow_input_trigger';
 const WEBHOOK_TRIGGER_ID = 'generic.webhook_trigger';
 
@@ -31,7 +31,7 @@ interface EdgeLike {
 
 export function readLastTestRunInput(flowId: string, triggerId: string): string | null {
   try {
-    return sessionStorage.getItem(`${STORAGE_PREFIX}${flowId}:${triggerId}`);
+    return sessionStorage.getItem(`${TEST_RUN_INPUT_KEY_PREFIX}${flowId}:${triggerId}`);
   } catch {
     return null;
   }
@@ -39,7 +39,7 @@ export function readLastTestRunInput(flowId: string, triggerId: string): string 
 
 export function writeLastTestRunInput(flowId: string, triggerId: string, rawJson: string): void {
   try {
-    sessionStorage.setItem(`${STORAGE_PREFIX}${flowId}:${triggerId}`, rawJson);
+    sessionStorage.setItem(`${TEST_RUN_INPUT_KEY_PREFIX}${flowId}:${triggerId}`, rawJson);
   } catch {
     // Ignore storage quota or private-mode errors.
   }

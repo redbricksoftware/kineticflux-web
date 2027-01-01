@@ -5,14 +5,13 @@ import { PermissionENUM } from '@kineticflux/shared-dto/enums/index';
 import { useActiveOrgId } from '@/auth/useActiveOrgId';
 import { useAuthStore } from '@/auth/authStore';
 import { useGetOrg } from '@/api/organizations/useGetOrg';
+import { ORG_NAME_KEY_PREFIX } from '@/lib/signedInTabStorage';
 import { OrgSwitcherModal } from './OrgSwitcherModal';
 import { MemberOrgSwitcherModal } from './MemberOrgSwitcherModal';
 
-const ORG_NAME_CACHE_PREFIX = 'kf_org_name:';
-
 function readCachedOrgName(orgId: string): string | null {
   try {
-    return sessionStorage.getItem(`${ORG_NAME_CACHE_PREFIX}${orgId}`);
+    return sessionStorage.getItem(`${ORG_NAME_KEY_PREFIX}${orgId}`);
   } catch {
     return null;
   }
@@ -20,7 +19,7 @@ function readCachedOrgName(orgId: string): string | null {
 
 function writeCachedOrgName(orgId: string, name: string): void {
   try {
-    sessionStorage.setItem(`${ORG_NAME_CACHE_PREFIX}${orgId}`, name);
+    sessionStorage.setItem(`${ORG_NAME_KEY_PREFIX}${orgId}`, name);
   } catch {
     // ignore storage quota / privacy mode errors
   }

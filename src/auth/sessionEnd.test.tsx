@@ -104,12 +104,16 @@ describe('a session that ends takes everything on the page with it', () => {
 
   it('on sign-out, and tells the other tabs', async () => {
     sessionStorage.setItem(MUTE_KEY, '["canvas.save"]');
+    sessionStorage.setItem('kf_org_name:org-1', 'Acme');
+    sessionStorage.setItem('kf_test_run_input:flow-1:hook', '{"customer":"Ada"}');
     inApp();
     await userEvent.click(screen.getByRole('button', { name: /user menu/i }));
     await userEvent.click(await screen.findByRole('menuitem', { name: /log out/i }));
     await settle();
     expectSessionOver('/login');
     expect(sessionStorage.getItem(MUTE_KEY)).toBeNull();
+    expect(sessionStorage.getItem('kf_org_name:org-1')).toBeNull();
+    expect(sessionStorage.getItem('kf_test_run_input:flow-1:hook')).toBeNull();
     expect(heard).toEqual([{ type: 'signed-out' }]);
   });
 
