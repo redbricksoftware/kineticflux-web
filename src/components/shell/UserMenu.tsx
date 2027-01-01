@@ -1,7 +1,9 @@
 import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { ChevronDown } from 'lucide-react';
+import { Check, ChevronDown, Monitor, Moon, Sun } from 'lucide-react';
 import { useAuthStore } from '@/auth/authStore';
+import { useThemeStore, type ThemePref } from '@/stores/themeStore';
+import { useIsNarrowScreen } from '@/hooks/useIsNarrowScreen';
 import { confirmLeaving } from '@/hooks/useUnsavedChangesGuard';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import {
@@ -10,12 +12,24 @@ import {
   DropdownMenu,
   DropdownItem,
   DropdownDivider,
+  DropdownSection,
+  DropdownHeading,
+  DropdownLabel,
 } from '@/components/ui';
+
+const THEME_OPTIONS: ReadonlyArray<{ value: ThemePref; icon: typeof Sun; labelKey: string }> = [
+  { value: 'light', icon: Sun, labelKey: 'theme.light' },
+  { value: 'dark', icon: Moon, labelKey: 'theme.dark' },
+  { value: 'system', icon: Monitor, labelKey: 'theme.system' },
+];
 
 export function UserMenu() {
   const { t } = useTranslation('common');
   const user = useAuthStore((s) => s.user);
   const logout = useAuthStore((s) => s.logout);
+  const themePref = useThemeStore((s) => s.pref);
+  const setThemePref = useThemeStore((s) => s.setPref);
+  const showThemeInMenu = useIsNarrowScreen(640);
   const navigate = useNavigate();
   const initials = (user?.name ?? user?.emailOrUserName ?? '?').slice(0, 2).toUpperCase();
 
@@ -39,6 +53,31 @@ export function UserMenu() {
         >
           {t('menu.manual')}
         </DropdownItem>
+        {showThemeInMenu && (
+          <>
+            <DropdownDivider />
+            <DropdownSection>
+              <DropdownHeading>{t('theme.toggle')}</DropdownHeading>
+              {THEME_OPTIONS.map(({ value, icon: Icon, labelKey }) => (
+                <DropdownItem
+                  key={value}
+                  aria-current={themePref === value ? 'true' : undefined}
+                  onClick={() => setThemePref(value)}
+                >
+                  <Icon data-slot="icon" size={14} aria-hidden="true" />
+                  <DropdownLabel>{t(labelKey)}</DropdownLabel>
+                  {themePref === value && (
+                    <Check
+                      size={14}
+                      className="col-start-5 justify-self-end"
+                      aria-hidden="true"
+                    />
+                  )}
+                </DropdownItem>
+              ))}
+            </DropdownSection>
+          </>
+        )}
         <DropdownDivider />
         <DropdownItem
           onClick={() => {

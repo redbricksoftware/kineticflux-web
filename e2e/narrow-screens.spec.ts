@@ -9,7 +9,7 @@ async function installMocks(page: Page) {
       const flow = {
         flowId,
         organizationId: orgId,
-        name: 'Webhook Echo Review With A Very Long Flow Name For Narrow Screens',
+        name: 'WebhookEchoReviewWithAnExtremelyLongUnbrokenFlowName012345678901234567890123456789',
         description: 'Checks narrow layouts',
         icon: 'Workflow',
         gradient: '0',
@@ -29,6 +29,12 @@ async function installMocks(page: Page) {
             nodes: [
               {
                 id: 'n1',
+                type: 'component',
+                position: { x: 80, y: 120 },
+                data: { componentId: 'generic.manual_trigger', componentVersion: 1 },
+              },
+              {
+                id: 'n2',
                 type: 'component',
                 position: { x: 80, y: 120 },
                 data: { componentId: 'generic.manual_trigger', componentVersion: 1 },
@@ -250,71 +256,122 @@ async function assertTopbarAndDocumentFit(page: Page) {
   expect(layout.headerRightOverflow).toBe(false);
 }
 
+async function signIn(page: Page) {
+  await page.goto('/login');
+  await page.getByLabel(/email/i).fill('bryce@acme.com');
+  await page.getByLabel(/password/i).fill('password');
+  await page.getByRole('button', { name: /sign in/i }).click();
+  await expect(page).not.toHaveURL(/\/login/, { timeout: 10_000 });
+}
+
 test.describe('Narrow screens (390px and 768px)', () => {
-  for (const viewport of [
-    { width: 390, height: 844, isPhone: true },
-    { width: 768, height: 900, isPhone: false },
-  ]) {
-    test(`${viewport.width}x${viewport.height}: topbar, drawer, tables, and flow viewer fit cleanly`, async ({ page }) => {
-      await page.setViewportSize({ width: viewport.width, height: viewport.height });
-      await installMocks(page);
+  test('390x844: drawer focus trap, theme menu, clamped logs row, scrollable tables, and phone read-only flow viewer', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await installMocks(page);
+    await signIn(page);
 
-      await page.goto('/login');
-      await page.getByLabel(/email/i).fill('bryce@acme.com');
-      await page.getByLabel(/password/i).fill('password');
-      await page.getByRole('button', { name: /sign in/i }).click();
-      await expect(page).not.toHaveURL(/\/login/, { timeout: 10_000 });
+    // Drawer opens as modal dialog, traps focus inside, and returns focus on Escape
+    const toggle = page.getByTestId('mobile-nav-toggle');
+    await expect(toggle).toBeVisible();
+    await toggle.click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toBeVisible();
+    await expect(dialog).toHaveAttribute('aria-modal', 'true');
+    const focusInsideDrawer = await page.getByTestId('mobile-nav-drawer').evaluate(
+      (el) => el.contains(document.activeElement),
+    );
+    expect(focusInsideDrawer).toBe(true);
+    await page.keyboard.press('Escape');
+    await expect(page.getByTestId('mobile-nav-drawer')).not.toBeVisible();
+    await expect(toggle).toBeFocused();
 
-      // Hamburger visible and opens/closes drawer cleanly
-      const toggle = page.getByTestId('mobile-nav-toggle');
-      await expect(toggle).toBeVisible();
-      await toggle.click();
-      await expect(page.getByTestId('mobile-nav-drawer')).toBeVisible();
-      await page.keyboard.press('Escape');
-      await expect(page.getByTestId('mobile-nav-drawer')).not.toBeVisible();
+    // Theme choice is available in UserMenu on phones
+    await page.getByRole('button', { name: /user menu/i }).click();
+    await page.getByRole('menuitem', { name: /^dark$/i }).click();
+    await expect.poll(() => page.evaluate(() => document.documentElement.classList.contains('dark'))).toBe(true);
 
-      for (const route of ['/home', '/flows', '/logs', '/secrets']) {
-        await navigateClientSide(page, route);
-        await expect(page.locator('#main-content')).toBeVisible();
-        await assertTopbarAndDocumentFit(page);
-      }
-
-      // Logs and secrets tables live inside scrollable containers
-      await navigateClientSide(page, '/logs');
-      const logsScroller = await page.locator('table').first().evaluate((table) => {
-        let el = table.parentElement;
-        while (el) {
-          const ov = getComputedStyle(el).overflowX;
-          if (ov === 'auto' || ov === 'scroll') return true;
-          el = el.parentElement;
-        }
-        return false;
-      });
-      expect(logsScroller).toBe(true);
-
-      await navigateClientSide(page, '/secrets');
-      await expect(page.getByText('API_KEY_WITH_A_REALLY_LONG_NAME')).toBeVisible({ timeout: 10_000 });
-      const secretsScroller = await page.locator('table').first().evaluate((table) => {
-        let el = table.parentElement;
-        while (el) {
-          const ov = getComputedStyle(el).overflowX;
-          if (ov === 'auto' || ov === 'scroll') return true;
-          el = el.parentElement;
-        }
-        return false;
-      });
-      expect(secretsScroller).toBe(true);
-
-      // Flow editor on phone shows calm read-only notice instead of clipped editing chrome
-      await navigateClientSide(page, `/flows/${FLOW_ID}`);
-      await expect(page.locator('.react-flow__node').first()).toBeVisible({ timeout: 10_000 });
+    for (const route of ['/home', '/flows', '/logs', '/secrets']) {
+      await navigateClientSide(page, route);
+      await expect(page.locator('#main-content')).toBeVisible();
       await assertTopbarAndDocumentFit(page);
-      if (viewport.isPhone) {
-        await expect(page.getByTestId('phone-readonly-notice')).toBeVisible();
-        await expect(page.getByTestId('pill-container')).toHaveCount(0);
-      } else {
-        await expect(page.getByTestId('phone-readonly-notice')).toHaveCount(0);
+    }
+
+    // Logs table scrolls and keeps long flow names to at most 2 lines with a min-width
+    await navigateClientSide(page, '/logs');
+    const logsRow = page.getByTestId('run-row-run-1');
+    await expect(logsRow).toBeVisible({ timeout: 10_000 });
+    const logsMetrics = await logsRow.evaluate((row) => {
+      const table = row.closest('table');
+      let scroller = false;
+      let el = table?.parentElement ?? null;
+      while (el) {
+        const ov = getComputedStyle(el).overflowX;
+        if (ov === 'auto' || ov === 'scroll') {
+          scroller = true;
+          break;
+        }
+        el = el.parentElement;
       }
+      const firstCell = row.querySelector('td');
+      const link = firstCell?.querySelector('a');
+      return {
+        scroller,
+        cellWidth: firstCell?.getBoundingClientRect().width ?? 0,
+        linkHeight: link?.getBoundingClientRect().height ?? 0,
+        rowHeight: row.getBoundingClientRect().height,
+      };
     });
-  }
+    expect(logsMetrics.scroller).toBe(true);
+    expect(logsMetrics.cellWidth).toBeGreaterThanOrEqual(180);
+    expect(logsMetrics.linkHeight).toBeLessThanOrEqual(44);
+    expect(logsMetrics.rowHeight).toBeLessThanOrEqual(90);
+
+    await navigateClientSide(page, '/secrets');
+    await expect(page.getByText('API_KEY_WITH_A_REALLY_LONG_NAME')).toBeVisible({ timeout: 10_000 });
+    const secretsScroller = await page.locator('table').first().evaluate((table) => {
+      let el = table.parentElement;
+      while (el) {
+        const ov = getComputedStyle(el).overflowX;
+        if (ov === 'auto' || ov === 'scroll') return true;
+        el = el.parentElement;
+      }
+      return false;
+    });
+    expect(secretsScroller).toBe(true);
+
+    // Clean flow editor on phone shows calm read-only notice instead of clipped editing chrome
+    await navigateClientSide(page, `/flows/${FLOW_ID}`);
+    await expect(page.locator('.react-flow__node').first()).toBeVisible({ timeout: 10_000 });
+    await assertTopbarAndDocumentFit(page);
+    await expect(page.getByTestId('phone-readonly-notice')).toBeVisible();
+    await expect(page.getByTestId('pill-container')).toHaveCount(0);
+  });
+
+  test('768x900: layout fits and resizing to 390px with unsaved changes keeps edit mode active', async ({ page }) => {
+    await page.setViewportSize({ width: 768, height: 900 });
+    await installMocks(page);
+    await signIn(page);
+
+    for (const route of ['/home', '/flows', '/logs', '/secrets']) {
+      await navigateClientSide(page, route);
+      await expect(page.locator('#main-content')).toBeVisible();
+      await assertTopbarAndDocumentFit(page);
+    }
+
+    await navigateClientSide(page, `/flows/${FLOW_ID}`);
+    await expect(page.locator('.react-flow__node').first()).toBeVisible({ timeout: 10_000 });
+    await assertTopbarAndDocumentFit(page);
+    await expect(page.getByTestId('phone-readonly-notice')).toHaveCount(0);
+
+    // Mark canvas dirty via Tidy up inside the More overflow menu (canvas < 720px collapses secondary controls)
+    await page.getByRole('button', { name: 'More' }).click();
+    await page.getByTestId('canvas-tidy-up-button').click();
+    await expect(page.getByTestId('save-button')).toBeVisible();
+
+    // Resizing below 768px with unsaved edits must keep edit mode active so work can be saved
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(page.getByTestId('phone-readonly-notice')).toHaveCount(0);
+    await expect(page.getByTestId('pill-container')).toBeVisible();
+    await expect(page.getByTestId('save-button')).toBeVisible();
+  });
 });

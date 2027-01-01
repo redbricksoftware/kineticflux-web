@@ -631,7 +631,7 @@ export function LogsPage() {
             <table className="w-full min-w-[640px] text-sm">
               <thead className="sticky top-0 z-10">
                 <tr className="border-b border-border bg-muted text-left text-xs font-medium text-muted-fg">
-                  <th className="px-4 py-2.5">{t('runs:list.column.flow')}</th>
+                  <th className="min-w-[12rem] px-4 py-2.5">{t('runs:list.column.flow')}</th>
                   <th className="px-4 py-2.5" aria-sort={ariaSortFor('enqueuedAt', sort)}>
                     {/* eslint-disable-next-line no-restricted-syntax -- sortable column-header toggle; no intent button variant fits an unstyled inline header control */}
                     <button
@@ -687,8 +687,8 @@ export function LogsPage() {
                       }}
                       className="cursor-pointer border-b border-border transition-colors last:border-0 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
                     >
-                      <td className="px-4 py-2.5">
-                        <div className="flex items-center gap-2">
+                      <td className="min-w-[12rem] max-w-[20rem] px-4 py-2.5">
+                        <div className="flex min-w-0 items-center gap-2">
                           <span
                             className="h-2 w-2 shrink-0 rounded-full"
                             style={{ background: `hsl(${flowHue(run.flowId)}, 60%, 55%)` }}
@@ -713,8 +713,9 @@ export function LogsPage() {
                             <Link
                               to={`/organizations/${orgId}/runs/${run.flowRunId}/inspect`}
                               onClick={(e) => { e.stopPropagation(); }}
+                              title={flow.name}
                               className={cn(
-                                'font-medium hover:underline',
+                                'line-clamp-2 font-medium [overflow-wrap:anywhere] hover:underline',
                                 deletedFlowIds.has(run.flowId) ? 'text-muted-fg' : 'text-fg',
                               )}
                             >

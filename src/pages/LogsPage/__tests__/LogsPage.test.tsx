@@ -1508,5 +1508,14 @@ describe('LogsPage', () => {
       await user.type(searchInput, 'value was empty');
       expect(screen.getByTestId('run-row-run-mapper')).toBeInTheDocument();
     });
+
+    it('gives the flow name column a minimum width and clamps long names to two lines', () => {
+      renderPage();
+      const link = screen.getAllByRole('link', { name: 'My Cool Flow' })[0]!;
+      expect(link).toHaveAttribute('title', 'My Cool Flow');
+      expect(link.className).toContain('line-clamp-2');
+      const cell = link.closest('td');
+      expect(cell?.className).toContain('min-w-[12rem]');
+    });
   });
 });
