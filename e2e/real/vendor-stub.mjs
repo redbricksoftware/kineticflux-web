@@ -2,7 +2,7 @@
 /**
  * Loopback vendor stub + minimal token-svc responder for real-stack browser tests.
  *
- * Binds strictly to 127.0.0.1 (default port 19090).
+ * Listens on VENDOR_HOST, an address of this machine (see run.sh).
  *
  * Vendor endpoints (recorded in memory):
  *   GET  /health         -> 200 { ok: true } (not recorded)
@@ -18,7 +18,7 @@
 import http from 'node:http';
 import { randomUUID } from 'node:crypto';
 
-const HOST = '127.0.0.1';
+const HOST = process.env.VENDOR_HOST || '127.0.0.1';
 const PORT = Number(process.env.VENDOR_PORT || '19090');
 const MAX_SLOW_MS = 60_000;
 

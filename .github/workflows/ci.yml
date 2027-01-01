@@ -22,9 +22,8 @@ env:
 # Vite 8 + React 19 + vitest. Fast, no DB/Docker. The `check` job runs
 # typecheck + build + lint + the vitest suite (with v8 coverage thresholds) on
 # every push. A parallel `e2e` job runs the MOCKED Playwright suite (MSW, no
-# backend — see playwright.config.ts). The live Playwright suite
-# (`npm run e2e:live`, playwright.live.config.ts) needs a real svc/DB/Redis
-# stack and is NOT gated here; run it manually. `[skip ci]` skips the workflow.
+# backend — see playwright.config.ts). The suite against
+# real services (`npm run e2e:real`) has its own workflow, e2e-real.yml. `[skip ci]` skips the workflow.
 jobs:
   check:
     name: typecheck · build · lint · test

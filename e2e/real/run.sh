@@ -14,6 +14,12 @@ set -euo pipefail
 #   WORKER_ENGINE       "node" (default) or "rust"
 #   KF_WORKER_DIR       Required when WORKER_ENGINE=node (clean kineticflux-runner checkout, no .env file)
 #   KF_RUST_WORKER_BIN  Required when WORKER_ENGINE=rust (path to executable kf-worker binary)
+#   KF_E2E_VENDOR_HOST  Address of this machine that the vendor stub listens on.
+#                       The worker only calls public addresses, as in production, so
+#                       it can't be a loopback or private one. Add a public address
+#                       to the loopback interface; its traffic stays on this machine:
+#                         Linux:  sudo ip addr add 11.11.11.11/32 dev lo
+#                         macOS:  sudo ifconfig lo0 alias 11.11.11.11/32
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 WEB_DIR="$(cd "${SCRIPT_DIR}/../.." && pwd)"
@@ -25,6 +31,7 @@ KF_SVC_DIR="${KF_SVC_DIR:-}"
 KF_GATEWAY_DIR="${KF_GATEWAY_DIR:-}"
 KF_WORKER_DIR="${KF_WORKER_DIR:-}"
 KF_RUST_WORKER_BIN="${KF_RUST_WORKER_BIN:-}"
+KF_E2E_VENDOR_HOST="${KF_E2E_VENDOR_HOST:-}"
 
 PG_PORT=15432
 REDIS_PORT=16379
@@ -36,7 +43,7 @@ SVC_PORT=13000
 GATEWAY_PORT=13003
 WEB_PORT=15173
 DB_NAME="kineticflux_e2e_test"
-ALL_PORTS=("$PG_PORT" "$REDIS_PORT" "$VAULT_PORT" "$MAILPIT_UI_PORT" "$MAILPIT_SMTP_PORT" "$VENDOR_PORT" "$SVC_PORT" "$GATEWAY_PORT" "$WEB_PORT")
+ALL_PORTS=("$PG_PORT" "$REDIS_PORT" "$VAULT_PORT" "$MAILPIT_UI_PORT" "$MAILPIT_SMTP_PORT" "$SVC_PORT" "$GATEWAY_PORT" "$WEB_PORT")
 
 PIDS=()
 TMP_RUNTIME_DIR=""
@@ -111,10 +118,15 @@ cleanup() {
 
 # Install cleanup trap before starting any container or child process so partial
 # startup failures are always torn down cleanly.
-trap cleanup EXIT INT TERM
+trap cleanup EXIT
+# Without an exit here, the script would go on after the signal.
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
 [[ -n "$KF_SVC_DIR" && -d "$KF_SVC_DIR" ]] || fail "KF_SVC_DIR must point to an existing kineticflux-svc directory."
 [[ -n "$KF_GATEWAY_DIR" && -d "$KF_GATEWAY_DIR" ]] || fail "KF_GATEWAY_DIR must point to an existing kineticflux-sse-gateway directory."
+
+[[ -n "$KF_E2E_VENDOR_HOST" ]] || fail "KF_E2E_VENDOR_HOST must be a public address of this machine; see the top of this script."
 
 case "$WORKER_ENGINE" in
   node)
@@ -139,13 +151,14 @@ fi
 # Fail fast if any dedicated loopback port is already bound.
 node -e "
 const net = require('node:net');
-const ports = process.argv.slice(1).map(Number);
-Promise.all(ports.map((port) => new Promise((resolve, reject) => {
+const [vendorHost, vendorPort, ...ports] = process.argv.slice(1);
+const targets = [[vendorHost, vendorPort], ...ports.map((port) => ['127.0.0.1', port])];
+Promise.all(targets.map(([host, port]) => new Promise((resolve, reject) => {
   const srv = net.createServer();
-  srv.once('error', () => reject(new Error('Port 127.0.0.1:' + port + ' is already in use')));
-  srv.listen(port, '127.0.0.1', () => srv.close(() => resolve()));
+  srv.once('error', (err) => reject(new Error('Cannot listen on ' + host + ':' + port + ': ' + err.code)));
+  srv.listen(Number(port), host, () => srv.close(() => resolve()));
 }))).catch((err) => { console.error(err.message); process.exit(1); });
-" "${ALL_PORTS[@]}"
+" "$KF_E2E_VENDOR_HOST" "$VENDOR_PORT" "${ALL_PORTS[@]}"
 
 TMP_RUNTIME_DIR="$(mktemp -d "${TMPDIR:-/tmp}/kf-ext-e2e-run.XXXXXX")"
 TMP_FALLBACK_DIR="$(mktemp -d "${TMPDIR:-/tmp}/kf-ext-e2e-fb.XXXXXX")"
@@ -221,12 +234,12 @@ docker exec -e PGPASSWORD="$KF_E2E_PG_PASSWORD" kf-ext-e2e-pg \
   "DO \$\$ BEGIN CREATE ROLE kf_e2e_worker LOGIN PASSWORD '${WORKER_DB_PASSWORD}' IN ROLE kf_runner; EXCEPTION WHEN duplicate_object THEN ALTER ROLE kf_e2e_worker PASSWORD '${WORKER_DB_PASSWORD}'; END \$\$;"
 
 # 1. Start loopback vendor stub (+ minimal token-svc responder).
-VENDOR_PORT="$VENDOR_PORT" node "${SCRIPT_DIR}/vendor-stub.mjs" \
+VENDOR_HOST="$KF_E2E_VENDOR_HOST" VENDOR_PORT="$VENDOR_PORT" node "${SCRIPT_DIR}/vendor-stub.mjs" \
   >"${TMP_RUNTIME_DIR}/logs/vendor.log" 2>&1 &
 PIDS+=("$!")
-wait_for_http "http://127.0.0.1:${VENDOR_PORT}/health" "vendor stub"
+wait_for_http "http://${KF_E2E_VENDOR_HOST}:${VENDOR_PORT}/health" "vendor stub"
 
-# 2. Start svc bound to 127.0.0.1:13000.
+# 2. Start svc on port 13000.
 (
   cd "$KF_SVC_DIR"
   exec env \
@@ -240,7 +253,7 @@ wait_for_http "http://127.0.0.1:${VENDOR_PORT}/health" "vendor stub"
     VAULT_ADDR="http://127.0.0.1:${VAULT_PORT}" \
     VAULT_AUTH_METHOD=token \
     VAULT_TOKEN="$KF_E2E_VAULT_TOKEN" \
-    TOKEN_SVC_BASE_URL="http://127.0.0.1:${VENDOR_PORT}/token-svc" \
+    TOKEN_SVC_BASE_URL="http://${KF_E2E_VENDOR_HOST}:${VENDOR_PORT}/token-svc" \
     TOKEN_SVC_ADMIN_KEY="$TOKEN_SVC_ADMIN_KEY" \
     JWT_ACCESS_SECRET="$JWT_ACCESS_SECRET" \
     JWT_REFRESH_SECRET="$JWT_REFRESH_SECRET" \
@@ -269,7 +282,7 @@ wait_for_http "http://127.0.0.1:${VENDOR_PORT}/health" "vendor stub"
 PIDS+=("$!")
 wait_for_http "http://127.0.0.1:${SVC_PORT}/health/ready" "svc"
 
-# 3. Start sse-gateway bound to 127.0.0.1:13003.
+# 3. Start sse-gateway on port 13003.
 (
   cd "$KF_GATEWAY_DIR"
   exec env \
@@ -326,7 +339,7 @@ export KF_E2E_STATE_FILE="${TMP_RUNTIME_DIR}/state.json"
 export KF_E2E_SVC_URL="http://127.0.0.1:${SVC_PORT}"
 export KF_E2E_GATEWAY_URL="http://127.0.0.1:${GATEWAY_PORT}"
 export KF_E2E_MAILPIT_URL="http://127.0.0.1:${MAILPIT_UI_PORT}"
-export KF_E2E_VENDOR_URL="http://127.0.0.1:${VENDOR_PORT}"
+export KF_E2E_VENDOR_URL="http://${KF_E2E_VENDOR_HOST}:${VENDOR_PORT}"
 export KF_E2E_WEB_URL="http://127.0.0.1:${WEB_PORT}"
 export KF_E2E_SUPER_ADMIN_EMAIL="$SUPER_ADMIN_EMAIL"
 KF_E2E_PG_DB="$DB_NAME" NODE_ENV=test KF_ALLOW_SEED=1 node "${SCRIPT_DIR}/seed.mjs"

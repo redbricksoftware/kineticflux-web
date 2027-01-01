@@ -1,9 +1,13 @@
 name: E2E Real Stack
 
-# Manual trigger only until the first full run is verified.
-# Once verified, add a nightly `schedule:` cron trigger here.
 on:
   workflow_dispatch:
+  # A change to the suite itself must pass before it is merged.
+  pull_request:
+    paths:
+      - 'e2e/real/**'
+      - 'playwright.real.config.ts'
+      - '.github/workflows/e2e-real.yml'
 
 permissions:
   contents: read
@@ -51,7 +55,7 @@ jobs:
 
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
-          node-version: '24'
+          node-version: '26'
 
       - name: Install and build web
         working-directory: web
@@ -86,7 +90,10 @@ jobs:
           KF_GATEWAY_DIR: ${{ github.workspace }}/sse-gateway
           KF_WORKER_DIR: ${{ github.workspace }}/runner
           KF_E2E_KEEP_LOGS: '1'
-        run: ./e2e/real/run.sh
+          KF_E2E_VENDOR_HOST: 11.11.11.11
+        run: |
+          sudo ip addr add "$KF_E2E_VENDOR_HOST/32" dev lo
+          ./e2e/real/run.sh
 
       - name: Upload failure report and logs
         if: failure()
