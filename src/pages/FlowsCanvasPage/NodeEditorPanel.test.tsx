@@ -526,3 +526,65 @@ describe('NodeEditorPanel — wired-from input label (nodeeditorpa-1-3)', () => 
     expect(screen.getByText('de (un autre nœud).out')).toBeInTheDocument();
   });
 });
+
+describe('NodeEditorPanel — editable step connection picker', () => {
+  it('renders an editable combobox with No connection (public address) first and calls onAssignVertex', () => {
+    const onAssignVertex = vi.fn();
+    const manifest: ComponentManifestDTO = {
+      componentId: 'generic.http_request',
+      vendor: 'generic_http',
+      name: 'http_request',
+      displayName: 'HTTP Request',
+      description: 'HTTP',
+      icon: 'Globe',
+      category: ComponentCategoryENUM.CONNECTOR,
+      kind: ComponentKindENUM.ACTION,
+      version: 10,
+      changelog: [],
+      inputs: [
+        {
+          name: 'connectorInstanceId',
+          displayName: 'Connection (optional)',
+          type: InputTypeENUM.CONNECTOR_INSTANCE,
+          vendor: 'generic_http',
+          required: false,
+        },
+      ],
+      outputs: [],
+    };
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={qc}>
+        <MemoryRouter>
+          <ReactFlowProvider>
+            <RunNodeStatusContext.Provider value={idleCtx}>
+              <NodeEditorPanel
+                orgId="org-1"
+                flowRunId={null}
+                nodeId="n-http"
+                nodeData={{}}
+                manifest={manifest}
+                edges={[]}
+                sseError={undefined}
+                outputSummary={undefined}
+                onClose={vi.fn()}
+                onChange={vi.fn()}
+                onAssignVertex={onAssignVertex}
+                focusInput={{ name: 'connectorInstanceId', token: 1 }}
+              />
+            </RunNodeStatusContext.Provider>
+          </ReactFlowProvider>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    const combo = screen.getByRole('combobox', { name: 'Connection (optional)' });
+    expect(combo).toHaveFocus();
+    expect(screen.getByTestId('connector-instance-combobox-empty-option')).toHaveTextContent(
+      'No connection (public address)',
+    );
+    fireEvent.keyDown(combo, { key: 'Enter' });
+    expect(onAssignVertex).toHaveBeenCalledWith('generic_http', 'n-http', '');
+    expect(combo).toHaveValue('No connection (public address)');
+  });
+});

@@ -447,6 +447,7 @@
   "auth.instances.searchPlaceholder": "Search connections…",
   "auth.instances.noMatches": "No matching connections",
   "auth.instances.clearSelection": "Clear selection",
+  "auth.instances.noConnection": "No connection (public address)",
   "auth.instances.openMenu": "Open connections menu",
   "auth.instances.createCta": "Create new {{vendor}} connection",
   "auth.instances.createNewInline": "Create new connection",

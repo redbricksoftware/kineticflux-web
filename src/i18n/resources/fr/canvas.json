@@ -446,6 +446,7 @@
   "auth.instances.searchPlaceholder": "Rechercher des connexions…",
   "auth.instances.noMatches": "Aucune correspondance",
   "auth.instances.clearSelection": "Effacer la sélection",
+  "auth.instances.noConnection": "Aucune connexion (adresse publique)",
   "auth.instances.openMenu": "Ouvrir le menu des connexions",
   "auth.instances.createCta": "Créer une nouvelle connexion {{vendor}}",
   "auth.instances.createNewInline": "Créer une nouvelle connexion",

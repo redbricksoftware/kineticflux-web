@@ -33,6 +33,8 @@ interface Props {
   allNodes?: ReadonlyArray<Node>;
   allEdges?: ReadonlyArray<Edge>;
   manifestsById?: ReadonlyMap<string, ComponentManifestDTO>;
+  focusInput?: { name: string; token: number };
+  onAssignVertex?: (vendor: string, nodeId: string, connectorInstanceId: string) => void;
 }
 
 /**
@@ -69,6 +71,8 @@ export function LlmModelSourceConfigPanel({
   allNodes,
   allEdges,
   manifestsById,
+  focusInput,
+  onAssignVertex,
 }: Props) {
   const { t } = useTranslation('canvas');
 
@@ -156,6 +160,8 @@ export function LlmModelSourceConfigPanel({
         allNodes={allNodes as Array<{ id: string; type?: string; data: Record<string, unknown> }> | undefined}
         allEdges={allEdges as Array<{ source: string; target: string }> | undefined}
         manifests={manifestsById}
+        focusInput={focusInput}
+        onAssignVertex={onAssignVertex}
       />
 
       {isKfTier && (
@@ -192,6 +198,8 @@ export function LlmModelSourceConfigPanel({
         allNodes={allNodes as Array<{ id: string; type?: string; data: Record<string, unknown> }> | undefined}
         allEdges={allEdges as Array<{ source: string; target: string }> | undefined}
         manifests={manifestsById}
+        focusInput={focusInput}
+        onAssignVertex={onAssignVertex}
       />
 
       {isKfTier && capabilityError && (

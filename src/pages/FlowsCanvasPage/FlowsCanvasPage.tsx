@@ -102,7 +102,11 @@ const CANVAS_FIT_VIEW_OPTIONS = {
   padding: { top: '96px', right: '24px', bottom: '56px', left: '56px' },
 } as const;
 
-type RightPanel = { nodeId: string; initialTab?: 'config' | 'advanced' | 'output' } | null;
+type RightPanel = {
+  nodeId: string;
+  initialTab?: 'config' | 'advanced' | 'output';
+  focusInput?: { name: string; token: number };
+} | null;
 
 /**
  * Pass mode="readOnly" to render the canvas without save/run/palette/edit
@@ -198,6 +202,7 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
   const canPublish = !isRefusedWithEdits && hasPermission(organizationId, PermissionENUM.FLOW_PUBLISH);
   const canForceUnlock = !isRefusedWithEdits && hasPermission(organizationId, PermissionENUM.MEMBERSHIP_MANAGE);
   const [rightPanel, setRightPanel] = useState<RightPanel>(null);
+  const focusTokenRef = useRef(0);
   const [saveTemplateOpen, setSaveTemplateOpen] = useState(false);
   const [proServiceQuoteOpen, setProServiceQuoteOpen] = useState(false);
   const [publishFailedNodes, setPublishFailedNodes] = useState<ReadonlySet<string>>(new Set());
@@ -997,6 +1002,19 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
   const authPanelOpen = activeSidebar === 'auth';
   const depsPaneOpen = activeSidebar === 'deps';
   const openAuthPanel = useCallback(() => setActiveSidebar('auth'), []);
+  const openNodeConnection = useCallback(
+    (nodeId: string, inputName: string) => {
+      setNodes((nds) =>
+        nds.map((n) => (n.id === nodeId ? { ...n, selected: true } : { ...n, selected: false })),
+      );
+      setRightPanel({
+        nodeId,
+        initialTab: 'config',
+        focusInput: { name: inputName, token: ++focusTokenRef.current },
+      });
+    },
+    [setNodes],
+  );
   const toggleAuthPanel = useCallback(
     () => setActiveSidebar((curr) => (curr === 'auth' ? null : 'auth')),
     [],
@@ -1017,8 +1035,9 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
       onNodeInputChange,
       onNodeInputNormalize: writeNodeInput,
       onOpenAuthPanel: openAuthPanel,
+      onOpenNodeConnection: openNodeConnection,
     }),
-    [flowId, activeFlowRunId, canExecute, dirty, handleSave, onRunStarted, onNodeInputChange, writeNodeInput, openAuthPanel],
+    [flowId, activeFlowRunId, canExecute, dirty, handleSave, onRunStarted, onNodeInputChange, writeNodeInput, openAuthPanel, openNodeConnection],
   );
 
   const openPanelNode = useMemo(
@@ -1438,6 +1457,8 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
             manifestsById={manifestsById}
             flowId={flowId}
             initialTab={rightPanel.initialTab}
+            focusInput={rightPanel.focusInput}
+            onAssignVertex={onAssignVertexInstance}
             onClose={() => {
               setNodes((nds) =>
                 nds.map((n) => (n.selected ? { ...n, selected: false } : n)),
@@ -1585,6 +1606,8 @@ function NodeEditorPanelContextWrapper(props: {
   nodes?: ReadonlyArray<Node>;
   manifestsById?: ReadonlyMap<string, ComponentManifestDTO>;
   initialTab?: 'config' | 'advanced' | 'output';
+  focusInput?: { name: string; token: number };
+  onAssignVertex?: (vendor: string, nodeId: string, connectorInstanceId: string) => void;
   onClose: () => void;
   onChange: (inputName: string, value: unknown, moved?: MovedFields) => void;
   onNormalize?: (inputName: string, value: unknown) => void;

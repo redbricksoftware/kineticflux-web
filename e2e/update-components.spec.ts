@@ -216,8 +216,8 @@ test('Update all clears outdated step in dialog on the real controlled canvas', 
             ],
           });
         }
-        if (path === `/organizations/${orgId}/connector-instances`) return respond(200, []);
-        if (path === `/organizations/${orgId}/connectors/catalog`) return respond(200, []);
+        if (path === `/organizations/${orgId}/connectors`) return respond(200, []);
+        if (path === '/connectors') return respond(200, []);
         if (path.includes('/components') && !path.includes('component-drift') && !path.includes('component-upgrade')) {
           return respond(200, [
             {
@@ -515,8 +515,8 @@ test('Running (published) section disappears when published flow has no drift', 
             ],
           });
         }
-        if (path === `/organizations/${orgId}/connector-instances`) return respond(200, []);
-        if (path === `/organizations/${orgId}/connectors/catalog`) return respond(200, []);
+        if (path === `/organizations/${orgId}/connectors`) return respond(200, []);
+        if (path === '/connectors') return respond(200, []);
         if (path.includes('/components') && !path.includes('component-drift') && !path.includes('component-upgrade')) {
           return respond(200, [
             {

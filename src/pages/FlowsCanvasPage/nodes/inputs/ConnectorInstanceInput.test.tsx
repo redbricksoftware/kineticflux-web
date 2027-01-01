@@ -31,4 +31,26 @@ describe('ConnectorInstanceInput', () => {
     expect(screen.getByText(/via Authentication panel/i)).toBeInTheDocument();
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
+
+  it('makes the whole card clickable to open the step panel connection picker when onOpenNodeConnection is provided', () => {
+    const onOpenNodeConnection = vi.fn();
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <CanvasRunControlsProvider value={{ ...NO_RUN_CONTROLS, onOpenNodeConnection }}>
+          <ConnectorInstanceInput
+            orgId="org-1"
+            vendor="generic_http"
+            value=""
+            nodeId="n1"
+            inputName="connectorInstanceId"
+            optional
+          />
+        </CanvasRunControlsProvider>
+      </QueryClientProvider>,
+    );
+    const badge = screen.getByRole('button', { name: 'No connection (public address)' });
+    expect(screen.queryByText(/via Authentication panel/i)).not.toBeInTheDocument();
+    fireEvent.click(badge);
+    expect(onOpenNodeConnection).toHaveBeenCalledWith('n1', 'connectorInstanceId');
+  });
 });

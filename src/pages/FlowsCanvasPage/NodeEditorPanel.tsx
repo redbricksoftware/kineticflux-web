@@ -44,6 +44,10 @@ interface Props {
   outputSummary: VertexOutputSummary | undefined;
   /** Optional initial tab — defaults to 'config'. Used by RunErrorPill to jump to Output. */
   initialTab?: Tab;
+  /** Optional input focus trigger (e.g. clicking a connection badge on the canvas card). */
+  focusInput?: { name: string; token: number };
+  /** Assigns a connector instance to this step using the same undo/dirty path as the Auth panel. */
+  onAssignVertex?: (vendor: string, nodeId: string, connectorInstanceId: string) => void;
   readOnly?: boolean;
   onClose: () => void;
   onChange: (inputName: string, value: unknown, moved?: MovedFields) => void;
@@ -69,6 +73,8 @@ export function NodeEditorPanel({
   sseError,
   outputSummary,
   initialTab,
+  focusInput,
+  onAssignVertex,
   readOnly = false,
   onClose,
   onChange,
@@ -96,6 +102,11 @@ export function NodeEditorPanel({
   if (initialTab !== undefined && initialTab !== prevInitialTab) {
     setPrevInitialTab(initialTab);
     setTab(initialTab);
+  }
+  const [prevFocusToken, setPrevFocusToken] = useState<number | undefined>(focusInput?.token);
+  if (focusInput?.token !== undefined && focusInput.token !== prevFocusToken) {
+    setPrevFocusToken(focusInput.token);
+    setTab('config');
   }
   const { vertexStatus } = useRunNodeStatusContext();
   const status = vertexStatus.get(nodeId);
@@ -217,6 +228,8 @@ export function NodeEditorPanel({
             allNodes={nodes}
             allEdges={edges}
             manifestsById={manifestsById}
+            focusInput={focusInput}
+            onAssignVertex={onAssignVertex}
           />
         )}
 
@@ -298,9 +311,11 @@ interface ConfigTabProps {
   allNodes?: ReadonlyArray<Node>;
   allEdges?: ReadonlyArray<Edge>;
   manifestsById?: ReadonlyMap<string, ComponentManifestDTO>;
+  focusInput?: { name: string; token: number };
+  onAssignVertex?: (vendor: string, nodeId: string, connectorInstanceId: string) => void;
 }
 
-function ConfigTab({ manifest, data, organizationId, flowId, nodeId, onChange, onNormalize, incomingByInput, placeholders, readOnly = false, allNodes, allEdges, manifestsById }: ConfigTabProps) {
+function ConfigTab({ manifest, data, organizationId, flowId, nodeId, onChange, onNormalize, incomingByInput, placeholders, readOnly = false, allNodes, allEdges, manifestsById, focusInput, onAssignVertex }: ConfigTabProps) {
   const { t } = useTranslation('canvas');
   const { data: orgDetail } = useGetOrg(manifest.componentId === 'generic.schedule_trigger' ? organizationId : undefined);
 
@@ -346,6 +361,8 @@ function ConfigTab({ manifest, data, organizationId, flowId, nodeId, onChange, o
         allNodes={allNodes}
         allEdges={allEdges}
         manifestsById={manifestsById}
+        focusInput={focusInput}
+        onAssignVertex={onAssignVertex}
       />
     );
   }
@@ -371,6 +388,8 @@ function ConfigTab({ manifest, data, organizationId, flowId, nodeId, onChange, o
         allNodes={allNodes as Array<{ id: string; type?: string; data: Record<string, unknown> }> | undefined}
         allEdges={allEdges as Array<{ source: string; target: string }> | undefined}
         manifests={manifestsById}
+        focusInput={focusInput}
+        onAssignVertex={onAssignVertex}
       />
     );
   }
@@ -394,6 +413,8 @@ function ConfigTab({ manifest, data, organizationId, flowId, nodeId, onChange, o
       allNodes={allNodes as Array<{ id: string; type?: string; data: Record<string, unknown> }> | undefined}
       allEdges={allEdges as Array<{ source: string; target: string }> | undefined}
       manifests={manifestsById}
+      focusInput={focusInput}
+      onAssignVertex={onAssignVertex}
     />
   );
 }

@@ -10,6 +10,7 @@ export interface ConnectorInstanceTarget {
   vendor: string;
   inputName: string;
   currentInstanceId: string;
+  optional?: boolean;
 }
 
 type ConnectorInstanceInput = InputDefinitionDTO & { vendor?: string };
@@ -45,6 +46,7 @@ export function deriveConnectorInstanceTargets(
         vendor: input.vendor,
         inputName: input.name,
         currentInstanceId: typeof current === 'string' ? current : '',
+        optional: input.required === false,
       };
     });
   });
@@ -75,7 +77,7 @@ export function assignInstances(nodes: Node[], assignments: ReadonlyArray<Instan
 
 export interface ConnectorInstanceSectionData {
   vendor: string;
-  vertices: Array<{ nodeId: string; label: string; currentInstanceId: string; inputName: string }>;
+  vertices: Array<{ nodeId: string; label: string; currentInstanceId: string; inputName: string; optional?: boolean }>;
 }
 
 export function groupConnectorInstanceTargetsByVendor(
@@ -90,6 +92,7 @@ export function groupConnectorInstanceTargetsByVendor(
       label: t.label,
       currentInstanceId: t.currentInstanceId,
       inputName: t.inputName,
+      optional: t.optional,
     });
     if (!existing) byVendor.set(t.vendor, entry);
   }

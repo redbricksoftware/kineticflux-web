@@ -24,6 +24,14 @@ interface ConnectorInstanceComboboxProps {
    * as the selection.
    */
   onEdit?: (instanceId: string) => void;
+  /**
+   * Optional first option representing no selected connection (e.g. optional
+   * public-endpoint HTTP requests). Shown as the displayed value when empty
+   * and closed, instead of leaving the field blank.
+   */
+  emptyOptionLabel?: string;
+  /** Incrementing token to focus this combobox from outside (e.g. clicking a node card badge). */
+  focusToken?: number;
 }
 
 /**
@@ -40,7 +48,7 @@ interface ConnectorInstanceComboboxProps {
  * Click-outside closes the menu. The component is fully controlled — `value`
  * is the connectorInstanceId, never the displayed name string.
  */
-export function ConnectorInstanceCombobox({ instances, value, disabled = false, ariaLabel, onChange, onCreate, onEdit }: ConnectorInstanceComboboxProps) {
+export function ConnectorInstanceCombobox({ instances, value, disabled = false, ariaLabel, onChange, onCreate, onEdit, emptyOptionLabel, focusToken }: ConnectorInstanceComboboxProps) {
   const { t, i18n } = useTranslation(['canvas']);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -64,12 +72,30 @@ export function ConnectorInstanceCombobox({ instances, value, disabled = false, 
     return instances.filter((i) => i.name.toLowerCase().includes(q));
   }, [instances, query]);
 
+  const showEmptyOption = Boolean(emptyOptionLabel) && (
+    query.trim().length === 0 || emptyOptionLabel!.toLowerCase().includes(query.trim().toLowerCase())
+  );
+  const emptyOffset = showEmptyOption ? 1 : 0;
+
   // Reset highlight when query or open changes (adjust-during-render): to the first match of what
   // was typed, else to the current connection, so that Enter alone does not replace it.
   if (query !== prevHighlightKey.query || open !== prevHighlightKey.open) {
     setPrevHighlightKey({ query, open });
-    setHighlight(value !== '' && query.trim() === '' ? filtered.findIndex((i) => i.connectorInstanceId === value) : 0);
+    if (value !== '' && query.trim() === '') {
+      const idx = filtered.findIndex((i) => i.connectorInstanceId === value);
+      setHighlight(idx >= 0 ? idx + emptyOffset : -1);
+    } else {
+      setHighlight(0);
+    }
   }
+
+  useEffect(() => {
+    if (focusToken === undefined) return;
+    const input = inputRef.current;
+    if (!input || disabled) return;
+    input.focus();
+    input.scrollIntoView?.({ block: 'nearest' });
+  }, [focusToken, disabled]);
 
   // Close on click outside. The listbox lives in a portal so we must also
   // ignore mousedowns that originate inside it (target not contained by the
@@ -114,10 +140,9 @@ export function ConnectorInstanceCombobox({ instances, value, disabled = false, 
     inputRef.current?.blur();
   };
 
-  // Total navigable rows in the listbox: filtered options plus the optional
-  // trailing "Create new connection" item.
-  const createItemIndex = onCreate ? filtered.length : -1;
-  const totalItems = filtered.length + (onCreate ? 1 : 0);
+  // Total navigable rows in the listbox: optional empty option + filtered options + optional create item.
+  const createItemIndex = onCreate ? emptyOffset + filtered.length : -1;
+  const totalItems = emptyOffset + filtered.length + (onCreate ? 1 : 0);
 
   const fireCreate = () => {
     if (!onCreate) return;
@@ -140,11 +165,15 @@ export function ConnectorInstanceCombobox({ instances, value, disabled = false, 
     } else if (e.key === 'Enter') {
       e.preventDefault();
       if (!open) return;
+      if (showEmptyOption && highlight === 0) {
+        commit(null);
+        return;
+      }
       if (createItemIndex !== -1 && highlight === createItemIndex) {
         fireCreate();
         return;
       }
-      const pick = filtered[highlight];
+      const pick = filtered[highlight - emptyOffset];
       if (pick) commit(pick);
     } else if (e.key === 'Escape') {
       e.preventDefault();
@@ -155,9 +184,11 @@ export function ConnectorInstanceCombobox({ instances, value, disabled = false, 
 
   // The displayed text:
   // - When the menu is open and the user is typing → show their query.
-  // - Otherwise → show the selected instance's name (or empty).
-  const displayValue = open ? query : (selected?.name ?? '');
-  const placeholder = selected ? '' : t('canvas:auth.instances.pickPrompt');
+  // - Otherwise → show the selected instance's name, or emptyOptionLabel when optional.
+  const displayValue = open ? query : (selected?.name ?? emptyOptionLabel ?? '');
+  const placeholder = selected
+    ? selected.name
+    : (emptyOptionLabel ?? t('canvas:auth.instances.pickPrompt'));
 
   return (
     <div ref={containerRef} className="relative">
@@ -233,20 +264,37 @@ export function ConnectorInstanceCombobox({ instances, value, disabled = false, 
           className="z-50 max-h-56 overflow-y-auto rounded border border-border bg-background py-1 text-xs shadow-lg"
           data-testid="connector-instance-combobox-listbox"
         >
-          {filtered.length === 0 && (
+          {showEmptyOption && (
+            <li
+              role="option"
+              aria-selected={value === ''}
+              onMouseEnter={() => setHighlight(0)}
+              onMouseDown={(e) => {
+                e.preventDefault();
+                commit(null);
+              }}
+              className={`flex cursor-pointer items-center gap-2 px-2 py-1 ${highlight === 0 ? 'bg-muted' : ''}`}
+              data-testid="connector-instance-combobox-empty-option"
+            >
+              <Check size={10} className={value === '' ? 'opacity-100' : 'opacity-0'} />
+              <span className="flex-1 truncate">{emptyOptionLabel}</span>
+            </li>
+          )}
+          {filtered.length === 0 && !showEmptyOption && (
             <li className="px-2 py-1 text-muted-fg" data-testid="connector-instance-combobox-empty">
               {t('canvas:auth.instances.noMatches')}
             </li>
           )}
           {filtered.map((inst, idx) => {
+            const optionIndex = idx + emptyOffset;
             const isSelected = inst.connectorInstanceId === value;
-            const isHighlight = idx === highlight;
+            const isHighlight = optionIndex === highlight;
             return (
               <li
                 key={inst.connectorInstanceId}
                 role="option"
                 aria-selected={isSelected}
-                onMouseEnter={() => setHighlight(idx)}
+                onMouseEnter={() => setHighlight(optionIndex)}
                 onMouseDown={(e) => {
                   // mouseDown so the click happens before blur closes the menu.
                   e.preventDefault();
@@ -311,7 +359,7 @@ export function ConnectorInstanceCombobox({ instances, value, disabled = false, 
           })}
           {onCreate && (
             <>
-              {filtered.length > 0 && (
+              {(filtered.length > 0 || showEmptyOption) && (
                 <li role="separator" className="my-1 border-t border-border" data-testid="connector-instance-combobox-create-separator" />
               )}
               <li

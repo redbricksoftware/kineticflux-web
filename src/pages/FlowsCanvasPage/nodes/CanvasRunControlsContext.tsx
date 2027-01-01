@@ -30,6 +30,8 @@ export interface CanvasRunControls {
   onNodeInputNormalize: (nodeId: string, inputName: string, value: unknown) => void;
   /** Opens the canvas Authentication panel sidebar when available. */
   onOpenAuthPanel?: () => void;
+  /** Opens the step settings panel focused on the given connection input. */
+  onOpenNodeConnection?: (nodeId: string, inputName: string) => void;
 }
 
 const noopAsync = async (): Promise<boolean> => true;

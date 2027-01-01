@@ -26,6 +26,7 @@ import { DataInput } from './DataInput';
 import { SecretInput } from './SecretInput';
 import { SecretFileInput } from './SecretFileInput';
 import { ConnectorInstanceInput } from './ConnectorInstanceInput';
+import { StepConnectorInstanceField } from './StepConnectorInstanceField';
 import { DataMapperConfigInput } from './DataMapperConfigInput';
 import { JsonSchemaInput } from './JsonSchemaInput';
 
@@ -51,6 +52,10 @@ interface RenderContext {
   nodeData: Record<string, unknown>;
   componentName: string;
   componentId: string;
+  nodeId?: string;
+  stepLabel?: string;
+  focusToken?: number;
+  onAssignVertex?: (vendor: string, nodeId: string, connectorInstanceId: string) => void;
   /** Substituted into string/multilineString values at render time when the
    *  input declares readOnly: true (so the user sees the live URL). */
   placeholders?: { backendUrl?: string; flowId?: string; triggerId?: string };
@@ -274,11 +279,31 @@ function renderEditor(
       return <SecretFileInput organizationId={organizationId} value={value} onChange={onChange as (v: string) => void} />;
     case InputTypeENUM.CONNECTOR_INSTANCE: {
       const ciDef = input as ConnectorInstanceInputDTO;
+      const optional = ciDef.required === false;
+      if (ctx?.onAssignVertex && ctx.nodeId) {
+        return (
+          <StepConnectorInstanceField
+            orgId={organizationId}
+            nodeId={ctx.nodeId}
+            vendor={ciDef.vendor ?? ''}
+            stepLabel={ctx.stepLabel ?? ctx.componentName}
+            label={ciDef.displayName ?? ciDef.name}
+            value={typeof value === 'string' ? value : ''}
+            optional={optional}
+            readOnly={ctx.readOnly}
+            focusToken={ctx.focusToken}
+            onAssignVertex={ctx.onAssignVertex}
+          />
+        );
+      }
       return (
         <ConnectorInstanceInput
           orgId={organizationId}
           vendor={ciDef.vendor ?? ''}
           value={typeof value === 'string' ? value : ''}
+          nodeId={ctx?.nodeId}
+          inputName={ciDef.name}
+          optional={optional}
         />
       );
     }

@@ -253,4 +253,42 @@ describe('ConnectorInstanceCombobox', () => {
     expect(screen.getByTestId('connector-instance-combobox-option-a')).toHaveTextContent('Sign in again');
     expect(screen.getByTestId('connector-instance-combobox-option-b')).toHaveTextContent(/Sign-in ends \d/);
   });
+
+  it('shows emptyOptionLabel when closed and empty, puts it first in menu, and supports keyboard navigation', () => {
+    const onChange = vi.fn();
+    renderCombobox({
+      value: '',
+      onChange,
+      emptyOptionLabel: 'No connection (public address)',
+    });
+
+    const input = screen.getByRole('combobox', { name: 'Connection' });
+    expect(input).toHaveValue('No connection (public address)');
+
+    fireEvent.focus(input);
+    const options = screen.getAllByRole('option');
+    expect(options[0]).toHaveTextContent('No connection (public address)');
+    expect(options[0]).toHaveAttribute('aria-selected', 'true');
+
+    // ArrowDown moves past emptyOptionLabel to the first real instance (ci-prod)
+    fireEvent.keyDown(input, { key: 'ArrowDown' });
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(onChange).toHaveBeenCalledWith('ci-prod');
+  });
+
+  it('focuses the input when focusToken changes', () => {
+    const { rerender } = renderCombobox({ focusToken: undefined });
+    const input = screen.getByRole('combobox', { name: 'Connection' });
+    expect(input).not.toHaveFocus();
+    rerender(
+      <ConnectorInstanceCombobox
+        instances={INSTANCES}
+        value=""
+        ariaLabel="Connection"
+        onChange={vi.fn()}
+        focusToken={1}
+      />,
+    );
+    expect(input).toHaveFocus();
+  });
 });

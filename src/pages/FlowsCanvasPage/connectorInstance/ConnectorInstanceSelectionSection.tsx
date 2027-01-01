@@ -6,11 +6,13 @@ import { useActiveOrgId } from '@/auth/useActiveOrgId';
 import { PrimaryButton } from '@/components/ui';
 import { ConnectorInstanceCombobox } from './ConnectorInstanceCombobox';
 import { CredentialModal } from './CredentialModal';
+import { getConnectorVendorLabel, supportsInCanvasCreate as resolveSupportsInCanvasCreate } from './supportsInCanvasCreate';
 
 export interface ConnectorInstanceVertex {
   nodeId: string;
   label: string;
   currentInstanceId: string;
+  optional?: boolean;
 }
 
 interface ConnectorInstanceSelectionSectionProps {
@@ -35,37 +37,6 @@ interface ConnectorInstanceSelectionSectionProps {
   readOnly: boolean;
   onAssignAll: (vendor: string, connectorInstanceId: string) => void;
   onAssignVertex: (vendor: string, nodeId: string, connectorInstanceId: string) => void;
-}
-
-// Vendor-specific display-name overrides for cases where the generic title-case
-// fallback below mangles the brand (e.g. 'openai' → 'Openai' instead of 'OpenAI').
-// This is the canvas section heading only — the credential modal and the
-// settings page draw their titles from connector.displayName on the catalog
-// row, which is independently correct. Add an entry here only when the
-// fallback genuinely misnames the vendor.
-const VENDOR_LABEL_OVERRIDES: Record<string, string> = {
-  openai: 'OpenAI',
-  elevenlabs: 'ElevenLabs',
-  sendgrid: 'SendGrid',
-  smtp: 'SMTP',
-  // Phase 5 (standalone-component credential migration): database vendors —
-  // brand names that the title-case fallback would mangle ('Postgres' is OK
-  // but 'Mysql' / 'Mssql' are not). These are brand identifiers, not
-  // translatable strings — credential modal + settings page draw their
-  // titles from connector.displayName which is set in svc's seed.
-  postgres: 'PostgreSQL',
-  mysql: 'MySQL',
-  mssql: 'Microsoft SQL Server',
-};
-
-function getConnectorLabel(vendor: string): string {
-  const override = VENDOR_LABEL_OVERRIDES[vendor];
-  if (override) return override;
-  return vendor
-    .split(/[_\-\s]+/)
-    .filter(Boolean)
-    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-    .join(' ');
 }
 
 type ModalState =
@@ -93,31 +64,8 @@ export function ConnectorInstanceSelectionSection({
   // Heuristic when not splitting: the assignment is whatever the first vertex
   // points at. The slide-out keeps everything in sync via onAssignAll.
   const currentSelection = vertices[0]?.currentInstanceId ?? '';
-  // Prefer the manifest-sourced vendorDisplayName over the local heuristic so the
-  // heading stays in sync with the palette / manual. Falls back to getConnectorLabel
-  // when vendorDisplayName is not yet provided by the caller.
-  const vendorLabel = vendorDisplayName ?? getConnectorLabel(vendor);
-
-  // WEB-QUAL-004: legacy hardcoded allowlist, kept ONLY as a fallback for when
-  // the caller doesn't yet have supportsInCanvasCreate from the catalog fetch —
-  // svc's ConnectorCatalogService does not populate CatalogConnectorDTO /
-  // Connector.supportsInCanvasCreate yet (see shared-dto's connector.entity.ts
-  // note; that wiring is a follow-up for a svc-owning agent). Confirmed stale:
-  // svc's ConnectorRegistryService now registers 100+ vendors, far more than
-  // the ~26 below, so every connector added since this list was last updated
-  // is silently excluded from in-canvas Create until the svc wiring lands.
-  // Delete this array and the fallback below once that lands.
-  const LEGACY_SUPPORTS_IN_CANVAS_CREATE = [
-    'adp', 's3', 'sftp', 'stripe',
-    'hubspot', 'pipedrive', 'calendly', 'azure-blob', 'salesforce', 'anthropic',
-    'openai', 'ollama', 'cohere', 'deepgram', 'elevenlabs',
-    'twilio', 'aws-sns', 'discord',
-    'sendgrid', 'smtp',
-    'postgres', 'mysql', 'mssql',
-    'slack',
-  ];
-  const supportsInCanvasCreate =
-    supportsInCanvasCreateFromCatalog ?? LEGACY_SUPPORTS_IN_CANVAS_CREATE.includes(vendor);
+  const vendorLabel = getConnectorVendorLabel(vendor, vendorDisplayName);
+  const supportsInCanvasCreate = resolveSupportsInCanvasCreate(vendor, supportsInCanvasCreateFromCatalog);
 
   const [modalState, setModalState] = useState<ModalState>({ open: false });
   // Default to assign-all even when multi-vertex. Opt-in to per-vertex rows
@@ -204,6 +152,11 @@ export function ConnectorInstanceSelectionSection({
               value={currentSelection}
               disabled={readOnly}
               ariaLabel={t('canvas:auth.instances.connectionLabel')}
+              emptyOptionLabel={
+                vertices.length > 0 && vertices.every((v) => v.optional)
+                  ? t('canvas:auth.instances.noConnection')
+                  : undefined
+              }
               onChange={(id) => onAssignAll(vendor, id)}
               {...(supportsInCanvasCreate
                 ? { onCreate: () => openCreate(), onEdit: openEdit }
@@ -225,6 +178,7 @@ export function ConnectorInstanceSelectionSection({
                     value={v.currentInstanceId}
                     disabled={readOnly}
                     ariaLabel={v.label}
+                    emptyOptionLabel={v.optional ? t('canvas:auth.instances.noConnection') : undefined}
                     onChange={(id) => onAssignVertex(vendor, v.nodeId, id)}
                     {...(supportsInCanvasCreate
                       ? { onCreate: () => openCreate(v.nodeId), onEdit: openEdit }

@@ -62,6 +62,10 @@ interface Props {
   manifests?: ReadonlyMap<string, ComponentManifestDTO>;
   /** Organization minimum interval (seconds) between scheduled runs. */
   minScheduleIntervalSeconds?: number;
+  /** Optional input focus trigger forwarded to the step connection combobox. */
+  focusInput?: { name: string; token: number };
+  /** When provided (step panel), CONNECTOR_INSTANCE inputs render an editable picker. */
+  onAssignVertex?: (vendor: string, nodeId: string, connectorInstanceId: string) => void;
 }
 
 const TEMPLATE_PICKER_TYPES = new Set([
@@ -106,7 +110,7 @@ function textShownBy(input: InputDefinitionDTO | undefined, value: unknown): str
   return typeof shown === 'string' ? shown : undefined;
 }
 
-export function NodeInputForm({ manifest, data, organizationId, errors, incomingByInput, placeholders, nodeId, flowId, readOnly, onChange, onNormalize, onUpstreamSelect, allNodes, allEdges, manifests, minScheduleIntervalSeconds }: Props) {
+export function NodeInputForm({ manifest, data, organizationId, errors, incomingByInput, placeholders, nodeId, flowId, readOnly, onChange, onNormalize, onUpstreamSelect, allNodes, allEdges, manifests, minScheduleIntervalSeconds, focusInput, onAssignVertex }: Props) {
   const { t } = useTranslation('canvas');
   const { t: tPicker } = useTranslation('template-picker');
 
@@ -307,6 +311,10 @@ export function NodeInputForm({ manifest, data, organizationId, errors, incoming
                 nodeData: withDefaults(manifest.inputs, data),
                 componentName: manifest.name,
                 componentId: manifest.componentId,
+                nodeId,
+                stepLabel: manifest.displayName,
+                focusToken: focusInput?.name === input.name ? focusInput.token : undefined,
+                onAssignVertex,
                 placeholders,
                 unsavedTriggerPlaceholder: t('input.webhookUrl.unsavedPlaceholder'),
                 unsavedTriggerIdToken: t('input.webhookCurl.unsavedTriggerId'),
