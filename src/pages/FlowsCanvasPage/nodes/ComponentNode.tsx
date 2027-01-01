@@ -246,9 +246,12 @@ export const ComponentNode = React.memo(function ComponentNode({
   // row, so without this filter its handle collapsed to a dead floating dot
   // near the header. Reactive — when activeWhen later becomes satisfied (e.g. a
   // mode change), `data` changes, this recomputes, and the handle reappears.
+  const isDelayStep = manifest.componentId === 'core.delay';
+  const delayMode = shownData.mode === 'until' ? 'until' : 'duration';
   const wirableInputs = manifest.inputs.filter(
     (i) =>
       !('advanced' in i && i.advanced === true) &&
+      !(isDelayStep && ((delayMode === 'until' && i.name === 'durationMs') || (delayMode !== 'until' && i.name === 'untilIso'))) &&
       mayBecomeActive(i, shownData, manifest.inputs, incomingByInput) &&
       effectiveAcceptsForInputDef(i) !== null,
   );

@@ -21,8 +21,8 @@ describe('edgeStyleForRun', () => {
     expect(edgeStyleForRun('building')).toMatchObject({ stroke: '#3b82f6' });
   });
 
-  it('amber for cancelled', () => {
-    expect(edgeStyleForRun('cancelled')).toMatchObject({ stroke: '#f59e0b' });
+  it('slate for cancelled', () => {
+    expect(edgeStyleForRun('cancelled')).toMatchObject({ stroke: '#64748b' });
   });
 
   it('grey-dashed for skipped', () => {

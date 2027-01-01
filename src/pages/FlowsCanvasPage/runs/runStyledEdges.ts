@@ -31,7 +31,7 @@ export function edgeStyleForRun(targetStatus: VertexStatus | undefined): CSSProp
     case 'building':
       return { stroke: '#3b82f6', strokeWidth: 2 }; // blue-500
     case 'cancelled':
-      return { stroke: '#f59e0b', strokeWidth: 2 }; // amber-500
+      return { stroke: '#64748b', strokeWidth: 2 }; // slate-500
     case 'skipped':
       return { stroke: '#9ca3af', strokeDasharray: '6 4' }; // gray-400 dashed
     case 'cached':
