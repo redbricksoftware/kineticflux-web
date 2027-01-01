@@ -2191,5 +2191,52 @@ describe('FlowsCanvasPage', () => {
         window.matchMedia = origMatchMedia;
       }
     });
+
+    it('keeps edit mode active below 768px when there are unsaved changes', async () => {
+      const origMatchMedia = window.matchMedia;
+      let isNarrow = false;
+      const listeners = new Set<() => void>();
+      window.matchMedia = vi.fn().mockImplementation((query: string) => ({
+        get matches() {
+          return query === '(max-width: 767px)' ? isNarrow : false;
+        },
+        media: query,
+        onchange: null,
+        addEventListener: vi.fn((_ev: string, cb: () => void) => {
+          listeners.add(cb);
+        }),
+        removeEventListener: vi.fn((_ev: string, cb: () => void) => {
+          listeners.delete(cb);
+        }),
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+        dispatchEvent: vi.fn(),
+      }));
+      try {
+        setPermissions(['FLOW_READ', 'FLOW_EDIT', 'FLOW_EXECUTE', 'FLOW_PUBLISH']);
+        (getFlow as ReturnType<typeof vi.fn>).mockResolvedValue(flowWithNode);
+        render(wrap(<FlowsCanvasPage />));
+
+        expect(await screen.findByTestId('pill-container')).toBeInTheDocument();
+        expect(screen.queryByTestId('phone-readonly-notice')).not.toBeInTheDocument();
+
+        // Mark canvas dirty via node input change
+        fireEvent.click(await screen.findByTestId('canvas-tidy-up-button'));
+        expect(await screen.findByTestId('save-button')).toBeInTheDocument();
+
+        // Shrink viewport below 768px while dirty — must remain editable
+        act(() => {
+          isNarrow = true;
+          listeners.forEach((cb) => cb());
+        });
+
+        expect(screen.queryByTestId('phone-readonly-notice')).not.toBeInTheDocument();
+        expect(screen.getByTestId('pill-container')).toBeInTheDocument();
+        expect(screen.getByTestId('save-button')).toBeInTheDocument();
+        expect(lastReactFlowProps['nodesDraggable']).toBe(true);
+      } finally {
+        window.matchMedia = origMatchMedia;
+      }
+    });
   });
 });

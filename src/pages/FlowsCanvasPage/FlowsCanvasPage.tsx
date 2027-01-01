@@ -119,7 +119,7 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
   const canSubmitProServiceQuote = hasPermission(organizationId, PermissionENUM.PRO_SERVICE_QUOTE_SUBMIT);
 
   const canvasColorMode = useCanvasColorMode();
-  const isPhone = useIsNarrowScreen(768);
+  const isNarrowScreen = useIsNarrowScreen(768);
 
   // activeFlowRunId is set by the RunButton via setSearchParams on successful run kickoff.
   const [searchParams, setSearchParams] = useSearchParams();
@@ -167,6 +167,7 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
     return graph?.viewport ?? null;
   }, [flow]);
   const [dirty, setDirtyState] = useState(false);
+  const phoneReadOnly = isNarrowScreen && !dirty;
   const [hasOwnEdits, setHasOwnEdits] = useState(false);
   /** Counts the edits, so that a save knows whether there was one while it was on its way. */
   const editsRef = useRef(0);
@@ -253,7 +254,7 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
   // Canvas is read-only if locked by another user, if the editor has no edit permission,
   // or if an explicit 'readOnly' mode was passed (e.g., platform-admin support view).
   const isReadOnly = mode === 'readOnly' || isLockedByOther || !canEdit;
-  const effectiveReadOnly = isReadOnly || isPhone;
+  const effectiveReadOnly = isReadOnly || phoneReadOnly;
   const dialogOpen = useHasOpenDialog();
 
   const losesEdits = dirty && (isRefusedWithEdits || (canEdit && !isLockedByOther));
@@ -1218,14 +1219,14 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
                   fitViewOptions={CANVAS_FIT_VIEW_OPTIONS}
                 >
                   <Background color="var(--color-border)" />
-                  <Controls showInteractive={!isPhone} fitViewOptions={CANVAS_FIT_VIEW_OPTIONS} />
-                  {!isPhone && <MiniMap nodeColor="var(--color-muted)" maskColor="var(--color-bg)" />}
+                  <Controls showInteractive={!phoneReadOnly} fitViewOptions={CANVAS_FIT_VIEW_OPTIONS} />
+                  {!phoneReadOnly && <MiniMap nodeColor="var(--color-muted)" maskColor="var(--color-bg)" />}
                 </ReactFlow>
               )}
             </RunStyledEdges>
           </PublishFailedContext.Provider>
 
-          {isPhone ? (
+          {phoneReadOnly ? (
             <div
               data-testid="phone-readonly-notice"
               role="status"
@@ -1424,7 +1425,7 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
           )}
         </div>
 
-        {!isPhone && rightPanel && openPanelNode && openPanelManifest && (
+        {!phoneReadOnly && rightPanel && openPanelNode && openPanelManifest && (
           <NodeEditorPanelContextWrapper
             key={rightPanel.nodeId}
             orgId={organizationId}
