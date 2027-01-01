@@ -5,8 +5,7 @@ import { test, expect, type Page } from '@playwright/test';
 // journey (WEB-QUAL-034): create a flow, see it on the Flows list, open its
 // canvas, trigger a run, and confirm the run reaches a terminal status.
 //
-// Flow/run creation and the run trigger go through the API directly (like
-// e2e/live/03-flow-canvas.spec.ts's own setup/teardown) rather than through
+// Flow/run creation and the run trigger go through the API directly rather than through
 // the TemplatesCatalogModal creation UI or the canvas's Run button — both are
 // out of scope for a non-canvas-owned mocked smoke test (see
 // src/mocks/handlers/flows.ts for the backing mock surface). The Flows LIST
@@ -106,9 +105,7 @@ test.describe('Flow + run lifecycle (mocked)', () => {
     await expect(row).toBeVisible({ timeout: 10_000 });
     await expect(row).toContainText(flowName);
 
-    // Opening it navigates into the canvas; confirm it renders (the same
-    // drop-target assertion e2e/live/03-flow-canvas.spec.ts uses for its
-    // "canvas renders without errors" case).
+    // Opening it navigates into the canvas; confirm it renders by its drop target.
     await row.click();
     await expect(page).toHaveURL(new RegExp(`/flows/${flowId}$`), { timeout: 10_000 });
     await expect(page.locator('[data-testid="flow-canvas-drop"]')).toBeVisible({ timeout: 20_000 });

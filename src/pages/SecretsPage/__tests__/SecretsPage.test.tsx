@@ -38,8 +38,7 @@ function renderWithClient(ui: React.ReactElement) {
 /**
  * web-01-F6: Secret-masking invariant.
  *
- * The e2e live test at e2e/live/04-secrets.spec.ts is VAULT-BLOCKED
- * (the Acme org vault is sealed in the test env).  This component-level
+ * This component-level
  * test asserts the invariant without a real backend: when a secret row
  * is returned by the API the plaintext value MUST NOT appear in the DOM,
  * and the masked placeholder (••••••••) MUST be shown.

@@ -70,7 +70,7 @@ A production build refuses a live-events origin that is not `https://`, because 
 
 - **Unit and component:** `npm test` (Vitest, jsdom, MSW).
 - **End to end, mocked:** `npm run e2e` (Playwright, no backend needed).
-- **End to end, live:** `npm run e2e:live` needs a running backend, database, and Redis.
+- **End to end, real services:** `npm run e2e:real` starts its own copy of everything and removes it afterwards. `e2e/real/run.sh` says what it needs.
 
 ## Contributing
 

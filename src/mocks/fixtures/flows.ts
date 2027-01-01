@@ -5,8 +5,7 @@ import type { FlowGraph } from '@kineticflux/shared-dto/runs/flow.entity';
  * In-memory flow/run store for the mocked e2e suite (WEB-QUAL-034). Lives for
  * the lifetime of the MSW worker (registered once per `npm run e2e` run), so
  * specs that create fixtures MUST use a unique name (e.g. `Date.now()`) and
- * clean up via DELETE in an afterEach — mirrors the live suite's own pattern
- * in e2e/live/03-flow-canvas.spec.ts.
+ * clean up via DELETE in an afterEach.
  *
  * Loosely typed on purpose: the real `Flow`/`FlowRun` entities carry TypeORM
  * relation fields (organization, lockedByUser, etc.) that no web consumer

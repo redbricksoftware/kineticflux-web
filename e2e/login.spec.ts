@@ -2,9 +2,8 @@ import { test, expect } from '@playwright/test';
 
 // ---------------------------------------------------------------------------
 // login.spec.ts — CI-gated MOCKED coverage of the login critical journey
-// (WEB-QUAL-034). Mirrors e2e/live/11-rbac.spec.ts + e2e/live/15-auth.spec.ts's
-// login-adjacent cases, but runs against MSW (no backend) so it's part of the
-// default `npm run e2e` CI job rather than the manual `e2e:live` suite.
+// (WEB-QUAL-034). Runs against MSW (no backend) so it's part of the
+// default `npm run e2e` CI job.
 //
 // Login credentials come from src/mocks/fixtures/users.ts (MOCK_PASSWORD =
 // 'password' for every fixture user).
