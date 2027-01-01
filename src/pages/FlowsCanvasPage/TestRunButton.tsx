@@ -113,16 +113,20 @@ export function TestRunButton({ flow, orgId, canExecute, canEdit, dirty, onSave,
     }
   }
 
+  const label = dirty ? t('pill.saveAndTest') : t('pill.runTest');
+
   return (
     <>
       <PillQuietButton
         data-testid="test-run-button"
         disabled={disabled}
-        title={title}
-        className="min-w-[7.25rem] justify-center"
+        aria-label={label}
+        title={title ?? label}
+        className="justify-center xl:min-w-[7.25rem]"
         onClick={() => void handleClick()}
       >
-        <Play size={12} /> {dirty ? t('pill.saveAndTest') : t('pill.runTest')}
+        <Play size={12} className="shrink-0" />
+        <span className="hidden xl:inline">{label}</span>
       </PillQuietButton>
 
       {hasTypedInputs && (

@@ -10,7 +10,7 @@ export type PillLifecycle = 'editing' | 'savedAhead' | 'publishedClean' | 'runni
 export type PillCta = 'save' | 'publish' | 'run' | 'stop' | null;
 export type PillChip = 'unsaved' | 'saved' | 'draft' | 'draftAhead' | 'published' | 'running' | 'viewOnly' | null;
 export type PillTestButton = 'saveAndTest' | 'runTest' | null;
-export type PillOverflowItem = 'dependencies' | 'createTemplate' | 'runPublished';
+export type PillOverflowItem = 'dependencies' | 'createTemplate' | 'runPublished' | 'proServices';
 
 export interface ToolbarFlags {
   hasFlow: boolean;
@@ -38,7 +38,6 @@ export interface ToolbarModel {
   showTodos: boolean;
   showAssist: boolean;
   showAuth: boolean;
-  showProServices: boolean;
   overflow: PillOverflowItem[];
   testButton: PillTestButton;
   chip: PillChip;
@@ -94,6 +93,7 @@ export function deriveToolbarModel(f: ToolbarFlags): ToolbarModel {
   }
 
   const overflow: PillOverflowItem[] = ['dependencies'];
+  if (f.canSubmitProServiceQuote && lifecycle !== 'readOnly') overflow.push('proServices');
   if (f.canCreatePlatformTemplate) overflow.push('createTemplate');
   if (lifecycle === 'savedAhead' && hasPublished && f.canExecute) overflow.push('runPublished');
 
@@ -104,7 +104,6 @@ export function deriveToolbarModel(f: ToolbarFlags): ToolbarModel {
     showTodos: f.hasFlow,
     showAssist: lifecycle !== 'readOnly',
     showAuth: f.authSectionsPresent && lifecycle !== 'readOnly',
-    showProServices: f.canSubmitProServiceQuote && lifecycle !== 'readOnly',
     overflow,
     testButton:
       actionable && f.hasFlow && f.canExecute && f.canEdit

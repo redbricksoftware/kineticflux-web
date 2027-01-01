@@ -64,4 +64,15 @@ describe('RunErrorPill', () => {
     fireEvent.click(screen.getByRole('button', { name: /jump to failing vertex/i }));
     expect(onJump).toHaveBeenCalledWith('v-1');
   });
+
+  it('renders inline Hide this run × button when onClear is provided', () => {
+    const onClear = vi.fn();
+    const ctx: RunEventsState = { runStatus: 'failed', vertexStatus: new Map(), vertexErrors: new Map(), vertexOutputSummaries: new Map(), lastEventId: null, contentBlocks: [], loopProgress: new Map(), logs: [], connectionStatus: 'connected' };
+    renderWithCtx(ctx, <RunErrorPill orgId="org-1" flowRunId="fr-1" onJumpToVertex={() => {}} onClear={onClear} />);
+
+    const clearBtn = screen.getByTestId('clear-run-button');
+    expect(clearBtn).toHaveAttribute('title', 'Hide this run');
+    fireEvent.click(clearBtn);
+    expect(onClear).toHaveBeenCalledTimes(1);
+  });
 });

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Ellipsis, Check, KeyRound, Undo2, Redo2, LayoutGrid } from 'lucide-react';
+import { Ellipsis, Check, KeyRound, Undo2, Redo2, LayoutGrid, X } from 'lucide-react';
 import { Dropdown, DropdownButton, DropdownMenu, DropdownItem } from '@/components/ui';
 import { useRunFlow } from '@/api/flows/useRunFlow';
 import { useRunNodeStatusContext } from '../../runs/RunEventsContext';
@@ -76,6 +76,7 @@ export interface CanvasToolbarPillProps {
   onRedo?: () => void;
   onTidyUp?: () => void;
   canTidyUp?: boolean;
+  onClearRun?: () => void;
   settingsProps: React.ComponentProps<typeof SettingsDrawerTrigger>;
 }
 
@@ -132,6 +133,7 @@ export function CanvasToolbarPill(props: CanvasToolbarPillProps) {
     onRedo,
     onTidyUp,
     canTidyUp = false,
+    onClearRun,
     settingsProps,
   } = props;
 
@@ -195,66 +197,78 @@ export function CanvasToolbarPill(props: CanvasToolbarPillProps) {
     }
   }
 
-  const chipNode: ReactNode = model.chip
-    ? (() => {
-        const chip = model.chip as Exclude<PillChip, null>;
-        const tone = CHIP_TONE[chip];
-        if (chip === 'saved') {
-          return (
-            <PillStatusChip tone={tone}>
-              <Check size={12} /> {t('dataMapper.saved')}
-            </PillStatusChip>
-          );
-        }
-        const labelKey =
-          chip === 'running'
-            ? 'pill.chip.running'
-            : chip === 'unsaved'
-              ? 'pill.chip.unsaved'
-              : chip === 'draft'
-                ? 'pill.chip.draft'
-                : chip === 'draftAhead'
-                  ? 'pill.chip.draftAhead'
-                  : chip === 'published'
-                    ? 'pill.chip.published'
-                    : 'pill.chip.viewOnly';
-        return (
-          <PillStatusChip tone={tone} pulse={chip === 'running'}>
-            {t(labelKey)}
-          </PillStatusChip>
-        );
-      })()
-    : null;
-
-  // RES-WEB-3a: on an SSE/gateway outage mid-run, vertex border colors freeze
-  // with zero user-facing signal (resilience audit §3) — this is the fix,
-  // mirroring the admin Template-Editor's RunStatusStrip pattern for the
-  // canvas. Shown ONLY while running AND the stream isn't proven healthy —
-  // the common healthy case renders nothing extra next to the existing
-  // "Running…" chip. 'error' means the stream gave up for good (WEB-SEC-002's
-  // 401-retry cap, etc.) — the REST resync fallback (useRunEvents.ts) is what
-  // actually keeps the canvas converging on the true state at that point, so
-  // the dot stops pulsing (nothing left to actively retry) while the chip
-  // itself stays up as a persistent "you're not live" signal.
   const shownVersionNumber =
     model.chip === 'published'
       ? (publishedVersionNumber ?? draftVersionNumber ?? null)
       : (draftVersionNumber ?? publishedVersionNumber ?? null);
 
-  const versionBadgeNode: ReactNode =
-    shownVersionNumber != null ? (
-      <span
-        data-testid="pill-version-badge"
-        className="rounded-full bg-black/5 px-2 py-0.5 font-mono text-[11px] font-medium text-muted-foreground dark:bg-white/10"
-      >
-        {t('pill.versionBadge', { version: shownVersionNumber })}
-      </span>
-    ) : null;
+  const versionText = shownVersionNumber != null ? t('pill.versionBadge', { version: shownVersionNumber }) : null;
 
-  const cancelledChipNode: ReactNode =
-    activeFlowRunId != null && runStatus === 'cancelled' ? (
-      <PillStatusChip tone="muted" data-testid="run-cancelled-pill">
-        {t('run.cancelled')}
+  const chipNode: ReactNode = (() => {
+    if (!model.chip && !versionText) return null;
+    const chip = model.chip as Exclude<PillChip, null> | null;
+    const tone: 'amber' | 'blue' | 'green' | 'muted' = chip ? CHIP_TONE[chip] : 'muted';
+    const labelText =
+      chip === 'saved'
+        ? t('dataMapper.saved')
+        : chip === 'running'
+          ? t('pill.chip.running')
+          : chip === 'unsaved'
+            ? t('pill.chip.unsaved')
+            : chip === 'draft'
+              ? t('pill.chip.draft')
+              : chip === 'draftAhead'
+                ? t('pill.chip.draftAhead')
+                : chip === 'published'
+                  ? t('pill.chip.published')
+                  : chip === 'viewOnly'
+                    ? t('pill.chip.viewOnly')
+                    : null;
+    const fullTitle = [versionText, labelText].filter(Boolean).join(' · ');
+    return (
+      <PillStatusChip
+        tone={tone}
+        pulse={chip === 'running'}
+        title={fullTitle || undefined}
+        className="max-w-[7.5rem] xl:max-w-[14rem] 2xl:max-w-none"
+      >
+        {versionText && (
+          <span data-testid="pill-version-badge" className="shrink-0 font-mono">
+            {versionText}
+          </span>
+        )}
+        {versionText && labelText && (
+          <span aria-hidden="true" className="shrink-0">
+            ·
+          </span>
+        )}
+        {chip === 'saved' && <Check size={12} className="shrink-0" />}
+        {labelText && <span className="truncate">{labelText}</span>}
+      </PillStatusChip>
+    );
+  })();
+
+  const terminalRunChipNode: ReactNode =
+    activeFlowRunId != null && (runStatus === 'cancelled' || runStatus === 'succeeded') ? (
+      <PillStatusChip
+        tone={runStatus === 'cancelled' ? 'muted' : 'green'}
+        data-testid={runStatus === 'cancelled' ? 'run-cancelled-pill' : 'run-finished-pill'}
+        className="shrink-0"
+      >
+        <span>{runStatus === 'cancelled' ? t('run.cancelled') : t('run.finished')}</span>
+        {onClearRun && (
+          // eslint-disable-next-line no-restricted-syntax -- inline dismiss icon inside status chip
+          <button
+            type="button"
+            data-testid="clear-run-button"
+            title={t('run.clear')}
+            aria-label={t('run.clear')}
+            onClick={onClearRun}
+            className="-mr-0.5 ml-0.5 inline-flex shrink-0 items-center justify-center rounded-full p-0.5 hover:bg-black/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:hover:bg-white/20"
+          >
+            <X size={12} aria-hidden="true" />
+          </button>
+        )}
       </PillStatusChip>
     ) : null;
 
@@ -327,11 +341,15 @@ export function CanvasToolbarPill(props: CanvasToolbarPillProps) {
           <span
             data-testid="canvas-flow-name"
             title={flow.name}
-            className="max-w-[10rem] truncate px-2 text-xs font-medium text-fg xl:max-w-[14rem] xl:text-sm"
+            className="hidden max-w-[9rem] truncate px-1.5 text-xs font-medium text-fg xl:inline-block xl:text-sm 2xl:max-w-[14rem]"
           >
             {flow.name}
           </span>
-          <PillDivider />
+          <span
+            data-testid="pill-divider"
+            aria-hidden="true"
+            className="mx-0.5 hidden h-5 w-px shrink-0 self-center bg-black/10 dark:bg-white/15 xl:mx-1 xl:inline-block xl:h-6"
+          />
         </>
       )}
       {/* Section A — static utilities */}
@@ -400,11 +418,6 @@ export function CanvasToolbarPill(props: CanvasToolbarPillProps) {
           <KeyRound className="h-4 w-4" />
         </PillQuietButton>
       )}
-      {model.showProServices && (
-        <PillQuietButton data-testid="request-pro-services-button" onClick={onRequestProServices}>
-          {t('canvas.requestProServices')}
-        </PillQuietButton>
-      )}
       <Dropdown>
         <DropdownButton
           as={PillQuietButton}
@@ -419,6 +432,11 @@ export function CanvasToolbarPill(props: CanvasToolbarPillProps) {
             <DropdownItem data-testid="deps-pane-toggle" onClick={onToggleDeps}>
               {t('canvas.dependencies')}
               {depsPaneOpen && <Check className="h-4 w-4" />}
+            </DropdownItem>
+          )}
+          {model.overflow.includes('proServices') && (
+            <DropdownItem data-testid="request-pro-services-button" onClick={onRequestProServices}>
+              {t('canvas.requestProServices')}
             </DropdownItem>
           )}
           {model.overflow.includes('createTemplate') && (
@@ -454,9 +472,8 @@ export function CanvasToolbarPill(props: CanvasToolbarPillProps) {
 
       {/* Section C — dynamic status + one action */}
       {model.updatesAllowed && <UpdateComponentsButton onUpgraded={onUpgraded} dirty={dirty} />}
-      {versionBadgeNode}
       {chipNode}
-      {cancelledChipNode}
+      {terminalRunChipNode}
       {streamChipNode}
       {ctaNode}
       {model.showQuietRun && (

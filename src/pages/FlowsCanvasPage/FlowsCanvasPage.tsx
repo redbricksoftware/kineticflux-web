@@ -72,7 +72,6 @@ import { RunEventsProvider, useRunNodeStatusContext, useRunLogsContext } from '.
 import { applyRunStyledEdges, withoutRunStyle } from './runs/runStyledEdges';
 import { LogPanel } from './runs/LogPanel';
 import { NodeEditorPanel } from './NodeEditorPanel';
-import { ClearRunButton } from './runs/ClearRunButton';
 import { RunErrorPill } from './runs/RunErrorPill';
 import { DiagnosisBanner } from './DiagnosisBanner';
 import { CanvasToolbarPill } from './toolbar/pill/CanvasToolbarPill';
@@ -1228,13 +1227,13 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
             className="pointer-events-none absolute inset-x-3 top-3 z-10 flex flex-wrap items-center justify-center gap-2"
           >
             {activeFlowRunId && (
-              <div className="pointer-events-auto flex items-center gap-1">
+              <div className="pointer-events-auto flex items-center gap-1 empty:hidden">
                 <RunErrorPill
                   orgId={organizationId}
                   flowRunId={activeFlowRunId}
                   onJumpToVertex={jumpToVertex}
+                  onClear={() => setSearchParams((prev) => { prev.delete('run'); return prev; }, { replace: true })}
                 />
-                <ClearRunButton onClear={() => setSearchParams((prev) => { prev.delete('run'); return prev; }, { replace: true })} />
               </div>
             )}
             {/* AUTODIAG Task 8: "recommend a fix" banner — flow's latest run
@@ -1261,6 +1260,7 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
               draftVersionNumber={(flow as { draftVersion?: { versionNumber?: number } } | undefined)?.draftVersion?.versionNumber ?? null}
               publishedVersionNumber={(flow as { publishedVersion?: { versionNumber?: number } } | undefined)?.publishedVersion?.versionNumber ?? null}
               activeFlowRunId={activeFlowRunId}
+              onClearRun={() => setSearchParams((prev) => { prev.delete('run'); return prev; }, { replace: true })}
               isReadOnly={isReadOnly}
               isLocked={isLocked}
               lockedByUserId={lockedByUserId}
