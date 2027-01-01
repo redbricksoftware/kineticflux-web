@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { Edge } from '@xyflow/react';
-import { applyRunStyledEdges, edgeStyleForRun } from './runStyledEdges';
+import { applyRunStyledEdges, edgeStyleForRun, withoutRunStyle } from './runStyledEdges';
 
 describe('edgeStyleForRun', () => {
   it('returns empty style for pending / undefined target', () => {
@@ -68,9 +68,21 @@ describe('applyRunStyledEdges', () => {
     expect(out[2]!.style).toBeUndefined();
   });
 
-  it('preserves and overlays existing edge style — run-state wins over static color', () => {
-    const edges = [edge('e1', 'a', 'b', { style: { stroke: '#000000', strokeWidth: 1, opacity: 0.5 } })];
-    const out = applyRunStyledEdges(edges, new Map([['b', 'built']]));
-    expect(out[0]!.style).toMatchObject({ stroke: '#10b981', strokeWidth: 2, opacity: 0.5 });
+  it('does not show the colours of an earlier run that were saved with the flow', () => {
+    const edges = [edge('e1', 'a', 'b', { style: { stroke: '#f59e0b', strokeWidth: 2 } }), edge('e2', 'b', 'c', { style: { stroke: '#9ca3af', strokeDasharray: '6 4' } })];
+    expect(applyRunStyledEdges(edges, new Map()).map((e) => e.style)).toEqual([undefined, undefined]);
+    expect(applyRunStyledEdges(edges, new Map([['c', 'built']])).map((e) => e.style)).toEqual([undefined, { stroke: '#10b981', strokeWidth: 2 }]);
+  });
+
+  it('keeps an error edge recognizable without a run', () => {
+    const [shown] = applyRunStyledEdges([edge('e1', 'a', 'b', { data: { kind: 'ERROR' } })], new Map());
+    expect(shown?.style).toMatchObject({ stroke: '#ef4444', strokeDasharray: '6 4' });
+  });
+});
+
+describe('withoutRunStyle', () => {
+  it('takes the colours away and nothing else', () => {
+    const e1: Edge = { id: 'e1', source: 'a', target: 'b', sourceHandle: 'body', targetHandle: 'source', data: { kind: 'DATA' } };
+    expect(withoutRunStyle([{ ...e1, style: { stroke: '#f59e0b' } }, e1])).toStrictEqual([e1, e1]);
   });
 });

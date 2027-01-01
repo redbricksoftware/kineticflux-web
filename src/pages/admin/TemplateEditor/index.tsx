@@ -36,6 +36,7 @@ import { useAlertStore } from '@/stores/alertStore';
 import { canBeSaved, stepsAreSaved } from '@/canvas/stepsAreSaved';
 import { useUnloadGuard } from './hooks/useUnloadGuard';
 import { nodeTypes, defaultEdgeOptions } from './canvasConfig';
+import { withoutRunStyle } from '@/pages/FlowsCanvasPage/runs/runStyledEdges';
 
 interface TemplateMetadata {
   name: string;
@@ -75,7 +76,7 @@ function TemplateEditorInner({ templateId }: { templateId: string }) {
 
   const show = (shown: EditedTemplate) => {
     setNodes((shown.nodes ?? []) as Node[]);
-    setEdges((shown.edges ?? []) as Edge[]);
+    setEdges(withoutRunStyle((shown.edges ?? []) as Edge[]));
     setMeta({
       name: shown.name,
       description: shown.description,

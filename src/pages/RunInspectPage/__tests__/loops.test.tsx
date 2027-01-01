@@ -12,7 +12,7 @@ import { RunInspectCanvas } from '../RunInspectCanvas';
 
 interface Graph {
   nodes: { id: string; type: string; data: object }[];
-  edges: { id: string; source: string; target: string }[];
+  edges: { id: string; source: string; target: string; style?: unknown }[];
   nodeTypes: Record<string, ComponentType<{ id: string; data: object }>>;
 }
 let graph: Graph;
@@ -131,7 +131,7 @@ describe('a loop in another loop (web-916-06)', () => {
         </MemoryRouter>
       </QueryClientProvider>,
     );
-    return graph.edges.map(({ source, target, ...e }) => ({ source, target, ...e })).filter((e) => e.source === 'loop');
+    return graph.edges.map(({ style: _colour, ...e }) => e).filter((e) => e.source === 'loop');
   };
   const toAfter = { id: 'done', source: 'loop', target: 'after', sourceHandle: 'done' };
 

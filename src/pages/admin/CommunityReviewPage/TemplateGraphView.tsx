@@ -91,7 +91,7 @@ export function TemplateGraphView({ title, graph, before, findings = [] }: {
     [graph.nodes, findings],
   );
   const edges = useMemo(
-    () => graph.edges.map((e): Edge => ({ ...e, type: undefined, sourceHandle: null, targetHandle: null })),
+    () => graph.edges.map((e): Edge => ({ ...e, type: undefined, style: undefined, sourceHandle: null, targetHandle: null })),
     [graph.edges],
   );
   const removed = before

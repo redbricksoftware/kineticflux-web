@@ -46,7 +46,9 @@ export function edgeStyleForRun(targetStatus: VertexStatus | undefined): CSSProp
 }
 
 // Maps a vertex-status map to a styled-edges array. Pure so it's trivially
-// testable; callers memoize at the React boundary.
+// testable; callers memoize at the React boundary. The style comes only from the
+// kind of the edge and the run: one that an edge brings along is left out, for
+// it is the look of an earlier run that was once saved with the flow.
 export function applyRunStyledEdges(edges: ReadonlyArray<Edge>, vertexStatus: ReadonlyMap<string, VertexStatus>): Edge[] {
   return edges.map((e) => {
     const kind = (e.data as Record<string, unknown> | undefined)?.kind;
@@ -76,9 +78,8 @@ export function applyRunStyledEdges(edges: ReadonlyArray<Edge>, vertexStatus: Re
       runOverlay = edgeStyleForRun(targetStatus);
     }
 
-    // Spread base style first, then run-state overlay wins.
     const prevStyle = e.style ?? {};
-    const nextStyle: CSSProperties = { ...prevStyle, ...base, ...runOverlay };
+    const nextStyle: CSSProperties = { ...base, ...runOverlay };
     const prevKeys = Object.keys(prevStyle) as (keyof CSSProperties)[];
     const nextKeys = Object.keys(nextStyle) as (keyof CSSProperties)[];
     if (
@@ -87,6 +88,9 @@ export function applyRunStyledEdges(edges: ReadonlyArray<Edge>, vertexStatus: Re
     ) {
       return e;
     }
-    return { ...e, style: nextStyle };
+    return { ...e, style: nextKeys.length > 0 ? nextStyle : undefined };
   });
 }
+
+/** The edges as a flow keeps them: how a run has coloured them is no part of it. */
+export const withoutRunStyle = (edges: ReadonlyArray<Edge>): Edge[] => edges.map(({ style: _ofRun, ...edge }) => edge);

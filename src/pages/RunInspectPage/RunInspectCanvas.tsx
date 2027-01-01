@@ -28,6 +28,9 @@ import { useCanvasColorMode } from '@/canvas/useCanvasColorMode';
 import { cn } from '@/lib/utils';
 import { namesOf } from './loopNames';
 import { loopItemsOf, loopStatusOf } from './loopGroup';
+import { VERTEX_STATUS_FROM_SERVER } from '@/api/runs/useRunEvents';
+import { applyRunStyledEdges } from '@/pages/FlowsCanvasPage/runs/runStyledEdges';
+import type { VertexStatus } from '@/lib/runStatus';
 
 // Module-scope: prevents xyflow remount on every render
 const nodeTypes = {
@@ -173,8 +176,13 @@ function RunInspectCanvasInner({ flowSnapshot, vertexResults, truncated, capped,
         shown.push({ id: `loop:${outer}:${inner}`, source: outer, target: inner, sourceHandle: 'item', targetHandle });
       }
     }
-    return shown;
-  }, [flowSnapshot.edges, collapsedVertexIds, loopGroupMap, vertexResults]);
+    // The snapshot can have the colours of the run that was on the canvas when the flow was saved. Here they are those of this run.
+    const statusOf = new Map([...vertexStatusMap].flatMap(([id, status]): [string, VertexStatus][] => {
+      const shownStatus = VERTEX_STATUS_FROM_SERVER[status];
+      return shownStatus ? [[id, shownStatus]] : [];
+    }));
+    return applyRunStyledEdges(shown, statusOf);
+  }, [flowSnapshot.edges, collapsedVertexIds, loopGroupMap, vertexResults, vertexStatusMap]);
 
   // web-29-F1: xyflow types OnInit as `(instance) => void` — the return value
   // is discarded, so the cleanup closure pattern doesn't work. Move the timer

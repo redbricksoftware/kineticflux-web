@@ -69,7 +69,7 @@ import { formatValidationError } from '@/lib/saveErrors';
 import { stepNames } from '@/lib/stepNames';
 import type { ValidationError } from '@kineticflux/shared-dto/validators/types';
 import { RunEventsProvider, useRunNodeStatusContext, useRunLogsContext } from './runs/RunEventsContext';
-import { applyRunStyledEdges } from './runs/runStyledEdges';
+import { applyRunStyledEdges, withoutRunStyle } from './runs/runStyledEdges';
 import { LogPanel } from './runs/LogPanel';
 import { NodeEditorPanel } from './NodeEditorPanel';
 import { ClearRunButton } from './runs/ClearRunButton';
@@ -549,7 +549,8 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
     }
     try {
       // A step without a version is saved without one: 1 would be a guess, and an update reads it as true.
-      const data = rfInstance.toObject() as FlowGraph;
+      const shown = rfInstance.toObject();
+      const data = { ...shown, edges: withoutRunStyle(shown.edges) } as FlowGraph;
       const edits = editsRef.current;
       // The override is a consume-and-clear ref rather than a handleSave
       // parameter on purpose: handleSave is passed straight through as

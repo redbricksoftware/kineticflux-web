@@ -27,6 +27,7 @@ import { IncomingByInputProvider } from './nodes/IncomingByInputContext';
 import { useTranslatedManifestsCtx } from './nodes/TranslatedManifestsContext';
 import { CanvasRunControlsContext, NO_RUN_CONTROLS } from './nodes/CanvasRunControlsContext';
 import { NO_NODE_STATUS, RunNodeStatusContext } from './runs/RunEventsContext';
+import { applyRunStyledEdges } from './runs/runStyledEdges';
 import { NO_PUBLISH_FAILURES, PublishFailedContext } from './publishFailedContext';
 import { useCanvasColorMode } from '@/canvas/useCanvasColorMode';
 import { CanvasModeProvider } from '@/canvas/CanvasModeContext';
@@ -130,7 +131,7 @@ function VersionPreviewLoaded({
 }) {
   const canvasColorMode = useCanvasColorMode();
   const [nodes] = useNodesState<Node>(initialNodes);
-  const [edges] = useEdgesState<Edge>(initialEdges);
+  const [edges] = useEdgesState<Edge>(applyRunStyledEdges(initialEdges, new Map()));
   const manifests = useTranslatedManifestsCtx();
   return (
     <IncomingByInputProvider nodes={nodes} edges={edges} manifests={manifests}>

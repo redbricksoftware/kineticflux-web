@@ -176,7 +176,7 @@ const RUN_STATUS_FROM_SERVER: Record<RunStatusENUM, RunStatus> = {
  * member in the browser-side vocabulary (VERTEX_STATUSES in runStatus.ts) —
  * same gap as that file, not a new one introduced here.
  */
-const VERTEX_STATUS_FROM_SERVER: Record<VertexResultStatusENUM, VertexStatus | undefined> = {
+export const VERTEX_STATUS_FROM_SERVER: Record<VertexResultStatusENUM, VertexStatus | undefined> = {
   [VertexResultStatusENUM.PENDING]: 'pending',
   [VertexResultStatusENUM.BUILDING]: 'building',
   [VertexResultStatusENUM.BUILT]: 'built',
