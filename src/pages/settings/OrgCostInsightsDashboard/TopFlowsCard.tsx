@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
+import { isBillingNotConfiguredError } from '@/lib/httpError';
 import { useTopFlowsByCost } from '@/api/cost/useTopFlowsByCost';
 import { formatCreditsMicro, sumCreditsMicro } from '@/lib/format/credits';
 import { Subheading, Text, LoadingState, ErrorState, SecondaryButton } from '@/components/ui';
@@ -36,6 +37,16 @@ export function TopFlowsCard({ orgId, from, to }: Props) {
   }
 
   if (topFlows.isError) {
+    if (isBillingNotConfiguredError(topFlows.error)) {
+      return (
+        <section className="min-w-0 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 p-4">
+          <Subheading className="text-sm font-medium">{t('usage.dashboard.topFlows.title')}</Subheading>
+          <Text className="mt-2 text-sm text-zinc-500 dark:text-zinc-400">
+            {t('usage.dashboard.topFlows.unavailable')}
+          </Text>
+        </section>
+      );
+    }
     return (
       <section className="min-w-0 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 p-4">
         <Subheading className="text-sm font-medium">{t('usage.dashboard.topFlows.title')}</Subheading>

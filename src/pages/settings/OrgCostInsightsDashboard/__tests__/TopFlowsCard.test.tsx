@@ -3,6 +3,8 @@ import { render, screen } from '@testing-library/react';
 
 vi.mock('@/api/cost/useTopFlowsByCost', () => ({ useTopFlowsByCost: vi.fn() }));
 
+import userEvent from '@testing-library/user-event';
+import { makeAxiosError } from '@/test/makeAxiosError';
 import { useTopFlowsByCost } from '@/api/cost/useTopFlowsByCost';
 import { TopFlowsCard } from '../TopFlowsCard';
 
@@ -108,5 +110,34 @@ describe('TopFlowsCard', () => {
     });
     render(<TopFlowsCard orgId="orgA" from="F" to="T" />);
     expect(screen.getByText(/\(deleted flow\)/i)).toBeInTheDocument();
+  });
+
+  it('renders a calm unavailable message without Retry when the billing route is not configured', () => {
+    topFlowsMock().mockReturnValue({
+      isPending: false,
+      isError: true,
+      error: makeAxiosError(404, { code: 'BILLING_NOT_CONFIGURED', message: 'Billing service route is not configured' }),
+      data: undefined,
+      refetch: vi.fn(),
+    });
+    render(<TopFlowsCard orgId="orgA" from="F" to="T" />);
+    expect(screen.getByText(/not available in this deployment/i)).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /retry/i })).not.toBeInTheDocument();
+  });
+
+  it('renders an ErrorState with Retry on generic errors', async () => {
+    const refetch = vi.fn();
+    topFlowsMock().mockReturnValue({
+      isPending: false,
+      isError: true,
+      error: makeAxiosError(500, { message: 'boom' }),
+      data: undefined,
+      refetch,
+    });
+    render(<TopFlowsCard orgId="orgA" from="F" to="T" />);
+    expect(screen.getByRole('alert')).toBeInTheDocument();
+    await userEvent.setup().click(screen.getByRole('button', { name: /retry/i }));
+    expect(refetch).toHaveBeenCalled();
   });
 });

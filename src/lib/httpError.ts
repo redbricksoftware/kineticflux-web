@@ -19,6 +19,13 @@ export function httpStatusOf(err: unknown): number | undefined {
   return isAxiosError(err) ? err.response?.status : undefined;
 }
 
+/** True when svc reports that the upstream billing or spend-breakdown route is not configured. */
+export function isBillingNotConfiguredError(err: unknown): boolean {
+  if (!isAxiosError(err) || err.response?.status !== 404) return false;
+  const code = (err.response.data as { code?: unknown } | null | undefined)?.code;
+  return code === 'BILLING_NOT_CONFIGURED';
+}
+
 /** Whether the request may have done its work although it failed: no answer came, or one of a server in trouble. */
 export function isAnswerLost(err: unknown): boolean {
   const status = httpStatusOf(err);

@@ -256,6 +256,7 @@
   "usage.dashboard.topFlows.empty": "Ningún flujo ha usado créditos este período.",
   "usage.dashboard.topFlows.deletedFlowFallback": "(flujo eliminado)",
   "usage.dashboard.topFlows.error": "No se pudieron cargar los principales flujos",
+  "usage.dashboard.topFlows.unavailable": "El desglose de flujos principales por gasto no está disponible en esta instalación.",
   "usage.dashboard.topFlows.runCount_one": "{{count}} ejecución",
   "usage.dashboard.topFlows.runCount_other": "{{count}} ejecuciones",
   "usage.dashboard.viewRawEvents": "Ver eventos sin procesar",
@@ -447,6 +448,10 @@
     }
   },
   "billing": {
+    "unavailable": {
+      "title": "La facturación no está disponible",
+      "body": "Esta instalación no tiene un servicio de facturación configurado."
+    },
     "page": {
       "title": "Facturación",
       "description": "Administre su plan, método de pago e historial de facturas."

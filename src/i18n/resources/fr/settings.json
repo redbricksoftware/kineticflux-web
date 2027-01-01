@@ -256,6 +256,7 @@
   "usage.dashboard.topFlows.empty": "Aucun flux n'a utilisé de crédits cette période.",
   "usage.dashboard.topFlows.deletedFlowFallback": "(flux supprimé)",
   "usage.dashboard.topFlows.error": "Impossible de charger les principaux flux",
+  "usage.dashboard.topFlows.unavailable": "Le classement des flux par dépense n’est pas disponible sur cette instance.",
   "usage.dashboard.topFlows.runCount_one": "{{count}} exécution",
   "usage.dashboard.topFlows.runCount_other": "{{count}} exécutions",
   "usage.dashboard.viewRawEvents": "Voir les événements bruts",
@@ -447,6 +448,10 @@
     }
   },
   "billing": {
+    "unavailable": {
+      "title": "La facturation n’est pas disponible",
+      "body": "Aucun service de facturation n’est configuré pour cette instance."
+    },
     "page": {
       "title": "Facturation",
       "description": "Gérez votre forfait, votre moyen de paiement et l'historique de vos factures."

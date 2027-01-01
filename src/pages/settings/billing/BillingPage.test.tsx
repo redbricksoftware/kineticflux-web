@@ -6,6 +6,7 @@ import { MemoryRouter, Route, Routes } from 'react-router';
 import type { SubscriptionDTO } from '@kineticflux/shared-dto/billing/subscription.dto';
 import { PlanKeyENUM } from '@kineticflux/shared-dto/enums/planKey.enum';
 import { SubscriptionStatusENUM } from '@kineticflux/shared-dto/enums/subscriptionStatus.enum';
+import { makeAxiosError } from '@/test/makeAxiosError';
 import { BillingPage } from './BillingPage';
 
 vi.mock('@/api/billing/useBilling', () => ({
@@ -192,5 +193,20 @@ describe('BillingPage', () => {
     expect(screen.getByRole('alert')).toBeInTheDocument();
     await userEvent.setup().click(screen.getByRole('button', { name: /retry/i }));
     expect(refetch).toHaveBeenCalled();
+  });
+
+  it('renders a calm unavailable notice without Retry when billing is not configured', () => {
+    mocks.useBillingSubscription.mockReturnValue({
+      isPending: false,
+      isError: true,
+      error: makeAxiosError(404, { code: 'BILLING_NOT_CONFIGURED', message: 'Billing service route is not configured' }),
+      data: undefined,
+      refetch: vi.fn(),
+    });
+    render(wrap());
+    expect(screen.getByText(/billing is not available/i)).toBeInTheDocument();
+    expect(screen.getByText(/does not have a billing service configured/i)).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /retry/i })).not.toBeInTheDocument();
   });
 });

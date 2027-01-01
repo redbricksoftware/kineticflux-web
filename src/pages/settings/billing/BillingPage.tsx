@@ -3,6 +3,7 @@ import { useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { PlanKeyENUM } from '@kineticflux/shared-dto/enums/planKey.enum';
 import { SubscriptionStatusENUM } from '@kineticflux/shared-dto/enums/subscriptionStatus.enum';
+import { isBillingNotConfiguredError } from '@/lib/httpError';
 import { useBillingSubscription } from '@/api/billing/useBilling';
 import { BillingStatusBanner } from './BillingStatusBanner';
 import { TopUpButton } from './TopUpButton';
@@ -51,6 +52,16 @@ export function BillingPage() {
   }
 
   if (sub.isError && !sub.data) {
+    if (isBillingNotConfiguredError(sub.error)) {
+      return (
+        <div className="max-w-3xl space-y-6">
+          <PageHeader title={t('billing.page.title')} description={t('billing.page.description')} />
+          <Section title={t('billing.unavailable.title')}>
+            <Text>{t('billing.unavailable.body')}</Text>
+          </Section>
+        </div>
+      );
+    }
     return (
       <ErrorState
         title={t('state.networkError')}

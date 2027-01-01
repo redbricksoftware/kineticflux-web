@@ -277,6 +277,7 @@
   "usage.dashboard.topFlows.empty": "No flows have used credits this period.",
   "usage.dashboard.topFlows.deletedFlowFallback": "(deleted flow)",
   "usage.dashboard.topFlows.error": "Couldn't load top flows",
+  "usage.dashboard.topFlows.unavailable": "Top flows by spend is not available in this deployment.",
   "usage.dashboard.topFlows.runCount_one": "{{count}} run",
   "usage.dashboard.topFlows.runCount_other": "{{count}} runs",
   "usage.dashboard.viewRawEvents": "View raw events",
@@ -447,6 +448,10 @@
     }
   },
   "billing": {
+    "unavailable": {
+      "title": "Billing is not available",
+      "body": "This deployment does not have a billing service configured."
+    },
     "page": {
       "title": "Billing",
       "description": "Manage your plan, payment method, and invoice history."
