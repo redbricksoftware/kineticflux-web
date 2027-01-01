@@ -54,6 +54,11 @@ describe('UsageRawEventsPage', () => {
     useAuthStore.setState({ accessToken: 'test-token', isRefreshing: false });
     renderAtOrgRoute();
 
+    expect(screen.getByRole('heading', { level: 1, name: 'Raw usage events' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /back to token usage/i })).toHaveAttribute(
+      'href',
+      '/organizations/org-1/settings/usage',
+    );
     expect(screen.getByTestId('org-usage-history-stub').textContent).toContain('orgId=org-1');
   });
 

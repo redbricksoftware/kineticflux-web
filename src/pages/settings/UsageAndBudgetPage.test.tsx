@@ -51,6 +51,11 @@ function wrapper({ children }: { children: React.ReactNode }) {
 }
 
 describe('UsageAndBudgetPage', () => {
+  it('renders a single h1 heading for Token usage', () => {
+    render(<UsageAndBudgetPage />, { wrapper });
+    expect(screen.getByRole('heading', { level: 1, name: 'Token usage' })).toBeInTheDocument();
+  });
+
   it('mounts OrgCostInsightsDashboard with the orgId from the URL', () => {
     render(<UsageAndBudgetPage />, { wrapper });
     expect(screen.getByTestId('org-cost-insights-dashboard').textContent).toContain('orgId=org-1');
