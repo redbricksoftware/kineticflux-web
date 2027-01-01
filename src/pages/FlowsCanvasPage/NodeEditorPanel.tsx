@@ -17,6 +17,7 @@ import { FlowReturnConfigPanel } from './nodes/FlowReturnConfigPanel';
 import { LlmModelSourceConfigPanel } from './nodes/config/LlmModelSourceConfigPanel';
 import { RunInspectorPanel, VertexStatusDot } from './runs/RunInspectorPanel';
 import { useRunNodeStatusContext } from './runs/RunEventsContext';
+import { useGetOrg } from '@/api/organizations/useGetOrg';
 import { useNodePlaceholders } from './useNodePlaceholders';
 import { cn } from '@/lib/utils';
 import { IconButton } from '@/components/ui';
@@ -301,6 +302,7 @@ interface ConfigTabProps {
 
 function ConfigTab({ manifest, data, organizationId, flowId, nodeId, onChange, onNormalize, incomingByInput, placeholders, readOnly = false, allNodes, allEdges, manifestsById }: ConfigTabProps) {
   const { t } = useTranslation('canvas');
+  const { data: orgDetail } = useGetOrg(manifest.componentId === 'generic.schedule_trigger' ? organizationId : undefined);
 
   // Bespoke panel: the connector_toolset node has a custom multi-step config UI
   // (vendor → connection → action multiselect) that can't be expressed as generic
@@ -351,6 +353,27 @@ function ConfigTab({ manifest, data, organizationId, flowId, nodeId, onChange, o
   const nonAdvanced = manifest.inputs.filter(
     (i) => i.type !== InputTypeENUM.HANDLE && (!('advanced' in i) || i.advanced !== true),
   );
+
+  if (manifest.componentId === 'generic.schedule_trigger') {
+    return (
+      <NodeInputForm
+        manifest={manifest}
+        data={data}
+        organizationId={organizationId}
+        nodeId={nodeId}
+        flowId={flowId}
+        onChange={onChange}
+        onNormalize={onNormalize}
+        incomingByInput={incomingByInput}
+        placeholders={placeholders}
+        readOnly={readOnly}
+        minScheduleIntervalSeconds={orgDetail?.runsMinScheduleIntervalSeconds}
+        allNodes={allNodes as Array<{ id: string; type?: string; data: Record<string, unknown> }> | undefined}
+        allEdges={allEdges as Array<{ source: string; target: string }> | undefined}
+        manifests={manifestsById}
+      />
+    );
+  }
 
   if (nonAdvanced.length === 0) {
     return <p className="text-xs italic text-muted-fg">{t('node.noInputs')}</p>;

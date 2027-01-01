@@ -3,6 +3,7 @@ export interface MockOrganization {
   name: string;
   slug: string;
   isActive: boolean;
+  runsMinScheduleIntervalSeconds?: number;
   createdAt: string;
   updatedAt: string;
 }
@@ -16,6 +17,7 @@ export const mockOrganizations: MockOrganization[] = [
     name: 'Acme Corp',
     slug: 'acme-corp',
     isActive: true,
+    runsMinScheduleIntervalSeconds: 900,
     createdAt: '2026-04-01T00:00:00Z',
     updatedAt: '2026-04-01T00:00:00Z',
   },
@@ -24,6 +26,7 @@ export const mockOrganizations: MockOrganization[] = [
     name: 'Globex Inc.',
     slug: 'globex',
     isActive: true,
+    runsMinScheduleIntervalSeconds: 900,
     createdAt: '2026-04-10T00:00:00Z',
     updatedAt: '2026-04-10T00:00:00Z',
   },

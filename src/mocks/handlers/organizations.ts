@@ -27,6 +27,7 @@ interface OrganizationSummaryResponse {
 
 interface OrganizationDetailResponse extends OrganizationSummaryResponse {
   updatedAt: string;
+  runsMinScheduleIntervalSeconds: number;
 }
 
 function memberCountForOrg(orgId: string): number {
@@ -45,7 +46,11 @@ function toOrgSummary(o: MockOrganization): OrganizationSummaryResponse {
 }
 
 function toOrgDetail(o: MockOrganization): OrganizationDetailResponse {
-  return { ...toOrgSummary(o), updatedAt: o.updatedAt };
+  return {
+    ...toOrgSummary(o),
+    updatedAt: o.updatedAt,
+    runsMinScheduleIntervalSeconds: o.runsMinScheduleIntervalSeconds ?? 900,
+  };
 }
 
 function slugify(name: string): string {

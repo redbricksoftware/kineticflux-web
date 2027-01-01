@@ -229,4 +229,35 @@ describe('ScheduleTriggerForm', () => {
     expect(screen.queryByText(/previous run is still running/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/run priority/i)).not.toBeInTheDocument();
   });
+
+  it('hides impossible frequencies, auto-selects smallest valid interval, and warns on stored values below org minimum', () => {
+    const onChange = vi.fn();
+    const { rerender } = render(
+      <ScheduleTriggerForm
+        manifest={SCHEDULE_MANIFEST}
+        data={{ frequency: 'daily', atTime: '09:00', timezone: 'UTC' }}
+        minScheduleIntervalSeconds={900}
+        onChange={onChange}
+      />,
+    );
+
+    expect(screen.queryByRole('option', { name: 'every few seconds' })).not.toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'every few minutes' })).toBeInTheDocument();
+
+    fireEvent.change(screen.getByTestId('schedule-frequency'), { target: { value: 'minutes' } });
+    expect(onChange).toHaveBeenCalledWith('frequency', 'minutes');
+    expect(onChange).toHaveBeenCalledWith('interval', 15);
+
+    rerender(
+      <ScheduleTriggerForm
+        manifest={SCHEDULE_MANIFEST}
+        data={{ frequency: 'seconds', interval: 10, timezone: 'UTC' }}
+        minScheduleIntervalSeconds={900}
+        onChange={onChange}
+      />,
+    );
+    expect(screen.getByRole('option', { name: 'every few seconds' })).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent(/at least 15 minutes between runs/i);
+    expect(screen.queryByTestId('schedule-summary')).not.toBeInTheDocument();
+  });
 });

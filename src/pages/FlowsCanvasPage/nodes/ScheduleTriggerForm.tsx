@@ -13,11 +13,13 @@ import {
   formatTimezoneOption,
   getSupportedTimezones,
   hasScheduleErrors,
+  maxPossibleIntervalSeconds,
   normalizeDaysOfWeek,
   normalizeFrequency,
   normalizeTimeForInput,
   parseTimeParts,
   sameWeekdaySet,
+  smallestValidInterval,
   timezoneCityName,
   validateSchedule,
   type ScheduleFrequency,
@@ -29,6 +31,7 @@ interface ScheduleTriggerFormProps {
   data: Record<string, unknown>;
   errors?: ReadonlyMap<string, string>;
   readOnly?: boolean;
+  minScheduleIntervalSeconds?: number;
   onChange: (inputName: string, value: unknown) => void;
 }
 
@@ -64,6 +67,7 @@ export function ScheduleTriggerForm({
   data,
   errors,
   readOnly = false,
+  minScheduleIntervalSeconds,
   onChange,
 }: ScheduleTriggerFormProps) {
   const { t, i18n } = useTranslation('canvas');
@@ -85,8 +89,23 @@ export function ScheduleTriggerForm({
   const timeInputValue = normalizeTimeForInput(atTimeRaw);
   const timezone = typeof merged.timezone === 'string' && merged.timezone.trim() ? merged.timezone.trim() : 'UTC';
 
-  const validation = useMemo(() => validateSchedule(merged), [merged]);
+  const scheduleOptions = useMemo(
+    () => (minScheduleIntervalSeconds !== undefined ? { minIntervalSeconds: minScheduleIntervalSeconds } : undefined),
+    [minScheduleIntervalSeconds],
+  );
+  const validation = useMemo(() => validateSchedule(merged, scheduleOptions), [merged, scheduleOptions]);
   const invalid = hasScheduleErrors(validation);
+
+  const frequencyOptions = useMemo(
+    () =>
+      SCHEDULE_FREQUENCIES.filter(
+        (freq) =>
+          freq === frequency ||
+          minScheduleIntervalSeconds === undefined ||
+          maxPossibleIntervalSeconds(freq) >= minScheduleIntervalSeconds,
+      ),
+    [frequency, minScheduleIntervalSeconds],
+  );
 
   const timezoneOptions = useMemo(() => {
     const base = getSupportedTimezones();
@@ -96,7 +115,10 @@ export function ScheduleTriggerForm({
     return base;
   }, [timezone]);
 
-  const nextRuns = useMemo(() => (invalid ? [] : computeNextScheduleRuns(merged, 3)), [invalid, merged]);
+  const nextRuns = useMemo(
+    () => (invalid ? [] : computeNextScheduleRuns(merged, 3, new Date(), scheduleOptions)),
+    [invalid, merged, scheduleOptions],
+  );
 
   const locale = i18n.language || 'en';
   const isSubDaily = frequency === 'seconds' || frequency === 'minutes' || frequency === 'hourly';
@@ -179,6 +201,19 @@ export function ScheduleTriggerForm({
 
   function handleFrequencyChange(next: ScheduleFrequency) {
     onChange('frequency', next);
+    if (
+      minScheduleIntervalSeconds !== undefined &&
+      (next === 'seconds' || next === 'minutes' || next === 'hourly')
+    ) {
+      const unitSeconds = next === 'seconds' ? 1 : next === 'minutes' ? 60 : 3600;
+      const current = Number(merged.interval ?? 1);
+      if (!Number.isInteger(current) || current < 1 || current * unitSeconds < minScheduleIntervalSeconds) {
+        const minValid = smallestValidInterval(next, minScheduleIntervalSeconds);
+        if (minValid !== null) {
+          onChange('interval', minValid);
+        }
+      }
+    }
   }
 
   function handleToggleDay(day: ScheduleWeekday) {
@@ -210,6 +245,14 @@ export function ScheduleTriggerForm({
 
   const intervalErrorText =
     errors?.get('interval') ?? (validation.intervalError ? t('schedule.error.invalidInterval') : undefined);
+  const belowMinErrorText = validation.belowMinInterval
+    ? (() => {
+        const s = validation.belowMinInterval.minIntervalSeconds;
+        if (s % 3600 === 0 && s >= 3600) return t('schedule.error.belowMinimum.hours', { count: s / 3600 });
+        if (s % 60 === 0 && s >= 60) return t('schedule.error.belowMinimum.minutes', { count: s / 60 });
+        return t('schedule.error.belowMinimum.seconds', { count: s });
+      })()
+    : undefined;
   const unevenWarningText = validation.unevenInterval
     ? t(`input.unevenInterval.${validation.unevenInterval.unit}`, validation.unevenInterval)
     : undefined;
@@ -250,7 +293,7 @@ export function ScheduleTriggerForm({
             onChange={(e) => handleFrequencyChange(e.target.value as ScheduleFrequency)}
             className="nodrag nowheel w-auto min-w-[8.5rem]"
           >
-            {SCHEDULE_FREQUENCIES.map((freq) => (
+            {frequencyOptions.map((freq) => (
               <option key={freq} value={freq}>
                 {t(`schedule.freq.${freq}`)}
               </option>
@@ -261,22 +304,23 @@ export function ScheduleTriggerForm({
         {/* Interval for seconds / minutes / hourly */}
         {isSubDaily && (
           <div data-input-row data-input-name="interval" className="flex flex-col gap-1">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-muted-fg">{t('schedule.every')}</span>
-              <Input
-                type="number"
-                min={1}
-                step={1}
-                inputMode="numeric"
-                aria-label={t('schedule.intervalAria')}
-                data-testid="schedule-interval"
-                value={intervalInputValue}
-                disabled={readOnly}
-                invalid={Boolean(intervalErrorText)}
-                onChange={(e) => handleIntervalChange(e.target.value)}
-                className="nodrag nowheel w-20"
-              />
-              <span className="text-muted-fg">
+            <div className="flex items-center gap-1.5 whitespace-nowrap">
+              <span className="shrink-0 text-muted-fg">{t('schedule.every')}</span>
+              <div className="nodrag nowheel w-16 shrink-0">
+                <Input
+                  type="number"
+                  min={1}
+                  step={1}
+                  inputMode="numeric"
+                  aria-label={t('schedule.intervalAria')}
+                  data-testid="schedule-interval"
+                  value={intervalInputValue}
+                  disabled={readOnly}
+                  invalid={Boolean(intervalErrorText || belowMinErrorText)}
+                  onChange={(e) => handleIntervalChange(e.target.value)}
+                />
+              </div>
+              <span className="shrink-0 text-muted-fg">
                 {t(`schedule.unit.${frequency}`, {
                   count: Number.isInteger(intervalNum) && intervalNum >= 1 ? intervalNum : 2,
                 })}
@@ -285,6 +329,11 @@ export function ScheduleTriggerForm({
             {intervalErrorText && (
               <p role="alert" className="text-[11px] leading-snug text-red-600 dark:text-red-400">
                 {intervalErrorText}
+              </p>
+            )}
+            {belowMinErrorText && (
+              <p role="alert" className="text-[11px] leading-snug text-red-600 dark:text-red-400">
+                {belowMinErrorText}
               </p>
             )}
             {unevenWarningText && (
@@ -368,22 +417,23 @@ export function ScheduleTriggerForm({
         {/* Day of month for monthly */}
         {frequency === 'monthly' && (
           <div data-input-row data-input-name="dayOfMonth" className="flex flex-col gap-1">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-muted-fg">{t('schedule.onDay')}</span>
-              <Input
-                type="number"
-                min={1}
-                max={31}
-                step={1}
-                inputMode="numeric"
-                aria-label={t('schedule.dayOfMonthAria')}
-                data-testid="schedule-day-of-month"
-                value={domInputValue}
-                disabled={readOnly}
-                invalid={Boolean(dayOfMonthErrorText)}
-                onChange={(e) => handleDayOfMonthChange(e.target.value)}
-                className="nodrag nowheel w-20"
-              />
+            <div className="flex items-center gap-1.5 whitespace-nowrap">
+              <span className="shrink-0 text-muted-fg">{t('schedule.onDay')}</span>
+              <div className="nodrag nowheel w-16 shrink-0">
+                <Input
+                  type="number"
+                  min={1}
+                  max={31}
+                  step={1}
+                  inputMode="numeric"
+                  aria-label={t('schedule.dayOfMonthAria')}
+                  data-testid="schedule-day-of-month"
+                  value={domInputValue}
+                  disabled={readOnly}
+                  invalid={Boolean(dayOfMonthErrorText)}
+                  onChange={(e) => handleDayOfMonthChange(e.target.value)}
+                />
+              </div>
             </div>
             {showMonthEndNote && (
               <p data-testid="schedule-month-end-note" className="text-[11px] leading-snug text-muted-fg">

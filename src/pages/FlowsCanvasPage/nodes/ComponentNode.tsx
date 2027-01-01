@@ -14,6 +14,7 @@ import { advancedInputs } from './advancedInputs';
 import { computeMissingRequiredInputs } from './nodeCompleteness';
 import { mayBecomeActive } from '../canvasHelpers';
 import { useActiveOrgId } from '@/auth/useActiveOrgId';
+import { useGetOrg } from '@/api/organizations/useGetOrg';
 import { useFlowComponentDrift } from '@/api/flows/useFlowComponentDrift';
 import { useNodePlaceholders } from '../useNodePlaceholders';
 import { effectiveAcceptsForInputDef } from '../handle-compat';
@@ -214,6 +215,7 @@ export const ComponentNode = React.memo(function ComponentNode({
   );
 
   const isOutdated = useIsOutdated(id, organizationId, routeFlowId ?? '');
+  const { data: orgDetail } = useGetOrg(componentId === 'generic.schedule_trigger' ? organizationId : undefined);
 
   const shownData = useMemo(() => withModelSource(manifest?.name, (data as Record<string, unknown>) ?? {}), [manifest, data]);
   const missingInputs = useMemo(
@@ -406,6 +408,11 @@ export const ComponentNode = React.memo(function ComponentNode({
             allNodes={allNodes as Array<{ id: string; type?: string; data: Record<string, unknown> }>}
             allEdges={allEdges}
             manifests={manifestsById}
+            minScheduleIntervalSeconds={
+              manifest.componentId === 'generic.schedule_trigger'
+                ? orgDetail?.runsMinScheduleIntervalSeconds
+                : undefined
+            }
             readOnly={isReadOnly}
             onChange={isReadOnly ? () => { /* no-op: canvas is read-only */ } : setInputValue}
             onNormalize={(name, value) => onNodeInputNormalize(id, name, value)}

@@ -5,7 +5,10 @@ import {
   getBrowserTimezone,
   getSupportedTimezones,
   invalidTimeOf,
+  maxPossibleIntervalSeconds,
   normalizeTimeForInput,
+  scheduleGapSeconds,
+  smallestValidInterval,
   timezoneCityName,
   unknownZoneOf,
   validateSchedule,
@@ -213,5 +216,27 @@ describe('scheduleUtils — validation and helpers', () => {
     expect(formatTimezoneOption('UTC')).toBe('UTC');
     expect(getSupportedTimezones()).toContain('UTC');
     expect(typeof getBrowserTimezone()).toBe('string');
+  });
+
+  it('enforces organization minimum schedule interval', () => {
+    expect(maxPossibleIntervalSeconds('seconds')).toBe(30);
+    expect(maxPossibleIntervalSeconds('minutes')).toBe(1800);
+    expect(smallestValidInterval('seconds', 900)).toBeNull();
+    expect(smallestValidInterval('minutes', 900)).toBe(15);
+    expect(smallestValidInterval('hourly', 900)).toBe(1);
+    expect(scheduleGapSeconds({ frequency: 'minutes', interval: 10 })).toBe(600);
+    expect(scheduleGapSeconds({ frequency: 'weekly', daysOfWeek: ['MON', 'WED'] })).toBe(2 * 86400);
+
+    expect(
+      validateSchedule({ frequency: 'minutes', interval: 5 }, { minIntervalSeconds: 900 }).belowMinInterval,
+    ).toEqual({ gapSeconds: 300, minIntervalSeconds: 900 });
+    expect(
+      computeNextScheduleRuns({ frequency: 'minutes', interval: 5 }, 3, new Date('2026-06-15T12:00:00Z'), {
+        minIntervalSeconds: 900,
+      }),
+    ).toEqual([]);
+    expect(
+      validateSchedule({ frequency: 'minutes', interval: 15 }, { minIntervalSeconds: 900 }).belowMinInterval,
+    ).toBeUndefined();
   });
 });
