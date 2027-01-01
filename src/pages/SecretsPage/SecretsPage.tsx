@@ -9,7 +9,9 @@ import { useAlertStore } from '@/stores/alertStore';
 import { useSecretRefs, useCreateSecretRef, useSetSecretRefAllowedOnAgents } from '@/api/secret-refs/useSecretRefs';
 import { DeleteSecretRefModal } from '@/modals/DeleteSecretRefModal';
 import { formatDateOnly } from '@/i18n/formatters';
+import { classifySecretOrigin, type PlatformSecretPurpose } from './secretOrigin';
 import {
+  Badge,
   PageHeader,
   PrimaryButton,
   SaveButton,
@@ -199,7 +201,7 @@ export function SecretsPage() {
   const pushAlert = useAlertStore((s) => s.push);
 
   const [addOpen, setAddOpen] = useState(false);
-  const [deleteTarget, setDeleteTarget] = useState<{ secretRefId: string; name: string } | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<{ secretRefId: string; name: string; purpose?: PlatformSecretPurpose | null } | null>(null);
 
   return (
     <div>
@@ -248,9 +250,25 @@ export function SecretsPage() {
               </tr>
             </thead>
             <tbody>
-              {secrets.map((s) => (
+              {secrets.map((s) => {
+                const origin = classifySecretOrigin(s);
+                return (
                 <tr key={s.secretRefId} className="border-b border-border last:border-0 hover:bg-muted/30">
-                  <td className="px-4 py-3 font-mono text-xs">{s.name}</td>
+                  <td className="px-4 py-3">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="font-mono text-xs">{s.name}</span>
+                      {origin.managedByPlatform && origin.purpose && (
+                        <Badge color="zinc" className="shrink-0">
+                          {t('settings:secrets.platform.badge')}
+                        </Badge>
+                      )}
+                    </div>
+                    {origin.managedByPlatform && origin.purpose && (
+                      <p className="mt-0.5 font-sans text-xs text-muted-foreground">
+                        {t(`settings:secrets.platform.purpose.${origin.purpose}`)}
+                      </p>
+                    )}
+                  </td>
                   <td className="px-4 py-3 text-muted-foreground">{t(`settings:${KIND_TRANSLATION_KEYS[s.kind] ?? 'secrets.kind.generic'}`)}</td>
                   <td className="px-4 py-3 text-muted-foreground font-mono text-xs">
                     <span title={t('settings:secrets.vaultManaged')}>••••••••</span>
@@ -277,13 +295,14 @@ export function SecretsPage() {
                   <td className="px-4 py-3 text-right">
                     <IconButton
                       aria-label={t('common:actions.delete') + ' ' + s.name}
-                      onClick={() => setDeleteTarget({ secretRefId: s.secretRefId, name: s.name })}
+                      onClick={() => setDeleteTarget({ secretRefId: s.secretRefId, name: s.name, purpose: origin.purpose })}
                     >
                       <Trash2 data-slot="icon" size={14} />
                     </IconButton>
                   </td>
                 </tr>
-              ))}
+                );
+              })}
             </tbody>
           </table>
         </div>

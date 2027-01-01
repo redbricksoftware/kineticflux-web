@@ -324,4 +324,20 @@ describe('SecretsPage: which secrets may go to on-prem agents (D16)', () => {
     await screen.findByLabelText('Value');
     expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
   });
+
+  it('marks platform-managed secrets with a badge and plain-language purpose', async () => {
+    const uuid = '01a2cd18-02e4-7fca-827f-74928dd4d48f';
+    mockListSecretRefs.mockResolvedValue([
+      secret('STRIPE_API_KEY', { bindable: true }),
+      secret(`token-svc/billing-webhook-secret/${uuid}`, { kind: 'WEBHOOK_SECRET', bindable: false }),
+      secret(`webhook-signing-${uuid}-${uuid}-1234`, { kind: 'WEBHOOK_SECRET', bindable: true }),
+      secret('connector-instance:Stripe', { kind: 'GENERIC', bindable: false }),
+    ]);
+    renderWithClient(<SecretsPage />);
+    await screen.findByText('STRIPE_API_KEY');
+    expect(screen.getAllByText('Platform')).toHaveLength(3);
+    expect(screen.getByText('Billing event webhooks (billing service)')).toBeInTheDocument();
+    expect(screen.getByText('Signing key for a flow webhook trigger')).toBeInTheDocument();
+    expect(screen.getByText('Credentials for a connector connection')).toBeInTheDocument();
+  });
 });

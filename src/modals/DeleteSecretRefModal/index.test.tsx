@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, act } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import type { DependentFlowDTO } from '@/api/dependency-graph';
 import type { PermissionENUM } from '@kineticflux/shared-dto/enums/permission.enum';
@@ -273,8 +273,32 @@ describe('DeleteSecretRefModal', () => {
       renderModal();
       fireEvent.click(screen.getByRole('button', { name: /^delete$/i }));
       const [, callbacks] = mockMutate.mock.calls[0] as [unknown, { onError: (e: unknown) => void }];
-      callbacks.onError(makeAxiosError(409, { code: 'SECRET_IN_USE', message: 'raw' }));
+      act(() => {
+        callbacks.onError(makeAxiosError(409, { code: 'SECRET_IN_USE', message: 'raw' }));
+      });
       expect(mockPush).toHaveBeenCalledWith({ variant: 'error', title: expect.stringMatching(/still in use by a connection/i) });
+      expect(screen.getByRole('alert')).toHaveTextContent(/still in use by a connection/i);
+    });
+
+    it('shows platform purpose in the confirm description and a tailored 409 refusal inside the dialog', () => {
+      renderModal({
+        target: {
+          secretRefId: 'sr-webhook',
+          name: 'webhook-signing-01a2cd18-02e4-7fca-827f-74928dd4d48f-1',
+          purpose: 'webhookSigning',
+        },
+      });
+      expect(screen.getByText(/created by the platform/i)).toHaveTextContent(/signing key for a flow webhook trigger/i);
+
+      fireEvent.click(screen.getByRole('button', { name: /^delete$/i }));
+      const [, callbacks] = mockMutate.mock.calls[0] as [unknown, { onError: (e: unknown) => void }];
+      act(() => {
+        callbacks.onError(makeAxiosError(409, { code: 'SECRET_IN_USE', message: 'raw' }));
+      });
+
+      const refusal = screen.getByRole('alert');
+      expect(refusal).toHaveTextContent(/still used by a flow's webhook trigger/i);
+      expect(mockPush).toHaveBeenCalledWith({ variant: 'error', title: refusal.textContent });
     });
 
     it('pushes an error alert when force delete mutation fails', () => {
