@@ -357,7 +357,7 @@ export VITE_SSE_GATEWAY_URL="http://127.0.0.1:${GATEWAY_PORT}"
 
 (
   cd "$WEB_DIR"
-  exec npx vite preview --host 127.0.0.1 --port "$WEB_PORT" --strictPort --outDir "${TMP_RUNTIME_DIR}/web-dist"
+  exec npx vite preview --mode development --host 127.0.0.1 --port "$WEB_PORT" --strictPort --outDir "${TMP_RUNTIME_DIR}/web-dist"
 ) >"${TMP_RUNTIME_DIR}/logs/web-preview.log" 2>&1 &
 PIDS+=("$!")
 wait_for_http "http://127.0.0.1:${WEB_PORT}" "web app"
