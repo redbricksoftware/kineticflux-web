@@ -285,8 +285,9 @@ wait_for_http "http://127.0.0.1:${SVC_PORT}/health/ready" "svc"
 # 3. Start sse-gateway on port 13003.
 (
   cd "$KF_GATEWAY_DIR"
+  # Outside development the gateway only accepts a public https address for svc.
   exec env \
-    NODE_ENV=test \
+    NODE_ENV=development \
     SSE_GATEWAY_PORT="$GATEWAY_PORT" \
     JWT_ACCESS_SECRET="$JWT_ACCESS_SECRET" \
     SVC_INTERNAL_URL="http://127.0.0.1:${SVC_PORT}" \
