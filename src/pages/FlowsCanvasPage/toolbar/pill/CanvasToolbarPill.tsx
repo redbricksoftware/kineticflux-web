@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { Ellipsis, Check, KeyRound, Undo2, Redo2, LayoutGrid, X } from 'lucide-react';
 import { Dropdown, DropdownButton, DropdownMenu, DropdownItem } from '@/components/ui';
 import { useRunFlow } from '@/api/flows/useRunFlow';
+import { useAssistantStore } from '@/stores/assistantStore';
+import { useAssistAvailability } from '@/hooks/useAssistAvailability';
 import { useRunNodeStatusContext } from '../../runs/RunEventsContext';
 import { usePublishedRunInputFields } from '../../hooks/usePublishedRunInputFields';
 import { useWebhookRunDialog } from '../../hooks/useWebhookRunDialog';
@@ -193,6 +195,36 @@ export function CanvasToolbarPill(props: CanvasToolbarPillProps) {
   const [runPublishedInputsOpen, setRunPublishedInputsOpen] = useState(false);
   const [runPublishedWebhookOpen, setRunPublishedWebhookOpen] = useState(false);
   const [runPublishedWebhookKey, setRunPublishedWebhookKey] = useState(0);
+  const hostRef = useRef<HTMLDivElement>(null);
+  const [containerWidth, setContainerWidth] = useState<number | null>(null);
+  const assistAvailable = useAssistAvailability(orgId || undefined).available;
+  const assistLayoutMode = useAssistantStore((s) => s.layoutMode);
+  const openAssist = useAssistantStore((s) => s.open);
+  const closeAssist = useAssistantStore((s) => s.close);
+
+  useEffect(() => {
+    const el = hostRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const update = () => {
+      const w = el.getBoundingClientRect().width;
+      if (w > 0) setContainerWidth(w);
+    };
+    update();
+    const ro = new ResizeObserver((entries) => {
+      const w = entries[0]?.contentRect.width ?? el.getBoundingClientRect().width;
+      if (w > 0) setContainerWidth(w);
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  // Default wide until ResizeObserver reports a real canvas width (keeps JSDOM tests showing full layout).
+  const effectiveWidth = containerWidth ?? 1200;
+  const showFlowName = effectiveWidth >= 1080;
+  const compact = effectiveWidth < 1024;
+  const iconOnlyTest = effectiveWidth < 900;
+  const collapseSecondary = effectiveWidth < 720;
+  const shortStatusChip = effectiveWidth < 760;
 
   async function executeRunPublished(inputs: Record<string, unknown> = {}): Promise<void> {
     const result = await runMutation.mutateAsync({ inputs, mode: 'prod' });
@@ -238,25 +270,27 @@ export function CanvasToolbarPill(props: CanvasToolbarPillProps) {
                     ? t('pill.chip.viewOnly')
                     : null;
     const fullTitle = [versionText, labelText].filter(Boolean).join(' · ');
+    const showLabelText = Boolean(labelText) && !(shortStatusChip && versionText);
     return (
       <PillStatusChip
         tone={tone}
         pulse={chip === 'running'}
+        compact={compact}
         title={fullTitle || undefined}
-        className="max-w-[7.5rem] xl:max-w-[14rem] 2xl:max-w-none"
+        className={compact ? 'max-w-[9rem]' : 'max-w-[14rem]'}
       >
         {versionText && (
           <span data-testid="pill-version-badge" className="shrink-0 font-mono">
             {versionText}
           </span>
         )}
-        {versionText && labelText && (
+        {versionText && showLabelText && (
           <span aria-hidden="true" className="shrink-0">
             ·
           </span>
         )}
-        {chip === 'saved' && <Check size={12} className="shrink-0" />}
-        {labelText && <span className="truncate">{labelText}</span>}
+        {chip === 'saved' && showLabelText && <Check size={12} className="shrink-0" />}
+        {showLabelText && <span className="truncate">{labelText}</span>}
       </PillStatusChip>
     );
   })();
@@ -265,6 +299,7 @@ export function CanvasToolbarPill(props: CanvasToolbarPillProps) {
     activeFlowRunId != null && (runStatus === 'cancelled' || runStatus === 'succeeded') ? (
       <PillStatusChip
         tone={runStatus === 'cancelled' ? 'muted' : 'green'}
+        compact={compact}
         data-testid={runStatus === 'cancelled' ? 'run-cancelled-pill' : 'run-finished-pill'}
         className="shrink-0"
       >
@@ -295,7 +330,7 @@ export function CanvasToolbarPill(props: CanvasToolbarPillProps) {
                 ? 'pill.chip.streamReconnecting'
                 : 'pill.chip.streamConnecting';
           return (
-            <PillStatusChip tone="amber" pulse={connectionStatus !== 'error'} data-testid="pill-stream-status-chip">
+            <PillStatusChip tone="amber" pulse={connectionStatus !== 'error'} compact={compact} data-testid="pill-stream-status-chip">
               {t(labelKey)}
             </PillStatusChip>
           );
@@ -308,6 +343,7 @@ export function CanvasToolbarPill(props: CanvasToolbarPillProps) {
         return (
           <PillCtaButton
             data-testid="save-button"
+            compact={compact}
             disabled={!dirty || saving}
             onClick={() => void onSave()}
           >
@@ -348,20 +384,21 @@ export function CanvasToolbarPill(props: CanvasToolbarPillProps) {
   })();
 
   return (
-    <PillContainer>
-      {flow?.name && (
+    <div ref={hostRef} className="flex w-full min-w-0 justify-center">
+    <PillContainer compact={compact}>
+      {flow?.name && showFlowName && (
         <>
           <span
             data-testid="canvas-flow-name"
             title={flow.name}
-            className="hidden max-w-[9rem] truncate px-1.5 text-xs font-medium text-fg xl:inline-block xl:text-sm 2xl:max-w-[14rem]"
+            className="inline-block max-w-[10rem] truncate px-1.5 text-sm font-medium text-fg"
           >
             {flow.name}
           </span>
           <span
             data-testid="pill-divider"
             aria-hidden="true"
-            className="mx-0.5 hidden h-5 w-px shrink-0 self-center bg-black/10 dark:bg-white/15 xl:mx-1 xl:inline-block xl:h-6"
+            className="mx-1 inline-block h-6 w-px shrink-0 self-center bg-black/10 dark:bg-white/15"
           />
         </>
       )}
@@ -380,10 +417,11 @@ export function CanvasToolbarPill(props: CanvasToolbarPillProps) {
         />
       )}
       {model.showSettings && <SettingsDrawerTrigger {...settingsProps} />}
-      {!isReadOnly && canEdit && onUndo && onRedo && (
+      {!collapseSecondary && !isReadOnly && canEdit && onUndo && onRedo && (
         <>
           <PillQuietButton
             iconOnly
+            compact={compact}
             disabled={!canUndo}
             aria-label={t('canvas.undo')}
             title={t('canvas.undo')}
@@ -394,6 +432,7 @@ export function CanvasToolbarPill(props: CanvasToolbarPillProps) {
           </PillQuietButton>
           <PillQuietButton
             iconOnly
+            compact={compact}
             disabled={!canRedo}
             aria-label={t('canvas.redo')}
             title={t('canvas.redo')}
@@ -404,9 +443,10 @@ export function CanvasToolbarPill(props: CanvasToolbarPillProps) {
           </PillQuietButton>
         </>
       )}
-      {!isReadOnly && canEdit && onTidyUp && (
+      {!collapseSecondary && !isReadOnly && canEdit && onTidyUp && (
         <PillQuietButton
           iconOnly
+          compact={compact}
           disabled={!canTidyUp}
           aria-label={t('canvas.tidyUp')}
           title={t('canvas.tidyUp')}
@@ -417,10 +457,11 @@ export function CanvasToolbarPill(props: CanvasToolbarPillProps) {
         </PillQuietButton>
       )}
       {model.showTodos && <FlowTodosButton orgId={orgId} flowId={flowId} canEdit={canEdit} />}
-      {model.showAssist && <AssistToggleButton />}
-      {model.showAuth && (
+      {!collapseSecondary && model.showAssist && <AssistToggleButton />}
+      {!collapseSecondary && model.showAuth && (
         <PillQuietButton
           iconOnly
+          compact={compact}
           active={authPanelOpen}
           aria-pressed={authPanelOpen}
           aria-label={t('pill.authToggle')}
@@ -435,12 +476,41 @@ export function CanvasToolbarPill(props: CanvasToolbarPillProps) {
         <DropdownButton
           as={PillQuietButton}
           iconOnly
+          compact={compact}
           aria-label={t('pill.more')}
           data-testid="pill-overflow-trigger"
         >
           <Ellipsis className="h-4 w-4" />
         </DropdownButton>
         <DropdownMenu anchor="bottom end">
+          {collapseSecondary && !isReadOnly && canEdit && onUndo && onRedo && (
+            <>
+              <DropdownItem data-testid="canvas-undo-button" disabled={!canUndo} onClick={onUndo}>
+                {t('canvas.undo')}
+              </DropdownItem>
+              <DropdownItem data-testid="canvas-redo-button" disabled={!canRedo} onClick={onRedo}>
+                {t('canvas.redo')}
+              </DropdownItem>
+            </>
+          )}
+          {collapseSecondary && !isReadOnly && canEdit && onTidyUp && (
+            <DropdownItem data-testid="canvas-tidy-up-button" disabled={!canTidyUp} onClick={onTidyUp}>
+              {t('canvas.tidyUp')}
+            </DropdownItem>
+          )}
+          {collapseSecondary && model.showAssist && assistAvailable && (
+            <DropdownItem
+              data-testid="assist-toggle-overflow"
+              onClick={() => (assistLayoutMode !== 'closed' ? closeAssist() : openAssist('panel'))}
+            >
+              {t('assist.toggle')}
+            </DropdownItem>
+          )}
+          {collapseSecondary && model.showAuth && (
+            <DropdownItem data-testid="auth-panel-toggle" onClick={onToggleAuth}>
+              {t('pill.authToggle')}
+            </DropdownItem>
+          )}
           {model.overflow.includes('dependencies') && (
             <DropdownItem data-testid="deps-pane-toggle" onClick={onToggleDeps}>
               {t('canvas.dependencies')}
@@ -468,20 +538,21 @@ export function CanvasToolbarPill(props: CanvasToolbarPillProps) {
       {/* Section B — always-on draft-test action */}
       {model.testButton && (
         <>
-          <PillDivider />
+          <PillDivider compact={compact} />
           <TestRunButton
             flow={{ flowId, isActive }}
             orgId={orgId}
             canExecute={canExecute}
             canEdit={canEdit}
             dirty={dirty}
+            iconOnly={iconOnlyTest}
             onSave={onSave}
             onStarted={onRunStarted}
           />
         </>
       )}
 
-      <PillDivider />
+      <PillDivider compact={compact} />
 
       {/* Section C — dynamic status + one action */}
       {model.updatesAllowed && <UpdateComponentsButton onUpgraded={onUpgraded} dirty={dirty} />}
@@ -537,5 +608,6 @@ export function CanvasToolbarPill(props: CanvasToolbarPillProps) {
         />
       )}
     </PillContainer>
+    </div>
   );
 }
