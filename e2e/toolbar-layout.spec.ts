@@ -319,7 +319,8 @@ test.describe('Editor toolbar adapts to canvas width without overlap or overflow
           await page.getByLabel(/email|correo|courriel/i).fill('bryce@acme.com');
           await page.getByLabel(/password|contraseña|mot de passe/i).fill('password');
           await page.getByRole('button', { name: /sign in|iniciar sesión|se connecter/i }).click();
-          await expect(page).not.toHaveURL(/\/login/, { timeout: 10_000 });
+          await expect(page).toHaveURL(/\/home(?:$|\?)/, { timeout: 15_000 });
+          await expect(page.locator('#main-content')).toBeVisible({ timeout: 15_000 });
 
           await page.evaluate(
             (targetUrl) => {
