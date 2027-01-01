@@ -112,7 +112,7 @@ export function FlowRow({ row, canEdit, canDelete, drift }: Props) {
   return (
     <div
       className={cn(
-        'relative flex items-center justify-between gap-3 rounded-lg border border-border bg-background px-4 py-3 transition-shadow hover:shadow-md',
+        'relative flex items-center rounded-lg border border-border bg-background transition-shadow hover:shadow-md',
         !row.isActive && 'opacity-60',
       )}
     >
@@ -126,7 +126,7 @@ export function FlowRow({ row, canEdit, canDelete, drift }: Props) {
           e.preventDefault();
           handleRowClick();
         }}
-        className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-lg px-4 py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
       >
         {/* Icon swatch */}
       <div
@@ -210,7 +210,7 @@ export function FlowRow({ row, canEdit, canDelete, drift }: Props) {
       {/* Menu */}
       {canEdit && (
         <div
-          className="relative shrink-0"
+          className="relative shrink-0 pr-4"
           onClick={(e) => e.stopPropagation()}
           onKeyDown={(e) => e.stopPropagation()}
         >

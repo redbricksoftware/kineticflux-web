@@ -53,23 +53,15 @@ export function ProfilePage() {
 
   const profileForm = useForm<ProfileForm>({
     defaultValues: { name: '', preferredTheme: 'light' },
+    // Fills the form when the profile arrives or changes.
+    values: profile && {
+      name: profile.user.name,
+      preferredTheme: profile.user.preferredTheme ?? 'light',
+    },
   });
   const passwordForm = useForm<PasswordForm>({
     defaultValues: { oldPassword: '', newPassword: '', confirmPassword: '' },
   });
-
-  // PATTERN-RENDERSYNC: sync profile → form at render time with a sentinel
-  // starting undefined so cache-hit / mount-with-data doesn't skip the first sync.
-  const [syncedProfile, setSyncedProfile] = useState<typeof profile>(undefined);
-  if (profile !== syncedProfile) {
-    setSyncedProfile(profile);
-    if (profile) {
-      profileForm.reset({
-        name: profile.user.name,
-        preferredTheme: profile.user.preferredTheme ?? 'light',
-      });
-    }
-  }
 
   const [pwError, setPwError] = useState<string | null>(null);
   const [pwScore, setPwScore] = useState(0);

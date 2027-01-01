@@ -13,6 +13,7 @@ const MAIN_PAGES = [
   { name: 'logs', path: '/logs' },
   { name: 'secrets', path: '/secrets' },
   { name: 'connectors', path: `/organizations/${ORG_ID}/settings/connectors` },
+  { name: 'members', path: `/organizations/${ORG_ID}/settings/members` },
   { name: 'profile', path: '/settings/profile' },
   { name: 'assist', path: '/assist' },
 ] as const;
@@ -97,6 +98,7 @@ async function installSweepMock(page: Page, locale: 'es' | 'fr') {
         'SECRET_MANAGE',
         'CONNECTOR_MANAGE',
         'DASHBOARD_VIEW',
+        'MEMBERSHIP_MANAGE',
       ];
       const b64u = (v: unknown) =>
         btoa(JSON.stringify(v)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -164,6 +166,7 @@ async function installSweepMock(page: Page, locale: 'es' | 'fr') {
         if (path === '/auth/useraccess') return respond(200, { userPermissions: [{ organizationId: orgId, permissions: perms }] });
         if (path === '/auth/profile') {
           return respond(200, {
+            user: {
             userId: '33333333-3333-3333-3333-333333333333',
             emailOrUserName: 'bryce@acme.com',
             name: 'Bryce Deneen',
@@ -171,6 +174,8 @@ async function installSweepMock(page: Page, locale: 'es' | 'fr') {
             preferredTheme: 'dark',
             isAccountActive: true,
             mustChangePassword: false,
+            },
+            memberships: [],
           });
         }
         if (path === '/organizations') return respond(200, [{ organizationId: orgId, name: 'Acme Corp', slug: 'acme' }]);
@@ -180,6 +185,44 @@ async function installSweepMock(page: Page, locale: 'es' | 'fr') {
         if (path === `/organizations/${orgId}/flows/${flowId}/versions`) return respond(200, { items: [ver], hasMore: false });
         if (path === `/organizations/${orgId}/flows/${flowId}/versions/ver-1`) return respond(200, ver);
         if (path === `/organizations/${orgId}/flows/${flowId}/runs`) return respond(200, []);
+        if (path === `/organizations/${orgId}/flows/${flowId}/triggers`) return respond(200, []);
+        if (path === `/organizations/${orgId}/flows/${flowId}/component-drift`) return respond(200, { draft: { drift: [], total: 0 }, published: { drift: [], total: 0 } });
+        if (path === `/organizations/${orgId}/memberships`) {
+          return respond(200, {
+            items: [
+              {
+                roleMembershipId: 'mem-1',
+                userId: '33333333-3333-3333-3333-333333333333',
+                emailOrUserName: 'bryce@acme.com',
+                name: 'Bryce Deneen',
+                roleENUM: 'OWNER',
+                isActive: true,
+                createdAt: '2026-01-01T00:00:00.000Z',
+              },
+            ],
+            total: 1,
+            page: 1,
+            pageSize: 50,
+          });
+        }
+        if (path === `/organizations/${orgId}/invitations`) {
+          return respond(200, {
+            items: [
+              {
+                invitationId: 'inv-1',
+                email: 'somebody.with.a.long.address@example.com',
+                roleENUM: 'MEMBER',
+                invitedByUserId: '33333333-3333-3333-3333-333333333333',
+                invitedByName: 'Bryce Deneen',
+                expiresAt: '2027-01-08T00:00:00.000Z',
+                createdAt: '2027-01-01T00:00:00.000Z',
+                status: 'pending',
+              },
+            ],
+            mailSetUp: true,
+            grantableRoles: ['MEMBER', 'VIEWER'],
+          });
+        }
         if (path === `/organizations/${orgId}/runs/flow-filter-options`) return respond(200, []);
         if (path === `/organizations/${orgId}/runs`) return respond(200, []);
         if (path === `/organizations/${orgId}/secret-refs`) return respond(200, []);
@@ -240,6 +283,22 @@ async function installSweepMock(page: Page, locale: 'es' | 'fr') {
   );
 }
 
+/** The checks are about the page with its data, not about its loading state. */
+async function pageHasSettled(page: Page) {
+  let before = '';
+  await expect
+    .poll(
+      async () => {
+        const now = await page.locator('body').innerHTML();
+        const same = now === before;
+        before = now;
+        return same;
+      },
+      { intervals: [250], timeout: 10_000 },
+    )
+    .toBe(true);
+}
+
 test.describe('Responsive (390px), dark mode, i18n, and accessibility sweep', () => {
   for (const locale of ['es', 'fr'] as const) {
     test(`main pages have no overflow, raw keys, console errors, or critical/serious a11y issues (${locale}, dark, 390px)`, async ({ page }) => {
@@ -275,6 +334,7 @@ test.describe('Responsive (390px), dark mode, i18n, and accessibility sweep', ()
         }, entry.path);
         await expect(page.getByRole('main')).toBeVisible({ timeout: 10_000 });
         await expect(page.locator('main')).not.toHaveText(/^\s*$/);
+        await pageHasSettled(page);
 
         const overflow = await page.evaluate(
           () => document.documentElement.scrollWidth - window.innerWidth,
