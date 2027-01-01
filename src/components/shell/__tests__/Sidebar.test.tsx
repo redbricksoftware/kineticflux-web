@@ -95,6 +95,16 @@ describe('Sidebar', () => {
     expect(seeAll.getAttribute('href')).toBe('/flows');
   });
 
+  it('counts only active flows in the Flows badge when some flows are disabled', () => {
+    mockFlows.data = [
+      makeFlow(1, '2026-01-01T00:00:00Z'),
+      makeFlow(2, '2026-01-02T00:00:00Z'),
+      { ...makeFlow(3, '2026-01-03T00:00:00Z'), isActive: false },
+    ];
+    renderSidebar();
+    expect(screen.getByText('2')).toBeInTheDocument();
+  });
+
   it('omits the "See all" row when every flow already fits in the nav', () => {
     mockFlows.data = Array.from({ length: 3 }, (_, i) =>
       makeFlow(i + 1, new Date(Date.UTC(2026, 0, i + 1)).toISOString()),

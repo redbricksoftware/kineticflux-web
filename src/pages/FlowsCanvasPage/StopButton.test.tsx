@@ -32,13 +32,14 @@ describe('StopButton: a run that svc does not stop (web-046-04)', () => {
     expect(screen.getByTestId('stop-button')).toBeEnabled();
   });
 
-  it('is silent when the run had just ended', async () => {
+  it('is silent and stays in Cancelling… state when the run had just ended', async () => {
     let asked = 0;
     server.use(http.post('*/organizations/org-1/runs/run-1/cancel', () => { asked++; return new HttpResponse(null, { status: 409 }); }));
     open();
     await userEvent.click(screen.getByTestId('stop-button'));
     await waitFor(() => expect(asked).toBe(1));
-    await waitFor(() => expect(screen.getByTestId('stop-button')).toBeEnabled());
+    expect(screen.getByTestId('stop-button')).toBeDisabled();
+    expect(screen.getByTestId('stop-button')).toHaveTextContent('Cancelling…');
     expect(push).not.toHaveBeenCalled();
   });
 });

@@ -11,7 +11,7 @@
   "row.menu.duplicate": "Duplicate",
   "row.menu.disable": "Disable",
   "row.menu.enable": "Enable",
-  "row.duplicateSuccess": "Copied",
+  "row.duplicateSuccess": "Flow duplicated",
   "row.duplicateError": "Failed to copy flow. Please try again.",
   "create.cancel": "Cancel",
   "canvas.save": "Save",

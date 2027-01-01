@@ -25,31 +25,35 @@ export function StopButton({ activeFlowRunId, orgId, canExecute }: StopButtonPro
   const { t } = useTranslation('canvas');
   const { runStatus } = useRunNodeStatusContext();
   const pushAlert = useAlertStore((s) => s.push);
-  const [pending, setPending] = useState(false);
+  const [cancellingRunId, setCancellingRunId] = useState<string | null>(null);
 
   if (!activeFlowRunId || runStatus !== 'running' || !canExecute) return null;
+
+  const isCancelling = cancellingRunId === activeFlowRunId;
 
   return (
     <PillCtaButton
       danger
       onClick={async () => {
-        setPending(true);
+        const runId = activeFlowRunId;
+        setCancellingRunId(runId);
         try {
-          await cancelRun(orgId, activeFlowRunId);
+          await cancelRun(orgId, runId);
         } catch (e) {
           // 409 = run already terminal (race between user click and SSE
-          // delivering run-finished). Swallow silently; UI catches up on the
-          // next SSE frame. After anything else the run goes on.
-          if (httpStatusOf(e) !== 409) pushAlert({ variant: 'error', title: t('stop.failed'), description: messageFor(e, t) });
-        } finally {
-          setPending(false);
+          // delivering run-finished). Keep showing Cancelling… until status
+          // leaves 'running'. After anything else the run goes on.
+          if (httpStatusOf(e) !== 409) {
+            setCancellingRunId((prev) => (prev === runId ? null : prev));
+            pushAlert({ variant: 'error', title: t('stop.failed'), description: messageFor(e, t) });
+          }
         }
       }}
-      disabled={pending}
+      disabled={isCancelling}
       data-testid="stop-button"
       aria-label={t('stop.ariaLabel')}
     >
-      <Square size={12} /> {t('stop.label')}
+      <Square size={12} /> {isCancelling ? t('stop.cancelling') : t('stop.label')}
     </PillCtaButton>
   );
 }

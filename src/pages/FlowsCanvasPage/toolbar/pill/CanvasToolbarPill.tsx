@@ -40,6 +40,8 @@ export interface CanvasToolbarPillProps {
   saving: boolean;
   draftVersionId: string | null;
   publishedVersionId: string | null;
+  draftVersionNumber?: number | null;
+  publishedVersionNumber?: number | null;
   activeFlowRunId: string | null;
   isReadOnly: boolean;
   isLocked: boolean;
@@ -95,6 +97,8 @@ export function CanvasToolbarPill(props: CanvasToolbarPillProps) {
     saving,
     draftVersionId,
     publishedVersionId,
+    draftVersionNumber,
+    publishedVersionNumber,
     activeFlowRunId,
     isReadOnly,
     isLocked,
@@ -229,6 +233,28 @@ export function CanvasToolbarPill(props: CanvasToolbarPillProps) {
   // actually keeps the canvas converging on the true state at that point, so
   // the dot stops pulsing (nothing left to actively retry) while the chip
   // itself stays up as a persistent "you're not live" signal.
+  const shownVersionNumber =
+    model.chip === 'published'
+      ? (publishedVersionNumber ?? draftVersionNumber ?? null)
+      : (draftVersionNumber ?? publishedVersionNumber ?? null);
+
+  const versionBadgeNode: ReactNode =
+    shownVersionNumber != null ? (
+      <span
+        data-testid="pill-version-badge"
+        className="rounded-full bg-black/5 px-2 py-0.5 font-mono text-[11px] font-medium text-muted-foreground dark:bg-white/10"
+      >
+        {t('pill.versionBadge', { version: shownVersionNumber })}
+      </span>
+    ) : null;
+
+  const cancelledChipNode: ReactNode =
+    activeFlowRunId != null && runStatus === 'cancelled' ? (
+      <PillStatusChip tone="muted" data-testid="run-cancelled-pill">
+        {t('run.cancelled')}
+      </PillStatusChip>
+    ) : null;
+
   const streamChipNode: ReactNode =
     running && connectionStatus !== 'connected'
       ? (() => {
@@ -425,7 +451,9 @@ export function CanvasToolbarPill(props: CanvasToolbarPillProps) {
 
       {/* Section C — dynamic status + one action */}
       {model.updatesAllowed && <UpdateComponentsButton onUpgraded={onUpgraded} dirty={dirty} />}
+      {versionBadgeNode}
       {chipNode}
+      {cancelledChipNode}
       {streamChipNode}
       {ctaNode}
       {model.showQuietRun && (

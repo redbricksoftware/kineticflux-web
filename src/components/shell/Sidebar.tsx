@@ -103,9 +103,10 @@ export function Sidebar() {
   const canEdit = has(primaryOrgId, PermissionENUM.FLOW_EDIT);
 
   const { data: flows } = useListFlows(primaryOrgId);
+  const activeFlows = flows?.filter((f) => f.isActive) ?? [];
   // Nav shows only the most recently touched flows; the full list lives on
-  // /flows (the parent link) and the badge still reports the total count.
-  const recentFlows = (flows?.filter((f) => f.isActive) ?? [])
+  // /flows (the parent link) and the badge reports active flows count.
+  const recentFlows = activeFlows
     .slice()
     .sort(
       (a, b) =>
@@ -159,9 +160,9 @@ export function Sidebar() {
           >
             <Workflow size={15} strokeWidth={1.75} />
             <span className="flex-1 truncate">{t('common:nav.flows')}</span>
-            {flows && flows.length > 0 && (
+            {activeFlows.length > 0 && (
               <span className="rounded-full bg-border px-1.5 py-0 text-[10px] font-medium text-muted-fg">
-                {flows.length}
+                {activeFlows.length}
               </span>
             )}
           </NavLink>

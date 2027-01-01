@@ -176,7 +176,7 @@
   "row.menu.editInfo": "Editar información",
   "row.menu.duplicate": "Duplicar",
   "row.menu.enable": "Activar",
-  "row.duplicateSuccess": "Copiado",
+  "row.duplicateSuccess": "Flujo duplicado",
   "row.duplicateError": "No se pudo copiar el flujo. Inténtalo de nuevo.",
   "row.disableError": "Error al desactivar el flujo. Por favor, inténtalo de nuevo.",
   "row.enableError": "Error al activar el flujo. Por favor, inténtalo de nuevo.",

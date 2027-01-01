@@ -259,6 +259,14 @@ describe('CanvasToolbarPill', () => {
     expect(screen.queryByTestId('pill-stream-status-chip')).not.toBeInTheDocument();
   });
 
+  it('shows a version badge and a Cancelled pill when runStatus is cancelled', () => {
+    mockRunStatus = 'cancelled';
+    render(pill({ ...baseProps, draftVersionId: 'd4', publishedVersionId: 'p3', draftVersionNumber: 4, publishedVersionNumber: 3, activeFlowRunId: 'r1' }));
+
+    expect(screen.getByTestId('pill-version-badge')).toHaveTextContent('v4');
+    expect(screen.getByTestId('run-cancelled-pill')).toHaveTextContent('Cancelled');
+  });
+
   it('readOnly: viewOnly chip + quiet Run; assist/auth/pro-services hidden', () => {
     render(pill({ ...baseProps, isReadOnly: true, canSubmitProServiceQuote: true, authSectionsPresent: true }));
 

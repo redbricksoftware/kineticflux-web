@@ -33,7 +33,7 @@ export const STATUS_BORDER: Record<VertexStatus, string> = {
   built: 'border-green-500',
   failed: 'border-red-500',
   'failed-handled': 'border-orange-500',
-  cancelled: 'border-red-900',
+  cancelled: 'border-slate-400 dark:border-slate-500',
   skipped: 'border-zinc-400',
   // WEB-ARCH-002: mirrors the RunInspectPage snapshot convention
   // (VertexResultStatusENUM.CACHED -> 'border-blue-400' in
