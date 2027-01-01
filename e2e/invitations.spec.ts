@@ -211,7 +211,10 @@ async function installMockXhr(page: Page, opts: XhrInstallOptions) {
         if (path === `/organizations/${orgId}` && method === 'GET') {
           return respond(200, orgsList()[0]);
         }
-        if (path === `/organizations/${orgId}/flows` && method === 'GET') {
+        if (path === `/organizations/${invitedOrgId}` && method === 'GET') {
+          return respond(200, orgsList().find((o) => o['organizationId'] === invitedOrgId) ?? orgsList()[0]);
+        }
+        if ((path === `/organizations/${orgId}/flows` || path === `/organizations/${invitedOrgId}/flows`) && method === 'GET') {
           return respond(200, { items: [], total: 0, page: 1, pageSize: 50 });
         }
         if (path.includes('/consent/pending')) return respond(200, []);
@@ -475,7 +478,7 @@ test.describe('Organization members and email invitations', () => {
 
     await dialog.getByLabel('Email address').fill('teammate@example.com');
     await dialog.getByLabel('Role').selectOption('OPERATOR');
-    await expect(dialog.getByText(/Can run, stop, and monitor flows/i)).toBeVisible();
+    await expect(dialog.getByText(/Can start, stop and follow runs/i)).toBeVisible();
     await dialog.getByRole('button', { name: 'Send invitation' }).click();
 
     // Warning banner because invitationSent was false
@@ -525,7 +528,7 @@ test.describe('Organization members and email invitations', () => {
     );
     expect(roleOptions).toEqual(['VIEWER', 'MEMBER', 'OPERATOR']);
     await roleDialog.getByLabel('Role').selectOption('OPERATOR');
-    await expect(roleDialog.getByText(/Can run, stop, and monitor flows/i)).toBeVisible();
+    await expect(roleDialog.getByText(/Can start, stop and follow runs/i)).toBeVisible();
     await roleDialog.getByRole('button', { name: 'Save' }).click();
     await expect(roleDialog).toBeHidden();
 

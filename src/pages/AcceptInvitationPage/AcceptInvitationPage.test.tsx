@@ -1,3 +1,4 @@
+import * as loadPageModule from '@/auth/loadPage';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -141,7 +142,7 @@ describe('AcceptInvitationPage', () => {
     await screen.findByText(/Northwind Labs/);
     expect(screen.getByText('Operator')).toBeInTheDocument();
     expect(screen.queryByText(/\bOPERATOR\b/)).not.toBeInTheDocument();
-    expect(screen.getByText(/Can run, stop, and monitor flows/i)).toBeInTheDocument();
+    expect(screen.getByText(/Can start, stop and follow runs/i)).toBeInTheDocument();
 
     await userEvent.type(screen.getByLabelText('Password'), 'correct-horse');
     await userEvent.click(screen.getByRole('button', { name: 'Sign in' }));
@@ -153,6 +154,45 @@ describe('AcceptInvitationPage', () => {
     expect(refreshSpy).toHaveBeenCalledTimes(1);
     expect(sequence).toEqual(['accept', 'refresh']);
     expect(useActiveOrgStore.getState().explicitOrgId).toBe(INVITED_ORG_ID);
+  });
+
+  it('loads the app again when the session cannot be renewed after joining, and never asks to accept twice', async () => {
+    vi.spyOn(useAuthStore.getState(), 'refreshAccessToken').mockRejectedValue(new Error('offline'));
+    const load = vi.spyOn(loadPageModule, 'loadPage').mockImplementation(() => {});
+    useAuthStore.setState({
+      isAuthenticated: true,
+      user: { userId: 'u-ada', emailOrUserName: 'ada@example.com', name: 'Ada', preferredTheme: 'light', mustChangePassword: false },
+    });
+    server.use(
+      http.post('/invitations/preview', () =>
+        HttpResponse.json({ status: 'valid', organizationName: 'Northwind Labs', roleENUM: RoleENUM.MEMBER, email: 'ada@example.com', expiresAt: '2027-01-08T00:00:00.000Z', hasAccount: true }),
+      ),
+      http.post('/invitations/accept', () =>
+        HttpResponse.json({ organizationId: INVITED_ORG_ID, roleENUM: RoleENUM.MEMBER, roleMembershipId: 'mem-1' }),
+      ),
+    );
+    renderInvite('/invite#token=tok-renew');
+    await userEvent.click(await screen.findByRole('button', { name: 'Accept invitation' }));
+    await waitFor(() => expect(load).toHaveBeenCalledWith('/home'));
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(useActiveOrgStore.getState().explicitOrgId).toBe(INVITED_ORG_ID);
+  });
+
+  it('does not call a server that is away a wrong password, and can check the invitation again', async () => {
+    let asked = 0;
+    server.use(
+      http.post('/invitations/preview', () => {
+        asked += 1;
+        if (asked === 1) return new HttpResponse(null, { status: 503 });
+        return HttpResponse.json({ status: 'valid', organizationName: 'Northwind Labs', roleENUM: RoleENUM.MEMBER, email: 'ada@example.com', expiresAt: '2027-01-08T00:00:00.000Z', hasAccount: true });
+      }),
+      http.post('/auth/login', () => new HttpResponse(null, { status: 503 })),
+    );
+    renderInvite('/invite#token=tok-away');
+    await userEvent.click(await screen.findByRole('button', { name: 'Retry' }));
+    await userEvent.type(await screen.findByLabelText('Password'), 'correct-horse');
+    await userEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+    expect(await screen.findByRole('alert')).not.toHaveTextContent(/invalid|incorrect|wrong/i);
   });
 
   it('handles new account creation and validates input before submitting', async () => {

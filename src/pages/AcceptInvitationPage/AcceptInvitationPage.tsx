@@ -4,10 +4,12 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { authClient, useAuthStore } from '@/auth/authStore';
 import { decodeAccessToken } from '@/auth/jwt';
+import { loadPage } from '@/auth/loadPage';
 import { rememberSignIn, signInOf } from '@/auth/lastSignIn';
 import { clearCachedElevationReason } from '@/auth/impersonation/elevationCache';
 import { tellOtherTabs } from '@/auth/sessionChannel';
 import { forgetSignedInTabStorage } from '@/lib/signedInTabStorage';
+import { httpStatusOf } from '@/lib/httpError';
 import { MUTE_KEY } from '@/stores/errorConsoleStore';
 import { useActiveOrgStore } from '@/stores/activeOrgStore';
 import { useAlertStore } from '@/stores/alertStore';
@@ -152,8 +154,11 @@ export function AcceptInvitationPage() {
         password: signInPassword,
       });
       setSignInPassword('');
-    } catch {
-      setActionError(t('auth:login.errorInvalid'));
+    } catch (err) {
+      const status = httpStatusOf(err);
+      if (status === 401) setActionError(t('auth:login.errorInvalid'));
+      else if (status === undefined || status >= 500) setActionError(t('auth:login.errorUnreachable'));
+      else setActionError(t('auth:login.errorGeneric'));
     } finally {
       setBusy(false);
     }
@@ -167,8 +172,15 @@ export function AcceptInvitationPage() {
       const accepted = await acceptInvitation(token);
       // tokenVersion was incremented on accept: refresh first so the new org
       // permissions are present before opening the organization.
-      await refreshAccessToken();
       setExplicitOrgId(accepted.organizationId);
+      try {
+        await refreshAccessToken();
+      } catch {
+        // The person has joined already: a second try would only say that the
+        // invitation is used. Loading the app again renews the session.
+        loadPage('/home');
+        return;
+      }
       await qc.invalidateQueries({ queryKey: ['organizations'] });
       pushAlert({
         variant: 'success',
@@ -262,9 +274,14 @@ export function AcceptInvitationPage() {
         )}
 
         {!loading && loadFailed && (
-          <Banner intent="danger" role="alert">
-            {t('auth:invite.loadError')}
-          </Banner>
+          <div className="space-y-3">
+            <Banner intent="danger" role="alert">
+              {t('auth:invite.loadError')}
+            </Banner>
+            <SecondaryButton type="button" className="w-full" onClick={() => setLoadFailed(false)}>
+              {t('common:actions.retry')}
+            </SecondaryButton>
+          </div>
         )}
 
         {!loading && preview && preview.status !== 'valid' && (

@@ -14,6 +14,7 @@ import {
 } from '@/components/ui';
 import { useCreateOrganizationInvitation } from '@/api/invitations/useOrganizationInvitations';
 import type { OrganizationInvitationMutationResponse } from '@/api/invitations/types';
+import { defaultRoleOf } from './defaultRole';
 
 export interface InviteMemberModalProps {
   orgId: string;
@@ -38,7 +39,7 @@ export function InviteMemberModal({
   const createInvitation = useCreateOrganizationInvitation(orgId);
 
   const [email, setEmail] = useState('');
-  const [roleENUM, setRoleENUM] = useState<RoleENUM | ''>(grantableRoles[0] ?? '');
+  const [roleENUM, setRoleENUM] = useState<RoleENUM | ''>(defaultRoleOf(grantableRoles));
   const [emailError, setEmailError] = useState<string | null>(null);
   const [prevOpen, setPrevOpen] = useState(open);
 
@@ -46,13 +47,13 @@ export function InviteMemberModal({
     setPrevOpen(open);
     if (open) {
       setEmail('');
-      setRoleENUM(grantableRoles[0] ?? '');
+      setRoleENUM(defaultRoleOf(grantableRoles));
       setEmailError(null);
     }
   }
 
   const effectiveRole: RoleENUM | '' =
-    roleENUM && grantableRoles.includes(roleENUM) ? roleENUM : (grantableRoles[0] ?? '');
+    roleENUM && grantableRoles.includes(roleENUM) ? roleENUM : defaultRoleOf(grantableRoles);
   const canSubmit = mailSetUp && effectiveRole !== '' && !createInvitation.isPending;
 
   async function handleSubmit() {
@@ -111,7 +112,7 @@ export function InviteMemberModal({
           <Input
             id="invite-email"
             type="email"
-            autoComplete="email"
+            autoComplete="off"
             placeholder={t('admin:invitations.modal.emailPlaceholder')}
             value={email}
             onChange={(e) => {

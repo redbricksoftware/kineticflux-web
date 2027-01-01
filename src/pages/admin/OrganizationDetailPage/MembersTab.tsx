@@ -46,6 +46,7 @@ import { useAuthStore } from '@/auth/authStore';
 import type { MembershipSummary } from '@/api/memberships/types';
 import { AddMemberModal } from './AddMemberModal';
 import { InviteMemberModal } from './InviteMemberModal';
+import { defaultRoleOf } from './defaultRole';
 import { FirstOwner } from './FirstOwner';
 import { formatDateOnly } from '@/i18n/formatters';
 
@@ -99,7 +100,9 @@ export function MembersTab({ orgId, invitationMode = false }: MembersTabProps) {
   const withdrawInvitation = useWithdrawOrganizationInvitation(orgId);
 
   const mailSetUp = invitationsQuery.data?.mailSetUp ?? true;
-  const grantableRoles = invitationsQuery.data?.grantableRoles ?? [];
+  // The server names the roles in no particular order.
+  const offered = invitationsQuery.data?.grantableRoles ?? [];
+  const grantableRoles = ORG_ROLE_ENUM_VALUES.filter((role) => offered.includes(role));
   const roleChoicesForEdit = invitationMode ? grantableRoles : ORG_ROLE_ENUM_VALUES;
 
   useEffect(() => {
@@ -503,7 +506,7 @@ function ChangeRoleDialog({ target, allowedRoles, showDescriptions = false, onCl
   const [role, setRole] = useState<RoleENUM>(
     target.roleENUM !== null && allowedRoles.includes(target.roleENUM)
       ? target.roleENUM
-      : (allowedRoles[0] ?? RoleENUM.MEMBER),
+      : defaultRoleOf(allowedRoles) || RoleENUM.MEMBER,
   );
   const canSave = !isPending && role !== target.roleENUM && allowedRoles.includes(role);
 

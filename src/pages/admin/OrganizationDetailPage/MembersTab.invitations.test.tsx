@@ -121,7 +121,7 @@ describe('MembersTab (invitationMode)', () => {
         HttpResponse.json({
           items: [],
           mailSetUp: true,
-          grantableRoles: [RoleENUM.VIEWER, RoleENUM.MEMBER, RoleENUM.OPERATOR],
+          grantableRoles: [RoleENUM.OPERATOR, RoleENUM.VIEWER, RoleENUM.MEMBER],
         }),
       ),
       http.post(`/organizations/${ACME_ORG_ID}/invitations`, async ({ request }) => {
@@ -157,6 +157,7 @@ describe('MembersTab (invitationMode)', () => {
       .getAllByRole('option')
       .map((opt) => (opt as HTMLOptionElement).value);
     expect(optionValues).toEqual([RoleENUM.VIEWER, RoleENUM.MEMBER, RoleENUM.OPERATOR]);
+    expect(roleSelect).toHaveValue(RoleENUM.MEMBER);
     expect(optionValues).not.toContain(RoleENUM.ADMIN);
     expect(optionValues).not.toContain(RoleENUM.OWNER);
 
@@ -165,7 +166,7 @@ describe('MembersTab (invitationMode)', () => {
 
     await userEvent.selectOptions(roleSelect, RoleENUM.OPERATOR);
     expect(
-      dialog.getByText(/Can run, stop, and monitor flows and inspect run details\./i),
+      dialog.getByText(/Can start, stop and follow runs/i),
     ).toBeInTheDocument();
 
     // Invalid email blocked client-side
@@ -291,7 +292,7 @@ describe('MembersTab (invitationMode)', () => {
       .map((opt) => (opt as HTMLOptionElement).value);
     expect(optionValues).toEqual([RoleENUM.VIEWER, RoleENUM.MEMBER]);
     expect(
-      dialog.getByText(/Can view flows and run history without editing or running them\./i),
+      dialog.getByText(/Can build, publish and delete flows/i),
     ).toBeInTheDocument();
   });
 });
